@@ -1,4 +1,4 @@
-# Decisions of Chrono Ip Scanner
+# Decisions of Chrono IP Scanner
 
 One short file per decision: `decisions/D-nnn.md`.
 
@@ -6,3 +6,4 @@ One short file per decision: `decisions/D-nnn.md`.
 2. [D-002](decisions/D-002.md): Linux only.
 3. [D-003](decisions/D-003.md): the chrono Settings window replaces the reference program's Options window.
 4. [D-004](decisions/D-004.md): what only serves the reference program's maker is left out; the rest maps to Linux.
+5. [D-005](decisions/D-005.md): the Help menu and the About box.

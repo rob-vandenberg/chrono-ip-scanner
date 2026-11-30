@@ -114,6 +114,39 @@ What scales:
 
 ---
 
+## 8. Fonts
+
+1. The application uses the Noto Sans fonts.
+2. The Noto Sans fonts are included in the installation package.
+
+---
+
+## 9. License
+
+1. The license is AGPL-3.0.
+2. The license text file is included in the installation package.
+
+---
+
+## 10. About box
+
+> [!NOTE]
+> "About box" is the customary name, but the About box is a **window**, not a dialog box: it holds the license
+> text, whose length varies (see section 2). So it can be resized and remembers its size and position, like every
+> window (see section 3).
+
+1. Every chrono application has an About box that opens with the F1 keyboard shortcut.
+2. The About box shows the project name, the version number and the copyright notice.
+3. If the project has a GitHub repository, the About box also shows a link to that repository and a
+   "Check for update" button.
+4. The About box shows the full license text in a scrollable text box.
+
+![Example: the About box (Chrono Vault)](images/about-box-example.png)
+
+*Example: the About box (Chrono Vault)*
+
+---
+
 # Part B: Chrono IP Scanner
 
 ## B1. Principle
@@ -143,7 +176,7 @@ What scales:
 | File | Scan from file... · Load favorites... · Save as... (Ctrl+S) · Print preview... · Print... (Ctrl+P) · Exit (Ctrl+F4) |
 | View | Expand all (Ctrl+Num +) · Collapse all (Ctrl+Num -) · Show alive · Show dead · Show unknown · Show miscellaneous toolbar · Show action toolbar · Lock toolbars · Show the Details pane |
 | Settings | Options... |
-| Help | Contents (F1) · About... |
+| Help | Open the support page · About... (F1) |
 
 1. Separators stand where the reference program has them: File after Scan from file, after Save as and after
    Print; View after Collapse all, after Show unknown, after Show action toolbar and after Lock toolbars.
@@ -152,7 +185,9 @@ What scales:
    Show action toolbar and Show the Details pane are not. Every tick is remembered.
 4. Show alive, Show dead and Show unknown show or hide the devices of that status in the list.
 5. Options... opens the Settings window (B10).
-6. Help > Contents opens the program's own help; About... opens the About dialog box (B12).
+6. Help > Open the support page opens the program's GitHub repository,
+   `https://github.com/rob-vandenberg/chrono-ip-scanner`, where its README is read; it is our counterpart of the
+   reference program's Contents, which is not built. About... (F1) opens the About box (B12).
 
 ## B4. Toolbar
 
@@ -273,20 +308,23 @@ The chrono Settings window (Part A, section 5), opened by Settings > Options....
 
 What only serves the reference program's maker is not built (the owner, Q8): its remote-control product (the
 toolbar, the menu, the right-click submenu, the install items in Help, and its port settings under Resources), the
-web links in Help (report a bug, request a feature, community), Check for updates and its setting, and the Language
-submenu (the language is in Settings > General).
+web links in Help (report a bug, request a feature, community), the maker's Check for updates in Help and its
+setting under Misc, Help > Contents, and the Language submenu (the language is in Settings > General). Our own
+update check is the "Check for update" button of the About box (B12).
 
-## B12. About
+## B12. About box
 
-A dialog box: the program's name and version, "for Linux", its licence, the copyright of Rob Vandenberg, and an OK
-button.
+The About box of Part A, section 10, opened by Help > About... and F1. It is a window: Chrono IP Scanner's name and
+version, the copyright of Rob Vandenberg, the link `https://github.com/rob-vandenberg/chrono-ip-scanner`, the full
+AGPL-3.0 licence text in a scrolling box, and the buttons "Check for update" and "Close". The repository does not
+exist yet; the link and the update check work once it does.
 
 ## B13. Single instance, windows and dialog boxes
 
-Part A applies: one running instance; the main window, the Settings window and the print preview remember their size
-and place; Shutdown options, About and every message are dialog boxes.
+Part A applies: one running instance; the main window, the Settings window, the About box and the print preview are
+windows and remember their size and place; Shutdown options and every message are dialog boxes.
 
 ## B14. Still to be taken from the reference program
 
 What the screenshots do not show is looked up in the reference program before that part is built: the buttons of
-the action toolbar, the Details pane, the Properties of a shared folder, and the help that Help > Contents opens.
+the action toolbar, the Details pane and the Properties of a shared folder.
