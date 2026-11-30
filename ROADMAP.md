@@ -18,4 +18,4 @@ says; the release script runs at the end, when the owner says.
 | S10 | 0.0.10 | Shut down and Abort shut down | **done** |
 | S11 | 0.0.11 | Save as, Scan from file, favorites, Print preview, Print | **done** |
 | S12 | 0.0.12 | Help: support page, About box, Check for update | **done** |
-| S13 | 0.0.13 | The release script: .deb and .rpm into `dist/` | open |
+| S13 | 0.0.13 | The release script: .deb and .rpm into `dist/` | **done** (written; runs when the owner says) |

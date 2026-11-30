@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Chrono IP Scanner
+GenericName=Network Scanner
+Comment=Find the devices on your network
+Exec=chrono-ip-scanner
+Icon=chrono-ip-scanner
+Terminal=false
+Categories=Network;Utility;
+Keywords=ip;network;scanner;lan;device;mac;

@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/app/CMakeLists.txt 0.0.2
+# src/app/CMakeLists.txt 0.0.13
 
 # --- Version history ----------------------------------------------------
+# v0.0.13: Installed at the root of the program folder, as the packages hold it
 # v0.0.2: Initial release
 
 qt_add_executable(chrono-ip-scanner
@@ -27,5 +28,5 @@ qt_add_executable(chrono-ip-scanner
 target_link_libraries(chrono-ip-scanner PRIVATE chrono_ip_scanner_ui)
 chrono_ip_scanner_strict_warnings(chrono-ip-scanner)
 
-install(TARGETS chrono-ip-scanner RUNTIME DESTINATION bin)
+install(TARGETS chrono-ip-scanner RUNTIME DESTINATION .)
 chrono_ip_scanner_add_translations(chrono-ip-scanner)

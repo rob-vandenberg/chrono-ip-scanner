@@ -52,3 +52,8 @@ build`).
 16. Help: `about_box` (a window: name, version, copyright, the repository link, the AGPL-3.0 text from `LICENSE`
     carried inside the program, Check for update, Close), `src/core/release_check` (GitHub's latest release against
     this version). Help > Open the support page opens the repository.
+17. The release: `build-release.sh` (taken from Chrono Rename): a builder image of Ubuntu 22.04 with our own Qt
+    (`packaging/builder/`), the program folder with Qt's libraries and plugins inside it, `dist/` gets the .deb
+    and the .rpm made with nfpm (`packaging/nfpm.yaml`, which also asks for the Samba tools, traceroute and ping),
+    each tried in bare Ubuntu, Debian, Fedora and openSUSE containers, then the GitHub release. Needs podman, nfpm
+    and gh, and the maintainer's contact in CHRONO_IP_SCANNER_MAINTAINER.

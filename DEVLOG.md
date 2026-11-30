@@ -75,3 +75,9 @@ Print. Tests: test_device_export, test_files.
 
 Open the support page; the About box on F1 as a window with the licence text, kept size and place; Check for
 update against GitHub's latest release. Tests: test_about.
+
+## 30 November 2026: S13, the release script (0.0.13)
+
+`build-release.sh` and `packaging/` adapted from Chrono Rename: no media libraries, Qt's TLS and print plugins, the
+network tools as dependencies, the start menu entry. Written and checked (syntax, a test install that starts), not
+run: it runs at the end, when the owner says.
