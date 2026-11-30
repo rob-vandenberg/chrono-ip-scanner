@@ -12,3 +12,9 @@ describes this program from 40 captures of the reference program. Decisions D-00
 Part A copied again (sections 8 Fonts, 9 License, 10 About box added). Part B: Help holds "Open the support page"
 and "About..." (F1), the About box is a window with the repository link, licence text and Check for update. D-005
 recorded.
+
+## 30 November 2026: S1, the skeleton (0.0.2)
+
+Build in core, windows and program; `-nograb` (L-9), single instance with the activation token, the Noto fonts, the
+settings file, the Poedit translation build, a main window that keeps its size and place. Tests: test_version,
+test_program_start.

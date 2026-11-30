@@ -1,10 +1,33 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 0.0.1 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 0.0.2 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 0.0.1
+# CMakeLists.txt 0.0.2
 
 # --- Version history ----------------------------------------------------
+# v0.0.2: The build: core, windows, program, tests, translations
 # v0.0.1: Initial release
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+option(CHRONO_IP_SCANNER_BUILD_TESTS "Build the tests (a release build leaves them out)" ON)
+option(CHRONO_IP_SCANNER_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Concurrent Gui Network PrintSupport Svg Widgets Test LinguistTools)
+qt_standard_project_setup(REQUIRES 6.8)
+
+include(cmake/ChronoIpScannerBuild.cmake)
+include(cmake/ChronoIpScannerTranslations.cmake)
+
+add_subdirectory(src/core)
+add_subdirectory(src/ui)
+add_subdirectory(src/app)
+
+if(CHRONO_IP_SCANNER_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()

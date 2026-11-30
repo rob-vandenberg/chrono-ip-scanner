@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono IP Scanner, a program that finds the devices on a network.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#include "app_setup.h"
+
+#include "version.h"
+
+#include <QApplication>
+#include <QFont>
+#include <QFontDatabase>
+#include <QIcon>
+
+// --- Version ------------------------------------------------------------
+// app_setup.cpp 0.0.2
+
+// --- Version history ----------------------------------------------------
+// v0.0.2: Initial release, adapted from Chrono Rename
+
+namespace chrono_ip_scanner {
+
+void setUpApplication()
+{
+    QApplication::setOrganizationName(QStringLiteral("chrono-ip-scanner"));
+    QApplication::setApplicationName(QStringLiteral("chrono-ip-scanner"));
+    QApplication::setApplicationVersion(programVersion());
+    // Wayland finds the icon and the name through the start menu entry.
+    QGuiApplication::setDesktopFileName(QStringLiteral("chrono-ip-scanner"));
+    QApplication::setWindowIcon(programIcon());
+    QApplication::setStyle(QStringLiteral("Fusion"));
+    // The program's text is Noto Sans at the desktop's own size (REQUIREMENTS.md, Part A section 8).
+    for (const char* file : {":/fonts/NotoSans-Regular.ttf", ":/fonts/NotoSans-Bold.ttf",
+                             ":/fonts/NotoSansMono-Regular.ttf"}) {
+        QFontDatabase::addApplicationFont(QLatin1String(file));
+    }
+    QFont font = QApplication::font();
+    font.setFamily(QStringLiteral("Noto Sans"));
+    QApplication::setFont(font);
+}
+
+QIcon programIcon()
+{
+    return QIcon(QStringLiteral(":/art/chrono-ip-scanner.svg"));
+}
+
+QtArguments::QtArguments(int argc, char** argv)
+{
+    for (int index = 0; index < argc; ++index) {
+        m_kept.emplace_back(argv[index]);
+        if (index == 0) {
+            m_kept.emplace_back(noGrabSwitch);
+        }
+    }
+    if (m_kept.empty()) {
+        m_kept.emplace_back("chrono-ip-scanner");
+        m_kept.emplace_back(noGrabSwitch);
+    }
+    for (QByteArray& argument : m_kept) {
+        m_pointers.push_back(argument.data());
+    }
+    m_pointers.push_back(nullptr);
+    m_count = static_cast<int>(m_kept.size());
+}
+
+QStringList withoutNoGrab(QStringList arguments)
+{
+    if (arguments.size() > 1 && arguments.at(1) == QLatin1String(noGrabSwitch)) {
+        arguments.removeAt(1);
+    }
+    return arguments;
+}
+
+} // namespace chrono_ip_scanner

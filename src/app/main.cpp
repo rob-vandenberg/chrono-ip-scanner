@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono IP Scanner, a program that finds the devices on a network.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#include "app_setup.h"
+#include "main_window.h"
+#include "single_instance.h"
+
+#include <QApplication>
+#include <QSettings>
+#include <QTranslator>
+
+// --- Version ------------------------------------------------------------
+// main.cpp 0.0.2
+
+// --- Version history ----------------------------------------------------
+// v0.0.2: Initial release: -nograb, one running program, the settings, the translation
+
+int main(int argc, char* argv[])
+{
+    // Before Qt takes it for the first window.
+    const QByteArray activationToken = qgetenv("XDG_ACTIVATION_TOKEN");
+    // No dropdown, menu or pop-up ever takes the whole system's keyboard and mouse (L-9).
+    chrono_ip_scanner::QtArguments qtArguments(argc, argv);
+    QApplication application(qtArguments.count(), qtArguments.values());
+    chrono_ip_scanner::setUpApplication();
+    // Runs once: a second start brings the first to the front and ends (REQUIREMENTS.md, Part A section 1).
+    chrono_ip_scanner::SingleInstance single;
+    if (!single.becomeTheOnlyOne(activationToken)) {
+        return 0;
+    }
+    QSettings settings;
+    // US English is the program's own text; another language only when its translation exists.
+    QTranslator translator;
+    const QString language = settings.value(QStringLiteral("appearance/language"), QStringLiteral("en_US")).toString();
+    if (translator.load(QStringLiteral(":/i18n/chrono-ip-scanner_%1").arg(language))) {
+        QApplication::installTranslator(&translator);
+    }
+    chrono_ip_scanner::MainWindow window(settings);
+    QObject::connect(&single, &chrono_ip_scanner::SingleInstance::showRequested, &window,
+                     &chrono_ip_scanner::MainWindow::comeToFront);
+    window.show();
+    return QApplication::exec();
+}

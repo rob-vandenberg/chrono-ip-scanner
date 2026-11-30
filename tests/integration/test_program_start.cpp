@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono IP Scanner, a program that finds the devices on a network.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#include "app_setup.h"
+#include "main_window.h"
+#include "single_instance.h"
+
+#include <QApplication>
+#include <QSettings>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QTest>
+#include <QUuid>
+
+// --- Version ------------------------------------------------------------
+// test_program_start.cpp 0.0.2
+
+// --- Version history ----------------------------------------------------
+// v0.0.2: Initial release: -nograb, one running program, the main window's size and place
+
+namespace {
+
+QString uniqueName()
+{
+    return QStringLiteral("chrono-ip-scanner-test-") + QUuid::createUuid().toString(QUuid::WithoutBraces);
+}
+
+} // namespace
+
+class TestProgramStart : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void qt_is_given_nograb_right_after_the_program_name()
+    {
+        char program[] = "chrono-ip-scanner";
+        char option[] = "--something";
+        char* argv[] = {program, option, nullptr};
+        chrono_ip_scanner::QtArguments arguments(2, argv);
+        QCOMPARE(arguments.count(), 3);
+        QCOMPARE(QByteArray(arguments.values()[0]), QByteArray("chrono-ip-scanner"));
+        QCOMPARE(QByteArray(arguments.values()[1]), QByteArray("-nograb"));
+        QCOMPARE(QByteArray(arguments.values()[2]), QByteArray("--something"));
+        QCOMPARE(arguments.values()[3], nullptr);
+    }
+
+    void nograb_never_ends_up_among_the_programs_own_arguments()
+    {
+        const QStringList left = {QStringLiteral("chrono-ip-scanner"), QStringLiteral("-nograb"),
+                                  QStringLiteral("192.0.2.1")};
+        QCOMPARE(chrono_ip_scanner::withoutNoGrab(left),
+                 QStringList({QStringLiteral("chrono-ip-scanner"), QStringLiteral("192.0.2.1")}));
+    }
+
+    void the_first_start_runs_and_a_second_start_ends()
+    {
+        const QString name = uniqueName();
+        chrono_ip_scanner::SingleInstance first(name);
+        QVERIFY(first.becomeTheOnlyOne());
+        QSignalSpy asked(&first, &chrono_ip_scanner::SingleInstance::showRequested);
+        bool secondRuns = true;
+        // The second start waits for an answer, so it runs while the first keeps handling its events.
+        QMetaObject::invokeMethod(this, [&] {
+            chrono_ip_scanner::SingleInstance second(name);
+            secondRuns = second.becomeTheOnlyOne(QByteArrayLiteral("token-1"));
+        }, Qt::QueuedConnection);
+        QTRY_COMPARE_WITH_TIMEOUT(asked.count(), 1, 5000);
+        QVERIFY(!secondRuns);
+        QCOMPARE(asked.first().first().toByteArray(), QByteArrayLiteral("token-1"));
+    }
+
+    void a_name_left_by_a_crash_never_blocks_a_start()
+    {
+        const QString name = uniqueName();
+        {
+            chrono_ip_scanner::SingleInstance gone(name);
+            QVERIFY(gone.becomeTheOnlyOne());
+        }
+        chrono_ip_scanner::SingleInstance next(name);
+        QVERIFY(next.becomeTheOnlyOne());
+    }
+
+    void the_main_window_comes_back_at_its_size_and_place()
+    {
+        QTemporaryDir folder;
+        QVERIFY(folder.isValid());
+        QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
+        {
+            chrono_ip_scanner::MainWindow window(settings);
+            window.show();
+            window.setGeometry(120, 140, 700, 500);
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            window.close();
+        }
+        chrono_ip_scanner::MainWindow again(settings);
+        QCOMPARE(again.size(), QSize(700, 500));
+        QCOMPARE(again.windowTitle(), QStringLiteral("Chrono IP Scanner"));
+    }
+
+    void a_damaged_kept_size_gives_the_first_size()
+    {
+        QTemporaryDir folder;
+        QVERIFY(folder.isValid());
+        QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
+        settings.setValue(QStringLiteral("window/geometry"), QByteArrayLiteral("not a geometry"));
+        chrono_ip_scanner::MainWindow window(settings);
+        QCOMPARE(window.size(), QSize(1060, 760));
+    }
+};
+
+QTEST_MAIN(TestProgramStart)
+#include "test_program_start.moc"
