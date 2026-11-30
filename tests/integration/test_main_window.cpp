@@ -30,14 +30,16 @@
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QToolBar>
+#include <QToolButton>
 #include <QtTest>
 
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 0.0.7
+// test_main_window.cpp 0.0.17
 
 // --- Version history ----------------------------------------------------
+// v0.0.17: Every toolbar button has a permanent frame
 // v0.0.7: The rows under a device
 // v0.0.5: Initial release
 
@@ -140,6 +142,14 @@ void TestMainWindow::the_toolbar_has_its_buttons_and_tooltips()
              QStringList({"Explore", "HTTP", "HTTPS", "FTP", "RDP", "Wake-On-LAN"}));
     QVERIFY(m_window->actionToolbar()->isHidden());
     QVERIFY(!m_window->actions().pause->isEnabled());
+    // Every toolbar button keeps its button frame, not only under the mouse (Q25).
+    for (QToolBar* bar : {m_window->miscToolbar(), m_window->actionToolbar()}) {
+        for (QAction* action : bar->actions()) {
+            if (auto* button = qobject_cast<QToolButton*>(bar->widgetForAction(action))) {
+                QVERIFY2(!button->autoRaise(), qPrintable(action->text()));
+            }
+        }
+    }
 }
 
 void TestMainWindow::an_empty_list_greys_what_needs_devices()

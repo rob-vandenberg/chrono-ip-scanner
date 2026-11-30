@@ -81,3 +81,7 @@ update against GitHub's latest release. Tests: test_about.
 `build-release.sh` and `packaging/` adapted from Chrono Rename: no media libraries, Qt's TLS and print plugins, the
 network tools as dependencies, the start menu entry. Written and checked (syntax, a test install that starts), not
 run: it runs at the end, when the owner says.
+
+## 30 November 2026: toolbar buttons with a permanent frame (0.0.17)
+
+Every toolbar button keeps its button frame, not only under the mouse (the owner, Q25). Test: test_main_window.

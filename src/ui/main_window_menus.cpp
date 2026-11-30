@@ -32,9 +32,10 @@
 #include <QUrl>
 
 // --- Version ------------------------------------------------------------
-// main_window_menus.cpp 0.0.12
+// main_window_menus.cpp 0.0.17
 
 // --- Version history ----------------------------------------------------
+// v0.0.17: Every toolbar button has a permanent button frame
 // v0.0.12: About... opens the About box
 // v0.0.5: Initial release: the menus and the toolbars of the reference program
 
@@ -205,6 +206,15 @@ void MainWindow::makeToolbars()
     // The Scan button is large and carries its word beside its icon (B4).
     auto* scanButton = qobject_cast<QToolButton*>(m_miscToolbar->widgetForAction(a.scan));
     scanButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    // Every toolbar button keeps its button frame, not only under the mouse (the owner, Q25): Qt draws toolbar
+    // buttons flat by default.
+    for (QToolBar* bar : {m_miscToolbar, m_actionToolbar}) {
+        for (QAction* action : bar->actions()) {
+            if (auto* button = qobject_cast<QToolButton*>(bar->widgetForAction(action))) {
+                button->setAutoRaise(false);
+            }
+        }
+    }
     setScaledIconSize(m_miscToolbar, iconPixels);
     setScaledIconSize(m_actionToolbar, iconPixels);
     whenScaled(this, [this, scanButton] {
