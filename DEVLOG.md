@@ -115,3 +115,10 @@ Tests: test_main_window, test_program_start.
 The Settings window, the About box and the print preview open centred on the main window the first time, or on the
 desktop when it is not visible; after that at their stored size and place (the owner). The dialog boxes share the
 same centring, now by the window's outer size, title bar included. Test: test_main_window.
+
+## 30 November 2026: tabs and the Scan word scale correctly; own OK and Cancel icons (0.0.23)
+
+The tab bar was scaled twice (half its size at 50%, double at 200%); it is now scaled once. The word beside the Scan
+icon was shortened at every UI scaling but 100%; the icon and word are now centred at their real size. OK and Cancel
+carry our own icons in the program's theme, since the desktop's could not be seen on a light window. Measured at
+every scale from 50% to 200%. Test: test_main_window.

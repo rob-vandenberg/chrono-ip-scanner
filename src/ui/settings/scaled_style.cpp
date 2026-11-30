@@ -31,9 +31,11 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 0.0.19
+// scaled_style.cpp 0.0.23
 
 // --- Version history ----------------------------------------------------
+// v0.0.23: The tab bar scaled once; a tool button's icon and word centred at their real size; own OK and
+//          Cancel icons
 // v0.0.19: A tool button with its word beside its icon has both in its middle (the owner's mockup)
 // v0.0.3: Initial release, adapted from Chrono Rename
 
@@ -105,6 +107,16 @@ public:
             m_icon = &box->iconSize;
         } else if (auto* tool = qstyleoption_cast<QStyleOptionToolButton*>(m_option)) {
             m_icon = &tool->iconSize;
+        } else if (auto* frame = qstyleoption_cast<QStyleOptionTabWidgetFrame*>(m_option)) {
+            // The sizes of the tab bar and the corner widgets the tab widget passes in are already scaled: asked at
+            // 100% they are made 100% too, or the tab bar's place came back scaled a second time.
+            m_frame = frame;
+            m_tabBarWas = frame->tabBarSize;
+            m_leftCornerWas = frame->leftCornerWidgetSize;
+            m_rightCornerWas = frame->rightCornerWidgetSize;
+            frame->tabBarSize = (QSizeF(m_tabBarWas) / factor).toSize();
+            frame->leftCornerWidgetSize = (QSizeF(m_leftCornerWas) / factor).toSize();
+            frame->rightCornerWidgetSize = (QSizeF(m_rightCornerWas) / factor).toSize();
         } else if (auto* tab = qstyleoption_cast<QStyleOptionTab*>(m_option)) {
             m_icon = &tab->iconSize;
             m_tab = tab;
@@ -134,6 +146,11 @@ public:
             m_tab->leftButtonSize = m_leftButtonWas;
             m_tab->rightButtonSize = m_rightButtonWas;
         }
+        if (m_frame != nullptr) {
+            m_frame->tabBarSize = m_tabBarWas;
+            m_frame->leftCornerWidgetSize = m_leftCornerWas;
+            m_frame->rightCornerWidgetSize = m_rightCornerWas;
+        }
     }
 
     AsAtFullSize(const AsAtFullSize&) = delete;
@@ -152,6 +169,10 @@ private:
     QStyleOptionTab* m_tab = nullptr;
     QSize m_leftButtonWas;
     QSize m_rightButtonWas;
+    QStyleOptionTabWidgetFrame* m_frame = nullptr;
+    QSize m_tabBarWas;
+    QSize m_leftCornerWas;
+    QSize m_rightCornerWas;
 };
 
 // The style draws the control at its 100% size
@@ -330,6 +351,22 @@ bool isToolbarButton(const QWidget* widget)
            && widget->objectName() != QLatin1String("qt_toolbar_ext_button");
 }
 
+// A tool button with its word beside its icon (Scan) has both together in its middle, not on its left (the owner's
+// mockup, 30 November 2026). The style draws them from the left edge of the place it is given, so that edge moves
+// right by half the room left over, measured with the real icon, gap and font: the right edge stays, so the word
+// keeps all the room it had and is never shortened.
+void centreBesideIcon(QStyleOptionToolButton& tool)
+{
+    if (tool.toolButtonStyle != Qt::ToolButtonTextBesideIcon || tool.icon.isNull() || tool.text.isEmpty()) {
+        return;
+    }
+    constexpr int iconGap = 4; // Qt's own gap between the icon and the word, in real pixels at every scale
+    const int content = tool.iconSize.width() + iconGap + tool.fontMetrics.horizontalAdvance(tool.text);
+    if (content < tool.rect.width()) {
+        tool.rect.setLeft(tool.rect.left() + (tool.rect.width() - content) / 2);
+    }
+}
+
 } // namespace
 
 bool isMeasuringAtFullSize()
@@ -484,27 +521,6 @@ void ScaledStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* op
 void ScaledStyle::drawControl(ControlElement element, const QStyleOption* option, QPainter* painter,
                               const QWidget* widget) const
 {
-    // A tool button with its word beside its icon (Scan) has both together in its middle, not on its left (the
-    // owner's mockup, 30 November 2026). The style draws them from the left of the place it is given, so it is given
-    // a place exactly as wide as the icon, its gap and the word, in the middle; once there, it is drawn as before.
-    if (element == CE_ToolButtonLabel) {
-        if (const auto* tool = qstyleoption_cast<const QStyleOptionToolButton*>(option);
-            tool != nullptr && tool->toolButtonStyle == Qt::ToolButtonTextBesideIcon && !tool->icon.isNull()
-            && !tool->text.isEmpty()) {
-            constexpr int iconGap = 4; // Qt's own gap between the icon and the word
-            const int content = tool->iconSize.width() + iconGap + tool->fontMetrics.horizontalAdvance(tool->text);
-            if (content < tool->rect.width()) {
-                QStyleOptionToolButton centred(*tool);
-                centred.rect = QRect(tool->rect.x() + (tool->rect.width() - content) / 2, tool->rect.y(), content,
-                                     tool->rect.height());
-                drawControl(element, &centred, painter, widget);
-                return;
-            }
-        }
-    }
-    // The icon and words of a tool button whose frame is drawn scaled: drawn at their real size on their real
-    // place, as the words are in drawItemText. An icon drawn at 100% and reduced was made from its picture at the
-    // wrong size and then resampled, and came out out of focus (Chrono Rename's D-027).
     if (element == CE_ToolButtonLabel && scaledWords != nullptr && scaledFactor != 1.0 && painter != nullptr) {
         if (const auto* tool = qstyleoption_cast<const QStyleOptionToolButton*>(option)) {
             QStyleOptionToolButton real(*tool);
@@ -516,6 +532,7 @@ void ScaledStyle::drawControl(ControlElement element, const QStyleOption* option
                                                       qRound(tool->iconSize.height() * scaledFactor));
             QFont* words = scaledWords;
             real.fontMetrics = QFontMetrics(*words);
+            centreBesideIcon(real);
             const bool measuringWas = measuringAtFullSize;
             scaledWords = nullptr;
             measuringAtFullSize = false;
@@ -531,6 +548,13 @@ void ScaledStyle::drawControl(ControlElement element, const QStyleOption* option
     }
     const double factor = scaleFactor();
     if (factor == 1.0 || measuringAtFullSize || isDrawnDirectly(element)) {
+        if (const auto* tool = qstyleoption_cast<const QStyleOptionToolButton*>(option);
+            element == CE_ToolButtonLabel && tool != nullptr && !measuringAtFullSize) {
+            QStyleOptionToolButton centred(*tool);
+            centreBesideIcon(centred);
+            QProxyStyle::drawControl(element, &centred, painter, widget);
+            return;
+        }
         QProxyStyle::drawControl(element, option, painter, widget);
         return;
     }
@@ -559,6 +583,14 @@ QIcon ScaledStyle::standardIcon(StandardPixmap icon, const QStyleOption* option,
     // Qt's own is black in both themes.
     if (icon == SP_ToolBarHorizontalExtensionButton) {
         return toolbarIcon(QStringLiteral("toolbar-more"));
+    }
+    // The OK and Cancel buttons of every window and dialog box carry our own icons in the program's theme: the
+    // desktop's are coloured for the desktop's theme and could not be seen on a light window (the owner).
+    if (icon == SP_DialogOkButton) {
+        return toolbarIcon(QStringLiteral("ok"));
+    }
+    if (icon == SP_DialogCancelButton) {
+        return toolbarIcon(QStringLiteral("cancel"));
     }
     return QProxyStyle::standardIcon(icon, option, widget);
 }

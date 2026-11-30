@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "app_setup.h"
+#include "toolbar_icon.h"
 #include "settings/settings_window.h"
 #include "about_box.h"
 #include "device_list_model.h"
@@ -35,15 +36,18 @@
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QToolBar>
+#include <QStyle>
+#include <QTabBar>
 #include <QToolButton>
 #include <QtTest>
 
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 0.0.22
+// test_main_window.cpp 0.0.23
 
 // --- Version history ----------------------------------------------------
+// v0.0.23: Tabs and the Scan word at 50% and 200%; our own OK and Cancel icons
 // v0.0.22: The windows open centred on the main window the first time
 // v0.0.21: The owner's first-start size and column widths
 // v0.0.20: Rows 24 pixels high with the larger row icons (the owner)
@@ -99,6 +103,8 @@ private slots:
     void the_rows_are_the_owners_height_with_larger_icons();
     void the_first_start_has_the_owners_size_and_column_widths();
     void the_windows_open_centred_on_the_main_window_the_first_time();
+    void the_tabs_and_the_scan_word_scale_once();
+    void ok_and_cancel_carry_our_own_icons();
 
 private:
     std::unique_ptr<QTemporaryDir> m_folder;
@@ -349,6 +355,52 @@ void TestMainWindow::the_windows_open_centred_on_the_main_window_the_first_time(
                             .arg(about->x()).arg(about->y()).arg(about->width()).arg(about->height())
                             .arg(middle.x()).arg(middle.y())));
     about->close();
+}
+
+void TestMainWindow::the_tabs_and_the_scan_word_scale_once()
+{
+    for (const int scale : {50, 200}) {
+        m_appearance->setScale(scale);
+        MainWindow window(*m_settings, *m_appearance);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        // The tab bar gets the height it asks for: it was scaled a second time, half at 50% and double at 200%.
+        QTabBar* bar = window.tabs()->tabBar();
+        QVERIFY2(std::abs(bar->height() - bar->sizeHint().height()) <= 1,
+                 qPrintable(QStringLiteral("%1%: %2 of %3").arg(scale).arg(bar->height()).arg(bar->sizeHint().height())));
+        // The word beside the Scan icon is drawn in full: shortened, its ink was about two thirds as wide.
+        auto* scan = qobject_cast<QToolButton*>(window.miscToolbar()->widgetForAction(window.actions().scan));
+        const QImage drawn = scan->grab().toImage();
+        const QColor face = drawn.pixelColor(drawn.width() / 2, 4);
+        int first = drawn.width();
+        int last = -1;
+        for (int x = 4; x < drawn.width() - 4; ++x) {
+            for (int y = 4; y < drawn.height() - 4; ++y) {
+                if (std::abs(drawn.pixelColor(x, y).lightness() - face.lightness()) > 60) {
+                    first = std::min(first, x);
+                    last = std::max(last, x);
+                }
+            }
+        }
+        const int needed = scan->iconSize().width() * 18 / 24 + 4 + scan->fontMetrics().horizontalAdvance(scan->text());
+        QVERIFY2(last - first + 1 >= needed * 85 / 100,
+                 qPrintable(QStringLiteral("%1%: ink %2 of %3").arg(scale).arg(last - first + 1).arg(needed)));
+    }
+    m_appearance->setScale(100);
+}
+
+void TestMainWindow::ok_and_cancel_carry_our_own_icons()
+{
+    // The desktop's icons are coloured for the desktop's theme and could not be seen on a light window.
+    for (const Theme theme : {Theme::Light, Theme::Dark}) {
+        m_appearance->setTheme(theme);
+        const QStyle* style = QApplication::style();
+        QCOMPARE(style->standardIcon(QStyle::SP_DialogOkButton).pixmap(16).toImage(),
+                 toolbarIcon(QStringLiteral("ok")).pixmap(16).toImage());
+        QCOMPARE(style->standardIcon(QStyle::SP_DialogCancelButton).pixmap(16).toImage(),
+                 toolbarIcon(QStringLiteral("cancel")).pixmap(16).toImage());
+    }
+    m_appearance->setTheme(Theme::System);
 }
 
 QTEST_MAIN(TestMainWindow)

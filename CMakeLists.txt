@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 0.0.22 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 0.0.23 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 0.0.22
+# CMakeLists.txt 0.0.23
 
 # --- Version history ----------------------------------------------------
+# v0.0.23: Tabs and the Scan word scale correctly; our own OK and Cancel icons
 # v0.0.22: Windows open centred on the main window the first time
 # v0.0.21: The owner's first-start size and column widths; --reset
 # v0.0.20: The Scan button 26 pixels narrower; rows 24 pixels high; larger row icons
