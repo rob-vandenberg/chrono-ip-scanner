@@ -31,9 +31,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 0.0.3
+// scaled_style.cpp 0.0.19
 
 // --- Version history ----------------------------------------------------
+// v0.0.19: A tool button with its word beside its icon has both in its middle (the owner's mockup)
 // v0.0.3: Initial release, adapted from Chrono Rename
 
 namespace chrono_ip_scanner {
@@ -483,6 +484,24 @@ void ScaledStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* op
 void ScaledStyle::drawControl(ControlElement element, const QStyleOption* option, QPainter* painter,
                               const QWidget* widget) const
 {
+    // A tool button with its word beside its icon (Scan) has both together in its middle, not on its left (the
+    // owner's mockup, 30 November 2026). The style draws them from the left of the place it is given, so it is given
+    // a place exactly as wide as the icon, its gap and the word, in the middle; once there, it is drawn as before.
+    if (element == CE_ToolButtonLabel) {
+        if (const auto* tool = qstyleoption_cast<const QStyleOptionToolButton*>(option);
+            tool != nullptr && tool->toolButtonStyle == Qt::ToolButtonTextBesideIcon && !tool->icon.isNull()
+            && !tool->text.isEmpty()) {
+            constexpr int iconGap = 4; // Qt's own gap between the icon and the word
+            const int content = tool->iconSize.width() + iconGap + tool->fontMetrics.horizontalAdvance(tool->text);
+            if (content < tool->rect.width()) {
+                QStyleOptionToolButton centred(*tool);
+                centred.rect = QRect(tool->rect.x() + (tool->rect.width() - content) / 2, tool->rect.y(), content,
+                                     tool->rect.height());
+                drawControl(element, &centred, painter, widget);
+                return;
+            }
+        }
+    }
     // The icon and words of a tool button whose frame is drawn scaled: drawn at their real size on their real
     // place, as the words are in drawItemText. An icon drawn at 100% and reduced was made from its picture at the
     // wrong size and then resampled, and came out out of focus (Chrono Rename's D-027).

@@ -32,9 +32,10 @@
 #include <QUrl>
 
 // --- Version ------------------------------------------------------------
-// main_window_menus.cpp 0.0.17
+// main_window_menus.cpp 0.0.19
 
 // --- Version history ----------------------------------------------------
+// v0.0.19: The toolbar buttons 24 pixels lower (the owner's mockup)
 // v0.0.17: Every toolbar button has a permanent button frame
 // v0.0.12: About... opens the About box
 // v0.0.5: Initial release: the menus and the toolbars of the reference program
@@ -44,8 +45,9 @@ namespace chrono_ip_scanner {
 namespace {
 
 const QString supportPage = QStringLiteral("https://github.com/rob-vandenberg/chrono-ip-scanner");
-// The size of a toolbar button, in the reference program's pixels (measured).
-constexpr int buttonHeight = 47;
+// The size of a toolbar button, in the reference program's pixels (measured). The height is the owner's own: 24
+// pixels lower than the reference's 47 at desktop text of 11 points and 100% (his mockup of 30 November 2026).
+constexpr int buttonHeight = 31;
 constexpr int scanWidth = 90;
 constexpr int buttonWidth = 29;
 // The Scan icon is larger than the others.

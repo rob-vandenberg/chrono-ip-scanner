@@ -91,3 +91,8 @@ Every toolbar button keeps its button frame, not only under the mouse (the owner
 The main window's title reads "Chrono IP Scanner" and the version (the owner). The release script shows the
 package manager's last messages when a package does not install in a test container (the owner, Q26). Test:
 test_program_start.
+
+## 30 November 2026: lower toolbar buttons, Scan centred (0.0.19)
+
+The toolbar buttons 24 pixels lower at desktop text of 11 points (31 reference pixels instead of 47), and the Scan
+button's icon and word together in its middle, as in the owner's mockup. Test: test_main_window.

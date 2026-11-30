@@ -18,6 +18,7 @@
 #include "app_setup.h"
 #include "device_list_model.h"
 #include "device_view.h"
+#include "fixed_places.h"
 #include "main_window.h"
 #include "range_box.h"
 #include "settings/appearance.h"
@@ -36,9 +37,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 0.0.17
+// test_main_window.cpp 0.0.19
 
 // --- Version history ----------------------------------------------------
+// v0.0.19: The owner's lower toolbar buttons; Scan's icon and word in its middle
 // v0.0.17: Every toolbar button has a permanent frame
 // v0.0.7: The rows under a device
 // v0.0.5: Initial release
@@ -86,6 +88,7 @@ private slots:
     void netbios_group_user_and_date_are_hidden_at_first();
     void the_range_box_shows_its_example();
     void a_device_shows_its_services_and_shares_under_it();
+    void the_toolbar_buttons_are_the_owners_height_and_scan_is_centred();
 
 private:
     std::unique_ptr<QTemporaryDir> m_folder;
@@ -252,6 +255,41 @@ void TestMainWindow::a_device_shows_its_services_and_shares_under_it()
     QCOMPARE(shown->index(1, 0, row).data().toString(), QStringLiteral("HTTPS"));
     QCOMPARE(shown->index(2, 0, row).data().toString(), QStringLiteral("Pictures"));
     QVERIFY(m_window->currentView()->isFirstColumnSpanned(0, row));
+}
+
+void TestMainWindow::the_toolbar_buttons_are_the_owners_height_and_scan_is_centred()
+{
+    m_appearance->setTheme(Theme::Light);
+    QToolBar* bar = m_window->miscToolbar();
+    for (QAction* action : bar->actions()) {
+        if (QWidget* button = bar->widgetForAction(action); button != nullptr && !action->isSeparator()) {
+            // 31 reference pixels: 24 lower than the reference's 47 at desktop text of 11 points (the owner).
+            QCOMPARE(button->height(), placedSize(31));
+        }
+    }
+    // The Scan button's icon and word stand in its middle: as much room on their left as on their right.
+    auto* scan = qobject_cast<QToolButton*>(bar->widgetForAction(m_window->actions().scan));
+    const QImage drawn = scan->grab().toImage();
+    const QColor face = drawn.pixelColor(drawn.width() / 2, 2);
+    int first = drawn.width();
+    int last = -1;
+    for (int x = 3; x < drawn.width() - 3; ++x) {
+        for (int y = 3; y < drawn.height() - 3; ++y) {
+            const QColor seen = drawn.pixelColor(x, y);
+            if (std::abs(seen.lightness() - face.lightness()) > 60) {
+                first = std::min(first, x);
+                last = std::max(last, x);
+            }
+        }
+    }
+    QVERIFY(last > first);
+    // The Scan icon's triangle starts 6 of its 24 grid pixels in (art/icons-*/scan.svg): blank inside the icon, not
+    // room beside it.
+    const int iconBlank = scan->iconSize().width() * 6 / 24;
+    const int leftRoom = first - iconBlank;
+    const int rightRoom = drawn.width() - 1 - last;
+    QVERIFY2(std::abs(leftRoom - rightRoom) <= 4, qPrintable(QStringLiteral("left %1, right %2").arg(leftRoom).arg(rightRoom)));
+    m_appearance->setTheme(Theme::System);
 }
 
 QTEST_MAIN(TestMainWindow)
