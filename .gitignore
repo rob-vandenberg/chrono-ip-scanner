@@ -1,0 +1,11 @@
+# Private, never in git (G-30)
+HANDOVER.md
+TODO.md
+scratchpad/
+dist/
+build/
+build-*/
+__pycache__/
+
+# Captures of the reference program hold private network data; they live in the private folder only
+reference-screens/

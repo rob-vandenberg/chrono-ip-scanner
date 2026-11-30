@@ -1,0 +1,292 @@
+# Requirements of Chrono IP Scanner
+
+Chrono IP Scanner is a Linux network scanner. Part A holds the requirements of every chrono program (a copy of
+the shared application requirements). Part B holds the requirements of this program.
+
+# Part A: Application requirements
+
+These requirements apply to every chrono program.
+
+---
+
+## 1. Single instance
+
+On start, the application checks whether another instance is already running. If it is, the application brings
+that running instance to the foreground and closes itself.
+
+---
+
+## 2. Window or dialog box
+
+The application has two kinds of windows, and each kind follows its own rules. On Windows this difference is
+clearly defined; on Linux it is less clear, so this section defines it.
+
+| | Dialog box | Window |
+|---|---|---|
+| **Purpose** | Tells or asks the user one thing | A place where the user works |
+| **Typical content** | A message, a confirmation or an error, with one or a few buttons | More than a message: lists, tables, trees, text fields |
+| **Amount of content** | Known in advance; it always fits | Variable; it can grow beyond any fixed size |
+| **Size** | Fixed | Resizable |
+
+**The test:** if the user would ever want more room to see the content, it is a window. Otherwise it is a dialog
+box.
+
+Any window that holds content of a variable amount, such as a list or a text field with variable text, must be
+resizable.
+
+---
+
+## 3. Windows
+
+1. The main application window remembers its size and position, and restores them at startup.
+2. Every other window inside the application also remembers its size and position, and restores them when it
+   opens again.
+3. This applies to windows only, not to dialog boxes.
+
+---
+
+## 4. Dialog boxes
+
+| # | Rule |
+|---|---|
+| 1 | A dialog box has a fixed size. |
+| 2 | It has no minimize or maximize button, only a close button. |
+| 3 | It opens centered on the main application window, or centered on the desktop when the main window is not visible. |
+
+---
+
+## 5. Settings window
+
+The Settings window is the only part of the application that differs from the reference program.
+
+All chrono programs share a similar Settings window:
+
+1. **Left:** a sidebar with the sections.
+2. **Right:** the content of the selected section.
+
+### 5.1 General section
+
+The first section of the Settings window is **General**. It holds at least these settings:
+
+| # | Setting | Values | Default |
+|---|---|---|---|
+| 1 | Language | The available translations | US English |
+| 2 | Theme | Dark, Light, Follow the system | Follow the system |
+| 3 | UI Scaling | A slider from 50% to 200% that scales the entire UI (see section 7) | 100% |
+
+![Example: the minimum required for Settings > General (Chrono Rename)](images/settings-general-example.png)
+
+*Example: the minimum required for Settings > General (Chrono Rename)*
+
+---
+
+## 6. Translations
+
+1. The application supports multiple languages through PoEdit from the start.
+2. Initially, development uses US English only. US English is the primary language.
+3. Translations into other languages are added later.
+
+---
+
+## 7. UI Scaling
+
+The UI Scaling slider:
+
+1. Ranges from 50% to 200%.
+2. Has a tick mark at every 25%: 50, 75, 100, 125, 150, 175 and 200%.
+3. Moves up or down in steps of 5%.
+4. Defaults to 100%.
+
+What scales:
+
+1. The main application window scales its content but keeps its own size.
+2. Every other window and every dialog box scales completely: its content and the size of the window itself.
+3. Scaling works in both directions: scaling up makes every window other than the main window, and every dialog box,
+   larger; scaling down makes it smaller by the same measure.
+
+> [!WARNING]
+> **This is trickier than it looks.**
+>
+> 1. Do **NOT** trust your own judgement. Look at how Chrono Rename does this.
+> 2. This is **NOT** just a matter of resizing fonts!
+> 3. Again: **DO NOT JUDGE THIS ON YOUR OWN!** Read the full implementation in Chrono Rename. Do not glance at it
+>    and think you can figure it out yourself. You can't!
+
+---
+
+# Part B: Chrono IP Scanner
+
+## B1. Principle
+
+1. Chrono IP Scanner has the functionality and the window layout of the reference program, a well-known network
+   scanner for Windows: the same windows, menus, toolbar, columns, right-click menus and behaviour.
+2. What differs: the icons, colours and fonts are our own; the Settings window is the chrono Settings window (Part A,
+   section 5); features of the reference program that only serve its maker's other products or website are left out
+   (B11).
+3. Labels, menu items and short texts follow the reference program's wording. Longer explanatory texts say the same
+   in the same tone, in our own sentences.
+4. The program runs on Linux only.
+
+## B2. Main window
+
+1. Title: "Chrono IP Scanner". At the first start the window has the reference program's size (1060 by 760 pixels
+   outside, at text of the desktop's size and 100% UI scaling, as Chrono Rename measures its reference); afterwards
+   the size and place it had when it closed (Part A, section 3). Every part stands at the reference program's place.
+2. From top to bottom: the menu bar; the toolbar; the range box with the Search box on its right; the tabs Results
+   and Favorites; the list of devices; the status bar.
+3. Only the list grows and shrinks with the window; the other parts keep their height.
+
+## B3. Menus
+
+| Menu | Items (shortcut) |
+|---|---|
+| File | Scan from file... · Load favorites... · Save as... (Ctrl+S) · Print preview... · Print... (Ctrl+P) · Exit (Ctrl+F4) |
+| View | Expand all (Ctrl+Num +) · Collapse all (Ctrl+Num -) · Show alive · Show dead · Show unknown · Show miscellaneous toolbar · Show action toolbar · Lock toolbars · Show the Details pane |
+| Settings | Options... |
+| Help | Contents (F1) · About... |
+
+1. Separators stand where the reference program has them: File after Scan from file, after Save as and after
+   Print; View after Collapse all, after Show unknown, after Show action toolbar and after Lock toolbars.
+2. Save as, Print preview and Print are greyed while the list is empty; so are Expand all and Collapse all.
+3. Show alive, Show dead, Show miscellaneous toolbar and Lock toolbars are ticked at the first start; Show unknown,
+   Show action toolbar and Show the Details pane are not. Every tick is remembered.
+4. Show alive, Show dead and Show unknown show or hide the devices of that status in the list.
+5. Options... opens the Settings window (B10).
+6. Help > Contents opens the program's own help; About... opens the About dialog box (B12).
+
+## B4. Toolbar
+
+The miscellaneous toolbar, from left to right:
+
+| Button | Tooltip | What it does |
+|---|---|---|
+| Scan (large, with its label) | Scan | Scans the ranges in the range box. While a scan runs it becomes Stop, which ends the scan. |
+| Pause | Pause | Pauses the running scan; pressed again, the scan goes on. Greyed while no scan runs. |
+| IP | Subnet of this machine will be scanned | Puts the subnet of this computer in the range box. |
+| C | Subnet of class "C" will be scanned | Puts the class C subnet (x.x.x.1-254) of this computer in the range box. |
+| Expand all | Expand all | Opens every device row. |
+| Collapse all | Collapse all | Closes every device row. |
+
+1. A separator stands after Pause and after C.
+2. While a scan runs, IP and C are greyed.
+3. The action toolbar (View > Show action toolbar) holds the actions of the right-click menu of a device. Its exact
+   buttons are taken from the reference program before it is built (B14).
+4. Lock toolbars keeps the toolbars where they are; without it they can be moved.
+
+## B5. Range box and Search box
+
+1. The range box takes IP addresses, ranges and lists, for example `192.0.2.1-100, 192.0.2.200`. While it is
+   empty or not being edited, the right end shows in grey: "Example: 192.0.2.1-100, 192.0.2.200". The reference
+   program's example uses a common home network range instead; ours uses the range set aside for documentation,
+   because the push scan refuses home network addresses in the project.
+2. The range box remembers the last ranges scanned for the next start. At the very first start it holds the subnet
+   of this computer.
+3. Enter in the range box starts the scan.
+4. On the Favorites tab the range box is greyed and shows "Favorites list will be scanned": Scan then scans the
+   favorites.
+5. While a scan runs the range box and the tabs are greyed.
+6. The Search box (with a magnifier icon, grey text "Search") shows only the devices whose text holds what is
+   typed, as the person types.
+
+## B6. The list of devices
+
+1. Columns, as in the reference program: Status, Name, IP, Manufacturer, MAC address, Comments; and on request
+   NetBIOS group, User and Date.
+2. A right-click on the column header opens a menu with a tick for every column. Status is always shown (greyed in
+   the menu). User and Date are greyed while their resource is not scanned (B10.3).
+3. A click on a column header sorts by it; the IP column sorts by number. At the first start the list is sorted by
+   IP.
+4. Column widths and the shown columns are remembered.
+5. Status shows an icon: alive, dead or unknown. Name is the device's name (DNS or NetBIOS); where none is found,
+   the IP address, or the MAC address where that is the only name.
+6. Manufacturer comes from the MAC address, through a list of manufacturers carried with the program.
+7. A device row with more to show has an arrow; opened, it shows one row per service found (HTTP, HTTPS, FTP, RDP,
+   each with what the server tells about itself, for example "HTTP, Apache/2") and one row per shared folder and
+   printer.
+8. A double-click on a device opens it as Explore does (B7).
+9. The Favorites tab is a second list with the same columns and menus, holding the devices added to it; it is kept
+   between starts.
+
+## B7. Right-click menus
+
+**A device row (Results tab):** Explore (bold, the default) · Tools > · Copy > · Rescan · Save as... · Add to
+favorites · Rename · Edit comment · Advanced >. Separators after Tools, after Save as and after Add to favorites.
+
+1. Explore opens the device's shared folders in the file manager.
+2. Tools >: Ping · Tracert · Telnet · SSH · HTTP · HTTPS · FTP · RDP · Wake-On-LAN.
+   1. Ping and Tracert run in a terminal window (Tracert with `traceroute`).
+   2. Telnet and SSH run in a terminal window, or with the program set in Settings > Misc.
+   3. HTTP, HTTPS and FTP open the address in the program set in Settings > Misc, or else in the desktop's own
+      program for it.
+   4. RDP opens a remote desktop session with the RDP program installed on the computer.
+   5. Wake-On-LAN sends the wake-up packet to the device's MAC address at once.
+3. Copy >: All · Shared folders · Name · IP · NetBIOS group · Manufacturer · MAC address (separators after All and
+   after Shared folders). Each puts that text on the clipboard.
+4. Rescan scans this device again. Save as... saves the selected devices (B8).
+5. Add to favorites adds the device to the Favorites tab. On the Favorites tab this item is Delete, which removes it
+   from the favorites.
+6. Rename and Edit comment edit the Name or Comments cell in the list itself. A name or comment given this way is
+   kept for that device between scans and starts.
+7. Advanced >: Shut down... · Abort shut down.
+   1. Shut down... opens the dialog box "Shutdown options": Use Windows authentication (ticked: the user name and
+      password below are used; not ticked: they are greyed), User name, Password, Timeout (sec) (60), Message,
+      Forced shutdown, Reboot; buttons Shutdown and Cancel. It shuts down or restarts a Windows computer through the
+      Samba tools.
+   2. Abort shut down cancels a shutdown that is still counting down.
+
+**A shared folder row:** Explore (bold) · Copy path · Properties. Copy path puts the share's address on the
+clipboard; Properties shows the share's details.
+
+**A service row:** one item, the service itself (for example HTTP), which opens it as Tools does.
+
+## B8. Files and printing
+
+1. Save as... saves the list (or the selected devices) as HTML, XML or CSV. The save window offers "Use comma as CSV
+   delimiter".
+2. Scan from file... reads ranges from a text file ("IP Scanner ranges (*.txt)") and scans them.
+3. Load favorites... reads favorites from an XML file ("Xml files (*.xml)").
+4. Print preview... and Print... print the list as a table with the shown columns, each device followed by its
+   services and shared folders, as the reference program prints it. The preview window is a window (Part A,
+   section 2).
+
+## B9. Status bar
+
+1. It shows "N alive, N dead, N unknown".
+2. While a scan runs it starts with the percentage ("28%, 60 alive, 0 dead, 0 unknown") and shows a progress bar
+   over the rest of its width.
+3. The right corner has the size grip.
+
+## B10. Settings window
+
+The chrono Settings window (Part A, section 5), opened by Settings > Options.... Its sections, in this order:
+
+1. **General** (Part A, section 5.1).
+2. **Performance:** High-accuracy scanning (lower speed) (ticked at the first start); Scanning speed, a slider from
+   "Slow scanning, low CPU usage" to "Fast scanning, high CPU usage".
+3. **Resources:** under "Scan resources:" Shared folders and printers, HTTP, HTTPS, FTP, NetBIOS group (ticked at the
+   first start); Active user name, RDP, Date, time, time zone (not ticked).
+4. **Misc:** SSH, Telnet, FTP client and HTTP client, each a field with a "..." button to choose the program;
+   Alternate background color in tables; NetBIOS names charset (a dropdown, US English at the first start); Delete
+   stored data, which, after a confirmation, removes the stored favorites, names, comments and ranges.
+
+## B11. Left out
+
+What only serves the reference program's maker is not built (the owner, Q8): its remote-control product (the
+toolbar, the menu, the right-click submenu, the install items in Help, and its port settings under Resources), the
+web links in Help (report a bug, request a feature, community), Check for updates and its setting, and the Language
+submenu (the language is in Settings > General).
+
+## B12. About
+
+A dialog box: the program's name and version, "for Linux", its licence, the copyright of Rob Vandenberg, and an OK
+button.
+
+## B13. Single instance, windows and dialog boxes
+
+Part A applies: one running instance; the main window, the Settings window and the print preview remember their size
+and place; Shutdown options, About and every message are dialog boxes.
+
+## B14. Still to be taken from the reference program
+
+What the screenshots do not show is looked up in the reference program before that part is built: the buttons of
+the action toolbar, the Details pane, the Properties of a shared folder, and the help that Help > Contents opens.
