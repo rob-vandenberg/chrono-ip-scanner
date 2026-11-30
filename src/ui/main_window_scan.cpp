@@ -32,9 +32,10 @@
 #include <QTabWidget>
 
 // --- Version ------------------------------------------------------------
-// main_window_scan.cpp 0.0.8
+// main_window_scan.cpp 0.0.9
 
 // --- Version history ----------------------------------------------------
+// v0.0.9: Rescan of chosen devices; kept names and comments
 // v0.0.8: Settings > Performance and Misc
 // v0.0.7: Names, NetBIOS group, user, date, services and shares of every device
 // v0.0.6: Initial release: Scan, Stop, Pause, the IP and C buttons, the progress
@@ -94,10 +95,15 @@ void MainWindow::startScan()
         addresses = parsed.addresses;
         m_settings.setValue(rangesKey, m_rangeBox->text().trimmed());
     }
-    if (addresses.isEmpty()) {
+    scanAddresses(addresses, isFavoritesShown() ? m_favoritesModel : m_resultsModel);
+}
+
+void MainWindow::scanAddresses(const QList<quint32>& addresses, DeviceListModel* model)
+{
+    if (addresses.isEmpty() || isScanning()) {
         return;
     }
-    m_scanned = isFavoritesShown() ? m_favoritesModel : m_resultsModel;
+    m_scanned = model;
     ScanOptions options;
     options.highAccuracy = m_settings.value(scan_settings::highAccuracy, true).toBool();
     options.parallel = scan_settings::parallelFor(m_settings.value(scan_settings::speed, scan_settings::standardSpeed).toInt());
@@ -150,6 +156,7 @@ void MainWindow::showProbed(const ProbeResult& result)
         device.services = result.services;
         device.shares = result.shares;
     }
+    putKept(device);
     m_scanned->putDevice(device);
 }
 

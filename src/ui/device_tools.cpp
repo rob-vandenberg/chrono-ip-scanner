@@ -1,0 +1,180 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono IP Scanner, a program that finds the devices on a network.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#include "device_tools.h"
+
+#include "settings/section_scanning.h"
+#include "wake_on_lan.h"
+
+#include <QCoreApplication>
+#include <QDesktopServices>
+#include <QFileInfo>
+#include <QMessageBox>
+#include <QProcess>
+#include <QSettings>
+#include <QStandardPaths>
+
+// --- Version ------------------------------------------------------------
+// device_tools.cpp 0.0.9
+
+// --- Version history ----------------------------------------------------
+// v0.0.9: Initial release
+
+namespace chrono_ip_scanner {
+
+namespace {
+
+QString tr(const char* text)
+{
+    return QCoreApplication::translate("DeviceTools", text);
+}
+
+void tell(QWidget* parent, const QString& text)
+{
+    QMessageBox::information(parent, QStringLiteral("Chrono IP Scanner"), text);
+}
+
+// Starts it apart from this program; false when it is not on the computer or does not start.
+bool start(const QStringList& command)
+{
+    if (command.isEmpty()
+        || (QStandardPaths::findExecutable(command.first()).isEmpty() && !QFileInfo(command.first()).isExecutable())) {
+        return false;
+    }
+    return QProcess::startDetached(command.first(), command.mid(1));
+}
+
+// The program the person chose in Settings > Misc, with the address as its argument; the default otherwise.
+bool startChosen(QSettings& settings, const QString& key, const QString& address, const QStringList& fallback)
+{
+    const QString chosen = settings.value(key).toString().trimmed();
+    if (!chosen.isEmpty()) {
+        return start({chosen, address});
+    }
+    return start(fallback);
+}
+
+QString address(const Device& device)
+{
+    return device.address.toString();
+}
+
+} // namespace
+
+QStringList inTerminal(const QStringList& command)
+{
+    // The desktop's own terminal first (Debian and Ubuntu name it x-terminal-emulator), then the common ones.
+    const struct
+    {
+        const char* program;
+        const char* run; // the option before the command
+    } terminals[] = {{"x-terminal-emulator", "-e"}, {"konsole", "-e"}, {"gnome-terminal", "--"},
+                     {"xfce4-terminal", "-x"}, {"mate-terminal", "-x"}, {"lxterminal", "-e"}, {"xterm", "-e"}};
+    for (const auto& terminal : terminals) {
+        if (!QStandardPaths::findExecutable(QLatin1String(terminal.program)).isEmpty()) {
+            return QStringList{QLatin1String(terminal.program), QLatin1String(terminal.run)} + command;
+        }
+    }
+    return {};
+}
+
+QString shareAddress(const Device& device, const QString& share)
+{
+    return QStringLiteral("smb://") + address(device) + QLatin1Char('/') + share;
+}
+
+QUrl serviceUrl(const Device& device, DeviceService::Kind kind)
+{
+    const QString scheme = kind == DeviceService::Kind::Https ? QStringLiteral("https")
+                           : kind == DeviceService::Kind::Ftp ? QStringLiteral("ftp")
+                                                              : QStringLiteral("http");
+    return QUrl(scheme + QStringLiteral("://") + address(device) + QLatin1Char('/'));
+}
+
+void explore(const Device& device, const QString& share, QWidget* parent)
+{
+    if (!QDesktopServices::openUrl(QUrl(shareAddress(device, share)))) {
+        tell(parent, tr("No file manager could open %1.").arg(shareAddress(device, share)));
+    }
+}
+
+void runTool(DeviceTool tool, const Device& device, QSettings& settings, QWidget* parent)
+{
+    const QString ip = address(device);
+    bool started = true;
+    switch (tool) {
+    case DeviceTool::Ping:
+        started = start(inTerminal({QStringLiteral("ping"), ip}));
+        break;
+    case DeviceTool::Tracert:
+        started = start(inTerminal({QStringLiteral("traceroute"), ip}));
+        break;
+    case DeviceTool::Telnet:
+        started = startChosen(settings, scan_settings::telnetProgram, ip, inTerminal({QStringLiteral("telnet"), ip}));
+        break;
+    case DeviceTool::Ssh:
+        started = startChosen(settings, scan_settings::sshProgram, ip, inTerminal({QStringLiteral("ssh"), ip}));
+        break;
+    case DeviceTool::Http:
+    case DeviceTool::Https:
+    case DeviceTool::Ftp: {
+        const DeviceService::Kind kind = tool == DeviceTool::Https ? DeviceService::Kind::Https
+                                         : tool == DeviceTool::Ftp ? DeviceService::Kind::Ftp
+                                                                   : DeviceService::Kind::Http;
+        const QString url = serviceUrl(device, kind).toString();
+        const QString key = tool == DeviceTool::Ftp ? scan_settings::ftpProgram : scan_settings::httpProgram;
+        if (!settings.value(key).toString().trimmed().isEmpty()) {
+            started = start({settings.value(key).toString().trimmed(), url});
+        } else {
+            started = QDesktopServices::openUrl(QUrl(url));
+        }
+        break;
+    }
+    case DeviceTool::Rdp: {
+        started = false;
+        const QStringList clients[] = {{QStringLiteral("xfreerdp3"), QStringLiteral("/v:") + ip},
+                                       {QStringLiteral("xfreerdp"), QStringLiteral("/v:") + ip},
+                                       {QStringLiteral("remmina"), QStringLiteral("-c"), QStringLiteral("rdp://") + ip},
+                                       {QStringLiteral("krdc"), QStringLiteral("rdp://") + ip}};
+        for (const QStringList& client : clients) {
+            if (start(client)) {
+                started = true;
+                break;
+            }
+        }
+        if (!started) {
+            tell(parent, tr("No RDP program was found. Install one, for example FreeRDP or Remmina."));
+            return;
+        }
+        break;
+    }
+    case DeviceTool::WakeOnLan:
+        if (device.mac.isEmpty()) {
+            tell(parent, tr("The MAC address of %1 is not known, so it cannot be woken.").arg(ip));
+            return;
+        }
+        if (!sendWakeUp(device.mac)) {
+            tell(parent, tr("The wake-up packet for %1 could not be sent.").arg(device.mac));
+        }
+        return;
+    }
+    if (!started) {
+        tell(parent, tr("The program for this could not be started. Check Settings > Misc, or install it."));
+    }
+}
+
+} // namespace chrono_ip_scanner

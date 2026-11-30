@@ -54,3 +54,9 @@ Tests: test_resources, test_main_window (rows under a device).
 Performance, Resources and Misc with the reference program's options and defaults; the scan reads them; NetBIOS
 names in the chosen charset; alternate rows; Delete stored data asks first. Tests: test_settings_window,
 test_resources.
+
+## 30 November 2026: S9, the device commands (0.0.9)
+
+The right-click menus as the reference program's, Tools on Linux, Copy, Rescan, Add to favorites and Delete,
+Rename and Edit comment in the list and kept per device, the action toolbar, the Details pane, the share Properties
+dialog box. Tests: test_device_actions.

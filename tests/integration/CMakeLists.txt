@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# tests/integration/CMakeLists.txt 0.0.6
+# tests/integration/CMakeLists.txt 0.0.9
 
 # --- Version history ----------------------------------------------------
+# v0.0.9: test_device_actions
 # v0.0.6: test_scan
 # v0.0.5: test_main_window
 # v0.0.4: test_artwork
@@ -49,3 +50,8 @@ qt_add_executable(test_scan test_scan.cpp)
 target_link_libraries(test_scan PRIVATE chrono_ip_scanner_ui Qt6::Test)
 chrono_ip_scanner_strict_warnings(test_scan)
 chrono_ip_scanner_add_test(test_scan)
+
+qt_add_executable(test_device_actions test_device_actions.cpp)
+target_link_libraries(test_device_actions PRIVATE chrono_ip_scanner_ui Qt6::Test)
+chrono_ip_scanner_strict_warnings(test_device_actions)
+chrono_ip_scanner_add_test(test_device_actions)

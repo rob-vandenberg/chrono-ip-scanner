@@ -14,7 +14,7 @@ says; the release script runs at the end, when the owner says.
 | S6 | 0.0.6 | Ranges, IP and C buttons, alive check, MAC and manufacturer, Scan/Stop/Pause | **done** |
 | S7 | 0.0.7 | Names and resources: DNS, NetBIOS, HTTP/HTTPS/FTP, RDP, shares, user, date | **done** |
 | S8 | 0.0.8 | Settings sections Performance, Resources, Misc | **done** |
-| S9 | 0.0.9 | Right-click menus, Tools, action toolbar, Details pane, filters, rename, comments | open |
+| S9 | 0.0.9 | Right-click menus, Tools, action toolbar, Details pane, filters, rename, comments | **done** |
 | S10 | 0.0.10 | Shut down and Abort shut down | open |
 | S11 | 0.0.11 | Save as, Scan from file, favorites, Print preview, Print | open |
 | S12 | 0.0.12 | Help: support page, About box, Check for update | open |

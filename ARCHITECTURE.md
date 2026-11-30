@@ -37,3 +37,8 @@ build`).
 12. `src/ui/settings/section_scanning`: Settings > Performance (high accuracy, speed 1 to 10 = 4 to 192 addresses at a
     time), Resources (what a living device is asked for) and Misc (the programs for SSH, Telnet, FTP and HTTP,
     alternate rows, the NetBIOS charset, Delete stored data). Their keys are in `scan_settings`.
+13. The device commands: `main_window_actions` (the right-click menus of a device, a share and a service, Copy,
+    Rescan, favorites, Rename and Edit comment kept per device under `[devices]`, the action toolbar),
+    `device_tools` (Tools and Explore: terminal, browser, file manager, RDP program, Wake-On-LAN from
+    `src/core/wake_on_lan`), `details_pane` (View > Show the Details pane), `fixed_dialog` (every dialog box: fixed
+    size that scales, close button only, centred on the main window), `share_properties`.

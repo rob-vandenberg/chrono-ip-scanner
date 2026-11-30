@@ -23,9 +23,10 @@
 #include <QMainWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 0.0.8
+// main_window.h 0.0.9
 
 // --- Version history ----------------------------------------------------
+// v0.0.9: The device commands, the right-click menus and the Details pane
 // v0.0.8: Follows Settings > Misc
 // v0.0.6: Scan, Stop, Pause and the progress
 // v0.0.5: The menus, toolbars, range box, Search, tabs, device lists and status bar
@@ -44,6 +45,7 @@ namespace chrono_ip_scanner {
 class Appearance;
 class DeviceFilterModel;
 class DeviceListModel;
+class DetailsPane;
 class DeviceView;
 class RangeBox;
 class SettingsWindow;
@@ -79,6 +81,19 @@ struct MainActions
     QAction* ftp = nullptr;
     QAction* rdp = nullptr;
     QAction* wakeOnLan = nullptr;
+    // Of the right-click menu (B7).
+    QAction* ping = nullptr;
+    QAction* tracert = nullptr;
+    QAction* telnet = nullptr;
+    QAction* ssh = nullptr;
+    QAction* rescan = nullptr;
+    QAction* saveSelected = nullptr;
+    QAction* addToFavorites = nullptr;
+    QAction* deleteFavorite = nullptr;
+    QAction* rename = nullptr;
+    QAction* editComment = nullptr;
+    QAction* shutDown = nullptr;
+    QAction* abortShutDown = nullptr;
 };
 
 // The main window (REQUIREMENTS.md, B2): menus, toolbars, the range box and Search, the Results and Favorites tabs
@@ -112,6 +127,12 @@ public:
     // Scan: the ranges in the range box, or the favorites on the Favorites tab (B4, B5.4).
     void startScan();
     void stopScan();
+    // The devices chosen in the list in front, each once.
+    QList<Device> selectedDevices() const;
+    DetailsPane* detailsPane() const;
+    void addToFavorites(const QList<Device>& devices);
+    // The right-click menu of a row of the list in front (B7).
+    QMenu* menuFor(const QModelIndex& index);
 
 protected:
     void closeEvent(QCloseEvent* event) override;
@@ -135,6 +156,15 @@ private:
     void showScanning(bool scanning);
     // What Settings > Misc changes in the window: alternate rows; the favorites after Delete stored data.
     void applySettings();
+    void makeDeviceActions();
+    void showContextMenu(const QPoint& at);
+    void showSelection();
+    void keepEdited(const Device& device);
+    // The name and comment the person gave this device before, put back after a scan (B7.6).
+    void putKept(Device& device) const;
+    void scanAddresses(const QList<quint32>& addresses, DeviceListModel* model);
+    void copy(const QString& what);
+    void runOnSelected(int tool);
 
     QSettings& m_settings;
     Appearance& m_appearance;
@@ -152,6 +182,8 @@ private:
     DeviceListModel* m_favoritesModel = nullptr;
     DeviceFilterModel* m_favoritesFilter = nullptr;
     DeviceView* m_favoritesView = nullptr;
+    DetailsPane* m_resultsDetails = nullptr;
+    DetailsPane* m_favoritesDetails = nullptr;
     QLabel* m_statusText = nullptr;
     QProgressBar* m_progress = nullptr;
     Scanner* m_scanner = nullptr;

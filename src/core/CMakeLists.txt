@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/core/CMakeLists.txt 0.0.7
+# src/core/CMakeLists.txt 0.0.9
 
 # --- Version history ----------------------------------------------------
+# v0.0.9: Wake-On-LAN
 # v0.0.7: Names and resources
 # v0.0.6: Ranges, the local network, manufacturers, the ARP table, the probe and the scanner
 # v0.0.5: The device
@@ -44,6 +45,8 @@ qt_add_library(chrono_ip_scanner_core STATIC
     probe.h
     scanner.cpp
     scanner.h
+    wake_on_lan.cpp
+    wake_on_lan.h
     version.cpp
     version.h
 )

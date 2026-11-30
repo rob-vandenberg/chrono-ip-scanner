@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 0.0.8
+# src/ui/CMakeLists.txt 0.0.9
 
 # --- Version history ----------------------------------------------------
+# v0.0.9: The device commands, the Details pane, the dialog boxes
 # v0.0.8: Settings sections Performance, Resources, Misc
 # v0.0.6: The scan
 # v0.0.5: The main window
@@ -32,18 +33,27 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     app_setup.h
     fixed_places.cpp
     fixed_places.h
+    details_pane.cpp
+    details_pane.h
     device_filter_model.cpp
     device_filter_model.h
     device_list_model.cpp
     device_list_model.h
     device_view.cpp
+    device_tools.cpp
+    device_tools.h
     device_view.h
+    fixed_dialog.cpp
+    fixed_dialog.h
     main_window.cpp
     main_window.h
+    main_window_actions.cpp
     main_window_menus.cpp
     main_window_scan.cpp
     range_box.cpp
     range_box.h
+    share_properties.cpp
+    share_properties.h
     single_instance.cpp
     single_instance.h
     toolbar_icon.cpp

@@ -17,6 +17,7 @@
 
 #include "main_window.h"
 
+#include "details_pane.h"
 #include "device_filter_model.h"
 #include "device_list_model.h"
 #include "device_view.h"
@@ -38,9 +39,10 @@
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 0.0.8
+// main_window.cpp 0.0.9
 
 // --- Version history ----------------------------------------------------
+// v0.0.9: A Details pane beside each list
 // v0.0.8: Follows Settings > Misc
 // v0.0.6: The scan, and its percentage in the status bar
 // v0.0.5: The range box, Search, the Results and Favorites tabs and the status bar, at the reference's places
@@ -101,6 +103,7 @@ MainWindow::MainWindow(QSettings& settings, Appearance& appearance, QWidget* par
     }
     restoreState(m_settings.value(stateKey).toByteArray());
     makeScan();
+    makeDeviceActions();
     applySettings();
     // The menu ticks follow the toolbars as they really are.
     m_actions.showMiscToolbar->setChecked(m_miscToolbar->isVisibleTo(this) || !m_miscToolbar->isHidden());
@@ -129,10 +132,18 @@ void MainWindow::makeCentre()
     m_favoritesFilter->setSourceModel(m_favoritesModel);
     m_resultsView = new DeviceView(*m_resultsModel, *m_resultsFilter, m_settings, QStringLiteral("results"));
     m_favoritesView = new DeviceView(*m_favoritesModel, *m_favoritesFilter, m_settings, QStringLiteral("favorites"));
-    for (const auto& [view, name] : {std::pair{m_resultsView, tr("Results")}, std::pair{m_favoritesView, tr("Favorites")}}) {
+    m_resultsDetails = new DetailsPane;
+    m_favoritesDetails = new DetailsPane;
+    const std::tuple<DeviceView*, DetailsPane*, QString> pages[] = {{m_resultsView, m_resultsDetails, tr("Results")},
+                                                                    {m_favoritesView, m_favoritesDetails, tr("Favorites")}};
+    for (const auto& [view, details, name] : pages) {
         auto* page = new QWidget;
         auto* layout = new QHBoxLayout(page);
-        layout->addWidget(view);
+        layout->addWidget(view, 1);
+        // The Details pane stands on the right of the list, about a third of the width (capture 42).
+        layout->addWidget(details);
+        details->hide();
+        whenScaled(details, [details] { details->setFixedWidth(placedSize(352)); });
         whenScaled(layout, [layout] {
             layout->setContentsMargins(placedSize(listLeft), placedSize(listTop), placedSize(listRight),
                                        placedSize(listBottom));

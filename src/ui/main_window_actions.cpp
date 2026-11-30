@@ -1,0 +1,346 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono IP Scanner, a program that finds the devices on a network.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#include "main_window.h"
+
+#include "details_pane.h"
+#include "device_filter_model.h"
+#include "device_list_model.h"
+#include "device_tools.h"
+#include "device_view.h"
+#include "share_properties.h"
+#include "toolbar_icon.h"
+
+#include <QClipboard>
+#include <QGuiApplication>
+#include <QMenu>
+#include <QSettings>
+#include <QTabWidget>
+
+// --- Version ------------------------------------------------------------
+// main_window_actions.cpp 0.0.9
+
+// --- Version history ----------------------------------------------------
+// v0.0.9: Initial release: the right-click menus, Tools, Copy, Rescan, favorites, Rename, Edit comment, Details
+
+namespace chrono_ip_scanner {
+
+namespace {
+
+const QString keptGroup = QStringLiteral("devices/");
+
+QString keyFor(const Device& device)
+{
+    // The settings file keeps "/" as a separator; a MAC address and an IP address hold none.
+    return keptGroup + deviceKey(device);
+}
+
+QAction* command(QObject* owner, const QString& text, const QString& icon = {})
+{
+    auto* action = new QAction(text, owner);
+    if (!icon.isEmpty()) {
+        action->setIcon(toolbarIcon(icon));
+    }
+    return action;
+}
+
+} // namespace
+
+void MainWindow::makeDeviceActions()
+{
+    MainActions& a = m_actions;
+    a.ping = command(this, tr("Ping"));
+    a.tracert = command(this, tr("Tracert"));
+    a.telnet = command(this, tr("Telnet"));
+    a.ssh = command(this, tr("SSH"));
+    a.rescan = command(this, tr("Rescan"));
+    a.saveSelected = command(this, tr("Save as..."), QStringLiteral("save"));
+    a.addToFavorites = command(this, tr("Add to favorites"));
+    a.deleteFavorite = command(this, tr("Delete"));
+    a.rename = command(this, tr("Rename"));
+    a.editComment = command(this, tr("Edit comment"));
+    a.shutDown = command(this, tr("Shut down..."));
+    a.abortShutDown = command(this, tr("Abort shut down"));
+
+    const std::pair<QAction*, DeviceTool> tools[] = {
+        {a.ping, DeviceTool::Ping}, {a.tracert, DeviceTool::Tracert}, {a.telnet, DeviceTool::Telnet},
+        {a.ssh, DeviceTool::Ssh},   {a.http, DeviceTool::Http},       {a.https, DeviceTool::Https},
+        {a.ftp, DeviceTool::Ftp},   {a.rdp, DeviceTool::Rdp},         {a.wakeOnLan, DeviceTool::WakeOnLan}};
+    for (const auto& [action, tool] : tools) {
+        connect(action, &QAction::triggered, this, [this, tool] { runOnSelected(static_cast<int>(tool)); });
+    }
+    connect(a.explore, &QAction::triggered, this, [this] {
+        for (const Device& device : selectedDevices()) {
+            explore(device, {}, this);
+        }
+    });
+    connect(a.rescan, &QAction::triggered, this, [this] {
+        QList<quint32> addresses;
+        for (const Device& device : selectedDevices()) {
+            addresses.append(device.address.toIPv4Address());
+        }
+        scanAddresses(addresses, &currentModel());
+    });
+    connect(a.addToFavorites, &QAction::triggered, this, [this] { addToFavorites(selectedDevices()); });
+    connect(a.deleteFavorite, &QAction::triggered, this, [this] {
+        for (const Device& device : selectedDevices()) {
+            m_favoritesModel->removeDevice(m_favoritesModel->rowOf(device.address));
+        }
+    });
+    const auto editCell = [this](int column) {
+        DeviceView* view = currentView();
+        const QModelIndex at = view->currentIndex();
+        if (at.isValid() && !at.parent().isValid()) {
+            view->edit(at.siblingAtColumn(column));
+        }
+    };
+    connect(a.rename, &QAction::triggered, this, [editCell] { editCell(DeviceListModel::Name); });
+    connect(a.editComment, &QAction::triggered, this, [editCell] { editCell(DeviceListModel::Comments); });
+
+    for (DeviceView* view : {m_resultsView, m_favoritesView}) {
+        view->setContextMenuPolicy(Qt::CustomContextMenu);
+        connect(view, &QWidget::customContextMenuRequested, this, &MainWindow::showContextMenu);
+        connect(view->selectionModel(), &QItemSelectionModel::selectionChanged, this, &MainWindow::showSelection);
+        connect(view->selectionModel(), &QItemSelectionModel::currentChanged, this, &MainWindow::showSelection);
+        // A double-click on a device does what its menu's first item does: Explore (B6.8).
+        connect(view, &QAbstractItemView::doubleClicked, this, [this](const QModelIndex& index) {
+            if (!index.parent().isValid()) {
+                m_actions.explore->trigger();
+            }
+        });
+    }
+    for (DeviceListModel* model : {m_resultsModel, m_favoritesModel}) {
+        connect(model, &DeviceListModel::deviceEdited, this, &MainWindow::keepEdited);
+    }
+    for (DetailsPane* details : {m_resultsDetails, m_favoritesDetails}) {
+        connect(details, &DetailsPane::serviceOpened, this, [this](const Device& device, DeviceService::Kind kind) {
+            runTool(kind == DeviceService::Kind::Https ? DeviceTool::Https
+                    : kind == DeviceService::Kind::Ftp ? DeviceTool::Ftp
+                    : kind == DeviceService::Kind::Rdp ? DeviceTool::Rdp
+                                                       : DeviceTool::Http,
+                    device, m_settings, this);
+        });
+        connect(details, &DetailsPane::shareOpened, this,
+                [this](const Device& device, const QString& share) { explore(device, share, this); });
+    }
+    a.showDetails->setEnabled(true);
+    a.showDetails->setChecked(m_settings.value(QStringLiteral("view/show-details"), false).toBool());
+    const auto showDetails = [this](bool shown) {
+        m_resultsDetails->setVisible(shown);
+        m_favoritesDetails->setVisible(shown);
+        m_settings.setValue(QStringLiteral("view/show-details"), shown);
+    };
+    showDetails(a.showDetails->isChecked());
+    connect(a.showDetails, &QAction::toggled, this, showDetails);
+    showSelection();
+}
+
+QList<Device> MainWindow::selectedDevices() const
+{
+    QList<Device> devices;
+    QList<QHostAddress> seen;
+    DeviceView* view = currentView();
+    for (const QModelIndex& index : view->selectionModel()->selectedRows()) {
+        const QModelIndex source = qobject_cast<const QSortFilterProxyModel*>(view->model())->mapToSource(index);
+        const Device* device = currentModel().deviceOf(source);
+        if (device != nullptr && !seen.contains(device->address)) {
+            seen.append(device->address);
+            devices.append(*device);
+        }
+    }
+    return devices;
+}
+
+DetailsPane* MainWindow::detailsPane() const
+{
+    return isFavoritesShown() ? m_favoritesDetails : m_resultsDetails;
+}
+
+void MainWindow::showSelection()
+{
+    const QList<Device> chosen = selectedDevices();
+    const bool any = !chosen.isEmpty();
+    for (QAction* action : {m_actions.explore, m_actions.http, m_actions.https, m_actions.ftp, m_actions.rdp,
+                            m_actions.wakeOnLan}) {
+        action->setEnabled(any);
+    }
+    detailsPane()->showDevice(any ? std::optional<Device>(chosen.first()) : std::nullopt);
+}
+
+void MainWindow::runOnSelected(int tool)
+{
+    for (const Device& device : selectedDevices()) {
+        runTool(static_cast<DeviceTool>(tool), device, m_settings, this);
+    }
+}
+
+void MainWindow::addToFavorites(const QList<Device>& devices)
+{
+    for (const Device& device : devices) {
+        m_favoritesModel->putDevice(device);
+    }
+}
+
+void MainWindow::keepEdited(const Device& device)
+{
+    const QString key = keyFor(device);
+    m_settings.setValue(key + QStringLiteral("/name"), device.givenName);
+    m_settings.setValue(key + QStringLiteral("/comment"), device.comment);
+    // The same device in the other list gets the same name and comment.
+    DeviceListModel* other = sender() == m_resultsModel ? m_favoritesModel : m_resultsModel;
+    const int row = other->rowOf(device.address);
+    if (row >= 0) {
+        Device twin = other->devices().at(row);
+        if (twin.givenName != device.givenName || twin.comment != device.comment) {
+            twin.givenName = device.givenName;
+            twin.comment = device.comment;
+            other->putDevice(twin);
+        }
+    }
+    detailsPane()->showDevice(device);
+}
+
+void MainWindow::putKept(Device& device) const
+{
+    const QString key = keyFor(device);
+    if (device.givenName.isEmpty()) {
+        device.givenName = m_settings.value(key + QStringLiteral("/name")).toString();
+    }
+    if (device.comment.isEmpty()) {
+        device.comment = m_settings.value(key + QStringLiteral("/comment")).toString();
+    }
+}
+
+void MainWindow::copy(const QString& what)
+{
+    QStringList lines;
+    for (const Device& device : selectedDevices()) {
+        if (what == QLatin1String("all")) {
+            lines.append(QStringList({shownName(device), device.address.toString(), device.netbiosGroup,
+                                      device.manufacturer, device.mac, device.comment})
+                             .join(QLatin1Char('\t')));
+        } else if (what == QLatin1String("shares")) {
+            for (const DeviceShare& share : device.shares) {
+                lines.append(shareAddress(device, share.name));
+            }
+        } else if (what == QLatin1String("name")) {
+            lines.append(shownName(device));
+        } else if (what == QLatin1String("ip")) {
+            lines.append(device.address.toString());
+        } else if (what == QLatin1String("group")) {
+            lines.append(device.netbiosGroup);
+        } else if (what == QLatin1String("manufacturer")) {
+            lines.append(device.manufacturer);
+        } else if (what == QLatin1String("mac")) {
+            lines.append(device.mac);
+        }
+    }
+    QGuiApplication::clipboard()->setText(lines.join(QLatin1Char('\n')));
+}
+
+QMenu* MainWindow::menuFor(const QModelIndex& index)
+{
+    auto* menu = new QMenu(this);
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    const auto* filter = qobject_cast<const QSortFilterProxyModel*>(currentView()->model());
+    const QModelIndex source = filter->mapToSource(index);
+    const Device* found = currentModel().deviceOf(source);
+    if (found == nullptr) {
+        return menu;
+    }
+    const Device device = *found;
+    const auto kind = static_cast<DeviceListModel::RowKind>(source.data(DeviceListModel::KindRole).toInt());
+    const int detail = source.data(DeviceListModel::DetailRole).toInt();
+    QFont bold = menu->font();
+    bold.setBold(true);
+
+    if (kind == DeviceListModel::RowKind::Share) {
+        // A shared folder or printer: Explore, Copy path, Properties (B7).
+        const DeviceShare share = device.shares.value(detail);
+        QAction* open = menu->addAction(toolbarIcon(QStringLiteral("explore")), tr("Explore"),
+                                        this, [this, device, share] { explore(device, share.name, this); });
+        open->setFont(bold);
+        menu->addAction(tr("Copy path"), this, [device, share] {
+            QGuiApplication::clipboard()->setText(shareAddress(device, share.name));
+        });
+        menu->addAction(tr("Properties"), this, [this, device, share] {
+            ShareProperties properties(device, share, this);
+            properties.exec();
+        });
+        return menu;
+    }
+    if (kind == DeviceListModel::RowKind::Service) {
+        // A service: one item, the service itself.
+        const DeviceService service = device.services.value(detail);
+        menu->addAction(toolbarIcon(serviceKindName(service.kind).toLower()), serviceKindName(service.kind), this,
+                        [this, device, service] {
+                            runTool(service.kind == DeviceService::Kind::Https ? DeviceTool::Https
+                                    : service.kind == DeviceService::Kind::Ftp ? DeviceTool::Ftp
+                                    : service.kind == DeviceService::Kind::Rdp ? DeviceTool::Rdp
+                                                                               : DeviceTool::Http,
+                                    device, m_settings, this);
+                        });
+        return menu;
+    }
+
+    const MainActions& a = m_actions;
+    // Explore is the menu's default: drawn bold, and what a double-click does.
+    menu->addAction(a.explore);
+    menu->setDefaultAction(a.explore);
+    QMenu* tools = menu->addMenu(tr("Tools"));
+    for (QAction* action : {a.ping, a.tracert, a.telnet, a.ssh, a.http, a.https, a.ftp, a.rdp, a.wakeOnLan}) {
+        tools->addAction(action);
+    }
+    menu->addSeparator();
+    QMenu* copying = menu->addMenu(tr("Copy"));
+    copying->addAction(tr("All"), this, [this] { copy(QStringLiteral("all")); });
+    copying->addSeparator();
+    copying->addAction(tr("Shared folders"), this, [this] { copy(QStringLiteral("shares")); });
+    copying->addSeparator();
+    copying->addAction(tr("Name"), this, [this] { copy(QStringLiteral("name")); });
+    copying->addAction(tr("IP"), this, [this] { copy(QStringLiteral("ip")); });
+    copying->addAction(tr("NetBIOS group"), this, [this] { copy(QStringLiteral("group")); });
+    copying->addAction(tr("Manufacturer"), this, [this] { copy(QStringLiteral("manufacturer")); });
+    copying->addAction(tr("MAC address"), this, [this] { copy(QStringLiteral("mac")); });
+    menu->addAction(a.rescan);
+    menu->addAction(a.saveSelected);
+    menu->addSeparator();
+    // On the Favorites tab Add to favorites is Delete (B7.5).
+    menu->addAction(isFavoritesShown() ? a.deleteFavorite : a.addToFavorites);
+    menu->addAction(a.rename);
+    menu->addAction(a.editComment);
+    QMenu* advanced = menu->addMenu(tr("Advanced"));
+    advanced->addAction(a.shutDown);
+    advanced->addAction(a.abortShutDown);
+    a.rescan->setEnabled(!isScanning());
+    return menu;
+}
+
+void MainWindow::showContextMenu(const QPoint& at)
+{
+    DeviceView* view = currentView();
+    const QModelIndex index = view->indexAt(at);
+    if (!index.isValid()) {
+        return;
+    }
+    if (!view->selectionModel()->isRowSelected(index.row(), index.parent())) {
+        view->setCurrentIndex(index);
+    }
+    menuFor(index)->popup(view->viewport()->mapToGlobal(at));
+}
+
+} // namespace chrono_ip_scanner

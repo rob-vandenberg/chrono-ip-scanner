@@ -1,0 +1,177 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono IP Scanner, a program that finds the devices on a network.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#include "details_pane.h"
+
+#include "settings/program_scale.h"
+#include "settings/scaled_sizes.h"
+#include "toolbar_icon.h"
+
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QLabel>
+#include <QTableWidget>
+#include <QToolButton>
+#include <QVBoxLayout>
+
+// --- Version ------------------------------------------------------------
+// details_pane.cpp 0.0.9
+
+// --- Version history ----------------------------------------------------
+// v0.0.9: Initial release
+
+namespace chrono_ip_scanner {
+
+namespace {
+
+QString statusName(DeviceStatus status)
+{
+    switch (status) {
+    case DeviceStatus::Alive:
+        return DetailsPane::tr("Alive");
+    case DeviceStatus::Dead:
+        return DetailsPane::tr("Dead");
+    case DeviceStatus::Unknown:
+        break;
+    }
+    return DetailsPane::tr("Unknown");
+}
+
+QList<std::pair<QString, QString>> fieldsOf(const Device& device)
+{
+    const QString netbios = device.netbiosGroup.isEmpty() || device.name.isEmpty()
+                                ? device.netbiosGroup
+                                : device.netbiosGroup + QLatin1Char('\\') + device.name.toUpper();
+    return {{DetailsPane::tr("Status:"), statusName(device.status)},
+            {DetailsPane::tr("Operating system:"), QString()},
+            {DetailsPane::tr("IP:"), device.address.toString()},
+            {DetailsPane::tr("MAC:"), device.mac},
+            {DetailsPane::tr("Manufacturer:"), device.manufacturer},
+            {DetailsPane::tr("NetBIOS:"), netbios},
+            {DetailsPane::tr("User:"), device.user},
+            {DetailsPane::tr("Type:"), QString()},
+            {DetailsPane::tr("Date:"), device.date},
+            {DetailsPane::tr("Comments:"), device.comment}};
+}
+
+} // namespace
+
+DetailsPane::DetailsPane(QWidget* parent)
+    : QWidget(parent)
+    , m_print(new QToolButton)
+    , m_save(new QToolButton)
+    , m_title(new QLabel)
+    , m_fields(new QLabel)
+    , m_services(new QTableWidget(0, 2))
+{
+    setAutoFillBackground(true);
+    setBackgroundRole(QPalette::Base);
+    m_print->setIcon(toolbarIcon(QStringLiteral("print")));
+    m_print->setToolTip(tr("Print"));
+    m_save->setIcon(toolbarIcon(QStringLiteral("save")));
+    m_save->setToolTip(tr("Save"));
+    m_print->setAutoRaise(true);
+    m_save->setAutoRaise(true);
+    connect(m_print, &QToolButton::clicked, this, &DetailsPane::printRequested);
+    connect(m_save, &QToolButton::clicked, this, &DetailsPane::saveRequested);
+    QFont bold = m_title->font();
+    bold.setBold(true);
+    m_title->setFont(bold);
+    m_fields->setTextFormat(Qt::RichText);
+    m_fields->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_services->setHorizontalHeaderLabels({tr("Service"), tr("Details")});
+    m_services->verticalHeader()->hide();
+    m_services->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+    m_services->horizontalHeader()->setStretchLastSection(true);
+    m_services->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_services->setSelectionMode(QAbstractItemView::NoSelection);
+
+    auto* buttons = new QHBoxLayout;
+    buttons->addStretch(1);
+    buttons->addWidget(m_print);
+    buttons->addWidget(m_save);
+    auto* layout = new QVBoxLayout(this);
+    layout->addLayout(buttons);
+    layout->addWidget(m_title);
+    layout->addWidget(m_fields);
+    layout->addWidget(m_services, 1);
+    setScaledMargins(layout, QMargins(8, 4, 8, 8));
+    whenScaled(this, [this] {
+        for (QToolButton* button : {m_print, m_save}) {
+            button->setIconSize(QSize(scaledSize(24), scaledSize(24)));
+        }
+    });
+    showDevice(std::nullopt);
+}
+
+void DetailsPane::showDevice(const std::optional<Device>& device)
+{
+    m_device = device;
+    m_services->setRowCount(0);
+    m_print->setEnabled(device.has_value());
+    m_save->setEnabled(device.has_value());
+    if (!device) {
+        m_title->clear();
+        m_fields->clear();
+        return;
+    }
+    m_title->setText(shownName(*device));
+    QString rows = QStringLiteral("<table cellspacing=\"0\" cellpadding=\"1\">");
+    for (const auto& [label, value] : fieldsOf(*device)) {
+        rows += QStringLiteral("<tr><td><b>%1</b></td><td style=\"padding-left:16px\">%2</td></tr>")
+                    .arg(label.toHtmlEscaped(), value.toHtmlEscaped());
+    }
+    m_fields->setText(rows + QStringLiteral("</table>"));
+
+    const auto addRow = [this](const QString& link, const QString& details, const std::function<void()>& open) {
+        const int row = m_services->rowCount();
+        m_services->insertRow(row);
+        auto* name = new QLabel(QStringLiteral("<a href=\"#\">%1</a>").arg(link.toHtmlEscaped()));
+        name->setTextFormat(Qt::RichText);
+        connect(name, &QLabel::linkActivated, this, open);
+        m_services->setCellWidget(row, 0, name);
+        m_services->setItem(row, 1, new QTableWidgetItem(details));
+    };
+    for (const DeviceService& service : device->services) {
+        addRow(serviceKindName(service.kind), service.banner,
+               [this, service] { emit serviceOpened(*m_device, service.kind); });
+    }
+    for (const DeviceShare& share : device->shares) {
+        addRow(share.isPrinter ? tr("Printer") : tr("Shared folder"), share.name,
+               [this, share] { emit shareOpened(*m_device, share.name); });
+    }
+}
+
+QString DetailsPane::asText() const
+{
+    if (!m_device) {
+        return {};
+    }
+    QString text = shownName(*m_device) + QLatin1Char('\n');
+    for (const auto& [label, value] : fieldsOf(*m_device)) {
+        text += label + QLatin1Char(' ') + value + QLatin1Char('\n');
+    }
+    for (const DeviceService& service : m_device->services) {
+        text += serviceText(service) + QLatin1Char('\n');
+    }
+    for (const DeviceShare& share : m_device->shares) {
+        text += (share.isPrinter ? tr("Printer") : tr("Shared folder")) + QStringLiteral(": ") + share.name + QLatin1Char('\n');
+    }
+    return text;
+}
+
+} // namespace chrono_ip_scanner
