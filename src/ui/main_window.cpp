@@ -43,9 +43,10 @@
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 0.0.24
+// main_window.cpp 0.0.27
 
 // --- Version history ----------------------------------------------------
+// v0.0.27: The range box has the keyboard focus at the start (the owner)
 // v0.0.24: The selected results dragged onto the Favorites tab are added to the favorites
 // v0.0.21: The owner's first-start size
 // v0.0.18: The version number in the window title
@@ -177,6 +178,8 @@ void MainWindow::makeCentre()
     m_centre->installEventFilter(this);
     m_tabs->tabBar()->setAcceptDrops(true);
     m_tabs->tabBar()->installEventFilter(this);
+    // At the start the range box has the keyboard focus, so the range can be typed at once (the owner).
+    m_rangeBox->setFocus();
     whenScaled(this, [this] { placeParts(); });
 }
 

@@ -139,3 +139,8 @@ test_main_window.
 
 Every toolbar button but Scan is square, 31 by 31 reference pixels instead of 29 wide (the owner). Test:
 test_main_window.
+
+## 30 November 2026: the range box has the focus at the start (0.0.27)
+
+At the start the IP address range box has the keyboard focus, not the Search field, so the range can be typed at
+once (the owner). Test: test_main_window.

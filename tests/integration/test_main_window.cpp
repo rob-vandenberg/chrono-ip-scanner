@@ -45,9 +45,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 0.0.26
+// test_main_window.cpp 0.0.27
 
 // --- Version history ----------------------------------------------------
+// v0.0.27: The range box has the focus at the start
 // v0.0.26: Every toolbar button but Scan square
 // v0.0.25: The dragged rows 30% opaque
 // v0.0.24: Results can be dragged onto the Favorites tab
@@ -111,6 +112,7 @@ private slots:
     void ok_and_cancel_carry_our_own_icons();
     void results_can_be_dragged_onto_the_favorites_tab();
     void the_dragged_rows_are_30_percent_opaque();
+    void the_range_box_has_the_focus_at_the_start();
 
 private:
     std::unique_ptr<QTemporaryDir> m_folder;
@@ -477,6 +479,13 @@ void TestMainWindow::the_dragged_rows_are_30_percent_opaque()
         between = std::max(between, qAlpha(apart.pixel(x, rowHeight + rowHeight / 2)));
     }
     QCOMPARE(between, 0);
+}
+
+void TestMainWindow::the_range_box_has_the_focus_at_the_start()
+{
+    m_window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
+    QCOMPARE(m_window->focusWidget(), static_cast<QWidget*>(m_window->rangeBox()));
 }
 
 QTEST_MAIN(TestMainWindow)
