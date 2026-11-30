@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "app_setup.h"
+#include "version.h"
 #include "fixed_places.h"
 #include "main_window.h"
 #include "settings/appearance.h"
@@ -29,9 +30,10 @@
 #include <QUuid>
 
 // --- Version ------------------------------------------------------------
-// test_program_start.cpp 0.0.5
+// test_program_start.cpp 0.0.18
 
 // --- Version history ----------------------------------------------------
+// v0.0.18: The title carries the version
 // v0.0.5: The first size is the reference program's, grown with the desktop's text
 // v0.0.3: The main window takes the appearance
 // v0.0.2: Initial release: -nograb, one running program, the main window's size and place
@@ -114,7 +116,7 @@ private slots:
         }
         chrono_ip_scanner::MainWindow again(settings, appearance);
         QCOMPARE(again.size(), QSize(700, 500));
-        QCOMPARE(again.windowTitle(), QStringLiteral("Chrono IP Scanner"));
+        QCOMPARE(again.windowTitle(), QStringLiteral("Chrono IP Scanner %1").arg(chrono_ip_scanner::programVersion()));
     }
 
     void a_damaged_kept_size_gives_the_first_size()

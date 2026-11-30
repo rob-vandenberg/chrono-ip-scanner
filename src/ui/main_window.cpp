@@ -28,6 +28,7 @@
 #include "settings/settings_section_registry.h"
 #include "settings/settings_window.h"
 #include "toolbar_icon.h"
+#include "version.h"
 
 #include <QCloseEvent>
 #include <QHBoxLayout>
@@ -39,9 +40,10 @@
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 0.0.9
+// main_window.cpp 0.0.18
 
 // --- Version history ----------------------------------------------------
+// v0.0.18: The version number in the window title
 // v0.0.9: A Details pane beside each list
 // v0.0.8: Follows Settings > Misc
 // v0.0.6: The scan, and its percentage in the status bar
@@ -79,7 +81,8 @@ MainWindow::MainWindow(QSettings& settings, Appearance& appearance, QWidget* par
     , m_settings(settings)
     , m_appearance(appearance)
 {
-    setWindowTitle(QStringLiteral("Chrono IP Scanner"));
+    // The name and the version the program really is, from the project() line (L-1).
+    setWindowTitle(QStringLiteral("Chrono IP Scanner %1").arg(programVersion()));
     makeActions();
     makeMenus();
     makeToolbars();

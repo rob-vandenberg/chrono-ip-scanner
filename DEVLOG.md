@@ -85,3 +85,9 @@ run: it runs at the end, when the owner says.
 ## 30 November 2026: toolbar buttons with a permanent frame (0.0.17)
 
 Every toolbar button keeps its button frame, not only under the mouse (the owner, Q25). Test: test_main_window.
+
+## 30 November 2026: the version in the window title (0.0.18)
+
+The main window's title reads "Chrono IP Scanner" and the version (the owner). The release script shows the
+package manager's last messages when a package does not install in a test container (the owner, Q26). Test:
+test_program_start.
