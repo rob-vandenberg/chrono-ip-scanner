@@ -35,9 +35,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_device_actions.cpp 0.0.9
+// test_device_actions.cpp 1.0.32
 
 // --- Version history ----------------------------------------------------
+// v1.0.32: A service row: the service and Copy address
 // v0.0.9: Initial release
 
 using namespace chrono_ip_scanner;
@@ -79,6 +80,7 @@ private slots:
     void a_devices_menu_is_the_reference_programs();
     void on_the_favorites_tab_add_to_favorites_is_delete();
     void a_shares_menu_and_a_services_menu();
+    void every_service_row_copies_its_address_and_only_known_ones_open();
     void add_to_favorites_copies_the_device();
     void a_given_name_and_comment_come_back_after_a_scan();
     void copy_puts_the_ip_on_the_clipboard();
@@ -159,11 +161,34 @@ void TestDeviceActions::a_shares_menu_and_a_services_menu()
     const QModelIndex device = firstRow();
     QAbstractItemModel* shown = m_window->currentView()->model();
     QMenu* service = m_window->menuFor(shown->index(0, 0, device));
-    QCOMPARE(texts(service), QStringList({"HTTP"}));
+    QCOMPARE(texts(service), QStringList({"HTTP", "Copy address"}));
     delete service;
     QMenu* share = m_window->menuFor(shown->index(1, 0, device));
     QCOMPARE(texts(share), QStringList({"Explore", "Copy path", "Properties"}));
     delete share;
+}
+
+void TestDeviceActions::every_service_row_copies_its_address_and_only_known_ones_open()
+{
+    Device device = server();
+    device.services = {{.name = QStringLiteral("Home Assistant"), .kind = DeviceService::Kind::Other, .port = 8123,
+                        .protocol = DeviceService::Protocol::Tcp, .banner = {}},
+                       {.name = QStringLiteral("SSH"), .kind = DeviceService::Kind::Ssh, .port = 22,
+                        .protocol = DeviceService::Protocol::Tcp, .banner = QStringLiteral("SSH-2.0-OpenSSH_9.6")}};
+    m_window->results().putDevice(device);
+    const QModelIndex row = firstRow();
+    QAbstractItemModel* shown = m_window->currentView()->model();
+    QCOMPARE(shown->index(0, 0, row).data().toString(), QStringLiteral("Home Assistant (8123)"));
+    QCOMPARE(shown->index(1, 0, row).data().toString(), QStringLiteral("SSH (22), SSH-2.0-OpenSSH_9.6"));
+    QMenu* custom = m_window->menuFor(shown->index(0, 0, row));
+    QCOMPARE(texts(custom), QStringList({"Copy address"}));
+    custom->actions().first()->trigger();
+    QCOMPARE(QGuiApplication::clipboard()->text(), QStringLiteral("192.0.2.11:8123"));
+    delete custom;
+    QMenu* ssh = m_window->menuFor(shown->index(1, 0, row));
+    QCOMPARE(texts(ssh), QStringList({"SSH", "Copy address"}));
+    QCOMPARE(ssh->defaultAction()->text(), QStringLiteral("SSH"));
+    delete ssh;
 }
 
 void TestDeviceActions::add_to_favorites_copies_the_device()

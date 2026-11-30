@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono IP Scanner, a program that finds the devices on a network.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#pragma once
+
+#include "device.h"
+#include "service_catalog.h"
+
+#include <QByteArray>
+#include <QList>
+#include <QString>
+
+#include <atomic>
+
+// --- Version ------------------------------------------------------------
+// service_probe.h 1.0.32
+
+// --- Version history ----------------------------------------------------
+// v1.0.32: Initial release
+
+class QSettings;
+
+namespace chrono_ip_scanner {
+
+// One port a scan asks every living device for (REQUIREMENTS.md, B6.7).
+struct ServiceRequest
+{
+    QString name{};
+    DeviceService::Kind kind = DeviceService::Kind::Other;
+    quint16 port = 0;
+    ServiceProtocol protocol = ServiceProtocol::Tcp;
+    ServiceAsk ask = ServiceAsk::Connect; // how it is asked on TCP; on UDP the catalogue's query, else Empty
+};
+
+// The ticked services of Settings > Services, then the services of Settings > Custom services that are on and right,
+// one request per port.
+QList<ServiceRequest> chosenServices(const QSettings& settings);
+
+// Asks the device for every requested service, at most `atOnce` ports at the same time, each waiting at most
+// `milliseconds`. Returns the services that answered, in the order of the requests; a port asked on TCP and UDP
+// gives one service.
+QList<DeviceService> askServices(quint32 address, const QList<ServiceRequest>& requests, int milliseconds, int atOnce,
+                                 const std::atomic<bool>& stopped);
+
+// How many ports one device may ask at the same time when `devices` are asked at the same time: as many as the
+// program may open, up to 512. Raises the number of files the program may open to the most the system allows.
+int portsAtOnce(int devices);
+
+// Reads what the servers answer; for the tests.
+// The first line a server sends, without its number or "+OK": "SSH-2.0-OpenSSH_9.6", "mail.example.com ESMTP".
+QString greetingText(const QByteArray& greeting);
+// The system description in an SNMP answer.
+QString snmpDescription(const QByteArray& answer);
+// The questions sent on UDP.
+QByteArray udpQuestion(ServiceAsk ask);
+
+} // namespace chrono_ip_scanner

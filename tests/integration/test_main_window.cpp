@@ -45,9 +45,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 0.0.28
+// test_main_window.cpp 1.0.32
 
 // --- Version history ----------------------------------------------------
+// v1.0.32: A service row shows its name and port
 // v0.0.28: Yes, No and Close carry our own icons too
 // v0.0.27: The range box has the focus at the start
 // v0.0.26: Every toolbar button but Scan square
@@ -276,8 +277,8 @@ void TestMainWindow::a_device_shows_its_services_and_shares_under_it()
     QAbstractItemModel* shown = m_window->currentView()->model();
     const QModelIndex row = shown->index(0, 0);
     QCOMPARE(shown->rowCount(row), 3);
-    QCOMPARE(shown->index(0, 0, row).data().toString(), QStringLiteral("HTTP, Apache/2"));
-    QCOMPARE(shown->index(1, 0, row).data().toString(), QStringLiteral("HTTPS"));
+    QCOMPARE(shown->index(0, 0, row).data().toString(), QStringLiteral("HTTP (80), Apache/2"));
+    QCOMPARE(shown->index(1, 0, row).data().toString(), QStringLiteral("HTTPS (443)"));
     QCOMPARE(shown->index(2, 0, row).data().toString(), QStringLiteral("Pictures"));
     QVERIFY(m_window->currentView()->isFirstColumnSpanned(0, row));
 }

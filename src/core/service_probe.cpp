@@ -1,0 +1,460 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono IP Scanner, a program that finds the devices on a network.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#include "service_probe.h"
+
+#include "custom_services.h"
+#include "port_list.h"
+#include "resource_probe.h"
+
+#include <QElapsedTimer>
+#include <QSettings>
+
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <poll.h>
+#include <sys/resource.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+#include <algorithm>
+#include <cerrno>
+#include <optional>
+#include <vector>
+
+// --- Version ------------------------------------------------------------
+// service_probe.cpp 1.0.32
+
+// --- Version history ----------------------------------------------------
+// v1.0.32: Initial release
+
+namespace chrono_ip_scanner {
+
+namespace {
+
+constexpr int pollSlice = 100;       // milliseconds between two looks at Stop
+constexpr int filesKeptFree = 256;   // for everything else the program has open
+constexpr int mostPortsAtOnce = 512;
+constexpr rlim_t mostFiles = 65536;
+
+// The system description's object, 1.3.6.1.2.1.1.1.0, as it stands in an SNMP message.
+const QByteArray sysDescrOid = QByteArray::fromHex("06082b06010201010100");
+
+bool isUdpAsk(ServiceAsk ask)
+{
+    switch (ask) {
+    case ServiceAsk::Connect:
+    case ServiceAsk::Greeting:
+    case ServiceAsk::Http:
+    case ServiceAsk::Https:
+        return false;
+    case ServiceAsk::Dns:
+    case ServiceAsk::Ntp:
+    case ServiceAsk::Snmp:
+    case ServiceAsk::Mdns:
+    case ServiceAsk::Upnp:
+    case ServiceAsk::Empty:
+        break;
+    }
+    return true;
+}
+
+// A socket that is closed however the probe ends.
+class Descriptor
+{
+public:
+    Descriptor() = default;
+    explicit Descriptor(int descriptor)
+        : m_descriptor(descriptor)
+    {
+    }
+    ~Descriptor() { close(); }
+    Descriptor(const Descriptor&) = delete;
+    Descriptor& operator=(const Descriptor&) = delete;
+    Descriptor(Descriptor&& other) noexcept
+        : m_descriptor(other.m_descriptor)
+    {
+        other.m_descriptor = -1;
+    }
+    Descriptor& operator=(Descriptor&& other) noexcept
+    {
+        if (this != &other) {
+            close();
+            m_descriptor = other.m_descriptor;
+            other.m_descriptor = -1;
+        }
+        return *this;
+    }
+    int get() const { return m_descriptor; }
+    void close()
+    {
+        if (m_descriptor >= 0) {
+            ::close(m_descriptor);
+            m_descriptor = -1;
+        }
+    }
+
+private:
+    int m_descriptor = -1;
+};
+
+sockaddr_in target(quint32 address, quint16 port)
+{
+    sockaddr_in to{};
+    to.sin_family = AF_INET;
+    to.sin_port = htons(port);
+    to.sin_addr.s_addr = htonl(address);
+    return to;
+}
+
+// Waits for `events` on the open sockets that are not done yet, until each has them, the time is up, or Stop;
+// `onEvent` handles a socket that has them and says whether it is done with it.
+template <typename OnEvent>
+void waitFor(const std::vector<Descriptor>& sockets, std::vector<bool> done, short events, int milliseconds,
+             const std::atomic<bool>& stopped, OnEvent onEvent)
+{
+    QElapsedTimer clock;
+    clock.start();
+    for (size_t at = 0; at < sockets.size(); ++at) {
+        done[at] = done[at] || sockets[at].get() < 0;
+    }
+    while (clock.elapsed() < milliseconds && !stopped.load()) {
+        std::vector<pollfd> waiting;
+        std::vector<size_t> which;
+        for (size_t at = 0; at < sockets.size(); ++at) {
+            if (!done[at]) {
+                waiting.push_back({.fd = sockets[at].get(), .events = events, .revents = 0});
+                which.push_back(at);
+            }
+        }
+        if (waiting.empty()) {
+            return;
+        }
+        const int left = static_cast<int>(milliseconds - clock.elapsed());
+        if (::poll(waiting.data(), waiting.size(), std::clamp(left, 1, pollSlice)) < 0 && errno != EINTR) {
+            return;
+        }
+        for (size_t at = 0; at < waiting.size(); ++at) {
+            if (waiting[at].revents != 0) {
+                done[which[at]] = onEvent(which[at], waiting[at].revents);
+            }
+        }
+    }
+}
+
+// The TCP ports of one batch: connects to all of them at once, then reads the greetings of those that have one.
+void askTcp(quint32 address, const QList<ServiceRequest>& requests, const std::vector<int>& batch, int milliseconds,
+            const std::atomic<bool>& stopped, std::vector<std::optional<DeviceService>>& found)
+{
+    std::vector<Descriptor> sockets(batch.size());
+    std::vector<bool> connected(batch.size(), false);
+    for (size_t at = 0; at < batch.size(); ++at) {
+        const ServiceRequest& request = requests.at(batch[at]);
+        Descriptor socket(::socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0));
+        if (socket.get() < 0) {
+            continue;
+        }
+        const sockaddr_in to = target(address, request.port);
+        if (::connect(socket.get(), reinterpret_cast<const sockaddr*>(&to), sizeof to) == 0) {
+            connected[at] = true;
+        } else if (errno != EINPROGRESS) {
+            continue;
+        }
+        sockets[at] = std::move(socket);
+    }
+    // Sockets already connected need no wait.
+    waitFor(sockets, connected, POLLOUT, milliseconds, stopped, [&](size_t at, short) {
+        int error = 0;
+        socklen_t size = sizeof error;
+        ::getsockopt(sockets[at].get(), SOL_SOCKET, SO_ERROR, &error, &size);
+        connected[at] = error == 0;
+        return true;
+    });
+
+    std::vector<Descriptor> greeting(batch.size());
+    std::vector<QByteArray> greetings(batch.size());
+    for (size_t at = 0; at < batch.size(); ++at) {
+        if (!connected[at]) {
+            continue;
+        }
+        const ServiceRequest& request = requests.at(batch[at]);
+        DeviceService service{.name = request.name,
+                              .kind = request.kind,
+                              .port = request.port,
+                              .protocol = DeviceService::Protocol::Tcp,
+                              .banner = {}};
+        if (request.ask == ServiceAsk::Greeting) {
+            greeting[at] = std::move(sockets[at]);
+        } else {
+            sockets[at].close();
+        }
+        if (request.ask == ServiceAsk::Http || request.ask == ServiceAsk::Https) {
+            // The server's own name from its answer to a HEAD request, as before 1.0.32.
+            const std::optional<DeviceService> web =
+                webService(address, request.port, request.ask == ServiceAsk::Https, milliseconds);
+            if (!web) {
+                continue;
+            }
+            service.banner = web->banner;
+        }
+        found[static_cast<size_t>(batch[at])] = service;
+    }
+    waitFor(greeting, std::vector<bool>(batch.size(), false), POLLIN, milliseconds, stopped, [&](size_t at, short) {
+        char buffer[512];
+        const ssize_t received = ::recv(greeting[at].get(), buffer, sizeof buffer, 0);
+        if (received > 0) {
+            greetings[at].append(buffer, received);
+        }
+        // A greeting ends with its first line; a closed or failed connection has said all it will.
+        return received <= 0 || greetings[at].contains('\n');
+    });
+    for (size_t at = 0; at < batch.size(); ++at) {
+        if (greeting[at].get() >= 0) {
+            found[static_cast<size_t>(batch[at])]->banner = greetingText(greetings[at]);
+        }
+    }
+}
+
+QString bannerOf(ServiceAsk ask, const QByteArray& answer)
+{
+    switch (ask) {
+    case ServiceAsk::Snmp:
+        return snmpDescription(answer);
+    case ServiceAsk::Upnp:
+        return serverHeader(answer);
+    default:
+        break;
+    }
+    return {};
+}
+
+// The UDP ports of one batch: sends every question at once; a port that answers is there.
+void askUdp(quint32 address, const QList<ServiceRequest>& requests, const std::vector<int>& batch, int milliseconds,
+            const std::atomic<bool>& stopped, std::vector<std::optional<DeviceService>>& found)
+{
+    std::vector<Descriptor> sockets(batch.size());
+    for (size_t at = 0; at < batch.size(); ++at) {
+        const ServiceRequest& request = requests.at(batch[at]);
+        Descriptor socket(::socket(AF_INET, SOCK_DGRAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0));
+        if (socket.get() < 0) {
+            continue;
+        }
+        const sockaddr_in to = target(address, request.port);
+        if (::connect(socket.get(), reinterpret_cast<const sockaddr*>(&to), sizeof to) != 0) {
+            continue;
+        }
+        const ServiceAsk ask = isUdpAsk(request.ask) ? request.ask : ServiceAsk::Empty;
+        const QByteArray question = udpQuestion(ask);
+        if (::send(socket.get(), question.constData(), static_cast<size_t>(question.size()), 0) < 0) {
+            continue;
+        }
+        sockets[at] = std::move(socket);
+    }
+    waitFor(sockets, std::vector<bool>(batch.size(), false), POLLIN, milliseconds, stopped, [&](size_t at, short) {
+        QByteArray answer(4096, Qt::Uninitialized);
+        const ssize_t received = ::recv(sockets[at].get(), answer.data(), static_cast<size_t>(answer.size()), 0);
+        // A port nobody listens on answers with an error (ICMP "port unreachable"): it is not there.
+        if (received < 0) {
+            return errno != EAGAIN && errno != EINTR;
+        }
+        answer.truncate(received);
+        const ServiceRequest& request = requests.at(batch[at]);
+        auto& slot = found[static_cast<size_t>(batch[at])];
+        // A port that also answered on TCP is already there, as one service.
+        if (!slot) {
+            slot = DeviceService{.name = request.name,
+                                 .kind = request.kind,
+                                 .port = request.port,
+                                 .protocol = DeviceService::Protocol::Udp,
+                                 .banner = bannerOf(request.ask, answer)};
+        }
+        return true;
+    });
+}
+
+} // namespace
+
+QList<ServiceRequest> chosenServices(const QSettings& settings)
+{
+    QList<ServiceRequest> requests;
+    for (const ServiceGroup& group : serviceCatalog()) {
+        for (const CatalogService& service : group.services) {
+            if (isTicked(settings, service)) {
+                requests.append({.name = service.name,
+                                 .kind = service.kind,
+                                 .port = service.port,
+                                 .protocol = service.protocol,
+                                 .ask = service.ask});
+            }
+        }
+    }
+    for (const CustomService& service : readCustomServices(settings)) {
+        // A service that is off, or not right yet, is not asked for (B10.5).
+        if (!service.on || !service.problem().isEmpty()) {
+            continue;
+        }
+        for (const CustomPortLine& line : service.lines) {
+            for (const quint16 port : readPortList(line.ports).ports()) {
+                requests.append({.name = service.name.trimmed(),
+                                 .kind = DeviceService::Kind::Other,
+                                 .port = port,
+                                 .protocol = line.protocol,
+                                 .ask = line.protocol == ServiceProtocol::Udp ? ServiceAsk::Empty : ServiceAsk::Connect});
+            }
+        }
+    }
+    return requests;
+}
+
+QList<DeviceService> askServices(quint32 address, const QList<ServiceRequest>& requests, int milliseconds, int atOnce,
+                                 const std::atomic<bool>& stopped)
+{
+    std::vector<std::optional<DeviceService>> found(static_cast<size_t>(requests.size()));
+    std::vector<int> tcp;
+    std::vector<int> udp;
+    for (int at = 0; at < requests.size(); ++at) {
+        if (requests.at(at).protocol != ServiceProtocol::Udp) {
+            tcp.push_back(at);
+        }
+        if (requests.at(at).protocol != ServiceProtocol::Tcp) {
+            udp.push_back(at);
+        }
+    }
+    const size_t step = static_cast<size_t>(std::max(atOnce, 1));
+    for (size_t from = 0; from < tcp.size() && !stopped.load(); from += step) {
+        const std::vector<int> batch(tcp.begin() + static_cast<long>(from),
+                                     tcp.begin() + static_cast<long>(std::min(from + step, tcp.size())));
+        askTcp(address, requests, batch, milliseconds, stopped, found);
+    }
+    for (size_t from = 0; from < udp.size() && !stopped.load(); from += step) {
+        const std::vector<int> batch(udp.begin() + static_cast<long>(from),
+                                     udp.begin() + static_cast<long>(std::min(from + step, udp.size())));
+        askUdp(address, requests, batch, milliseconds, stopped, found);
+    }
+    QList<DeviceService> services;
+    for (const std::optional<DeviceService>& service : found) {
+        if (service) {
+            services.append(*service);
+        }
+    }
+    return services;
+}
+
+int portsAtOnce(int devices)
+{
+    rlimit limit{};
+    if (::getrlimit(RLIMIT_NOFILE, &limit) != 0) {
+        return 1;
+    }
+    if (limit.rlim_cur != RLIM_INFINITY && limit.rlim_cur < limit.rlim_max && limit.rlim_cur < mostFiles) {
+        rlimit raised = limit;
+        raised.rlim_cur = limit.rlim_max == RLIM_INFINITY ? mostFiles : std::min(limit.rlim_max, mostFiles);
+        if (::setrlimit(RLIMIT_NOFILE, &raised) == 0) {
+            limit = raised;
+        }
+    }
+    const rlim_t files = limit.rlim_cur == RLIM_INFINITY ? mostFiles : std::min(limit.rlim_cur, mostFiles);
+    const rlim_t room = files > static_cast<rlim_t>(filesKeptFree) ? files - filesKeptFree : 0;
+    const rlim_t each = room / static_cast<rlim_t>(std::max(devices, 1));
+    return static_cast<int>(std::clamp<rlim_t>(each, 1, mostPortsAtOnce));
+}
+
+QString greetingText(const QByteArray& greeting)
+{
+    QByteArray line = greeting.split('\n').value(0).trimmed();
+    if (line.startsWith("SSH-")) {
+        return QString::fromLatin1(line);
+    }
+    if (line.size() >= 3 && std::all_of(line.cbegin(), line.cbegin() + 3, [](char c) { return c >= '0' && c <= '9'; })) {
+        // "220 mail.example.com ESMTP"; "220-" starts a greeting of more lines.
+        line.remove(0, 3);
+        if (line.startsWith('-')) {
+            line.remove(0, 1);
+        }
+    } else if (line.startsWith("+OK")) {
+        line.remove(0, 3);
+    } else if (line.startsWith("* OK")) {
+        line.remove(0, 4);
+        line = line.trimmed();
+        // "[CAPABILITY IMAP4rev1 ...]" lists what the server can do, which is not its name.
+        if (line.startsWith('[') && line.contains(']')) {
+            line.remove(0, line.indexOf(']') + 1);
+        }
+    }
+    return QString::fromLatin1(line).trimmed();
+}
+
+QString snmpDescription(const QByteArray& answer)
+{
+    const qsizetype oid = answer.indexOf(sysDescrOid);
+    qsizetype at = oid + sysDescrOid.size();
+    if (oid < 0 || at + 2 > answer.size() || static_cast<unsigned char>(answer.at(at)) != 0x04) {
+        return {};
+    }
+    ++at;
+    qsizetype length = static_cast<unsigned char>(answer.at(at++));
+    if (length & 0x80) {
+        const int bytes = static_cast<int>(length & 0x7f);
+        if (bytes < 1 || bytes > 2 || at + bytes > answer.size()) {
+            return {};
+        }
+        length = 0;
+        for (int byte = 0; byte < bytes; ++byte) {
+            length = (length << 8) | static_cast<unsigned char>(answer.at(at++));
+        }
+    }
+    if (at + length > answer.size()) {
+        return {};
+    }
+    const QByteArray text = answer.mid(at, length);
+    return QString::fromUtf8(text.split('\n').value(0)).trimmed();
+}
+
+QByteArray udpQuestion(ServiceAsk ask)
+{
+    switch (ask) {
+    case ServiceAsk::Dns:
+        // Who are the name servers of the root: any name server answers it, even with a refusal.
+        return QByteArray::fromHex("434901000001000000000000" "00" "0002" "0001");
+    case ServiceAsk::Ntp: {
+        // A client's time request: version 4, mode 3.
+        QByteArray request(48, '\0');
+        request[0] = 0x23;
+        return request;
+    }
+    case ServiceAsk::Snmp:
+        // GetRequest for 1.3.6.1.2.1.1.1.0 (the system description), SNMP version 1, community "public".
+        return QByteArray::fromHex("302602010004067075626c6963a019020101020100020100300e300c" "06082b06010201010100" "0500");
+    case ServiceAsk::Mdns:
+        // Which services do you announce: asked from another port than 5353, the device answers this port alone.
+        return QByteArray::fromHex("435000000001000000000000"
+                                   "095f7365727669636573" "075f646e732d7364" "045f756470" "056c6f63616c" "00"
+                                   "000c" "0001");
+    case ServiceAsk::Upnp:
+        return QByteArrayLiteral("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\n"
+                                 "MX: 1\r\nST: ssdp:all\r\n\r\n");
+    case ServiceAsk::Connect:
+    case ServiceAsk::Greeting:
+    case ServiceAsk::Http:
+    case ServiceAsk::Https:
+    case ServiceAsk::Empty:
+        break;
+    }
+    return {};
+}
+
+} // namespace chrono_ip_scanner

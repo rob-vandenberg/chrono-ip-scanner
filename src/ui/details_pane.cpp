@@ -29,9 +29,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// details_pane.cpp 0.0.9
+// details_pane.cpp 1.0.32
 
 // --- Version history ----------------------------------------------------
+// v1.0.32: Services with a name and a port; only the services the Tools open are links
 // v0.0.9: Initial release
 
 namespace chrono_ip_scanner {
@@ -140,15 +141,21 @@ void DetailsPane::showDevice(const std::optional<Device>& device)
     const auto addRow = [this](const QString& link, const QString& details, const std::function<void()>& open) {
         const int row = m_services->rowCount();
         m_services->insertRow(row);
-        auto* name = new QLabel(QStringLiteral("<a href=\"#\">%1</a>").arg(link.toHtmlEscaped()));
+        // A service no tool opens is its name, not a link.
+        auto* name = new QLabel(open ? QStringLiteral("<a href=\"#\">%1</a>").arg(link.toHtmlEscaped())
+                                     : link.toHtmlEscaped());
         name->setTextFormat(Qt::RichText);
-        connect(name, &QLabel::linkActivated, this, open);
+        if (open) {
+            connect(name, &QLabel::linkActivated, this, open);
+        }
         m_services->setCellWidget(row, 0, name);
         m_services->setItem(row, 1, new QTableWidgetItem(details));
     };
     for (const DeviceService& service : device->services) {
-        addRow(serviceKindName(service.kind), service.banner,
-               [this, service] { emit serviceOpened(*m_device, service.kind); });
+        const bool opens = service.kind != DeviceService::Kind::Other;
+        addRow(serviceHeading(service), service.banner,
+               opens ? std::function<void()>([this, service] { emit serviceOpened(*m_device, service); })
+                     : std::function<void()>());
     }
     for (const DeviceShare& share : device->shares) {
         addRow(share.isPrinter ? tr("Printer") : tr("Shared folder"), share.name,

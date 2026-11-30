@@ -22,9 +22,10 @@
 #include <QXmlStreamWriter>
 
 // --- Version ------------------------------------------------------------
-// device_export.cpp 0.0.11
+// device_export.cpp 1.0.32
 
 // --- Version history ----------------------------------------------------
+// v1.0.32: Services with a name, a port and a protocol; CSV carries them in a column of their own
 // v0.0.11: Initial release
 
 namespace chrono_ip_scanner {
@@ -65,10 +66,24 @@ DeviceStatus statusFromKey(QStringView key)
 
 DeviceService::Kind kindFromName(QStringView name)
 {
-    return name == QLatin1String("HTTPS") ? DeviceService::Kind::Https
-           : name == QLatin1String("FTP") ? DeviceService::Kind::Ftp
-           : name == QLatin1String("RDP") ? DeviceService::Kind::Rdp
-                                          : DeviceService::Kind::Http;
+    for (const DeviceService::Kind kind :
+         {DeviceService::Kind::Http, DeviceService::Kind::Https, DeviceService::Kind::Ftp, DeviceService::Kind::Ssh,
+          DeviceService::Kind::Telnet, DeviceService::Kind::Rdp}) {
+        if (name == serviceKindName(kind)) {
+            return kind;
+        }
+    }
+    return DeviceService::Kind::Other;
+}
+
+// "SMTP (25), ESMTP Postfix; HTTP (80)".
+QString servicesText(const Device& device)
+{
+    QStringList texts;
+    for (const DeviceService& service : device.services) {
+        texts.append(serviceText(service));
+    }
+    return texts.join(QStringLiteral("; "));
 }
 
 // A CSV field in quotes where it holds the separator, a quote or a line break.
@@ -134,7 +149,7 @@ QString toHtml(const QList<Device>& devices, const QList<ExportColumn>& columns,
                         .arg(heading.toHtmlEscaped(), text.toHtmlEscaped());
         };
         for (const DeviceService& service : device.services) {
-            detail(serviceKindName(service.kind), service.banner);
+            detail(serviceHeading(service), service.banner);
         }
         for (const DeviceShare& share : device.shares) {
             detail(share.isPrinter ? tr("Printer") : tr("Shared folder"), share.name);
@@ -165,8 +180,15 @@ QByteArray toXml(const QList<Device>& devices)
         }
         for (const DeviceService& service : device.services) {
             writer.writeEmptyElement(QStringLiteral("service"));
-            writer.writeAttribute(QStringLiteral("kind"), serviceKindName(service.kind));
+            writer.writeAttribute(QStringLiteral("name"), serviceName(service));
+            // The Tools open the known kinds (B7); a file of an earlier version has only this, not the name.
+            if (service.kind != DeviceService::Kind::Other) {
+                writer.writeAttribute(QStringLiteral("kind"), serviceKindName(service.kind));
+            }
             writer.writeAttribute(QStringLiteral("port"), QString::number(service.port));
+            writer.writeAttribute(QStringLiteral("protocol"), service.protocol == DeviceService::Protocol::Udp
+                                                                  ? QStringLiteral("UDP")
+                                                                  : QStringLiteral("TCP"));
             writer.writeAttribute(QStringLiteral("banner"), service.banner);
         }
         for (const DeviceShare& share : device.shares) {
@@ -212,9 +234,19 @@ std::optional<QList<Device>> fromXml(const QByteArray& xml)
             device.comment = attributes.value(QStringLiteral("comment")).toString();
             devices.append(device);
         } else if (reader.name() == QLatin1String("service") && !devices.isEmpty()) {
-            devices.last().services.append({.kind = kindFromName(attributes.value(QStringLiteral("kind"))),
-                                            .port = static_cast<quint16>(attributes.value(QStringLiteral("port")).toUInt()),
-                                            .banner = attributes.value(QStringLiteral("banner")).toString()});
+            const DeviceService::Kind kind = kindFromName(attributes.value(QStringLiteral("kind")));
+            QString name = attributes.value(QStringLiteral("name")).toString();
+            if (name.isEmpty()) {
+                name = serviceKindName(kind);
+            }
+            devices.last().services.append(
+                {.name = name,
+                 .kind = kind,
+                 .port = static_cast<quint16>(attributes.value(QStringLiteral("port")).toUInt()),
+                 .protocol = attributes.value(QStringLiteral("protocol")) == QLatin1String("UDP")
+                                 ? DeviceService::Protocol::Udp
+                                 : DeviceService::Protocol::Tcp,
+                 .banner = attributes.value(QStringLiteral("banner")).toString()});
             reader.skipCurrentElement();
         } else if (reader.name() == QLatin1String("share") && !devices.isEmpty()) {
             devices.last().shares.append({.name = attributes.value(QStringLiteral("name")).toString(),
@@ -239,12 +271,15 @@ QByteArray toCsv(const QList<Device>& devices, const QList<ExportColumn>& column
     for (const ExportColumn& column : columns) {
         headings.append(csvField(column.heading, separator));
     }
+    // A CSV line has no room under it: the services stand in a last column of their own.
+    headings.append(csvField(tr("Services"), separator));
     lines.append(headings.join(separator));
     for (const Device& device : devices) {
         QStringList fields;
         for (const ExportColumn& column : columns) {
             fields.append(csvField(column.text(device), separator));
         }
+        fields.append(csvField(servicesText(device), separator));
         lines.append(fields.join(separator));
     }
     return (lines.join(QStringLiteral("\r\n")) + QStringLiteral("\r\n")).toUtf8();

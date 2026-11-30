@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 0.0.28
+# src/ui/CMakeLists.txt 1.0.32
 
 # --- Version history ----------------------------------------------------
+# v1.0.32: Settings sections Services and Custom services
 # v0.0.29: The update: updater, its dialog box, Qt DBus for PackageKit
 # v0.0.28: Our own close icon
 # v0.0.23: Our own OK and Cancel icons
@@ -84,10 +85,16 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     settings/scaled_sizes.h
     settings/scaled_style.cpp
     settings/scaled_style.h
+    settings/custom_service_rows.cpp
+    settings/custom_service_rows.h
+    settings/section_custom_services.cpp
+    settings/section_custom_services.h
     settings/section_general.cpp
     settings/section_general.h
     settings/section_scanning.cpp
     settings/section_scanning.h
+    settings/section_services.cpp
+    settings/section_services.h
     settings/settings_section.cpp
     settings/settings_section.h
     settings/settings_section_registry.cpp

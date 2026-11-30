@@ -18,9 +18,10 @@
 #include "device.h"
 
 // --- Version ------------------------------------------------------------
-// device.cpp 0.0.5
+// device.cpp 1.0.32
 
 // --- Version history ----------------------------------------------------
+// v1.0.32: Services with a name and a port: serviceName, serviceHeading, serviceAddress
 // v0.0.5: Initial release
 
 namespace chrono_ip_scanner {
@@ -47,22 +48,43 @@ QString deviceKey(const Device& device)
 QString serviceKindName(DeviceService::Kind kind)
 {
     switch (kind) {
+    case DeviceService::Kind::Other:
+        return {};
     case DeviceService::Kind::Http:
         return QStringLiteral("HTTP");
     case DeviceService::Kind::Https:
         return QStringLiteral("HTTPS");
     case DeviceService::Kind::Ftp:
         return QStringLiteral("FTP");
+    case DeviceService::Kind::Ssh:
+        return QStringLiteral("SSH");
+    case DeviceService::Kind::Telnet:
+        return QStringLiteral("Telnet");
     case DeviceService::Kind::Rdp:
         return QStringLiteral("RDP");
     }
     return {};
 }
 
+QString serviceName(const DeviceService& service)
+{
+    return service.name.isEmpty() ? serviceKindName(service.kind) : service.name;
+}
+
+QString serviceHeading(const DeviceService& service)
+{
+    return QStringLiteral("%1 (%2)").arg(serviceName(service)).arg(service.port);
+}
+
 QString serviceText(const DeviceService& service)
 {
-    const QString kind = serviceKindName(service.kind);
-    return service.banner.isEmpty() ? kind : kind + QStringLiteral(", ") + service.banner;
+    const QString heading = serviceHeading(service);
+    return service.banner.isEmpty() ? heading : heading + QStringLiteral(", ") + service.banner;
+}
+
+QString serviceAddress(const Device& device, const DeviceService& service)
+{
+    return device.address.toString() + QLatin1Char(':') + QString::number(service.port);
 }
 
 } // namespace chrono_ip_scanner

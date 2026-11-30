@@ -24,9 +24,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// details_pane.h 0.0.9
+// details_pane.h 1.0.32
 
 // --- Version history ----------------------------------------------------
+// v1.0.32: A service row opens through its whole service
 // v0.0.9: Initial release
 
 class QLabel;
@@ -50,7 +51,7 @@ public:
     QString asText() const;
 
 signals:
-    void serviceOpened(const chrono_ip_scanner::Device& device, chrono_ip_scanner::DeviceService::Kind kind);
+    void serviceOpened(const chrono_ip_scanner::Device& device, const chrono_ip_scanner::DeviceService& service);
     void shareOpened(const chrono_ip_scanner::Device& device, const QString& share);
     void printRequested();
     void saveRequested();

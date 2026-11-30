@@ -20,11 +20,13 @@
 #include "toolbar_icon.h"
 
 #include <QIcon>
+#include <QPixmap>
 
 // --- Version ------------------------------------------------------------
-// device_list_model.cpp 0.0.24
+// device_list_model.cpp 1.0.32
 
 // --- Version history ----------------------------------------------------
+// v1.0.32: Services with a name and a port; a blank icon for the services without one of their own
 // v0.0.24: A device row can be dragged (onto the Favorites tab)
 // v0.0.5: Initial release
 
@@ -51,6 +53,10 @@ QString statusIcon(DeviceStatus status)
 QString serviceIcon(DeviceService::Kind kind)
 {
     switch (kind) {
+    case DeviceService::Kind::Other:
+    case DeviceService::Kind::Ssh:
+    case DeviceService::Kind::Telnet:
+        return {};
     case DeviceService::Kind::Http:
         return QStringLiteral("http");
     case DeviceService::Kind::Https:
@@ -216,7 +222,17 @@ QVariant DeviceListModel::detailData(const Device& device, int detail, int colum
             return serviceText(service);
         }
         if (role == Qt::DecorationRole) {
-            return toolbarIcon(serviceIcon(service.kind));
+            const QString icon = serviceIcon(service.kind);
+            if (icon.isEmpty()) {
+                // A service without an icon of its own keeps its text in line with the others.
+                static const QIcon blank = [] {
+                    QPixmap empty(16, 16);
+                    empty.fill(Qt::transparent);
+                    return QIcon(empty);
+                }();
+                return blank;
+            }
+            return toolbarIcon(icon);
         }
         return {};
     }

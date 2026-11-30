@@ -168,3 +168,20 @@ and the program goes on (the owner, Q31; D-006 item 3). Test: test_update.
 ## 30 November 2026: version raised to test the update (0.0.31)
 
 Only the version number goes up, so the owner can test the update from 0.0.30 to 0.0.31. Test: test_version.
+
+## 30 November 2026: the Services and Custom services sections (1.0.32)
+
+Changelist H (D-007; the owner's decisions Q35 to Q37; the owner set the version to 1.0.32). Settings has six
+sections: Resources keeps the Windows items; Services is a tree of nine groups with 37 services, a tick per group
+(all, none, "–") and a Search field; Custom services edits the person's own services in place (On, Name, Group,
+lines of ports `22, 25, 8876-8889` with TCP, UDP or TCP+UDP, [+], [×], Add a service, the reason in red, Sort by,
+Export... and Import... as JSON). HTTP, HTTPS, FTP and RDP moved from Resources with the ticks people had. The scan
+asks every alive device for the chosen services (new `service_probe`: TCP connections and greetings, web server
+names, DNS, NTP, SNMP, mDNS and UPnP questions on UDP, as many ports at once as the open-files limit allows, up to
+512 per device). Every service found shows as "SMTP (25), ESMTP Postfix" in the list, the Details pane, printing,
+HTML, XML and CSV; HTTP, HTTPS, FTP, SSH, Telnet and RDP rows open as Tools does; every service row has Copy address.
+Favorites files of earlier versions still load. UI scaling of both sections measured at all 31 scales from 50% to
+200% in both themes (private `scratchpad/measure_service_sections.cpp`): no problems on a Full HD screen. Reviewers:
+round 1 found a full custom range (`1-65535`) taking about 25 minutes per filtered device (now about 3, with 512
+ports at once instead of 64); round 2 nothing real. Tests: test_services, test_service_settings, test_device_export,
+test_device_actions, test_settings_window, test_main_window, test_files, test_scan.

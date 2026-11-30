@@ -22,9 +22,10 @@
 #include <QList>
 
 // --- Version ------------------------------------------------------------
-// section_scanning.h 0.0.8
+// section_scanning.h 1.0.32
 
 // --- Version history ----------------------------------------------------
+// v1.0.32: Delete stored data also removes the custom services
 // v0.0.8: Initial release
 
 class QCheckBox;
@@ -89,7 +90,7 @@ private:
     QList<Resource> m_resources;
 };
 
-// Settings > Misc (B10.4).
+// Settings > Misc (B10.6).
 class MiscSection : public SettingsSection
 {
     Q_OBJECT
@@ -101,7 +102,7 @@ public:
     void showDefaults() override;
 
 signals:
-    // The favorites, the names and comments and the ranges were deleted (Delete stored data).
+    // The favorites, the names and comments, the ranges and the custom services were deleted (Delete stored data).
     void storedDataDeleted();
 
 private:

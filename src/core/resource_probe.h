@@ -26,9 +26,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// resource_probe.h 0.0.7
+// resource_probe.h 1.0.32
 
 // --- Version history ----------------------------------------------------
+// v1.0.32: The web check takes its port; FTP and RDP are asked by the service probe
 // v0.0.7: Initial release
 
 namespace chrono_ip_scanner {
@@ -36,12 +37,9 @@ namespace chrono_ip_scanner {
 // The resources a scan asks every living device for (REQUIREMENTS.md, B6.7, B10.3). Each returns nothing when the
 // device does not offer it.
 
-// HTTP on port 80 or HTTPS on 443: the server's own name from its "Server" header (empty when it gives none).
-std::optional<DeviceService> webService(quint32 address, bool secure, int milliseconds);
-// FTP on port 21: its greeting, without the number in front.
-std::optional<DeviceService> ftpService(quint32 address, int milliseconds);
-// RDP on port 3389.
-std::optional<DeviceService> rdpService(quint32 address, int milliseconds);
+// HTTP or HTTPS on the port: the server's own name from its "Server" header (empty when it gives none). The other
+// services are asked by the service probe (service_probe.h).
+std::optional<DeviceService> webService(quint32 address, quint16 port, bool secure, int milliseconds);
 // The shared folders and printers, through the Samba tools (smbclient), as a guest.
 QList<DeviceShare> sharesOf(quint32 address, int milliseconds);
 // The date, time and time zone the device keeps, through the Samba tools (net time); empty when unknown.

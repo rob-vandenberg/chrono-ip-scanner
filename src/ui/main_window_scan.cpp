@@ -22,6 +22,7 @@
 #include "local_network.h"
 #include "manufacturers.h"
 #include "range_box.h"
+#include "service_probe.h"
 #include "settings/section_scanning.h"
 #include "toolbar_icon.h"
 
@@ -32,9 +33,10 @@
 #include <QTabWidget>
 
 // --- Version ------------------------------------------------------------
-// main_window_scan.cpp 0.0.9
+// main_window_scan.cpp 1.0.32
 
 // --- Version history ----------------------------------------------------
+// v1.0.32: The services of Settings > Services and Custom services
 // v0.0.9: Rescan of chosen devices; kept names and comments
 // v0.0.8: Settings > Performance and Misc
 // v0.0.7: Names, NetBIOS group, user, date, services and shares of every device
@@ -112,13 +114,10 @@ void MainWindow::scanAddresses(const QList<quint32>& addresses, DeviceListModel*
         return m_settings.value(QStringLiteral("resources/") + QLatin1String(key), byDefault).toBool();
     };
     options.shares = resource("shares", options.shares);
-    options.http = resource("http", options.http);
-    options.https = resource("https", options.https);
-    options.ftp = resource("ftp", options.ftp);
     options.netbiosGroup = resource("netbios-group", options.netbiosGroup);
     options.user = resource("user", options.user);
-    options.rdp = resource("rdp", options.rdp);
     options.date = resource("date", options.date);
+    options.services = chosenServices(m_settings);
     showScanning(true);
     m_scanner->start(addresses, options);
 }

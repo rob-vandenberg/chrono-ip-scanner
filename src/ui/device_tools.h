@@ -23,10 +23,13 @@
 #include <QStringList>
 #include <QUrl>
 
+#include <optional>
+
 // --- Version ------------------------------------------------------------
-// device_tools.h 0.0.9
+// device_tools.h 1.0.32
 
 // --- Version history ----------------------------------------------------
+// v1.0.32: toolFor; a service on its own port opens at that port
 // v0.0.9: Initial release
 
 class QSettings;
@@ -38,13 +41,16 @@ namespace chrono_ip_scanner {
 // dialog box over parent when the program it needs is not on the computer.
 enum class DeviceTool { Ping, Tracert, Telnet, Ssh, Http, Https, Ftp, Rdp, WakeOnLan };
 
-void runTool(DeviceTool tool, const Device& device, QSettings& settings, QWidget* parent);
+// `port`: the port of the service row it was opened from (HTTP on 8080); 0 for the standard port.
+void runTool(DeviceTool tool, const Device& device, QSettings& settings, QWidget* parent, quint16 port = 0);
+// The tool that opens a service of this kind (B7): HTTP, HTTPS, FTP, SSH, Telnet, RDP; nothing for any other.
+std::optional<DeviceTool> toolFor(DeviceService::Kind kind);
 // Opens the device's shared folders, or one of them, in the file manager.
 void explore(const Device& device, const QString& share, QWidget* parent);
 // The address of a share as the file manager and the clipboard take it: smb://192.0.2.5/Pictures.
 QString shareAddress(const Device& device, const QString& share);
 // The address a web or file service is opened at: http://192.0.2.5/, https://..., ftp://...
-QUrl serviceUrl(const Device& device, DeviceService::Kind kind);
+QUrl serviceUrl(const Device& device, DeviceService::Kind kind, quint16 port = 0);
 // The command that runs a program in a terminal window, with the terminal found on this computer; empty when none.
 QStringList inTerminal(const QStringList& command);
 

@@ -18,6 +18,7 @@
 #pragma once
 
 #include "device.h"
+#include "service_probe.h"
 
 #include <QList>
 #include <QObject>
@@ -28,9 +29,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// scanner.h 0.0.8
+// scanner.h 1.0.32
 
 // --- Version history ----------------------------------------------------
+// v1.0.32: The services of Settings > Services and Custom services
 // v0.0.8: The NetBIOS charset; 16 addresses at a time at the standard speed
 // v0.0.7: Names and resources of every living device
 // v0.0.6: Initial release
@@ -45,13 +47,11 @@ struct ScanOptions
     QByteArray netbiosCharset = "windows-1252";
     // Settings > Resources (B10.3), at the reference program's defaults.
     bool shares = true;
-    bool http = true;
-    bool https = true;
-    bool ftp = true;
     bool netbiosGroup = true;
     bool user = false;
-    bool rdp = false;
     bool date = false;
+    // Settings > Services and Custom services (B10.4, B10.5): one request per port.
+    QList<ServiceRequest> services{};
 };
 
 // What one address answered.

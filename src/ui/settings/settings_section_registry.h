@@ -24,9 +24,10 @@
 #include <QList>
 
 // --- Version ------------------------------------------------------------
-// settings_section_registry.h 0.0.3
+// settings_section_registry.h 1.0.32
 
 // --- Version history ----------------------------------------------------
+// v1.0.32: Services and Custom services
 // v0.0.3: Initial release, adapted from Chrono Rename
 
 namespace chrono_ip_scanner {
@@ -36,6 +37,8 @@ namespace settings_sections {
 inline const QString general = QStringLiteral("general");
 inline const QString performance = QStringLiteral("performance");
 inline const QString resources = QStringLiteral("resources");
+inline const QString services = QStringLiteral("services");
+inline const QString customServices = QStringLiteral("custom-services");
 inline const QString misc = QStringLiteral("misc");
 } // namespace settings_sections
 

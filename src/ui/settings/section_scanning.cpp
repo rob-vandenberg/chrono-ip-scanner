@@ -19,6 +19,8 @@
 
 #include "settings/settings_section_registry.h"
 
+#include "custom_services.h"
+
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCoreApplication>
@@ -34,9 +36,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_scanning.cpp 0.0.8
+// section_scanning.cpp 1.0.32
 
 // --- Version history ----------------------------------------------------
+// v1.0.32: HTTP, HTTPS, FTP and RDP moved to Settings > Services; Delete stored data removes the custom services
 // v0.0.8: Initial release: Performance, Resources and Misc
 
 namespace chrono_ip_scanner {
@@ -132,12 +135,8 @@ ResourcesSection::ResourcesSection(const SettingsContext& context)
         bool byDefault;
     } all[] = {
         {"resources/shares", tr("Shared folders and printers"), true},
-        {"resources/http", tr("HTTP"), true},
-        {"resources/https", tr("HTTPS"), true},
-        {"resources/ftp", tr("FTP"), true},
         {"resources/netbios-group", tr("NetBIOS group"), true},
         {"resources/user", tr("Active user name"), false},
-        {"resources/rdp", tr("RDP"), false},
         {"resources/date", tr("Date, time, time zone"), false},
     };
     for (const auto& resource : all) {
@@ -214,11 +213,11 @@ QLineEdit* MiscSection::addProgram(const QString& label)
 
 void MiscSection::deleteStoredData()
 {
-    // A dialog box asks first: what goes cannot be brought back (B10.4).
+    // A dialog box asks first: what goes cannot be brought back (B10.6).
     const auto answer = QMessageBox::question(
         this, tr("Delete stored data"),
-        tr("Delete the favorites, the names and comments you gave devices, and the ranges scanned? This cannot be "
-           "undone."),
+        tr("Delete the favorites, the names and comments you gave devices, the ranges scanned, and your custom "
+           "services? This cannot be undone."),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (answer != QMessageBox::Yes) {
         return;
@@ -226,6 +225,7 @@ void MiscSection::deleteStoredData()
     for (const char* group : {"favorites", "devices", "scan"}) {
         m_settings.remove(QLatin1String(group));
     }
+    m_settings.remove(customServicesGroup);
     emit storedDataDeleted();
 }
 

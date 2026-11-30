@@ -27,9 +27,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// device_export.h 0.0.11
+// device_export.h 1.0.32
 
 // --- Version history ----------------------------------------------------
+// v1.0.32: CSV carries the services
 // v0.0.11: Initial release
 
 namespace chrono_ip_scanner {
@@ -52,7 +53,8 @@ QString toHtml(const QList<Device>& devices, const QList<ExportColumn>& columns,
 // Every field of every device, services and shares included: what Load favorites reads back.
 QByteArray toXml(const QList<Device>& devices);
 std::optional<QList<Device>> fromXml(const QByteArray& xml);
-// One line per device; a semicolon between the fields, or a comma ("Use comma as CSV delimiter").
+// One line per device, its services in a last column; a semicolon between the fields, or a comma ("Use comma as
+// CSV delimiter").
 QByteArray toCsv(const QList<Device>& devices, const QList<ExportColumn>& columns, bool comma);
 
 } // namespace chrono_ip_scanner

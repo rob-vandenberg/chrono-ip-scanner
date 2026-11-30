@@ -8,3 +8,4 @@ One short file per decision: `decisions/D-nnn.md`.
 4. [D-004](decisions/D-004.md): what only serves the reference program's maker is left out; the rest maps to Linux.
 5. [D-005](decisions/D-005.md): the Help menu and the About box.
 6. [D-006](decisions/D-006.md): the update, as in Chrono Vault.
+7. [D-007](decisions/D-007.md): the Services and Custom services sections.

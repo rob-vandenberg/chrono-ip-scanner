@@ -29,9 +29,10 @@
 #include <QStandardPaths>
 
 // --- Version ------------------------------------------------------------
-// device_tools.cpp 0.0.9
+// device_tools.cpp 1.0.32
 
 // --- Version history ----------------------------------------------------
+// v1.0.32: toolFor; a service on its own port opens at that port
 // v0.0.9: Initial release
 
 namespace chrono_ip_scanner {
@@ -97,12 +98,39 @@ QString shareAddress(const Device& device, const QString& share)
     return QStringLiteral("smb://") + address(device) + QLatin1Char('/') + share;
 }
 
-QUrl serviceUrl(const Device& device, DeviceService::Kind kind)
+QUrl serviceUrl(const Device& device, DeviceService::Kind kind, quint16 port)
 {
     const QString scheme = kind == DeviceService::Kind::Https ? QStringLiteral("https")
                            : kind == DeviceService::Kind::Ftp ? QStringLiteral("ftp")
                                                               : QStringLiteral("http");
-    return QUrl(scheme + QStringLiteral("://") + address(device) + QLatin1Char('/'));
+    const quint16 standard = kind == DeviceService::Kind::Https ? 443 : kind == DeviceService::Kind::Ftp ? 21 : 80;
+    QUrl url(scheme + QStringLiteral("://") + address(device) + QLatin1Char('/'));
+    // The scheme's own port is left out of the address, as a person writes it.
+    if (port != 0 && port != standard) {
+        url.setPort(port);
+    }
+    return url;
+}
+
+std::optional<DeviceTool> toolFor(DeviceService::Kind kind)
+{
+    switch (kind) {
+    case DeviceService::Kind::Other:
+        break;
+    case DeviceService::Kind::Http:
+        return DeviceTool::Http;
+    case DeviceService::Kind::Https:
+        return DeviceTool::Https;
+    case DeviceService::Kind::Ftp:
+        return DeviceTool::Ftp;
+    case DeviceService::Kind::Ssh:
+        return DeviceTool::Ssh;
+    case DeviceService::Kind::Telnet:
+        return DeviceTool::Telnet;
+    case DeviceService::Kind::Rdp:
+        return DeviceTool::Rdp;
+    }
+    return std::nullopt;
 }
 
 void explore(const Device& device, const QString& share, QWidget* parent)
@@ -112,7 +140,7 @@ void explore(const Device& device, const QString& share, QWidget* parent)
     }
 }
 
-void runTool(DeviceTool tool, const Device& device, QSettings& settings, QWidget* parent)
+void runTool(DeviceTool tool, const Device& device, QSettings& settings, QWidget* parent, quint16 port)
 {
     const QString ip = address(device);
     bool started = true;
@@ -135,7 +163,7 @@ void runTool(DeviceTool tool, const Device& device, QSettings& settings, QWidget
         const DeviceService::Kind kind = tool == DeviceTool::Https ? DeviceService::Kind::Https
                                          : tool == DeviceTool::Ftp ? DeviceService::Kind::Ftp
                                                                    : DeviceService::Kind::Http;
-        const QString url = serviceUrl(device, kind).toString();
+        const QString url = serviceUrl(device, kind, port).toString();
         const QString key = tool == DeviceTool::Ftp ? scan_settings::ftpProgram : scan_settings::httpProgram;
         if (!settings.value(key).toString().trimmed().isEmpty()) {
             started = start({settings.value(key).toString().trimmed(), url});

@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/core/CMakeLists.txt 0.0.12
+# src/core/CMakeLists.txt 1.0.32
 
 # --- Version history ----------------------------------------------------
+# v1.0.32: The service catalogue, the port notation, the custom services and the service probe
 # v0.0.12: The release check
 # v0.0.11: Device lists as HTML, XML and CSV
 # v0.0.10: Remote shutdown
@@ -32,6 +33,8 @@
 qt_add_library(chrono_ip_scanner_core STATIC
     arp_table.cpp
     arp_table.h
+    custom_services.cpp
+    custom_services.h
     device.cpp
     device.h
     device_export.cpp
@@ -51,8 +54,14 @@ qt_add_library(chrono_ip_scanner_core STATIC
     remote_shutdown.h
     resource_probe.cpp
     resource_probe.h
+    port_list.cpp
+    port_list.h
     probe.h
     scanner.cpp
+    service_catalog.cpp
+    service_catalog.h
+    service_probe.cpp
+    service_probe.h
     scanner.h
     wake_on_lan.cpp
     wake_on_lan.h

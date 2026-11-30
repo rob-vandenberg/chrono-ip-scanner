@@ -24,19 +24,15 @@
 #include <QTcpSocket>
 
 // --- Version ------------------------------------------------------------
-// resource_probe.cpp 0.0.7
+// resource_probe.cpp 1.0.32
 
 // --- Version history ----------------------------------------------------
+// v1.0.32: The web check takes its port; FTP and RDP are asked by the service probe
 // v0.0.7: Initial release
 
 namespace chrono_ip_scanner {
 
 namespace {
-
-constexpr quint16 httpPort = 80;
-constexpr quint16 httpsPort = 443;
-constexpr quint16 ftpPort = 21;
-constexpr quint16 rdpPort = 3389;
 
 // Reads until the end of the headers, the connection's end, or the time.
 QByteArray readHeaders(QTcpSocket& socket, int milliseconds)
@@ -118,9 +114,8 @@ QList<DeviceShare> readShareList(const QByteArray& output)
     return shares;
 }
 
-std::optional<DeviceService> webService(quint32 address, bool secure, int milliseconds)
+std::optional<DeviceService> webService(quint32 address, quint16 port, bool secure, int milliseconds)
 {
-    const quint16 port = secure ? httpsPort : httpPort;
     QSslSocket socket;
     // Only the server's name is read: a certificate nobody vouches for does not keep it from saying it.
     socket.setPeerVerifyMode(QSslSocket::VerifyNone);
@@ -140,35 +135,11 @@ std::optional<DeviceService> webService(quint32 address, bool secure, int millis
     socket.waitForBytesWritten(milliseconds);
     const QByteArray response = readHeaders(socket, milliseconds);
     socket.abort();
-    return DeviceService{.kind = secure ? DeviceService::Kind::Https : DeviceService::Kind::Http,
+    return DeviceService{.name = secure ? QStringLiteral("HTTPS") : QStringLiteral("HTTP"),
+                         .kind = secure ? DeviceService::Kind::Https : DeviceService::Kind::Http,
                          .port = port,
+                         .protocol = DeviceService::Protocol::Tcp,
                          .banner = serverHeader(response)};
-}
-
-std::optional<DeviceService> ftpService(quint32 address, int milliseconds)
-{
-    QTcpSocket socket;
-    socket.connectToHost(QHostAddress(address), ftpPort);
-    if (!socket.waitForConnected(milliseconds)) {
-        return std::nullopt;
-    }
-    QByteArray greeting;
-    if (socket.waitForReadyRead(milliseconds)) {
-        greeting = socket.readAll();
-    }
-    socket.abort();
-    return DeviceService{.kind = DeviceService::Kind::Ftp, .port = ftpPort, .banner = ftpGreeting(greeting)};
-}
-
-std::optional<DeviceService> rdpService(quint32 address, int milliseconds)
-{
-    QTcpSocket socket;
-    socket.connectToHost(QHostAddress(address), rdpPort);
-    if (!socket.waitForConnected(milliseconds)) {
-        return std::nullopt;
-    }
-    socket.abort();
-    return DeviceService{.kind = DeviceService::Kind::Rdp, .port = rdpPort, .banner = {}};
 }
 
 QList<DeviceShare> sharesOf(quint32 address, int milliseconds)

@@ -23,9 +23,10 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// device.h 0.0.5
+// device.h 1.0.32
 
 // --- Version history ----------------------------------------------------
+// v1.0.32: A service has a name, a protocol and a known kind for the Tools
 // v0.0.5: Initial release
 
 namespace chrono_ip_scanner {
@@ -37,12 +38,16 @@ enum class DeviceStatus {
     Dead,    // it answered before, or is a favorite, and did not answer now
 };
 
-// A service a device offers, shown as a row under it (B6.7): "HTTP, Apache/2".
+// A service a device offers, shown as a row under it (B6.7): "SMTP (25), ESMTP Postfix".
 struct DeviceService
 {
-    enum class Kind { Http, Https, Ftp, Rdp };
-    Kind kind = Kind::Http;
-    quint16 port = 0;
+    // The services the Tools can open (B7.2); every other service is Other.
+    enum class Kind { Other, Http, Https, Ftp, Ssh, Telnet, Rdp };
+    enum class Protocol { Tcp, Udp };
+    QString name{};   // "SMTP", or the person's own name for a service of their own
+    Kind kind = Kind::Other;
+    quint16 port = 0; // the port that answered
+    Protocol protocol = Protocol::Tcp;
     QString banner{}; // what the server tells about itself; may be empty
 };
 
@@ -74,9 +79,15 @@ struct Device
 QString shownName(const Device& device);
 // The key a device's own name and comment are kept under: its MAC address, or its IP address without one.
 QString deviceKey(const Device& device);
-// "HTTP", "HTTPS", "FTP", "RDP".
+// "HTTP", "HTTPS", "FTP", "SSH", "Telnet", "RDP"; empty for Other.
 QString serviceKindName(DeviceService::Kind kind);
-// "HTTP, Apache/2"; just "HTTP" without a banner.
+// The service's name; the name of its kind where it has none (a favorites file of an earlier version).
+QString serviceName(const DeviceService& service);
+// "SMTP (25)".
+QString serviceHeading(const DeviceService& service);
+// "SMTP (25), ESMTP Postfix"; just "SMTP (25)" without a banner.
 QString serviceText(const DeviceService& service);
+// "192.0.2.10:5432".
+QString serviceAddress(const Device& device, const DeviceService& service);
 
 } // namespace chrono_ip_scanner

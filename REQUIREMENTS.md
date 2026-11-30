@@ -307,9 +307,12 @@ The miscellaneous toolbar, from left to right:
 5. Status shows an icon: alive, dead or unknown. Name is the device's name (DNS or NetBIOS); where none is found,
    the IP address, or the MAC address where that is the only name.
 6. Manufacturer comes from the MAC address, through a list of manufacturers carried with the program.
-7. A device row with more to show has an arrow; opened, it shows one row per service found (HTTP, HTTPS, FTP, RDP,
-   each with what the server tells about itself, for example "HTTP, Apache/2") and one row per shared folder and
-   printer.
+7. A device row with more to show has an arrow; opened, it shows one row per service found (the services chosen in
+   Settings > Services and Settings > Custom services, B10.4 and B10.5) and one row per shared folder and printer. A
+   service row reads the service's name and port, then what the server tells about itself where it tells something:
+   "SMTP (25), ESMTP Postfix", "HTTP (80), Apache/2", "Home Assistant (8123)". For a service of a range of ports,
+   each port that answered has its own row. A port asked on TCP and UDP that answers on both is one row. The Details
+   pane and printing show the same services.
 8. A double-click on a device opens it as Explore does (B7).
 9. The Favorites tab is a second list with the same columns and menus, holding the devices added to it; it is kept
    between starts.
@@ -347,14 +350,18 @@ favorites · Rename · Edit comment · Advanced >. Separators after Tools, after
 **A shared folder row:** Explore (bold) · Copy path · Properties. Copy path puts the share's address on the
 clipboard; Properties shows the share's details.
 
-**A service row:** one item, the service itself (for example HTTP), which opens it as Tools does.
+**A service row:** for HTTP, HTTPS, FTP, SSH, Telnet and RDP first the service itself (bold, the default), which
+opens it as Tools does, at the port that answered (HTTP on 8080 opens `http://address:8080/`); a double-click on the
+row does the same. Then, on every service row, Copy address, which puts the address and port on the clipboard
+(`192.0.2.10:5432`). Any other service has Copy address only.
 
 ## B8. Files and printing
 
-1. Save as... saves the list (or the selected devices) as HTML, XML or CSV. The save window offers "Use comma as CSV
-   delimiter".
+1. Save as... saves the list (or the selected devices) as HTML, XML or CSV, each with the services of every device
+   (in CSV a last column, Services). The save window offers "Use comma as CSV delimiter".
 2. Scan from file... reads ranges from a text file ("IP Scanner ranges (*.txt)") and scans them.
-3. Load favorites... reads favorites from an XML file ("Xml files (*.xml)").
+3. Load favorites... reads favorites from an XML file ("Xml files (*.xml)"), files saved by earlier versions
+   included.
 4. Print preview... and Print... print the list as a table with the shown columns, each device followed by its
    services and shared folders, as the reference program prints it. The preview window is a window (Part A,
    section 2).
@@ -373,11 +380,49 @@ The chrono Settings window (Part A, section 5), opened by Settings > Options....
 1. **General** (Part A, section 5.1).
 2. **Performance:** High-accuracy scanning (lower speed) (ticked at the first start); Scanning speed, a slider from
    "Slow scanning, low CPU usage" to "Fast scanning, high CPU usage".
-3. **Resources:** under "Scan resources:" Shared folders and printers, HTTP, HTTPS, FTP, NetBIOS group (ticked at the
-   first start); Active user name, RDP, Date, time, time zone (not ticked).
-4. **Misc:** SSH, Telnet, FTP client and HTTP client, each a field with a "..." button to choose the program;
+3. **Resources:** under "Scan resources:" Shared folders and printers, NetBIOS group (ticked at the first start);
+   Active user name, Date, time, time zone (not ticked).
+4. **Services:** the services every living device is asked for, in a tree of groups that open and close with the
+   arrows of the list of devices:
+   1. Web: HTTP 80, HTTPS 443, HTTP 8080, HTTPS 8443. Email: SMTP 25, SMTPS 465, Submission 587, POP3 110, POP3S 995,
+      IMAP 143, IMAPS 993. Remote access: SSH 22, Telnet 23, RDP 3389, VNC 5900. File transfer: FTP 21, FTPS 990,
+      NFS 2049, rsync 873. Name and time: DNS 53 (TCP and UDP), NTP 123 (UDP), mDNS 5353 (UDP). Printing: IPP 631,
+      LPD 515, Raw printing 9100. Directory: LDAP 389, LDAPS 636, Kerberos 88. Databases: MySQL 3306, PostgreSQL
+      5432, SQL Server 1433, Redis 6379, MongoDB 27017. Network devices: SNMP 161 (UDP), UPnP 1900 (UDP), MQTT 1883,
+      MQTT TLS 8883.
+   2. Each group has a tick of its own: ticked when all its services are, empty when none is, "–" when some are. A
+      click on it ticks or unticks all of them. A click on the arrow or on the group's name only opens or closes it.
+   3. A Search field above: typed in, it opens the groups with a match (in a service's name or port, or the group's
+      name) and hides the rest; cleared, every group shows again, closed.
+   4. At the first start HTTP 80, HTTPS 443 and FTP 21 are ticked, the others not; Restore Defaults gives the same.
+      The ticks HTTP, HTTPS, FTP and RDP had under Resources before version 1.0.32 are carried over.
+   5. How a service is asked: a TCP connection; for SSH, SMTP, Submission, POP3, IMAP and FTP also the first line the
+      server sends; for HTTP and HTTPS the server's own name from its answer. On UDP a real question: DNS, NTP, SNMP
+      (the system description, community "public"), mDNS and UPnP. Only the devices that are alive are asked, as
+      many ports at the same time as the Scanning speed (B10.2) leaves room for.
+5. **Custom services:** the person's own services, edited in place in a list:
+   1. Per service: On (ticked: asked in every scan), Name, Group (optional, typed or picked from the groups of B10.4
+      and of the own services), and one or more lines of ports, each with a protocol: TCP, UDP or TCP+UDP. Ports are
+      written as `22, 25, 8876-8889`: 1 to 65535, a range from low to high, no empty part.
+   2. [+] on a service's first line adds a line of ports; [×] removes its line, and on a service's only line, the
+      service. "Add a service" adds an empty service at the end, the cursor in its Name; one left empty is not kept.
+   3. A service without a name, or with ports that are not right, shows the reason in red under it. It is kept as
+      typed but not asked for until it is right.
+   4. "Sort by:" above the list: Name (the first time), Port (lowest), Protocol, Group. The choice is remembered.
+   5. Export... writes every service, those that are off included, to a JSON file, proposed as
+      `chrono-ip-scanner-services.json`; services that are not right are left out, and the section says so. The
+      file: `{"program": "Chrono IP Scanner", "format": 1, "services": [{"name", "group", "on", "ports": [{"ports",
+      "protocol"}]}]}`.
+   6. Import... reads such a file and, when there are services already, asks "Add to your list, or replace your
+      list?". Add: a service of the same name (in any letter case) is replaced, the others are added. Replace: the
+      list becomes the file's. A file that cannot be read, or is not such a file, changes nothing and says why.
+   7. A UDP service of one's own is asked with an empty datagram, and is shown only when it answers.
+   8. Every change here counts after OK; Cancel takes it back. Restore Defaults leaves the own services as they
+      are. The list is kept in the settings file.
+6. **Misc:** SSH, Telnet, FTP client and HTTP client, each a field with a "..." button to choose the program;
    Alternate background color in tables; NetBIOS names charset (a dropdown, US English at the first start); Delete
-   stored data, which, after a confirmation, removes the stored favorites, names, comments and ranges.
+   stored data, which, after a confirmation, removes the stored favorites, names, comments, ranges and custom
+   services.
 
 ## B11. Left out
 

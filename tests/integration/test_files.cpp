@@ -30,9 +30,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_files.cpp 0.0.11
+// test_files.cpp 1.0.32
 
 // --- Version history ----------------------------------------------------
+// v1.0.32: CSV ends with the services
 // v0.0.11: Initial release
 
 using namespace chrono_ip_scanner;
@@ -105,7 +106,7 @@ void TestFiles::save_as_writes_html_xml_and_csv()
     QVERIFY(m_window->saveDevices(devices, csv, true));
     QVERIFY(contentOf(html).contains("<table>"));
     QVERIFY(contentOf(xml).contains("<devices>"));
-    QVERIFY(contentOf(csv).startsWith("Status,Name,IP,Manufacturer,MAC address,Comments\r\n"));
+    QVERIFY(contentOf(csv).startsWith("Status,Name,IP,Manufacturer,MAC address,Comments,Services\r\n"));
     QVERIFY(contentOf(csv).contains("192.0.2.6"));
 }
 

@@ -36,9 +36,10 @@
 #include <QTabWidget>
 
 // --- Version ------------------------------------------------------------
-// main_window_actions.cpp 0.0.10
+// main_window_actions.cpp 1.0.32
 
 // --- Version history ----------------------------------------------------
+// v1.0.32: Service rows: open HTTP, HTTPS, FTP, SSH, Telnet and RDP by double-click or menu; Copy address on every one
 // v0.0.10: Shut down and Abort shut down
 // v0.0.9: Initial release: the right-click menus, Tools, Copy, Rescan, favorites, Rename, Edit comment, Details
 
@@ -164,10 +165,24 @@ void MainWindow::makeDeviceActions()
         connect(view, &QWidget::customContextMenuRequested, this, &MainWindow::showContextMenu);
         connect(view->selectionModel(), &QItemSelectionModel::selectionChanged, this, &MainWindow::showSelection);
         connect(view->selectionModel(), &QItemSelectionModel::currentChanged, this, &MainWindow::showSelection);
-        // A double-click on a device does what its menu's first item does: Explore (B6.8).
-        connect(view, &QAbstractItemView::doubleClicked, this, [this](const QModelIndex& index) {
+        // A double-click on a device does what its menu's first item does: Explore (B6.8); on a service the Tools
+        // open, it opens that service (B7).
+        connect(view, &QAbstractItemView::doubleClicked, this, [this, view](const QModelIndex& index) {
             if (!index.parent().isValid()) {
                 m_actions.explore->trigger();
+                return;
+            }
+            const auto* filter = qobject_cast<const QSortFilterProxyModel*>(view->model());
+            const QModelIndex source = filter->mapToSource(index);
+            const Device* device = currentModel().deviceOf(source);
+            if (device == nullptr
+                || static_cast<DeviceListModel::RowKind>(source.data(DeviceListModel::KindRole).toInt())
+                       != DeviceListModel::RowKind::Service) {
+                return;
+            }
+            const DeviceService service = device->services.value(source.data(DeviceListModel::DetailRole).toInt());
+            if (const std::optional<DeviceTool> tool = toolFor(service.kind)) {
+                runTool(*tool, *device, m_settings, this, service.port);
             }
         });
     }
@@ -175,12 +190,10 @@ void MainWindow::makeDeviceActions()
         connect(model, &DeviceListModel::deviceEdited, this, &MainWindow::keepEdited);
     }
     for (DetailsPane* details : {m_resultsDetails, m_favoritesDetails}) {
-        connect(details, &DetailsPane::serviceOpened, this, [this](const Device& device, DeviceService::Kind kind) {
-            runTool(kind == DeviceService::Kind::Https ? DeviceTool::Https
-                    : kind == DeviceService::Kind::Ftp ? DeviceTool::Ftp
-                    : kind == DeviceService::Kind::Rdp ? DeviceTool::Rdp
-                                                       : DeviceTool::Http,
-                    device, m_settings, this);
+        connect(details, &DetailsPane::serviceOpened, this, [this](const Device& device, const DeviceService& service) {
+            if (const std::optional<DeviceTool> tool = toolFor(service.kind)) {
+                runTool(*tool, device, m_settings, this, service.port);
+            }
         });
         connect(details, &DetailsPane::shareOpened, this,
                 [this](const Device& device, const QString& share) { explore(device, share, this); });
@@ -332,16 +345,19 @@ QMenu* MainWindow::menuFor(const QModelIndex& index)
         return menu;
     }
     if (kind == DeviceListModel::RowKind::Service) {
-        // A service: one item, the service itself.
+        // A service: the service itself, where the Tools open it, as the default; then Copy address.
         const DeviceService service = device.services.value(detail);
-        menu->addAction(toolbarIcon(serviceKindName(service.kind).toLower()), serviceKindName(service.kind), this,
-                        [this, device, service] {
-                            runTool(service.kind == DeviceService::Kind::Https ? DeviceTool::Https
-                                    : service.kind == DeviceService::Kind::Ftp ? DeviceTool::Ftp
-                                    : service.kind == DeviceService::Kind::Rdp ? DeviceTool::Rdp
-                                                                               : DeviceTool::Http,
-                                    device, m_settings, this);
-                        });
+        if (const std::optional<DeviceTool> tool = toolFor(service.kind)) {
+            QAction* open = menu->addAction(toolbarIcon(serviceKindName(service.kind).toLower()),
+                                            serviceKindName(service.kind), this, [this, device, service, tool] {
+                                                runTool(*tool, device, m_settings, this, service.port);
+                                            });
+            open->setFont(bold);
+            menu->setDefaultAction(open);
+        }
+        menu->addAction(tr("Copy address"), this, [device, service] {
+            QGuiApplication::clipboard()->setText(serviceAddress(device, service));
+        });
         return menu;
     }
 
