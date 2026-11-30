@@ -32,9 +32,10 @@
 #include <QUrl>
 
 // --- Version ------------------------------------------------------------
-// main_window_menus.cpp 0.0.20
+// main_window_menus.cpp 0.0.26
 
 // --- Version history ----------------------------------------------------
+// v0.0.26: Every toolbar button but Scan square (the owner)
 // v0.0.20: The Scan button 26 pixels narrower (the owner)
 // v0.0.19: The toolbar buttons 24 pixels lower (the owner's mockup)
 // v0.0.17: Every toolbar button has a permanent button frame
@@ -51,7 +52,8 @@ const QString supportPage = QStringLiteral("https://github.com/rob-vandenberg/ch
 // Scan width is the owner's own too: 26 pixels less than the measured 90.
 constexpr int buttonHeight = 31;
 constexpr int scanWidth = 64;
-constexpr int buttonWidth = 29;
+// Every button but Scan is square (the owner): as wide as it is high; the reference program's were 29 wide.
+constexpr int buttonWidth = buttonHeight;
 // The Scan icon is larger than the others.
 constexpr int scanIconPixels = 32;
 

@@ -134,3 +134,8 @@ Anywhere else the pointer shows that they cannot be dropped. Test: test_main_win
 While results are dragged onto the Favorites tab, the selected rows are drawn 30% opaque, as in the reference
 program, so the place to drop shows through; rows between them that are not selected are left out. Test:
 test_main_window.
+
+## 30 November 2026: square toolbar buttons (0.0.26)
+
+Every toolbar button but Scan is square, 31 by 31 reference pixels instead of 29 wide (the owner). Test:
+test_main_window.

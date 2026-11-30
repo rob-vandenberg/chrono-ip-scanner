@@ -45,9 +45,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 0.0.25
+// test_main_window.cpp 0.0.26
 
 // --- Version history ----------------------------------------------------
+// v0.0.26: Every toolbar button but Scan square
 // v0.0.25: The dragged rows 30% opaque
 // v0.0.24: Results can be dragged onto the Favorites tab
 // v0.0.23: Tabs and the Scan word at 50% and 200%; our own OK and Cancel icons
@@ -286,6 +287,10 @@ void TestMainWindow::the_toolbar_buttons_are_the_owners_height_and_scan_is_centr
         if (QWidget* button = bar->widgetForAction(action); button != nullptr && !action->isSeparator()) {
             // 31 reference pixels: 24 lower than the reference's 47 at desktop text of 11 points (the owner).
             QCOMPARE(button->height(), placedSize(31));
+            // Every button but Scan is square (the owner).
+            if (action != m_window->actions().scan) {
+                QCOMPARE(button->width(), button->height());
+            }
         }
     }
     // The Scan button's icon and word stand in its middle: as much room on their left as on their right.
