@@ -8,8 +8,8 @@ says; the release script runs at the end, when the owner says.
 |---|---|---|---|
 | S1 | 0.0.2 | Skeleton: build, start-up, single instance, `-nograb`, fonts, settings file, translations | **done** |
 | S2 | 0.0.3 | UI scaling, theme, Settings window with General (from Chrono Rename) | **done** |
-| S3 | - | Look-ups in the reference program and measurements of its windows | open |
-| S4 | 0.0.4 | Artwork: program icon and every icon, light and dark | open |
+| S3 | - | Look-ups in the reference program and measurements of its windows | measured; look-ups asked of the twin machine |
+| S4 | 0.0.4 | Artwork: program icon and every icon, light and dark | **done** |
 | S5 | 0.0.5 | Main window: menus, toolbars, range box, Search, tabs, device list, status bar | open |
 | S6 | 0.0.6 | Ranges, IP and C buttons, alive check, MAC and manufacturer, Scan/Stop/Pause | open |
 | S7 | 0.0.7 | Names and resources: DNS, NetBIOS, HTTP/HTTPS/FTP, RDP, shares, user, date | open |

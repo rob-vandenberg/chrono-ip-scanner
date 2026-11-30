@@ -24,3 +24,9 @@ test_program_start.
 Chrono Rename's settings, scaling, theme, fixed places and icon code taken over and adapted (namespace, title, no
 carry-over of old settings); the Settings window also keeps its place. Settings > Options... opens it. Tests:
 test_settings_window (range, OK, Cancel, grows and shrinks, the main window keeps its size, its place kept).
+
+## 30 November 2026: S3 measurements, S4 artwork (0.0.4)
+
+S3: the main window measured from the captures (private). The action toolbar, the Details pane and a share's
+Properties were asked of the twin machine. S4: the program icon and 24 icons in light and dark, all our own;
+test_artwork.

@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 0.0.3
+# src/ui/CMakeLists.txt 0.0.4
 
 # --- Version history ----------------------------------------------------
+# v0.0.4: The program icon and every icon, light and dark
 # v0.0.3: UI scaling, theme and the Settings window
 # v0.0.2: Initial release
 
@@ -61,6 +62,57 @@ qt_add_resources(chrono_ip_scanner_ui chrono_ip_scanner_assets
     PREFIX "/"
     BASE "${PROJECT_SOURCE_DIR}"
     FILES
+        "${PROJECT_SOURCE_DIR}/art/chrono-ip-scanner.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/about.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/alive.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/collapse-all.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/dead.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/expand-all.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/explore.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/favorites.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/ftp.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/http.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/https.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/options.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/pause.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/print-preview.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/print.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/printer.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/rdp.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/save.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/scan.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/shared-folder.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/stop.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/subnet-class-c.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/subnet-this.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/support.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/toolbar-more.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/unknown.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/about.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/alive.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/collapse-all.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/dead.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/expand-all.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/explore.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/favorites.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/ftp.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/http.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/https.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/options.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/pause.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/print-preview.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/print.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/printer.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/rdp.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/save.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/scan.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/shared-folder.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/stop.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/subnet-class-c.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/subnet-this.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/support.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/toolbar-more.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/unknown.svg"
         "${PROJECT_SOURCE_DIR}/fonts/NotoSans-Regular.ttf"
         "${PROJECT_SOURCE_DIR}/fonts/NotoSans-Bold.ttf"
         "${PROJECT_SOURCE_DIR}/fonts/NotoSansMono-Regular.ttf"

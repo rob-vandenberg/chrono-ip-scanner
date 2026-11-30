@@ -15,3 +15,6 @@ build`).
    keep the theme, scale and language under `[appearance]`; `settings_window` with its sections from
    `settings_section_registry`, `section_general` first. `fixed_places` puts widgets at the reference program's
    places; `toolbar_icon` loads the light or dark icon.
+7. `art/`: our own artwork. `chrono-ip-scanner.svg` (the program icon, in the chrono family's blue square with the
+   orange clock) and `icons-light/`, `icons-dark/`: every icon on a 24-pixel grid with its lines on whole pixels
+   (Chrono Rename's D-027), carried inside the program.
