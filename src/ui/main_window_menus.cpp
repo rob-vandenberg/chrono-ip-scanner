@@ -32,9 +32,10 @@
 #include <QUrl>
 
 // --- Version ------------------------------------------------------------
-// main_window_menus.cpp 0.0.26
+// main_window_menus.cpp 0.0.29
 
 // --- Version history ----------------------------------------------------
+// v0.0.29: The About box checks for an update through the window's updater
 // v0.0.26: Every toolbar button but Scan square (the owner)
 // v0.0.20: The Scan button 26 pixels narrower (the owner)
 // v0.0.19: The toolbar buttons 24 pixels lower (the owner's mockup)
@@ -142,7 +143,7 @@ void MainWindow::makeActions()
 AboutBox* MainWindow::showAbout()
 {
     if (m_about == nullptr) {
-        m_about = new AboutBox(m_settings, this);
+        m_about = new AboutBox(m_settings, *m_updater, this);
         m_about->setAttribute(Qt::WA_DeleteOnClose);
         connect(m_about, &QObject::destroyed, this, [this] { m_about = nullptr; });
         m_about->show();

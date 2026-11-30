@@ -20,17 +20,20 @@
 #include <QDialog>
 
 // --- Version ------------------------------------------------------------
-// about_box.h 0.0.12
+// about_box.h 0.0.29
 
 // --- Version history ----------------------------------------------------
+// v0.0.29: Check for update uses the update of Part A section 11; its answers shown in the box
 // v0.0.12: Initial release
 
-class QNetworkAccessManager;
+class QLabel;
 class QPlainTextEdit;
 class QPushButton;
 class QSettings;
 
 namespace chrono_ip_scanner {
+
+class Updater;
 
 // Help > About... and F1 (REQUIREMENTS.md, Part A section 10, B12): a window, not a dialog box, since it holds the
 // licence text: it can be resized and comes back at its size and place.
@@ -39,21 +42,24 @@ class AboutBox : public QDialog
     Q_OBJECT
 
 public:
-    AboutBox(QSettings& settings, QWidget* parent = nullptr);
+    AboutBox(QSettings& settings, Updater& updater, QWidget* parent = nullptr);
 
     QString licenceText() const;
     QPushButton* checkButton() const { return m_check; }
+    // The update check's answer: checking, up to date, GitHub not reached, not installed from a package.
+    QLabel* answerLabel() const { return m_answer; }
 
 protected:
     void done(int result) override;
 
 private:
-    void checkForUpdate();
+    void showAnswer();
 
     QSettings& m_settings;
+    Updater& m_updater;
     QPlainTextEdit* m_licence;
     QPushButton* m_check;
-    QNetworkAccessManager* m_network = nullptr;
+    QLabel* m_answer;
 };
 
 } // namespace chrono_ip_scanner

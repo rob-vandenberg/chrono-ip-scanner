@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono IP Scanner, a program that finds the devices on a network.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#include "main_window.h"
+
+#include "about_box.h"
+#include "update_available_dialog.h"
+#include "updater.h"
+
+#include <QApplication>
+#include <QTimer>
+
+// --- Version ------------------------------------------------------------
+// main_window_updates.cpp 0.0.29
+
+// --- Version history ----------------------------------------------------
+// v0.0.29: Initial release: the update of Part A section 11 in the main window
+
+namespace chrono_ip_scanner {
+
+namespace {
+
+// How often a found update looks again whether it can be shown.
+constexpr int lookAgainMilliseconds = 1000;
+
+} // namespace
+
+void MainWindow::makeUpdates()
+{
+    m_updater = new Updater(m_settings, this);
+    connect(m_updater, &Updater::offered, this, &MainWindow::offerUpdate);
+    // Restart or Close after the install: the program closes; with Restart the new version starts after it.
+    connect(m_updater, &Updater::quitRequested, this, [this] {
+        close();
+        QCoreApplication::quit();
+    });
+    m_updater->startAutomaticChecks();
+}
+
+void MainWindow::offerUpdate(bool byHand)
+{
+    if (m_updateDialog == nullptr) {
+        m_updateDialog = new UpdateAvailableDialog(*m_updater, this);
+    }
+    if (byHand) {
+        // Asked for in the About box: the About box closes and the update comes forward.
+        if (m_about != nullptr) {
+            m_about->close();
+        }
+        m_updateWaiting = false;
+        m_updateDialog->show();
+        m_updateDialog->raise();
+        m_updateDialog->activateWindow();
+        return;
+    }
+    if (!m_updateDialog->isVisible()) {
+        m_updateWaiting = true;
+        offerWaitingUpdate();
+    }
+}
+
+void MainWindow::offerWaitingUpdate()
+{
+    if (!m_updateWaiting || m_updater->state() != Updater::State::Available) {
+        m_updateWaiting = false;
+        return;
+    }
+    // Only while the main window is on screen and no other dialog box waits for an answer (Part A 11.4.4).
+    if (!isVisible() || isMinimized() || QApplication::activeModalWidget() != nullptr) {
+        QTimer::singleShot(lookAgainMilliseconds, this, &MainWindow::offerWaitingUpdate);
+        return;
+    }
+    m_updateWaiting = false;
+    m_updateDialog->showQuietly();
+}
+
+} // namespace chrono_ip_scanner

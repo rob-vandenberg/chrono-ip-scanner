@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 0.0.28 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 0.0.29 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 0.0.28
+# CMakeLists.txt 0.0.29
 
 # --- Version history ----------------------------------------------------
+# v0.0.29: The update as in Chrono Vault; Qt DBus for PackageKit
 # v0.0.28: Our own Yes, No and Close icons
 # v0.0.27: The range box has the keyboard focus at the start
 # v0.0.26: Every toolbar button but Scan square
@@ -43,7 +44,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 option(CHRONO_IP_SCANNER_BUILD_TESTS "Build the tests (a release build leaves them out)" ON)
 option(CHRONO_IP_SCANNER_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Concurrent Gui Network PrintSupport Svg Widgets Test LinguistTools)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Concurrent DBus Gui Network PrintSupport Svg Widgets Test LinguistTools)
 qt_standard_project_setup(REQUIRES 6.8)
 
 include(cmake/ChronoIpScannerBuild.cmake)

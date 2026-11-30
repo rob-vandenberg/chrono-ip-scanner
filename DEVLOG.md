@@ -149,3 +149,13 @@ once (the owner). Test: test_main_window.
 
 Yes, No and Close carry our own icons in the program's theme, as OK and Cancel do since 0.0.23: the desktop's were
 white and could not be seen on a light window. Test: test_main_window.
+
+## 30 November 2026: the update, as in Chrono Vault (0.0.29)
+
+The program updates itself from GitHub (Part A section 11, D-006): an automatic check as Settings > General says
+(Daily, Weekly, Monthly, Never; default Daily) and the About box's Check for update; the newest release with this
+install's package is offered in an "Update available" box, downloaded to Downloads with progress and Stop, checked
+against GitHub's SHA-256 fingerprint, installed through PackageKit, then Restart. Reviewers: round 1 found a skipped
+version bringing back an older one, Cancel during a download, a rate limit or a sign-in page shown as "no internet",
+and Check for update doing nothing during an automatic check (all fixed); round 2 nothing real. Tests:
+test_release_check, test_update, test_about, test_settings_window.

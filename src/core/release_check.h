@@ -18,35 +18,80 @@
 #pragma once
 
 #include <QByteArray>
+#include <QDateTime>
+#include <QList>
 #include <QString>
 #include <QUrl>
 
+#include <optional>
+
 // --- Version ------------------------------------------------------------
-// release_check.h 0.0.12
+// release_check.h 0.0.29
 
 // --- Version history ----------------------------------------------------
+// v0.0.29: Every release read: the newest above this version that carries this install's package, with its
+//          SHA-256 fingerprint; when an automatic check is due
 // v0.0.12: Initial release
 
+// What the update check decides (REQUIREMENTS.md, Part A section 11), with no network of its own: GitHub's list of
+// releases is read, and the newest release above this version that carries this install's package is found.
 namespace chrono_ip_scanner {
 
 // The program's page on GitHub (REQUIREMENTS.md, B3.6, B12).
 inline const QUrl repositoryPage(QStringLiteral("https://github.com/rob-vandenberg/chrono-ip-scanner"));
-// Where GitHub tells the newest release.
-inline const QUrl latestReleaseQuestion(
-    QStringLiteral("https://api.github.com/repos/rob-vandenberg/chrono-ip-scanner/releases/latest"));
+// Where GitHub lists the releases.
+inline const QUrl releasesQuestion(
+    QStringLiteral("https://api.github.com/repos/rob-vandenberg/chrono-ip-scanner/releases?per_page=30"));
+// Where the release pages start; a page anywhere else is never offered as the release notes.
+inline const QString releasePagesStart(QStringLiteral("https://github.com/rob-vandenberg/chrono-ip-scanner/releases/"));
 
-// What GitHub's answer says about this version.
-struct ReleaseAnswer
+using Version = QList<int>;
+
+// "1.2.3" (a leading "v" allowed); nothing when it is not three numbers.
+[[nodiscard]] std::optional<Version> parseVersion(const QString& text);
+[[nodiscard]] QString versionText(const Version& version);
+
+// How this copy was installed; it is updated by that package only.
+enum class InstallKind { None, Deb, Rpm };
+
+// The ending of this install's package file in a release.
+[[nodiscard]] QString packageEnding(InstallKind kind);
+
+struct ReleaseFile
 {
-    enum class Kind { Newer, Current, NoRelease, Unreadable };
-    Kind kind = Kind::Unreadable;
-    QString version{}; // the newest release's version, "x.y.z"
-    QUrl page{};       // its page on GitHub
+    QString name{};
+    QString address{}; // where it is downloaded from
+    QString sha256{};  // GitHub's fingerprint, 64 lower-case hexadecimal characters
+    qint64 size = 0;
 };
 
-// Reads GitHub's answer to latestReleaseQuestion: its tag "v1.2.3" or "1.2.3" against the running version.
-ReleaseAnswer readRelease(const QByteArray& answer, int httpStatus, const QString& running);
-// -1, 0 or 1, number by number: 0.0.10 is newer than 0.0.9.
-int compareVersions(const QString& left, const QString& right);
+struct Release
+{
+    Version version{};
+    QString page{}; // the release's page on GitHub
+    QList<ReleaseFile> files{};
+};
+
+inline constexpr qint64 largestPackageBytes = 1024LL * 1024 * 1024;
+
+// GitHub's list of releases. Anything of the wrong shape is left out, never guessed at; a file without a SHA-256
+// fingerprint is left out too.
+[[nodiscard]] QList<Release> parseReleases(const QByteArray& json);
+
+struct Offer
+{
+    Release release{};
+    ReleaseFile file{};
+};
+
+// The newest release above the running version and above the skipped version that carries this install's package.
+[[nodiscard]] std::optional<Offer> newestUpdate(const QList<Release>& releases, InstallKind kind, const Version& running,
+                                                const Version& skipped);
+
+// Settings > General, "Check for updates"; the numbers are what the settings file keeps.
+enum class CheckFrequency { Daily = 0, Weekly = 1, Monthly = 2, Never = 3 };
+
+// Whether an automatic check is due: never when it is off, always when no check was ever answered.
+[[nodiscard]] bool isCheckDue(CheckFrequency frequency, const QDateTime& lastAnswered, const QDateTime& now);
 
 } // namespace chrono_ip_scanner

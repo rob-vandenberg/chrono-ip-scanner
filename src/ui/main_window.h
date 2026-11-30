@@ -23,9 +23,10 @@
 #include <QMainWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 0.0.24
+// main_window.h 0.0.29
 
 // --- Version history ----------------------------------------------------
+// v0.0.29: The update: the automatic check, the offer, the close for Restart
 // v0.0.24: The drop of results on the Favorites tab
 // v0.0.12: Help > About... and F1 open the About box
 // v0.0.11: Save as, Scan from file, favorites kept and loaded, Print preview, Print
@@ -53,6 +54,8 @@ class DetailsPane;
 class DeviceView;
 class RangeBox;
 class SettingsWindow;
+class UpdateAvailableDialog;
+class Updater;
 
 // Every command of the menus and toolbars (REQUIREMENTS.md, B3, B4).
 struct MainActions
@@ -114,6 +117,10 @@ public:
     SettingsWindow* showSettings();
     // Help > About... and F1: one About box, brought to the front when it is already open (B12).
     AboutBox* showAbout();
+
+    // The update (REQUIREMENTS.md, Part A section 11) and its dialog box, once an update was found.
+    Updater& updater() const { return *m_updater; }
+    UpdateAvailableDialog* updateDialog() const { return m_updateDialog; }
 
     // A later start asked for this window: it comes to the front, also from the taskbar.
     void comeToFront(const QByteArray& activationToken);
@@ -185,11 +192,18 @@ private:
     void keepFavorites();
     void readKeptFavorites();
     QStringList shownColumns() const;
+    void makeUpdates();
+    // A found update: asked for by hand it comes forward at once; found by itself it waits until it can be shown.
+    void offerUpdate(bool byHand);
+    void offerWaitingUpdate();
 
     QSettings& m_settings;
     Appearance& m_appearance;
     SettingsWindow* m_settingsWindow = nullptr;
     AboutBox* m_about = nullptr;
+    Updater* m_updater = nullptr;
+    UpdateAvailableDialog* m_updateDialog = nullptr;
+    bool m_updateWaiting = false;
     MainActions m_actions;
     QToolBar* m_miscToolbar = nullptr;
     QToolBar* m_actionToolbar = nullptr;

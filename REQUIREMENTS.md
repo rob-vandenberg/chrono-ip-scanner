@@ -82,6 +82,7 @@ The first section of the Settings window is **General**. It holds at least these
 | 1 | Language | The available translations | US English |
 | 2 | Theme | Dark, Light, Follow the system | Follow the system |
 | 3 | UI Scaling | A slider from 50% to 200% that scales the entire UI (see section 7) | 100% |
+| 4 | Check for updates | Daily, Weekly, Monthly, Never (see section 11) | Daily |
 
 ![Example: the minimum required for Settings > General (Chrono Rename)](images/settings-general-example.png)
 
@@ -153,6 +154,65 @@ What scales:
 ![Example: the About box (Chrono Vault)](images/about-box-example.png)
 
 *Example: the About box (Chrono Vault)*
+
+---
+
+## 11. Updates
+
+### 11.1 Automatic check
+
+1. The automatic check runs shortly after the start when the interval chosen in Settings > General has passed since
+   the last check that GitHub answered, and then every hour while the program runs.
+2. A failed automatic check stays silent and is tried again later.
+3. "Never" means no automatic check.
+
+### 11.2 Manual check
+
+The **Check for update** button in the About box always checks, even when the setting is "Never".
+
+### 11.3 How an update is found
+
+1. The program knows how it was installed: from the `.deb`, from the `.rpm`, or by the Windows setup.
+2. It reads the releases on GitHub and offers the newest release above its own version, compared number by number,
+   that carries the file for that install:
+
+   | Installed from | File in the release |
+   |---|---|
+   | Debian package | `_amd64.deb` |
+   | Red Hat package | `_x86_64.rpm` |
+   | Windows setup | `-setup.exe` |
+
+3. A copy that was not installed by an installer is never updated this way, and says so.
+
+### 11.4 The offer
+
+1. An **Update available** window says which version is available and which version the user has.
+2. It has a link to the release notes on GitHub, and the buttons **Download** (the default), **Skip this update** and
+   **Cancel**.
+3. A skipped version is not offered again by the automatic check.
+4. When the automatic check finds an update, the window waits until the main window is on screen, and it never takes
+   the keyboard from someone who is typing.
+
+### 11.5 The download
+
+1. The download goes to the Downloads folder, shows its progress and can be stopped.
+2. It is checked against GitHub's SHA-256 fingerprint of the file. A file that does not match is never kept or
+   installed.
+
+### 11.6 Installing
+
+1. **Linux:** the update is installed through the system's own software installer, which asks for the password
+   itself. The program then offers **Restart**.
+2. **Windows:** the program closes, then the setup runs and starts the new version.
+
+### 11.7 Privacy
+
+The requests to GitHub carry only the program's name and version.
+
+### 11.8 Answers in the About box
+
+The About box shows the other answers itself: checking, already up to date, GitHub could not be reached, and not
+installed with an installer.
 
 ---
 
@@ -322,14 +382,15 @@ What only serves the reference program's maker is not built (the owner, Q8): its
 toolbar, the menu, the right-click submenu, the install items in Help, and its port settings under Resources), the
 web links in Help (report a bug, request a feature, community), the maker's Check for updates in Help and its
 setting under Misc, Help > Contents, and the Language submenu (the language is in Settings > General). Our own
-update check is the "Check for update" button of the About box (B12).
+update is that of Part A section 11: the automatic check set in Settings > General, and the "Check for update" button
+of the About box (B12).
 
 ## B12. About box
 
 The About box of Part A, section 10, opened by Help > About... and F1. It is a window: Chrono IP Scanner's name and
 version, the copyright of Rob Vandenberg, the link `https://github.com/rob-vandenberg/chrono-ip-scanner`, the full
-AGPL-3.0 licence text in a scrolling box, and the buttons "Check for update" and "Close". The repository does not
-exist yet; the link and the update check work once it does.
+AGPL-3.0 licence text in a scrolling box, and the buttons "Check for update" and "Close". Check for update finds,
+downloads and installs an update as Part A section 11 says, and shows its other answers in the box itself (11.8).
 
 ## B13. Single instance, windows and dialog boxes
 

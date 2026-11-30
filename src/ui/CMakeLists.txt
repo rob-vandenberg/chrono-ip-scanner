@@ -19,6 +19,7 @@
 # src/ui/CMakeLists.txt 0.0.28
 
 # --- Version history ----------------------------------------------------
+# v0.0.29: The update: updater, its dialog box, Qt DBus for PackageKit
 # v0.0.28: Our own close icon
 # v0.0.23: Our own OK and Cancel icons
 # v0.0.12: The About box and the licence text
@@ -58,6 +59,7 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     main_window_files.cpp
     main_window_menus.cpp
     main_window_scan.cpp
+    main_window_updates.cpp
     range_box.cpp
     range_box.h
     share_properties.cpp
@@ -68,6 +70,10 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     single_instance.h
     toolbar_icon.cpp
     toolbar_icon.h
+    update_available_dialog.cpp
+    update_available_dialog.h
+    updater.cpp
+    updater.h
     settings/appearance.cpp
     settings/appearance.h
     settings/exact_font.cpp
@@ -92,7 +98,7 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     settings/theme.h
 )
 target_include_directories(chrono_ip_scanner_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(chrono_ip_scanner_ui PUBLIC chrono_ip_scanner_core Qt6::Widgets Qt6::Svg Qt6::Network Qt6::PrintSupport)
+target_link_libraries(chrono_ip_scanner_ui PUBLIC chrono_ip_scanner_core Qt6::Widgets Qt6::Svg Qt6::Network Qt6::PrintSupport Qt6::DBus)
 qt_add_resources(chrono_ip_scanner_ui chrono_ip_scanner_assets
     PREFIX "/"
     BASE "${PROJECT_SOURCE_DIR}"

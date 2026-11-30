@@ -17,61 +17,185 @@
 
 #include "release_check.h"
 
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QRegularExpression>
 #include <QStringList>
 
+#include <algorithm>
+
 // --- Version ------------------------------------------------------------
-// release_check.cpp 0.0.12
+// release_check.cpp 0.0.29
 
 // --- Version history ----------------------------------------------------
+// v0.0.29: Every release read: the newest above this version that carries this install's package, with its
+//          SHA-256 fingerprint; when an automatic check is due
 // v0.0.12: Initial release
 
 namespace chrono_ip_scanner {
 
 namespace {
 
-constexpr int notFound = 404;
-constexpr int ok = 200;
+constexpr int versionParts = 3;
+constexpr qsizetype longestNumber = 9;
+constexpr qsizetype fingerprintLength = 64;
+const QString fingerprintStart = QStringLiteral("sha256:");
+const QString packageStart = QStringLiteral("chrono-ip-scanner_");
+
+bool isLowerHex(const QString& text)
+{
+    return std::all_of(text.cbegin(), text.cend(), [](QChar character) {
+        return (character >= QLatin1Char('0') && character <= QLatin1Char('9'))
+               || (character >= QLatin1Char('a') && character <= QLatin1Char('f'));
+    });
+}
+
+std::optional<ReleaseFile> readFile(const QJsonValue& value)
+{
+    if (!value.isObject()) {
+        return std::nullopt;
+    }
+    const QJsonObject object = value.toObject();
+    ReleaseFile file;
+    file.name = object.value(QStringLiteral("name")).toString();
+    file.address = object.value(QStringLiteral("browser_download_url")).toString();
+    const QString digest = object.value(QStringLiteral("digest")).toString();
+    const double size = object.value(QStringLiteral("size")).toDouble(-1);
+    if (file.name.isEmpty() || !file.address.startsWith(QLatin1String("https://")) || !digest.startsWith(fingerprintStart)
+        || size <= 0 || size > static_cast<double>(largestPackageBytes)) {
+        return std::nullopt;
+    }
+    file.sha256 = digest.mid(fingerprintStart.size());
+    if (file.sha256.size() != fingerprintLength || !isLowerHex(file.sha256)) {
+        return std::nullopt;
+    }
+    file.size = static_cast<qint64>(size);
+    return file;
+}
 
 } // namespace
 
-int compareVersions(const QString& left, const QString& right)
+std::optional<Version> parseVersion(const QString& text)
 {
-    const QStringList a = left.split(QLatin1Char('.'));
-    const QStringList b = right.split(QLatin1Char('.'));
-    for (qsizetype part = 0; part < std::max(a.size(), b.size()); ++part) {
-        const int x = a.value(part).toInt();
-        const int y = b.value(part).toInt();
-        if (x != y) {
-            return x < y ? -1 : 1;
-        }
+    QString clean = text.trimmed();
+    if (clean.startsWith(QLatin1Char('v'))) {
+        clean.remove(0, 1);
     }
-    return 0;
+    const QStringList parts = clean.split(QLatin1Char('.'));
+    if (parts.size() != versionParts) {
+        return std::nullopt;
+    }
+    Version version;
+    for (const QString& part : parts) {
+        bool ok = false;
+        const int number = part.toInt(&ok);
+        if (!ok || number < 0 || part.isEmpty() || part.size() > longestNumber) {
+            return std::nullopt;
+        }
+        version.append(number);
+    }
+    return version;
 }
 
-ReleaseAnswer readRelease(const QByteArray& answer, int httpStatus, const QString& running)
+QString versionText(const Version& version)
 {
-    // GitHub answers "not found" both before the repository exists and before its first release.
-    if (httpStatus == notFound) {
-        return {.kind = ReleaseAnswer::Kind::NoRelease, .version = {}, .page = {}};
+    QStringList parts;
+    for (const int number : version) {
+        parts << QString::number(number);
     }
-    if (httpStatus != ok) {
-        return {};
+    return parts.join(QLatin1Char('.'));
+}
+
+QString packageEnding(InstallKind kind)
+{
+    switch (kind) {
+    case InstallKind::Deb:
+        return QStringLiteral("_amd64.deb");
+    case InstallKind::Rpm:
+        return QStringLiteral("_x86_64.rpm");
+    case InstallKind::None:
+        break;
     }
-    const QJsonObject release = QJsonDocument::fromJson(answer).object();
-    QString tag = release.value(QStringLiteral("tag_name")).toString().trimmed();
-    if (tag.startsWith(QLatin1Char('v'), Qt::CaseInsensitive)) {
-        tag.remove(0, 1);
+    return {};
+}
+
+QList<Release> parseReleases(const QByteArray& json)
+{
+    QList<Release> releases;
+    const QJsonDocument document = QJsonDocument::fromJson(json);
+    if (!document.isArray()) {
+        return releases;
     }
-    static const QRegularExpression form(QStringLiteral("^\\d+(\\.\\d+)*$"));
-    if (!form.match(tag).hasMatch()) {
-        return {};
+    for (const QJsonValue& value : document.array()) {
+        if (!value.isObject()) {
+            continue;
+        }
+        const QJsonObject object = value.toObject();
+        if (object.value(QStringLiteral("draft")).toBool() || object.value(QStringLiteral("prerelease")).toBool()) {
+            continue;
+        }
+        const auto version = parseVersion(object.value(QStringLiteral("tag_name")).toString());
+        if (!version) {
+            continue;
+        }
+        Release release;
+        release.version = *version;
+        release.page = object.value(QStringLiteral("html_url")).toString();
+        for (const QJsonValue& asset : object.value(QStringLiteral("assets")).toArray()) {
+            if (const auto file = readFile(asset)) {
+                release.files.append(*file);
+            }
+        }
+        releases.append(release);
     }
-    const QUrl page(release.value(QStringLiteral("html_url")).toString());
-    const bool newer = compareVersions(tag, running) > 0;
-    return {.kind = newer ? ReleaseAnswer::Kind::Newer : ReleaseAnswer::Kind::Current, .version = tag, .page = page};
+    return releases;
+}
+
+std::optional<Offer> newestUpdate(const QList<Release>& releases, InstallKind kind, const Version& running,
+                                  const Version& skipped)
+{
+    const QString ending = packageEnding(kind);
+    if (ending.isEmpty()) {
+        return std::nullopt;
+    }
+    std::optional<Offer> best;
+    for (const Release& release : releases) {
+        // A skipped version, and every version below it, is passed over.
+        if (release.version <= running || release.version <= skipped) {
+            continue;
+        }
+        for (const ReleaseFile& file : release.files) {
+            if (file.name.startsWith(packageStart) && file.name.endsWith(ending)) {
+                if (!best || release.version > best->release.version) {
+                    best = Offer{.release = release, .file = file};
+                }
+                break;
+            }
+        }
+    }
+    return best;
+}
+
+bool isCheckDue(CheckFrequency frequency, const QDateTime& lastAnswered, const QDateTime& now)
+{
+    if (frequency == CheckFrequency::Never) {
+        return false;
+    }
+    // Never answered, or answered "in the future" (the clock was turned back): check.
+    if (!lastAnswered.isValid() || lastAnswered > now) {
+        return true;
+    }
+    switch (frequency) {
+    case CheckFrequency::Daily:
+        return lastAnswered.addDays(1) <= now;
+    case CheckFrequency::Weekly:
+        return lastAnswered.addDays(7) <= now;
+    case CheckFrequency::Monthly:
+        return lastAnswered.addMonths(1) <= now;
+    case CheckFrequency::Never:
+        break;
+    }
+    return false;
 }
 
 } // namespace chrono_ip_scanner

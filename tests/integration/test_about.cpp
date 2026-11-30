@@ -18,8 +18,8 @@
 #include "about_box.h"
 #include "app_setup.h"
 #include "main_window.h"
-#include "release_check.h"
 #include "settings/appearance.h"
+#include "updater.h"
 #include "version.h"
 
 #include <QLabel>
@@ -29,9 +29,10 @@
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_about.cpp 0.0.12
+// test_about.cpp 0.0.29
 
 // --- Version history ----------------------------------------------------
+// v0.0.29: The release check moved to test_release_check; Check for update answers in the box
 // v0.0.12: Initial release
 
 using namespace chrono_ip_scanner;
@@ -43,25 +44,20 @@ class TestAbout : public QObject
 private slots:
     void initTestCase() { setUpApplication(); }
 
-    void versions_compare_number_by_number()
+    void a_copy_not_from_a_package_says_so_in_the_about_box()
     {
-        QCOMPARE(compareVersions(QStringLiteral("0.0.10"), QStringLiteral("0.0.9")), 1);
-        QCOMPARE(compareVersions(QStringLiteral("1.0.0"), QStringLiteral("1.0.0")), 0);
-        QCOMPARE(compareVersions(QStringLiteral("0.9.0"), QStringLiteral("1.0")), -1);
-    }
-
-    void githubs_answer_says_newer_current_or_none()
-    {
-        const QByteArray newer = R"({"tag_name":"v0.1.0","html_url":"https://example.org/r/0.1.0"})";
-        const ReleaseAnswer later = readRelease(newer, 200, QStringLiteral("0.0.12"));
-        QCOMPARE(later.kind, ReleaseAnswer::Kind::Newer);
-        QCOMPARE(later.version, QStringLiteral("0.1.0"));
-        QCOMPARE(later.page, QUrl(QStringLiteral("https://example.org/r/0.1.0")));
-        QCOMPARE(readRelease(R"({"tag_name":"0.0.12"})", 200, QStringLiteral("0.0.12")).kind,
-                 ReleaseAnswer::Kind::Current);
-        QCOMPARE(readRelease("{}", 404, QStringLiteral("0.0.12")).kind, ReleaseAnswer::Kind::NoRelease);
-        QCOMPARE(readRelease("not json", 200, QStringLiteral("0.0.12")).kind, ReleaseAnswer::Kind::Unreadable);
-        QCOMPARE(readRelease("", 0, QStringLiteral("0.0.12")).kind, ReleaseAnswer::Kind::Unreadable);
+        QTemporaryDir folder;
+        QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
+        Appearance appearance(settings);
+        MainWindow window(settings, appearance);
+        // The test program does not run from the package's folder, so no request goes to GitHub.
+        window.updater().setInstallKindForTests(InstallKind::None);
+        AboutBox* about = window.showAbout();
+        about->checkButton()->click();
+        QCOMPARE(window.updater().state(), Updater::State::NotInstalled);
+        QVERIFY(about->answerLabel()->text().contains(QStringLiteral("not installed from a package")));
+        QVERIFY(about->checkButton()->isEnabled());
+        about->accept();
     }
 
     void f1_opens_one_about_box_that_is_a_window()

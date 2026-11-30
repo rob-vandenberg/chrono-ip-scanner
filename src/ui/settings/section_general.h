@@ -22,17 +22,20 @@
 #include "settings/theme.h"
 
 // --- Version ------------------------------------------------------------
-// section_general.h 0.0.3
+// section_general.h 0.0.29
 
 // --- Version history ----------------------------------------------------
+// v0.0.29: Check for updates: Daily, Weekly, Monthly, Never
 // v0.0.3: Initial release, adapted from Chrono Rename
 
 class QComboBox;
 class QRadioButton;
+class QSettings;
 class QSlider;
 
 namespace chrono_ip_scanner {
 
+// Settings > General (REQUIREMENTS.md, Part A 5.1).
 class GeneralSection : public SettingsSection
 {
     Q_OBJECT
@@ -49,6 +52,7 @@ private:
     void showTheme(Theme theme);
     void showScale();
 
+    QSettings& m_settings;
     Appearance& m_appearance;
     QComboBox* m_language;
     QRadioButton* m_light;
@@ -56,6 +60,7 @@ private:
     QRadioButton* m_system;
     QSlider* m_scale;
     QLabel* m_scaleText;
+    QComboBox* m_updates;
     Theme m_themeBefore = Theme::System;
     int m_scaleBefore = 100;
 };

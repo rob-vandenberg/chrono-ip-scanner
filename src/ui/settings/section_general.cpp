@@ -21,18 +21,21 @@
 #include "settings/appearance.h"
 #include "settings/program_scale.h"
 #include "settings/settings_section_registry.h"
+#include "updater.h"
 
 #include <QComboBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QRadioButton>
+#include <QSettings>
 #include <QSlider>
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_general.cpp 0.0.3
+// section_general.cpp 0.0.29
 
 // --- Version history ----------------------------------------------------
+// v0.0.29: Check for updates: Daily, Weekly, Monthly, Never
 // v0.0.3: Initial release, adapted from Chrono Rename
 
 namespace chrono_ip_scanner {
@@ -48,13 +51,15 @@ const SettingsSectionRegistrar<GeneralSection> registrar(settings_sections::gene
 } // namespace
 
 GeneralSection::GeneralSection(const SettingsContext& context)
-    : m_appearance(context.appearance)
+    : m_settings(context.settings)
+    , m_appearance(context.appearance)
     , m_language(new QComboBox)
     , m_light(new QRadioButton(tr("Light")))
     , m_dark(new QRadioButton(tr("Dark")))
     , m_system(new QRadioButton(tr("Follow the system")))
     , m_scale(new QSlider(Qt::Horizontal))
     , m_scaleText(new QLabel)
+    , m_updates(new QComboBox)
 {
     addHeading(tr("Language"));
     for (const Appearance::Language& language : Appearance::languages()) {
@@ -82,6 +87,18 @@ GeneralSection::GeneralSection(const SettingsContext& context)
     scaleRow->addWidget(m_scale, 1);
     scaleRow->addWidget(m_scaleText);
     rows()->addLayout(scaleRow);
+    addSeparator();
+
+    // Part A 11.1: how often the program looks on GitHub by itself.
+    addHeading(tr("Check for updates"));
+    m_updates->addItem(tr("Daily"), static_cast<int>(CheckFrequency::Daily));
+    m_updates->addItem(tr("Weekly"), static_cast<int>(CheckFrequency::Weekly));
+    m_updates->addItem(tr("Monthly"), static_cast<int>(CheckFrequency::Monthly));
+    m_updates->addItem(tr("Never"), static_cast<int>(CheckFrequency::Never));
+    auto* updatesRow = new QHBoxLayout;
+    updatesRow->addWidget(m_updates);
+    updatesRow->addStretch(1);
+    rows()->addLayout(updatesRow);
 
     connect(m_light, &QRadioButton::clicked, this, [this] { m_appearance.setTheme(Theme::Light); });
     connect(m_dark, &QRadioButton::clicked, this, [this] { m_appearance.setTheme(Theme::Dark); });
@@ -117,12 +134,16 @@ void GeneralSection::load()
     showTheme(m_themeBefore);
     m_scale->setValue(m_scaleBefore);
     showScale();
+    const int updates =
+        m_settings.value(update_settings::frequency, static_cast<int>(update_settings::defaultFrequency)).toInt();
+    m_updates->setCurrentIndex(qMax(0, m_updates->findData(updates)));
 }
 
 void GeneralSection::apply()
 {
     m_appearance.setLanguage(m_language->currentData().toString());
     m_appearance.save();
+    m_settings.setValue(update_settings::frequency, m_updates->currentData().toInt());
 }
 
 void GeneralSection::showDefaults()
@@ -130,6 +151,7 @@ void GeneralSection::showDefaults()
     m_language->setCurrentIndex(0);
     showTheme(Theme::System);
     m_scale->setValue(100);
+    m_updates->setCurrentIndex(m_updates->findData(static_cast<int>(update_settings::defaultFrequency)));
 }
 
 void GeneralSection::revert()

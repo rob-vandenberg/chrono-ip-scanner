@@ -22,25 +22,23 @@
 #include "release_check.h"
 #include "settings/program_scale.h"
 #include "settings/scaled_sizes.h"
+#include "updater.h"
 #include "version.h"
 
-#include <QDesktopServices>
 #include <QFile>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLabel>
-#include <QMessageBox>
-#include <QNetworkAccessManager>
-#include <QNetworkReply>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSettings>
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// about_box.cpp 0.0.22
+// about_box.cpp 0.0.29
 
 // --- Version history ----------------------------------------------------
+// v0.0.29: Check for update uses the update of Part A section 11; its answers shown in the box
 // v0.0.22: Centred on the main window the first time
 // v0.0.12: Initial release
 
@@ -53,15 +51,16 @@ const QString geometryKey = QStringLiteral("about/geometry");
 constexpr int firstWidth = 560;
 constexpr int firstHeight = 440;
 constexpr int iconSize = 64;
-constexpr int waitMilliseconds = 10000;
 
 } // namespace
 
-AboutBox::AboutBox(QSettings& settings, QWidget* parent)
+AboutBox::AboutBox(QSettings& settings, Updater& updater, QWidget* parent)
     : QDialog(parent)
     , m_settings(settings)
+    , m_updater(updater)
     , m_licence(new QPlainTextEdit)
     , m_check(new QPushButton(tr("Check for update")))
+    , m_answer(new QLabel)
 {
     setWindowTitle(tr("About Chrono IP Scanner"));
     // A window with its own frame buttons, as every resizable window.
@@ -89,10 +88,15 @@ AboutBox::AboutBox(QSettings& settings, QWidget* parent)
     m_licence->setPlainText(licenceText());
     auto* close = new QPushButton(tr("Close"));
     connect(close, &QPushButton::clicked, this, &QDialog::accept);
-    connect(m_check, &QPushButton::clicked, this, &AboutBox::checkForUpdate);
+    // It always checks, even when Settings > General says Never (Part A 11.2).
+    connect(m_check, &QPushButton::clicked, &m_updater, &Updater::checkNow);
+    connect(&m_updater, &Updater::stateChanged, this, &AboutBox::showAnswer);
+    m_answer->setTextFormat(Qt::PlainText);
+    m_answer->setWordWrap(true);
+    showAnswer();
     auto* buttons = new QHBoxLayout;
     buttons->addWidget(m_check);
-    buttons->addStretch(1);
+    buttons->addWidget(m_answer, 1);
     buttons->addWidget(close);
 
     auto* layout = new QVBoxLayout(this);
@@ -120,42 +124,15 @@ void AboutBox::done(int result)
     QDialog::done(result);
 }
 
-void AboutBox::checkForUpdate()
+void AboutBox::showAnswer()
 {
-    if (m_network == nullptr) {
-        m_network = new QNetworkAccessManager(this);
-    }
-    m_check->setEnabled(false);
-    QNetworkRequest request(latestReleaseQuestion);
-    request.setRawHeader("Accept", "application/vnd.github+json");
-    request.setTransferTimeout(waitMilliseconds);
-    QNetworkReply* reply = m_network->get(request);
-    connect(reply, &QNetworkReply::finished, this, [this, reply] {
-        reply->deleteLater();
-        m_check->setEnabled(true);
-        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-        const ReleaseAnswer answer = readRelease(reply->readAll(), status, programVersion());
-        switch (answer.kind) {
-        case ReleaseAnswer::Kind::Newer:
-            if (QMessageBox::question(this, windowTitle(),
-                                      tr("Chrono IP Scanner %1 is out; this is %2. Open its page?")
-                                          .arg(answer.version, programVersion()))
-                == QMessageBox::Yes) {
-                QDesktopServices::openUrl(answer.page.isValid() ? answer.page : repositoryPage);
-            }
-            break;
-        case ReleaseAnswer::Kind::Current:
-            QMessageBox::information(this, windowTitle(), tr("This is the newest version, %1.").arg(programVersion()));
-            break;
-        case ReleaseAnswer::Kind::NoRelease:
-            QMessageBox::information(this, windowTitle(), tr("No release has been published yet."));
-            break;
-        case ReleaseAnswer::Kind::Unreadable:
-            QMessageBox::warning(this, windowTitle(),
-                                 tr("GitHub could not be reached. Is this computer connected to the internet?"));
-            break;
-        }
-    });
+    using State = Updater::State;
+    const State state = m_updater.state();
+    m_check->setEnabled(state != State::Checking);
+    // A found update is offered in its own box; the box shows the other answers itself (Part A 11.8).
+    const bool own = state == State::Checking || state == State::Current || state == State::Unreachable
+                     || state == State::NotInstalled;
+    m_answer->setText(own ? m_updater.message() : QString());
 }
 
 } // namespace chrono_ip_scanner

@@ -19,3 +19,4 @@ says; the release script runs at the end, when the owner says.
 | S11 | 0.0.11 | Save as, Scan from file, favorites, Print preview, Print | **done** |
 | S12 | 0.0.12 | Help: support page, About box, Check for update | **done** |
 | S13 | 0.0.13 | The release script: .deb and .rpm into `dist/` | **done** (written; runs when the owner says) |
+| B | 0.0.29 | The update as in Chrono Vault: check, download, fingerprint, PackageKit, Restart (D-006) | **done** |

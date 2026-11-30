@@ -43,9 +43,10 @@
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 0.0.27
+// main_window.cpp 0.0.29
 
 // --- Version history ----------------------------------------------------
+// v0.0.29: The update made with the window
 // v0.0.27: The range box has the keyboard focus at the start (the owner)
 // v0.0.24: The selected results dragged onto the Favorites tab are added to the favorites
 // v0.0.21: The owner's first-start size
@@ -114,6 +115,7 @@ MainWindow::MainWindow(QSettings& settings, Appearance& appearance, QWidget* par
     makeScan();
     makeDeviceActions();
     makeFileActions();
+    makeUpdates();
     applySettings();
     // The menu ticks follow the toolbars as they really are.
     m_actions.showMiscToolbar->setChecked(m_miscToolbar->isVisibleTo(this) || !m_miscToolbar->isHidden());
