@@ -18,6 +18,7 @@
 
 #include "settings/settings_window.h"
 
+#include "fixed_dialog.h"
 #include "settings/appearance.h"
 #include "version.h"
 #include "settings/settings_section_registry.h"
@@ -37,9 +38,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 0.0.3
+// settings_window.cpp 0.0.22
 
 // --- Version history ----------------------------------------------------
+// v0.0.22: Centred on the main window the first time
 // v0.0.3: Initial release, adapted from Chrono Rename; it also keeps its place
 
 namespace chrono_ip_scanner {
@@ -112,9 +114,12 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
     }
     resizeToScale();
     // Its place as it was left (REQUIREMENTS.md, Part A section 3), as long as that place is on a screen now.
-    const QPoint kept = context.settings.value(positionKey, QPoint(-1, -1)).toPoint();
-    if (QGuiApplication::screenAt(kept + QPoint(1, 1)) != nullptr) {
+    const QPoint kept = context.settings.value(positionKey).toPoint();
+    if (context.settings.contains(positionKey) && QGuiApplication::screenAt(kept + QPoint(1, 1)) != nullptr) {
         move(kept);
+    } else {
+        // The first time (or a place no screen shows now): centred on the main window (Part A section 3).
+        centreOnMainWindow(this);
     }
 }
 

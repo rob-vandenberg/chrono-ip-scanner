@@ -22,14 +22,41 @@
 #include <QGuiApplication>
 #include <QLayout>
 #include <QScreen>
+#include <QTimer>
 
 // --- Version ------------------------------------------------------------
-// fixed_dialog.cpp 0.0.9
+// fixed_dialog.cpp 0.0.22
 
 // --- Version history ----------------------------------------------------
+// v0.0.22: The centring shared with the windows
 // v0.0.9: Initial release
 
 namespace chrono_ip_scanner {
+
+void centreOnMainWindow(QWidget* shown)
+{
+    const QWidget* main = shown->parentWidget() != nullptr ? shown->parentWidget()->window() : nullptr;
+    QRect over;
+    if (main != nullptr && main->isVisible() && !main->isMinimized()) {
+        over = main->frameGeometry();
+    } else if (const QScreen* screen = QGuiApplication::primaryScreen()) {
+        over = screen->availableGeometry();
+    }
+    if (!over.isValid()) {
+        return;
+    }
+    // Its outer size, title bar included, once it is on screen; before that only its inside size is known, so it is
+    // centred again as soon as it shows, at its final size.
+    const QSize outer = shown->isVisible() ? shown->frameGeometry().size() : shown->size();
+    shown->move(over.center() - QPoint(outer.width() / 2, outer.height() / 2));
+    if (!shown->isVisible()) {
+        QTimer::singleShot(0, shown, [shown] {
+            if (shown->isVisible()) {
+                centreOnMainWindow(shown);
+            }
+        });
+    }
+}
 
 FixedDialog::FixedDialog(QWidget* parent)
     : QDialog(parent)
@@ -55,16 +82,7 @@ void FixedDialog::fitAndCentre()
         layout()->activate();
     }
     setFixedSize(sizeHint());
-    const QWidget* main = parentWidget() != nullptr ? parentWidget()->window() : nullptr;
-    QRect over;
-    if (main != nullptr && main->isVisible() && !main->isMinimized()) {
-        over = main->frameGeometry();
-    } else if (const QScreen* screen = QGuiApplication::primaryScreen()) {
-        over = screen->availableGeometry();
-    }
-    if (over.isValid()) {
-        move(over.center() - QPoint(width() / 2, height() / 2));
-    }
+    centreOnMainWindow(this);
 }
 
 } // namespace chrono_ip_scanner

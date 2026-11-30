@@ -109,3 +109,9 @@ The main window starts at 1092 by 697 and the columns at 70, 165, 120, 325, 150 
 Manufacturer, MAC address, Comments), the owner's pixels at 100%, in the Results and the Favorites tab alike. The
 option `--reset` starts the program as if freshly installed: everything stored is removed before anything reads it.
 Tests: test_main_window, test_program_start.
+
+## 30 November 2026: windows open centred on the main window the first time (0.0.22)
+
+The Settings window, the About box and the print preview open centred on the main window the first time, or on the
+desktop when it is not visible; after that at their stored size and place (the owner). The dialog boxes share the
+same centring, now by the window's outer size, title bar included. Test: test_main_window.

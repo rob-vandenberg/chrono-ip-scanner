@@ -16,6 +16,8 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "app_setup.h"
+#include "settings/settings_window.h"
+#include "about_box.h"
 #include "device_list_model.h"
 #include "device_view.h"
 #include "fixed_places.h"
@@ -39,9 +41,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 0.0.21
+// test_main_window.cpp 0.0.22
 
 // --- Version history ----------------------------------------------------
+// v0.0.22: The windows open centred on the main window the first time
 // v0.0.21: The owner's first-start size and column widths
 // v0.0.20: Rows 24 pixels high with the larger row icons (the owner)
 // v0.0.19: The owner's lower toolbar buttons; Scan's icon and word in its middle
@@ -95,6 +98,7 @@ private slots:
     void the_toolbar_buttons_are_the_owners_height_and_scan_is_centred();
     void the_rows_are_the_owners_height_with_larger_icons();
     void the_first_start_has_the_owners_size_and_column_widths();
+    void the_windows_open_centred_on_the_main_window_the_first_time();
 
 private:
     std::unique_ptr<QTemporaryDir> m_folder;
@@ -324,6 +328,27 @@ void TestMainWindow::the_first_start_has_the_owners_size_and_column_widths()
             QCOMPARE(top->sectionSize(column), scaledSize(width));
         }
     }
+}
+
+void TestMainWindow::the_windows_open_centred_on_the_main_window_the_first_time()
+{
+    // Nothing stored yet: the Settings window and the About box open centred on the main window (Part A section 3).
+    m_window->move(40, 30);
+    m_window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
+    const QPoint middle = m_window->frameGeometry().center();
+    QWidget* settings = m_window->showSettings();
+    QVERIFY2((settings->frameGeometry().center() - middle).manhattanLength() <= 2,
+             qPrintable(QStringLiteral("settings at %1,%2 (%3 by %4), main window's middle %5,%6")
+                            .arg(settings->x()).arg(settings->y()).arg(settings->width()).arg(settings->height())
+                            .arg(middle.x()).arg(middle.y())));
+    settings->close();
+    QWidget* about = m_window->showAbout();
+    QVERIFY2((about->frameGeometry().center() - middle).manhattanLength() <= 2,
+             qPrintable(QStringLiteral("about at %1,%2 (%3 by %4), main window's middle %5,%6")
+                            .arg(about->x()).arg(about->y()).arg(about->width()).arg(about->height())
+                            .arg(middle.x()).arg(middle.y())));
+    about->close();
 }
 
 QTEST_MAIN(TestMainWindow)

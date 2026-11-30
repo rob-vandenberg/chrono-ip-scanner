@@ -20,12 +20,17 @@
 #include <QDialog>
 
 // --- Version ------------------------------------------------------------
-// fixed_dialog.h 0.0.9
+// fixed_dialog.h 0.0.22
 
 // --- Version history ----------------------------------------------------
+// v0.0.22: The centring shared with the windows
 // v0.0.9: Initial release
 
 namespace chrono_ip_scanner {
+
+// Centres a window or dialog box on the main window (the window of its parent), or on the desktop when that is not
+// visible (REQUIREMENTS.md, Part A sections 3 and 4).
+void centreOnMainWindow(QWidget* shown);
 
 // A dialog box (REQUIREMENTS.md, Part A section 4): a fixed size that follows the UI scaling up and down, only a
 // close button, and centred on the main window, or on the desktop when that is not visible.

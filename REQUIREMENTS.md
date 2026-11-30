@@ -42,6 +42,8 @@ resizable.
 2. Every other window inside the application also remembers its size and position, and restores them when it
    opens again.
 3. This applies to windows only, not to dialog boxes.
+4. A window opens centered on the main window the first time, or centered on the desktop when the main window is
+   not visible; after that at its stored size and place.
 
 ### 3.1 Starting fresh: `--reset`
 

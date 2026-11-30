@@ -18,6 +18,7 @@
 #include "about_box.h"
 
 #include "app_setup.h"
+#include "fixed_dialog.h"
 #include "release_check.h"
 #include "settings/program_scale.h"
 #include "settings/scaled_sizes.h"
@@ -37,9 +38,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// about_box.cpp 0.0.12
+// about_box.cpp 0.0.22
 
 // --- Version history ----------------------------------------------------
+// v0.0.22: Centred on the main window the first time
 // v0.0.12: Initial release
 
 namespace chrono_ip_scanner {
@@ -98,7 +100,10 @@ AboutBox::AboutBox(QSettings& settings, QWidget* parent)
     layout->addWidget(m_licence, 1);
     layout->addLayout(buttons);
     setScaledWindowSize(this, QSize(firstWidth, firstHeight));
-    restoreGeometry(m_settings.value(geometryKey).toByteArray());
+    // Its size and place as it was left; the first time centred on the main window (Part A section 3).
+    if (!restoreGeometry(m_settings.value(geometryKey).toByteArray())) {
+        centreOnMainWindow(this);
+    }
 }
 
 QString AboutBox::licenceText() const

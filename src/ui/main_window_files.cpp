@@ -21,6 +21,7 @@
 #include "device_export.h"
 #include "device_list_model.h"
 #include "device_view.h"
+#include "fixed_dialog.h"
 #include "range_box.h"
 
 #include <QCheckBox>
@@ -37,9 +38,10 @@
 #include <QTextDocument>
 
 // --- Version ------------------------------------------------------------
-// main_window_files.cpp 0.0.11
+// main_window_files.cpp 0.0.22
 
 // --- Version history ----------------------------------------------------
+// v0.0.22: The print preview centred on the main window the first time
 // v0.0.11: Initial release: Save as, Scan from file, favorites kept and loaded, Print preview, Print
 
 namespace chrono_ip_scanner {
@@ -91,7 +93,9 @@ void MainWindow::makeFileActions()
         QPrintPreviewDialog preview(&printer, this);
         preview.setWindowTitle(tr("Print Preview: %1").arg(m_rangeBox->text()));
         preview.setWindowFlags(Qt::Window);
-        preview.restoreGeometry(m_settings.value(previewKey).toByteArray());
+        if (!preview.restoreGeometry(m_settings.value(previewKey).toByteArray())) {
+            centreOnMainWindow(&preview);
+        }
         connect(&preview, &QPrintPreviewDialog::paintRequested, this, [this](QPrinter* target) {
             QTextDocument document;
             document.setHtml(printedList());
