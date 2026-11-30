@@ -22,6 +22,7 @@
 #include "main_window.h"
 #include "range_box.h"
 #include "settings/appearance.h"
+#include "settings/program_scale.h"
 
 #include <QAbstractProxyModel>
 #include <QLineEdit>
@@ -37,9 +38,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 0.0.19
+// test_main_window.cpp 0.0.20
 
 // --- Version history ----------------------------------------------------
+// v0.0.20: Rows 24 pixels high with the larger row icons (the owner)
 // v0.0.19: The owner's lower toolbar buttons; Scan's icon and word in its middle
 // v0.0.17: Every toolbar button has a permanent frame
 // v0.0.7: The rows under a device
@@ -89,6 +91,7 @@ private slots:
     void the_range_box_shows_its_example();
     void a_device_shows_its_services_and_shares_under_it();
     void the_toolbar_buttons_are_the_owners_height_and_scan_is_centred();
+    void the_rows_are_the_owners_height_with_larger_icons();
 
 private:
     std::unique_ptr<QTemporaryDir> m_folder;
@@ -290,6 +293,17 @@ void TestMainWindow::the_toolbar_buttons_are_the_owners_height_and_scan_is_centr
     const int rightRoom = drawn.width() - 1 - last;
     QVERIFY2(std::abs(leftRoom - rightRoom) <= 4, qPrintable(QStringLiteral("left %1, right %2").arg(leftRoom).arg(rightRoom)));
     m_appearance->setTheme(Theme::System);
+}
+
+void TestMainWindow::the_rows_are_the_owners_height_with_larger_icons()
+{
+    // The owner's row height, 24 pixels at 100%, and the row icons' box of 21, so the drawn monitor stands about as
+    // high as the reference program's icon.
+    m_window->results().putDevice(device(QStringLiteral("192.0.2.5"), DeviceStatus::Alive, QStringLiteral("nas")));
+    m_window->results().putDevice(device(QStringLiteral("192.0.2.6"), DeviceStatus::Alive));
+    DeviceView* view = m_window->currentView();
+    QCOMPARE(view->iconSize(), QSize(scaledSize(21), scaledSize(21)));
+    QCOMPARE(view->sizeHintForRow(0), scaledSize(24));
 }
 
 QTEST_MAIN(TestMainWindow)

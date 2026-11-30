@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 0.0.19 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 0.0.20 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 0.0.19
+# CMakeLists.txt 0.0.20
 
 # --- Version history ----------------------------------------------------
+# v0.0.20: The Scan button 26 pixels narrower; rows 24 pixels high; larger row icons
 # v0.0.19: Lower toolbar buttons; Scan's icon and word in its middle
 # v0.0.18: The version in the window title; the release script says why an install failed
 # v0.0.17: Toolbar buttons with a permanent frame

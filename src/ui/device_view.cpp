@@ -30,9 +30,10 @@
 #include <QStyledItemDelegate>
 
 // --- Version ------------------------------------------------------------
-// device_view.cpp 0.0.5
+// device_view.cpp 0.0.20
 
 // --- Version history ----------------------------------------------------
+// v0.0.20: Rows 24 pixels high; larger row icons (the owner)
 // v0.0.5: Initial release
 
 namespace chrono_ip_scanner {
@@ -41,10 +42,13 @@ namespace {
 
 // The reference program's widths at its first start, in its pixels (measured from its captures).
 constexpr int firstWidths[DeviceListModel::ColumnCount] = {97, 188, 123, 120, 261, 134, 100, 140, 206};
-// Its row height, in its pixels.
-constexpr int rowHeight = 22;
+// The row height is the owner's own, in the program's pixels at 100%: 24.
+constexpr int rowHeight = 24;
+// The row icons' box, in the program's pixels at 100%: the drawn monitor then stands about 16 pixels high, as the
+// reference program's icon does (the owner).
+constexpr int rowIconPixels = 21;
 
-// Every row as high as the reference program's; a row under a device drawn from the Name column on, so its text
+// Every row as high as the owner's row height, never lower than its text needs; a row under a device drawn from the Name column on, so its text
 // stands under the device's name and may run across the other columns.
 class RowDelegate : public QStyledItemDelegate
 {
@@ -58,7 +62,7 @@ public:
     QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override
     {
         QSize size = QStyledItemDelegate::sizeHint(option, index);
-        size.setHeight(std::max(size.height(), placedSize(rowHeight)));
+        size.setHeight(std::max(size.height(), scaledSize(rowHeight)));
         return size;
     }
 
@@ -97,8 +101,8 @@ DeviceView::DeviceView(DeviceListModel& model, DeviceFilterModel& filter, QSetti
     // Rename and Edit comment open the editor themselves (B7.6).
     setEditTriggers(QAbstractItemView::NoEditTriggers);
     setAllColumnsShowFocus(true);
-    setIconSize(QSize(scaledSize(16), scaledSize(16)));
-    whenScaled(this, [this] { setIconSize(QSize(scaledSize(16), scaledSize(16))); });
+    setIconSize(QSize(scaledSize(rowIconPixels), scaledSize(rowIconPixels)));
+    whenScaled(this, [this] { setIconSize(QSize(scaledSize(rowIconPixels), scaledSize(rowIconPixels))); });
 
     QHeaderView* top = header();
     top->setSectionsMovable(false);

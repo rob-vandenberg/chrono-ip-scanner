@@ -96,3 +96,9 @@ test_program_start.
 
 The toolbar buttons 24 pixels lower at desktop text of 11 points (31 reference pixels instead of 47), and the Scan
 button's icon and word together in its middle, as in the owner's mockup. Test: test_main_window.
+
+## 30 November 2026: a narrower Scan button, lower rows, larger row icons (0.0.20)
+
+The Scan button 26 pixels narrower (64 reference pixels instead of 90), the result rows the owner's own 24 pixels
+high at 100% (they were 32 on his screen), and the row icons in a box of 21 pixels instead of 16, so the drawn
+monitor stands about as high as the reference program's icon (the owner). Test: test_main_window.
