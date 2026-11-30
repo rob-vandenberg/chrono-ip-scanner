@@ -3,6 +3,7 @@ HANDOVER.md
 TODO.md
 scratchpad/
 gitpush.sh
+build-release.sh
 dist/
 build/
 build-*/
