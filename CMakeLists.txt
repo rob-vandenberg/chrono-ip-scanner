@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 0.0.27 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 0.0.28 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 0.0.27
+# CMakeLists.txt 0.0.28
 
 # --- Version history ----------------------------------------------------
+# v0.0.28: Our own Yes, No and Close icons
 # v0.0.27: The range box has the keyboard focus at the start
 # v0.0.26: Every toolbar button but Scan square
 # v0.0.25: The dragged rows 30% opaque

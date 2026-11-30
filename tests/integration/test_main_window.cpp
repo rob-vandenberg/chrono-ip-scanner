@@ -45,9 +45,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 0.0.27
+// test_main_window.cpp 0.0.28
 
 // --- Version history ----------------------------------------------------
+// v0.0.28: Yes, No and Close carry our own icons too
 // v0.0.27: The range box has the focus at the start
 // v0.0.26: Every toolbar button but Scan square
 // v0.0.25: The dragged rows 30% opaque
@@ -411,6 +412,12 @@ void TestMainWindow::ok_and_cancel_carry_our_own_icons()
                  toolbarIcon(QStringLiteral("ok")).pixmap(16).toImage());
         QCOMPARE(style->standardIcon(QStyle::SP_DialogCancelButton).pixmap(16).toImage(),
                  toolbarIcon(QStringLiteral("cancel")).pixmap(16).toImage());
+        QCOMPARE(style->standardIcon(QStyle::SP_DialogYesButton).pixmap(16).toImage(),
+                 toolbarIcon(QStringLiteral("ok")).pixmap(16).toImage());
+        QCOMPARE(style->standardIcon(QStyle::SP_DialogNoButton).pixmap(16).toImage(),
+                 toolbarIcon(QStringLiteral("cancel")).pixmap(16).toImage());
+        QCOMPARE(style->standardIcon(QStyle::SP_DialogCloseButton).pixmap(16).toImage(),
+                 toolbarIcon(QStringLiteral("close")).pixmap(16).toImage());
     }
     m_appearance->setTheme(Theme::System);
 }

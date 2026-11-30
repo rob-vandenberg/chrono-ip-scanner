@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 0.0.23
+# src/ui/CMakeLists.txt 0.0.28
 
 # --- Version history ----------------------------------------------------
+# v0.0.28: Our own close icon
 # v0.0.23: Our own OK and Cancel icons
 # v0.0.12: The About box and the licence text
 # v0.0.11: Files, favorites, printing
@@ -100,6 +101,7 @@ qt_add_resources(chrono_ip_scanner_ui chrono_ip_scanner_assets
         "${PROJECT_SOURCE_DIR}/art/chrono-ip-scanner.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/about.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/cancel.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/close.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/ok.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/alive.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/collapse-all.svg"
@@ -129,6 +131,7 @@ qt_add_resources(chrono_ip_scanner_ui chrono_ip_scanner_assets
         "${PROJECT_SOURCE_DIR}/art/icons-dark/wake-on-lan.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/about.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/cancel.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/close.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/ok.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/alive.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/collapse-all.svg"

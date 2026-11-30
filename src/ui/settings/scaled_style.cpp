@@ -31,9 +31,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 0.0.23
+// scaled_style.cpp 0.0.28
 
 // --- Version history ----------------------------------------------------
+// v0.0.28: Our own Yes, No and Close icons too
 // v0.0.23: The tab bar scaled once; a tool button's icon and word centred at their real size; own OK and
 //          Cancel icons
 // v0.0.19: A tool button with its word beside its icon has both in its middle (the owner's mockup)
@@ -584,13 +585,16 @@ QIcon ScaledStyle::standardIcon(StandardPixmap icon, const QStyleOption* option,
     if (icon == SP_ToolBarHorizontalExtensionButton) {
         return toolbarIcon(QStringLiteral("toolbar-more"));
     }
-    // The OK and Cancel buttons of every window and dialog box carry our own icons in the program's theme: the
-    // desktop's are coloured for the desktop's theme and could not be seen on a light window (the owner).
-    if (icon == SP_DialogOkButton) {
+    // The OK, Cancel, Yes, No and Close buttons of every window and dialog box carry our own icons in the program's
+    // theme: the desktop's are coloured for the desktop's theme and could not be seen on a light window (the owner).
+    if (icon == SP_DialogOkButton || icon == SP_DialogYesButton) {
         return toolbarIcon(QStringLiteral("ok"));
     }
-    if (icon == SP_DialogCancelButton) {
+    if (icon == SP_DialogCancelButton || icon == SP_DialogNoButton) {
         return toolbarIcon(QStringLiteral("cancel"));
+    }
+    if (icon == SP_DialogCloseButton) {
+        return toolbarIcon(QStringLiteral("close"));
     }
     return QProxyStyle::standardIcon(icon, option, widget);
 }

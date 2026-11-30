@@ -144,3 +144,8 @@ test_main_window.
 
 At the start the IP address range box has the keyboard focus, not the Search field, so the range can be typed at
 once (the owner). Test: test_main_window.
+
+## 30 November 2026: our own Yes, No and Close icons (0.0.28)
+
+Yes, No and Close carry our own icons in the program's theme, as OK and Cancel do since 0.0.23: the desktop's were
+white and could not be seen on a light window. Test: test_main_window.
