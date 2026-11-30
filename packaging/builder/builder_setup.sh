@@ -6,9 +6,10 @@
 # Copyright (C) 2026 Rob Vandenberg
 #
 # --- Version ------------------------------------------------------------
-# builder_setup.sh 0.0.15
+# builder_setup.sh 0.0.16
 #
 # --- Version history ----------------------------------------------------
+# v0.0.16: CUPS's library, which Qt's print plugin needs
 # v0.0.15: Ubuntu's Dutch mirror: archive.ubuntu.com and security.ubuntu.com do not answer from here
 # v0.0.13: Initial release, adapted from Chrono Rename: Qt only
 #
@@ -29,7 +30,7 @@ sed -i -e 's|http://archive.ubuntu.com/ubuntu|http://nl.archive.ubuntu.com/ubunt
     -e 's|http://security.ubuntu.com/ubuntu|http://nl.archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list
 apt-get update
 apt-get install -y --no-install-recommends \
-    ca-certificates curl xz-utils file zlib1g-dev libssl3 \
+    ca-certificates curl xz-utils file zlib1g-dev libssl3 libcups2 \
     g++-12 make ninja-build patchelf ccache pkg-config python3 python3-venv \
     libgl-dev libegl-dev libopengl-dev libxkbcommon-dev \
     libfontconfig1 libfreetype6 libdbus-1-3 libglib2.0-0 libgssapi-krb5-2 \

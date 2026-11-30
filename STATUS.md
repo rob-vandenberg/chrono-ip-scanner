@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 0.0.15.
+Version 0.0.16.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13); reviewers and the release come next, when the owner says.

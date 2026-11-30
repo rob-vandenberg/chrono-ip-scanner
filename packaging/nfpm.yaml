@@ -4,9 +4,10 @@
 # Copyright (C) 2026 Rob Vandenberg
 #
 # --- Version ------------------------------------------------------------
-# nfpm.yaml 0.0.13
+# nfpm.yaml 0.0.16
 #
 # --- Version history ----------------------------------------------------
+# v0.0.16: CUPS's library, for Qt's print plugin (File > Print)
 # v0.0.13: Initial release, adapted from Chrono Rename: the network tools it uses
 #
 # The .deb and the .rpm of Chrono IP Scanner, made by build-release.sh from the program folder the builder image made
@@ -77,6 +78,7 @@ overrides:
       - libwayland-cursor0
       - libwayland-egl1
       - libssl3 | libssl1.1
+      - libcups2 | libcups2t64
       - zlib1g
       # The tools the program starts: shares, date and shut down; Tracert; Ping.
       - smbclient
@@ -117,6 +119,7 @@ overrides:
       - libwayland-cursor.so.0()(64bit)
       - libwayland-egl.so.1()(64bit)
       - libssl.so.3()(64bit)
+      - libcups.so.2()(64bit)
       - libz.so.1()(64bit)
       # The tools the program starts: shares, date and shut down; Tracert; Ping.
       - /usr/bin/smbclient

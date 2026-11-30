@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 0.0.15 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 0.0.16 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 0.0.15
+# CMakeLists.txt 0.0.16
 
 # --- Version history ----------------------------------------------------
+# v0.0.16: CUPS for printing in the packages
 # v0.0.15: The builder image uses Ubuntu's Dutch mirror
 # v0.0.14: The owner's new program icon
 # v0.0.13: The release packages
