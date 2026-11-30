@@ -10,3 +10,8 @@ build`).
    (`~/.config/chrono-ip-scanner/chrono-ip-scanner.conf`), the translation, the main window.
 4. `cmake/`: the shared warnings (errors) and the Poedit translation build (`update_translations`).
 5. `tests/unit/` and `tests/integration/`: Qt Test, offscreen, 20 seconds at most each.
+6. `src/ui/settings/`: taken from Chrono Rename (the owner, Q7). `program_scale`, `scaled_style`, `scaled_sizes`,
+   `exact_font` scale the whole UI from 50% to 200% (REQUIREMENTS.md, Part A section 7); `appearance` and `theme`
+   keep the theme, scale and language under `[appearance]`; `settings_window` with its sections from
+   `settings_section_registry`, `section_general` first. `fixed_places` puts widgets at the reference program's
+   places; `toolbar_icon` loads the light or dark icon.

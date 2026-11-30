@@ -17,13 +17,17 @@
 
 #include "main_window.h"
 
+#include "settings/settings_window.h"
+
 #include <QCloseEvent>
+#include <QMenuBar>
 #include <QSettings>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 0.0.2
+// main_window.cpp 0.0.3
 
 // --- Version history ----------------------------------------------------
+// v0.0.3: Settings > Options... opens the Settings window
 // v0.0.2: Initial release: the title, the size and place kept between starts
 
 namespace chrono_ip_scanner {
@@ -37,9 +41,10 @@ constexpr int firstHeight = 760;
 
 } // namespace
 
-MainWindow::MainWindow(QSettings& settings, QWidget* parent)
+MainWindow::MainWindow(QSettings& settings, Appearance& appearance, QWidget* parent)
     : QMainWindow(parent)
     , m_settings(settings)
+    , m_appearance(appearance)
 {
     setWindowTitle(QStringLiteral("Chrono IP Scanner"));
     resize(firstWidth, firstHeight);
@@ -48,6 +53,21 @@ MainWindow::MainWindow(QSettings& settings, QWidget* parent)
     if (!kept.isEmpty()) {
         restoreGeometry(kept);
     }
+    QMenu* settingsMenu = menuBar()->addMenu(tr("&Settings"));
+    settingsMenu->addAction(tr("&Options..."), this, [this] { showSettings(); });
+}
+
+SettingsWindow* MainWindow::showSettings()
+{
+    if (m_settingsWindow == nullptr) {
+        m_settingsWindow = new SettingsWindow({.settings = m_settings, .appearance = m_appearance}, this);
+        m_settingsWindow->setAttribute(Qt::WA_DeleteOnClose);
+        connect(m_settingsWindow, &QObject::destroyed, this, [this] { m_settingsWindow = nullptr; });
+        m_settingsWindow->open();
+    }
+    m_settingsWindow->raise();
+    m_settingsWindow->activateWindow();
+    return m_settingsWindow;
 }
 
 void MainWindow::comeToFront(const QByteArray& activationToken)

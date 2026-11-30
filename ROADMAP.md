@@ -7,7 +7,7 @@ says; the release script runs at the end, when the owner says.
 | Step | Version | What | Status |
 |---|---|---|---|
 | S1 | 0.0.2 | Skeleton: build, start-up, single instance, `-nograb`, fonts, settings file, translations | **done** |
-| S2 | 0.0.3 | UI scaling, theme, Settings window with General (from Chrono Rename) | open |
+| S2 | 0.0.3 | UI scaling, theme, Settings window with General (from Chrono Rename) | **done** |
 | S3 | - | Look-ups in the reference program and measurements of its windows | open |
 | S4 | 0.0.4 | Artwork: program icon and every icon, light and dark | open |
 | S5 | 0.0.5 | Main window: menus, toolbars, range box, Search, tabs, device list, status bar | open |

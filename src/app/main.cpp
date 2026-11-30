@@ -17,6 +17,7 @@
 
 #include "app_setup.h"
 #include "main_window.h"
+#include "settings/appearance.h"
 #include "single_instance.h"
 
 #include <QApplication>
@@ -24,9 +25,10 @@
 #include <QTranslator>
 
 // --- Version ------------------------------------------------------------
-// main.cpp 0.0.2
+// main.cpp 0.0.3
 
 // --- Version history ----------------------------------------------------
+// v0.0.3: The theme, the scaling and the language before the first window
 // v0.0.2: Initial release: -nograb, one running program, the settings, the translation
 
 int main(int argc, char* argv[])
@@ -43,13 +45,14 @@ int main(int argc, char* argv[])
         return 0;
     }
     QSettings settings;
+    // The theme, the scaling and the language of Settings > General, before the first window.
+    chrono_ip_scanner::Appearance appearance(settings);
     // US English is the program's own text; another language only when its translation exists.
     QTranslator translator;
-    const QString language = settings.value(QStringLiteral("appearance/language"), QStringLiteral("en_US")).toString();
-    if (translator.load(QStringLiteral(":/i18n/chrono-ip-scanner_%1").arg(language))) {
+    if (translator.load(QStringLiteral(":/i18n/chrono-ip-scanner_%1").arg(appearance.language()))) {
         QApplication::installTranslator(&translator);
     }
-    chrono_ip_scanner::MainWindow window(settings);
+    chrono_ip_scanner::MainWindow window(settings, appearance);
     QObject::connect(&single, &chrono_ip_scanner::SingleInstance::showRequested, &window,
                      &chrono_ip_scanner::MainWindow::comeToFront);
     window.show();

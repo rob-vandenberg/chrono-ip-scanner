@@ -18,3 +18,9 @@ recorded.
 Build in core, windows and program; `-nograb` (L-9), single instance with the activation token, the Noto fonts, the
 settings file, the Poedit translation build, a main window that keeps its size and place. Tests: test_version,
 test_program_start.
+
+## 30 November 2026: S2, scaling, theme and Settings window (0.0.3)
+
+Chrono Rename's settings, scaling, theme, fixed places and icon code taken over and adapted (namespace, title, no
+carry-over of old settings); the Settings window also keeps its place. Settings > Options... opens it. Tests:
+test_settings_window (range, OK, Cancel, grows and shrinks, the main window keeps its size, its place kept).
