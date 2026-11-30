@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 0.0.30 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 0.0.31 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 0.0.30
+# CMakeLists.txt 0.0.31
 
 # --- Version history ----------------------------------------------------
+# v0.0.31: Version raised to test the update
 # v0.0.30: Close after the install closes only the box
 # v0.0.29: The update as in Chrono Vault; Qt DBus for PackageKit
 # v0.0.28: Our own Yes, No and Close icons

@@ -202,7 +202,10 @@ The **Check for update** button in the About box always checks, even when the se
 ### 11.6 Installing
 
 1. **Linux:** the update is installed through the system's own software installer, which asks for the password
-   itself. The program then offers **Restart**.
+   itself. The program then offers **Restart** and **Close**:
+   1. **Restart** closes the program and starts the new version.
+   2. **Close** closes only that window. The program keeps running the old version until it is started again;
+      "Check for update" in the About box brings the window back with Restart.
 2. **Windows:** the program closes, then the setup runs and starts the new version.
 
 ### 11.7 Privacy

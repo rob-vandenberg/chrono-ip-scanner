@@ -164,3 +164,7 @@ test_release_check, test_update, test_about, test_settings_window.
 
 After the update is installed, Restart closes the program and starts the new version; Close closes only the box,
 and the program goes on (the owner, Q31; D-006 item 3). Test: test_update.
+
+## 30 November 2026: version raised to test the update (0.0.31)
+
+Only the version number goes up, so the owner can test the update from 0.0.30 to 0.0.31. Test: test_version.
