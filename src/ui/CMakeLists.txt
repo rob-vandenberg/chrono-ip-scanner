@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 0.0.11
+# src/ui/CMakeLists.txt 0.0.12
 
 # --- Version history ----------------------------------------------------
+# v0.0.12: The About box and the licence text
 # v0.0.11: Files, favorites, printing
 # v0.0.10: The Shutdown options dialog box
 # v0.0.9: The device commands, the Details pane, the dialog boxes
@@ -31,6 +32,8 @@
 
 # The windows, in Qt Widgets. They only call the core.
 qt_add_library(chrono_ip_scanner_ui OBJECT
+    about_box.cpp
+    about_box.h
     app_setup.cpp
     app_setup.h
     fixed_places.cpp
@@ -92,6 +95,7 @@ qt_add_resources(chrono_ip_scanner_ui chrono_ip_scanner_assets
     PREFIX "/"
     BASE "${PROJECT_SOURCE_DIR}"
     FILES
+        "${PROJECT_SOURCE_DIR}/LICENSE"
         "${PROJECT_SOURCE_DIR}/art/chrono-ip-scanner.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/about.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/alive.svg"

@@ -17,6 +17,7 @@
 
 #include "main_window.h"
 
+#include "about_box.h"
 #include "device_view.h"
 #include "fixed_places.h"
 #include "settings/program_scale.h"
@@ -31,9 +32,10 @@
 #include <QUrl>
 
 // --- Version ------------------------------------------------------------
-// main_window_menus.cpp 0.0.5
+// main_window_menus.cpp 0.0.12
 
 // --- Version history ----------------------------------------------------
+// v0.0.12: About... opens the About box
 // v0.0.5: Initial release: the menus and the toolbars of the reference program
 
 namespace chrono_ip_scanner {
@@ -114,6 +116,7 @@ void MainWindow::makeActions()
     connect(a.exit, &QAction::triggered, this, &QWidget::close);
     connect(a.options, &QAction::triggered, this, [this] { showSettings(); });
     connect(a.supportPage, &QAction::triggered, this, [] { QDesktopServices::openUrl(QUrl(supportPage)); });
+    connect(a.about, &QAction::triggered, this, [this] { showAbout(); });
     connect(a.expandAll, &QAction::triggered, this, [this] { currentView()->expandAll(); });
     connect(a.collapseAll, &QAction::triggered, this, [this] { currentView()->collapseAll(); });
     const std::pair<QAction*, DeviceStatus> filters[] = {
@@ -127,6 +130,19 @@ void MainWindow::makeActions()
             m_settings.setValue(key, shown);
         });
     }
+}
+
+AboutBox* MainWindow::showAbout()
+{
+    if (m_about == nullptr) {
+        m_about = new AboutBox(m_settings, this);
+        m_about->setAttribute(Qt::WA_DeleteOnClose);
+        connect(m_about, &QObject::destroyed, this, [this] { m_about = nullptr; });
+        m_about->show();
+    }
+    m_about->raise();
+    m_about->activateWindow();
+    return m_about;
 }
 
 void MainWindow::makeMenus()

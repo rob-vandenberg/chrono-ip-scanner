@@ -17,5 +17,5 @@ says; the release script runs at the end, when the owner says.
 | S9 | 0.0.9 | Right-click menus, Tools, action toolbar, Details pane, filters, rename, comments | **done** |
 | S10 | 0.0.10 | Shut down and Abort shut down | **done** |
 | S11 | 0.0.11 | Save as, Scan from file, favorites, Print preview, Print | **done** |
-| S12 | 0.0.12 | Help: support page, About box, Check for update | open |
+| S12 | 0.0.12 | Help: support page, About box, Check for update | **done** |
 | S13 | 0.0.13 | The release script: .deb and .rpm into `dist/` | open |

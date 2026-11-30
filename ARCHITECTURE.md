@@ -49,3 +49,6 @@ build`).
     `main_window_files` (Save as with the comma option, Scan from file, Load favorites, the favorites kept under
     [favorites], Print preview as a window that keeps its place, Print). Files are written aside and put in place
     at once (QSaveFile), so a full disk never leaves half a file.
+16. Help: `about_box` (a window: name, version, copyright, the repository link, the AGPL-3.0 text from `LICENSE`
+    carried inside the program, Check for update, Close), `src/core/release_check` (GitHub's latest release against
+    this version). Help > Open the support page opens the repository.

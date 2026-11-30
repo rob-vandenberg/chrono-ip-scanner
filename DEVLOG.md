@@ -70,3 +70,8 @@ each failure said with the computer's answer. Tests: test_shutdown.
 
 Save as HTML, XML and CSV, Scan from file, the favorites kept between starts and Load favorites, Print preview and
 Print. Tests: test_device_export, test_files.
+
+## 30 November 2026: S12, Help and the About box (0.0.12)
+
+Open the support page; the About box on F1 as a window with the licence text, kept size and place; Check for
+update against GitHub's latest release. Tests: test_about.

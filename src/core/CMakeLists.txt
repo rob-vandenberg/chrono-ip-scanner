@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/core/CMakeLists.txt 0.0.11
+# src/core/CMakeLists.txt 0.0.12
 
 # --- Version history ----------------------------------------------------
+# v0.0.12: The release check
 # v0.0.11: Device lists as HTML, XML and CSV
 # v0.0.10: Remote shutdown
 # v0.0.9: Wake-On-LAN
@@ -44,6 +45,8 @@ qt_add_library(chrono_ip_scanner_core STATIC
     name_lookup.h
     manufacturers.h
     probe.cpp
+    release_check.cpp
+    release_check.h
     remote_shutdown.cpp
     remote_shutdown.h
     resource_probe.cpp

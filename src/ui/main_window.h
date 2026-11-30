@@ -23,9 +23,10 @@
 #include <QMainWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 0.0.11
+// main_window.h 0.0.12
 
 // --- Version history ----------------------------------------------------
+// v0.0.12: Help > About... and F1 open the About box
 // v0.0.11: Save as, Scan from file, favorites kept and loaded, Print preview, Print
 // v0.0.9: The device commands, the right-click menus and the Details pane
 // v0.0.8: Follows Settings > Misc
@@ -43,6 +44,7 @@ class QToolBar;
 
 namespace chrono_ip_scanner {
 
+class AboutBox;
 class Appearance;
 class DeviceFilterModel;
 class DeviceListModel;
@@ -109,6 +111,8 @@ public:
 
     // Settings > Options...: one Settings window, brought to the front when it is already open.
     SettingsWindow* showSettings();
+    // Help > About... and F1: one About box, brought to the front when it is already open (B12).
+    AboutBox* showAbout();
 
     // A later start asked for this window: it comes to the front, also from the taskbar.
     void comeToFront(const QByteArray& activationToken);
@@ -183,6 +187,7 @@ private:
     QSettings& m_settings;
     Appearance& m_appearance;
     SettingsWindow* m_settingsWindow = nullptr;
+    AboutBox* m_about = nullptr;
     MainActions m_actions;
     QToolBar* m_miscToolbar = nullptr;
     QToolBar* m_actionToolbar = nullptr;
