@@ -128,3 +128,9 @@ every scale from 50% to 200%. Test: test_main_window.
 As in the reference program, the selected devices on the Results tab can be dragged onto the Favorites tab itself;
 the drop does what Add to favorites does: the devices are copied, none twice, and the Results tab stays shown.
 Anywhere else the pointer shows that they cannot be dropped. Test: test_main_window.
+
+## 30 November 2026: the dragged rows 30% opaque (0.0.25)
+
+While results are dragged onto the Favorites tab, the selected rows are drawn 30% opaque, as in the reference
+program, so the place to drop shows through; rows between them that are not selected are left out. Test:
+test_main_window.

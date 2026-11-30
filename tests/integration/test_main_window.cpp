@@ -45,9 +45,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 0.0.24
+// test_main_window.cpp 0.0.25
 
 // --- Version history ----------------------------------------------------
+// v0.0.25: The dragged rows 30% opaque
 // v0.0.24: Results can be dragged onto the Favorites tab
 // v0.0.23: Tabs and the Scan word at 50% and 200%; our own OK and Cancel icons
 // v0.0.22: The windows open centred on the main window the first time
@@ -108,6 +109,7 @@ private slots:
     void the_tabs_and_the_scan_word_scale_once();
     void ok_and_cancel_carry_our_own_icons();
     void results_can_be_dragged_onto_the_favorites_tab();
+    void the_dragged_rows_are_30_percent_opaque();
 
 private:
     std::unique_ptr<QTemporaryDir> m_folder;
@@ -437,6 +439,39 @@ void TestMainWindow::results_can_be_dragged_onto_the_favorites_tab()
     m_window->actions().addToFavorites->trigger();
     QCOMPARE(m_window->favorites().rowCount(), 2);
     QCOMPARE(m_window->tabs()->currentIndex(), 0);
+}
+
+void TestMainWindow::the_dragged_rows_are_30_percent_opaque()
+{
+    // B7.5: the place to drop shows through the dragged rows, as in the reference program.
+    m_window->results().putDevice(device(QStringLiteral("192.0.2.11"), DeviceStatus::Alive));
+    m_window->results().putDevice(device(QStringLiteral("192.0.2.12"), DeviceStatus::Alive));
+    m_window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
+    DeviceView* results = m_window->currentView();
+    results->selectAll();
+    const QImage picture = results->dragPicture(nullptr).toImage();
+    QVERIFY(!picture.isNull());
+    QCOMPARE(picture.height(), 2 * results->visualRect(results->model()->index(0, 0)).height());
+    int opaque = 0;
+    for (int x = 0; x < picture.width(); ++x) {
+        opaque = std::max(opaque, qAlpha(picture.pixel(x, picture.height() / 2)));
+    }
+    // 30% of 255, give or take the rounding of the painter.
+    QVERIFY2(std::abs(opaque - 77) <= 2, qPrintable(QString::number(opaque)));
+    // Rows between the selected ones that are not selected are left out of the picture.
+    m_window->results().putDevice(device(QStringLiteral("192.0.2.13"), DeviceStatus::Alive));
+    QAbstractItemModel* shown = results->model();
+    results->selectionModel()->select(shown->index(0, 0), QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    results->selectionModel()->select(shown->index(2, 0), QItemSelectionModel::Select | QItemSelectionModel::Rows);
+    const QImage apart = results->dragPicture(nullptr).toImage();
+    const int rowHeight = results->visualRect(shown->index(0, 0)).height();
+    QCOMPARE(apart.height(), 3 * rowHeight);
+    int between = 0;
+    for (int x = 0; x < apart.width(); ++x) {
+        between = std::max(between, qAlpha(apart.pixel(x, rowHeight + rowHeight / 2)));
+    }
+    QCOMPARE(between, 0);
 }
 
 QTEST_MAIN(TestMainWindow)

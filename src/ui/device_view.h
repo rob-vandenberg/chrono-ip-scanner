@@ -17,12 +17,14 @@
 
 #pragma once
 
+#include <QPixmap>
 #include <QTreeView>
 
 // --- Version ------------------------------------------------------------
-// device_view.h 0.0.5
+// device_view.h 0.0.25
 
 // --- Version history ----------------------------------------------------
+// v0.0.25: The dragged rows 30% opaque
 // v0.0.5: Initial release
 
 class QSettings;
@@ -46,6 +48,12 @@ public:
     // User and Date can be chosen in the column menu only while their resources are scanned (B6.2).
     void setUserAndDateAvailable(bool available);
     void keepColumns();
+    // The picture of the selected rows while they are dragged: the visible part of them, 30% opaque, so the place
+    // to drop shows through (B7.5). hotSpot is where the pointer stands in it.
+    QPixmap dragPicture(QPoint* hotSpot) const;
+
+protected:
+    void startDrag(Qt::DropActions supportedActions) override;
 
 private:
     void showColumnMenu(const QPoint& at);

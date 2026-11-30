@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 0.0.24 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 0.0.25 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 0.0.24
+# CMakeLists.txt 0.0.25
 
 # --- Version history ----------------------------------------------------
+# v0.0.25: The dragged rows 30% opaque
 # v0.0.24: Results dragged onto the Favorites tab are added to the favorites
 # v0.0.23: Tabs and the Scan word scale correctly; our own OK and Cancel icons
 # v0.0.22: Windows open centred on the main window the first time

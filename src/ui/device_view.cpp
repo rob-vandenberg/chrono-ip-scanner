@@ -23,16 +23,20 @@
 #include "settings/program_scale.h"
 #include "settings/scaled_sizes.h"
 
+#include <QCursor>
+#include <QDrag>
 #include <QHeaderView>
+#include <QMimeData>
 #include <QMenu>
 #include <QPainter>
 #include <QSettings>
 #include <QStyledItemDelegate>
 
 // --- Version ------------------------------------------------------------
-// device_view.cpp 0.0.21
+// device_view.cpp 0.0.25
 
 // --- Version history ----------------------------------------------------
+// v0.0.25: The dragged rows 30% opaque, as in the reference program
 // v0.0.21: The owner's first-start column widths
 // v0.0.20: Rows 24 pixels high; larger row icons (the owner)
 // v0.0.5: Initial release
@@ -192,6 +196,66 @@ void DeviceView::showColumnMenu(const QPoint& at)
         });
     }
     menu.exec(header()->viewport()->mapToGlobal(at));
+}
+
+QPixmap DeviceView::dragPicture(QPoint* hotSpot) const
+{
+    // The selected rows as they are drawn now, cut to the part of the list that can be seen; rows between them that
+    // are not selected are left out.
+    QList<QRect> selected;
+    QRect rows;
+    for (const QModelIndex& index : selectionModel()->selectedRows()) {
+        QRect row = visualRect(index);
+        row.setLeft(0);
+        row.setRight(viewport()->width() - 1);
+        row &= viewport()->rect();
+        if (!row.isEmpty()) {
+            selected.append(row);
+            rows |= row;
+        }
+    }
+    if (rows.isEmpty()) {
+        return {};
+    }
+    const QPixmap drawn = viewport()->grab(rows);
+    QPixmap picture(drawn.size());
+    picture.setDevicePixelRatio(drawn.devicePixelRatio());
+    picture.fill(Qt::transparent);
+    QPainter painter(&picture);
+    painter.setOpacity(0.3); // the reference program's: the place to drop shows through
+    for (const QRect& row : selected) {
+        const QRect at = row.translated(-rows.topLeft());
+        painter.drawPixmap(at, drawn, QRectF(QPointF(at.topLeft()) * drawn.devicePixelRatio(),
+                                             QSizeF(at.size()) * drawn.devicePixelRatio()).toRect());
+    }
+    painter.end();
+    if (hotSpot != nullptr) {
+        *hotSpot = viewport()->mapFromGlobal(QCursor::pos()) - rows.topLeft();
+    }
+    return picture;
+}
+
+void DeviceView::startDrag(Qt::DropActions supportedActions)
+{
+    QModelIndexList dragged;
+    for (const QModelIndex& index : selectedIndexes()) {
+        if (model()->flags(index).testFlag(Qt::ItemIsDragEnabled)) {
+            dragged.append(index);
+        }
+    }
+    QMimeData* data = dragged.isEmpty() ? nullptr : model()->mimeData(dragged);
+    if (data == nullptr) {
+        return;
+    }
+    auto* drag = new QDrag(this);
+    drag->setMimeData(data);
+    QPoint hotSpot;
+    const QPixmap picture = dragPicture(&hotSpot);
+    if (!picture.isNull()) {
+        drag->setPixmap(picture);
+        drag->setHotSpot(hotSpot);
+    }
+    drag->exec(supportedActions, defaultDropAction());
 }
 
 } // namespace chrono_ip_scanner
