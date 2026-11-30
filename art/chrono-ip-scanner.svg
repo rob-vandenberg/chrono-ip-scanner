@@ -1,1 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><title>chrono-ip-scanner.svg</title><!-- SPDX-License-Identifier: AGPL-3.0-only; Copyright (C) 2026 Rob Vandenberg --><rect width="128" height="128" rx="26" fill="#2873c2"/><g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="6"><path d="M22 30L46 46M22 30L22 62M46 46L22 62"/></g><g fill="#ffffff"><circle cx="22" cy="30" r="9"/><circle cx="46" cy="46" r="9"/><circle cx="22" cy="62" r="9"/></g><circle cx="70" cy="42" r="20" fill="none" stroke="#ffffff" stroke-width="9"/><path d="M84 57L64 82" stroke="#ffffff" stroke-width="0"/><path d="M84.5 56.5L98 70" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/><g><circle cx="97" cy="93" r="23" fill="#ed8936" stroke="#ffffff" stroke-width="6"/><polyline points="97,79 97,93 106,99" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="128" height="128" viewBox="0 0 128 128">
+  <title>chrono-ip-scanner.svg</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path d="M26 0 L102 0 C116.359 0 128 11.641 128 26 L128 102 C128 116.359 116.359 128 102 128 L26 128 C11.641 128 0 116.359 0 102 L0 26 C0 11.641 11.641 0 26 0 Z" fill="#2873c2"/>
+    <text transform="matrix(1 0 0 1 25.596 75.955)" x="0" y="0" xml:space="preserve" font-family="&apos;Noto Sans&apos;, sans-serif" font-size="80" font-weight="bold" fill="#ffffff" letter-spacing="2.4"><tspan x="0" y="0">IP</tspan></text>
+    <g>
+      <circle cx="97" cy="93" r="23" fill="#ed8936" stroke="#ffffff" stroke-width="6"/>
+      <polyline points="97,79 97,93 106,99" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>
