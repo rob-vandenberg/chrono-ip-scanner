@@ -30,9 +30,10 @@ class QNetworkReply;
 class QSettings;
 
 // --- Version ------------------------------------------------------------
-// updater.h 0.0.29
+// updater.h 0.0.30
 
 // --- Version history ----------------------------------------------------
+// v0.0.30: Only Restart closes the program after the install (the owner, Q31)
 // v0.0.29: Initial release
 
 namespace chrono_ip_scanner {
@@ -83,8 +84,8 @@ public:
     void stopDownload();
     // Installs the downloaded update through the system's software installer, which asks for the password.
     void install();
-    // After the install: the program closes; with restart the new version starts once it has ended.
-    void finishUpdate(bool restart);
+    // After the install: the program closes, and the new version starts once it has ended.
+    void restart();
 
     // How this copy was installed, from where the program runs and what the system's package records say.
     [[nodiscard]] static InstallKind detectInstallKind();
@@ -106,7 +107,7 @@ signals:
     void progressChanged();
     // A newer version was found: by an automatic check, or by hand (the About box).
     void offered(bool byHand);
-    // The update is installed and the person chose Restart or Close: the program should close.
+    // The update is installed and the person chose Restart: the program should close.
     void quitRequested();
 
 private:

@@ -30,9 +30,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// update_available_dialog.cpp 0.0.29
+// update_available_dialog.cpp 0.0.30
 
 // --- Version history ----------------------------------------------------
+// v0.0.30: Close after the install closes only the box (the owner, Q31)
 // v0.0.29: Initial release
 
 namespace chrono_ip_scanner {
@@ -98,7 +99,7 @@ UpdateAvailableDialog::UpdateAvailableDialog(Updater& updater, QWidget* parent)
     connect(m_download, &QPushButton::clicked, &m_updater, &Updater::download);
     connect(m_stop, &QPushButton::clicked, &m_updater, &Updater::stopDownload);
     connect(m_install, &QPushButton::clicked, &m_updater, &Updater::install);
-    connect(m_restart, &QPushButton::clicked, this, [this] { m_updater.finishUpdate(true); });
+    connect(m_restart, &QPushButton::clicked, this, [this] { m_updater.restart(); });
     connect(m_close, &QPushButton::clicked, this, &UpdateAvailableDialog::reject);
 
     auto* layout = new QVBoxLayout(this);
@@ -186,8 +187,7 @@ void UpdateAvailableDialog::reject()
     case Updater::State::Installing:
         return; // the system's installer is at work
     case Updater::State::Installed:
-        m_updater.finishUpdate(false);
-        break;
+        break; // the new version runs after a restart; until then this one goes on
     default:
         m_updater.putAside();
         break;

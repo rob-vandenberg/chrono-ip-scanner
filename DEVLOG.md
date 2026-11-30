@@ -159,3 +159,8 @@ against GitHub's SHA-256 fingerprint, installed through PackageKit, then Restart
 version bringing back an older one, Cancel during a download, a rate limit or a sign-in page shown as "no internet",
 and Check for update doing nothing during an automatic check (all fixed); round 2 nothing real. Tests:
 test_release_check, test_update, test_about, test_settings_window.
+
+## 30 November 2026: Close after the install closes only the box (0.0.30)
+
+After the update is installed, Restart closes the program and starts the new version; Close closes only the box,
+and the program goes on (the owner, Q31; D-006 item 3). Test: test_update.

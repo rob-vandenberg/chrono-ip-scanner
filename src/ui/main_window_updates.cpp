@@ -25,9 +25,10 @@
 #include <QTimer>
 
 // --- Version ------------------------------------------------------------
-// main_window_updates.cpp 0.0.29
+// main_window_updates.cpp 0.0.30
 
 // --- Version history ----------------------------------------------------
+// v0.0.30: Only Restart closes the program after the install
 // v0.0.29: Initial release: the update of Part A section 11 in the main window
 
 namespace chrono_ip_scanner {
@@ -43,7 +44,7 @@ void MainWindow::makeUpdates()
 {
     m_updater = new Updater(m_settings, this);
     connect(m_updater, &Updater::offered, this, &MainWindow::offerUpdate);
-    // Restart or Close after the install: the program closes; with Restart the new version starts after it.
+    // Restart after the install: the program closes and the new version starts after it.
     connect(m_updater, &Updater::quitRequested, this, [this] {
         close();
         QCoreApplication::quit();

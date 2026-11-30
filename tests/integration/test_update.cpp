@@ -33,9 +33,10 @@
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_update.cpp 0.0.29
+// test_update.cpp 0.0.30
 
 // --- Version history ----------------------------------------------------
+// v0.0.30: Close after the install closes only the box; Restart closes the program
 // v0.0.29: Initial release
 
 using namespace chrono_ip_scanner;
@@ -122,7 +123,7 @@ private slots:
         QVERIFY(updater.problem().contains(QStringLiteral("not installed")));
     }
 
-    void after_the_install_restart_or_close_closes_the_program()
+    void after_the_install_close_closes_the_box_and_restart_the_program()
     {
         QTemporaryDir folder;
         QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
@@ -139,6 +140,15 @@ private slots:
         QCOMPARE(updater.state(), Updater::State::Installed);
         QVERIFY(!dialog.restartButton()->isHidden());
         QSignalSpy quit(&updater, &Updater::quitRequested);
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        // Close: only the box closes; the update stays installed, Restart still to come.
+        dialog.reject();
+        QVERIFY(!dialog.isVisible());
+        QCOMPARE(quit.count(), 0);
+        QVERIFY(!updater.restartArmedForTests());
+        QCOMPARE(updater.state(), Updater::State::Installed);
+        dialog.show();
         dialog.restartButton()->click();
         QCOMPARE(quit.count(), 1);
         QVERIFY(updater.restartArmedForTests());

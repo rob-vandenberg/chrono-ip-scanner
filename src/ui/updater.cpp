@@ -39,9 +39,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// updater.cpp 0.0.29
+// updater.cpp 0.0.30
 
 // --- Version history ----------------------------------------------------
+// v0.0.30: Only Restart closes the program after the install (the owner, Q31)
 // v0.0.29: Initial release
 
 namespace chrono_ip_scanner {
@@ -431,12 +432,12 @@ void Updater::installed(bool succeeded, const QString& details)
              tr("Chrono IP Scanner was updated to %1. Restart it to use the new version.").arg(newVersion()));
 }
 
-void Updater::finishUpdate(bool restart)
+void Updater::restart()
 {
     if (m_state != State::Installed) {
         return;
     }
-    m_restartAfterQuit = restart;
+    m_restartAfterQuit = true;
     emit quitRequested();
 }
 

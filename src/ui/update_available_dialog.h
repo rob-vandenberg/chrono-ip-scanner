@@ -20,9 +20,10 @@
 #include "fixed_dialog.h"
 
 // --- Version ------------------------------------------------------------
-// update_available_dialog.h 0.0.29
+// update_available_dialog.h 0.0.30
 
 // --- Version history ----------------------------------------------------
+// v0.0.30: Close after the install closes only the box (the owner, Q31)
 // v0.0.29: Initial release
 
 class QDialogButtonBox;
@@ -55,7 +56,8 @@ public:
     QLabel* problemLabel() const { return m_problem; }
 
 public slots:
-    // Cancel, Close, Esc or the close button: a download under way stops; after the install the program closes.
+    // Cancel, Close, Esc or the close button: a download under way stops; after the install only
+    // the box closes, and Check for update in the About box brings it back with Restart.
     void reject() override;
 
 private:
