@@ -35,9 +35,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 0.0.5
+// test_main_window.cpp 0.0.7
 
 // --- Version history ----------------------------------------------------
+// v0.0.7: The rows under a device
 // v0.0.5: Initial release
 
 using namespace chrono_ip_scanner;
@@ -82,6 +83,7 @@ private slots:
     void the_ip_column_sorts_by_number();
     void netbios_group_user_and_date_are_hidden_at_first();
     void the_range_box_shows_its_example();
+    void a_device_shows_its_services_and_shares_under_it();
 
 private:
     std::unique_ptr<QTemporaryDir> m_folder;
@@ -224,6 +226,22 @@ void TestMainWindow::netbios_group_user_and_date_are_hidden_at_first()
 void TestMainWindow::the_range_box_shows_its_example()
 {
     QCOMPARE(m_window->rangeBox()->example(), QStringLiteral("Example: 192.0.2.1-100, 192.0.2.200"));
+}
+
+void TestMainWindow::a_device_shows_its_services_and_shares_under_it()
+{
+    Device server = device(QStringLiteral("192.0.2.11"), DeviceStatus::Alive, QStringLiteral("storage-box"));
+    server.services = {{.kind = DeviceService::Kind::Http, .port = 80, .banner = QStringLiteral("Apache/2")},
+                       {.kind = DeviceService::Kind::Https, .port = 443, .banner = {}}};
+    server.shares = {{.name = QStringLiteral("Pictures"), .isPrinter = false, .remark = {}}};
+    m_window->results().putDevice(server);
+    QAbstractItemModel* shown = m_window->currentView()->model();
+    const QModelIndex row = shown->index(0, 0);
+    QCOMPARE(shown->rowCount(row), 3);
+    QCOMPARE(shown->index(0, 0, row).data().toString(), QStringLiteral("HTTP, Apache/2"));
+    QCOMPARE(shown->index(1, 0, row).data().toString(), QStringLiteral("HTTPS"));
+    QCOMPARE(shown->index(2, 0, row).data().toString(), QStringLiteral("Pictures"));
+    QVERIFY(m_window->currentView()->isFirstColumnSpanned(0, row));
 }
 
 QTEST_MAIN(TestMainWindow)

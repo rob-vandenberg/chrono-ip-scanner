@@ -42,3 +42,9 @@ Tests: test_main_window; test_program_start updated to the reference first size.
 Range parsing, the IP and C buttons, the alive check (unprivileged ICMP, TCP knock at high accuracy, the ARP table),
 MAC address and manufacturer, Scan/Stop/Pause with the percentage, dead and unknown devices, the ranges kept.
 Tests: test_scan_parts, test_scan (a real ping of 127.0.0.1).
+
+## 30 November 2026: S7, names and resources (0.0.7)
+
+DNS and NetBIOS names, the NetBIOS group and user, HTTP/HTTPS/FTP banners, RDP, shared folders and printers, the
+date; shown under each device. The private scan skips private words in the IEEE company list (the owner, Q20).
+Tests: test_resources, test_main_window (rows under a device).

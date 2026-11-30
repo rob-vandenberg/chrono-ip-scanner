@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include "device.h"
+
 #include <QList>
 #include <QObject>
 #include <QString>
@@ -26,9 +28,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// scanner.h 0.0.6
+// scanner.h 0.0.7
 
 // --- Version history ----------------------------------------------------
+// v0.0.7: Names and resources of every living device
 // v0.0.6: Initial release
 
 namespace chrono_ip_scanner {
@@ -38,6 +41,15 @@ struct ScanOptions
 {
     bool highAccuracy = true; // asks every address more than once and in more ways: slower
     int parallel = 64;        // addresses asked at the same time: the Scanning speed slider
+    // Settings > Resources (B10.3), at the reference program's defaults.
+    bool shares = true;
+    bool http = true;
+    bool https = true;
+    bool ftp = true;
+    bool netbiosGroup = true;
+    bool user = false;
+    bool rdp = false;
+    bool date = false;
 };
 
 // What one address answered.
@@ -46,6 +58,12 @@ struct ProbeResult
     quint32 address = 0;
     bool alive = false;
     QString mac{}; // from the computer's ARP table, for addresses on its own network
+    QString name{};
+    QString netbiosGroup{};
+    QString user{};
+    QString date{};
+    QList<DeviceService> services{};
+    QList<DeviceShare> shares{};
 };
 
 // Asks every address whether it is there (B6.5): an ICMP echo, then (high accuracy) a TCP knock on the ports most

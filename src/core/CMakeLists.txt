@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/core/CMakeLists.txt 0.0.6
+# src/core/CMakeLists.txt 0.0.7
 
 # --- Version history ----------------------------------------------------
+# v0.0.7: Names and resources
 # v0.0.6: Ranges, the local network, manufacturers, the ARP table, the probe and the scanner
 # v0.0.5: The device
 # v0.0.2: Initial release
@@ -34,8 +35,12 @@ qt_add_library(chrono_ip_scanner_core STATIC
     local_network.cpp
     local_network.h
     manufacturers.cpp
+    name_lookup.cpp
+    name_lookup.h
     manufacturers.h
     probe.cpp
+    resource_probe.cpp
+    resource_probe.h
     probe.h
     scanner.cpp
     scanner.h

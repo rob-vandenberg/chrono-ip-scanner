@@ -30,3 +30,7 @@ build`).
     `arp_table` (MAC addresses from /proc/net/arp), `manufacturers` (`data/manufacturers.tsv`, from the public IEEE
     registry, carried inside the program; rebuilt by a private script), `scanner` (a pool of threads, Pause and
     Stop). `main_window_scan` joins it to the window.
+11. Names and resources, in `src/core/`: `name_lookup` (the DNS name; the NetBIOS name, group and user through a
+    node status request on UDP 137), `resource_probe` (the HTTP and HTTPS server name, the FTP greeting, RDP, the
+    shares through `smbclient`, the date through `net time`). The scanner asks a living device for what Settings >
+    Resources ticks.

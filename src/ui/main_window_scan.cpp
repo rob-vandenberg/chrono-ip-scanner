@@ -31,9 +31,10 @@
 #include <QTabWidget>
 
 // --- Version ------------------------------------------------------------
-// main_window_scan.cpp 0.0.6
+// main_window_scan.cpp 0.0.7
 
 // --- Version history ----------------------------------------------------
+// v0.0.7: Names, NetBIOS group, user, date, services and shares of every device
 // v0.0.6: Initial release: Scan, Stop, Pause, the IP and C buttons, the progress
 
 namespace chrono_ip_scanner {
@@ -98,6 +99,17 @@ void MainWindow::startScan()
     ScanOptions options;
     options.highAccuracy = m_settings.value(QStringLiteral("performance/high-accuracy"), true).toBool();
     options.parallel = m_settings.value(QStringLiteral("performance/parallel"), options.parallel).toInt();
+    const auto resource = [this](const char* key, bool byDefault) {
+        return m_settings.value(QStringLiteral("resources/") + QLatin1String(key), byDefault).toBool();
+    };
+    options.shares = resource("shares", options.shares);
+    options.http = resource("http", options.http);
+    options.https = resource("https", options.https);
+    options.ftp = resource("ftp", options.ftp);
+    options.netbiosGroup = resource("netbios-group", options.netbiosGroup);
+    options.user = resource("user", options.user);
+    options.rdp = resource("rdp", options.rdp);
+    options.date = resource("date", options.date);
     showScanning(true);
     m_scanner->start(addresses, options);
 }
@@ -126,6 +138,14 @@ void MainWindow::showProbed(const ProbeResult& result)
     if (!result.mac.isEmpty()) {
         device.mac = result.mac;
         device.manufacturer = Manufacturers::carried().of(result.mac);
+    }
+    if (result.alive) {
+        device.name = result.name;
+        device.netbiosGroup = result.netbiosGroup;
+        device.user = result.user;
+        device.date = result.date;
+        device.services = result.services;
+        device.shares = result.shares;
     }
     m_scanned->putDevice(device);
 }

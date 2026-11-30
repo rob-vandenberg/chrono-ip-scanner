@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# tests/unit/CMakeLists.txt 0.0.6
+# tests/unit/CMakeLists.txt 0.0.7
 
 # --- Version history ----------------------------------------------------
+# v0.0.7: test_resources
 # v0.0.6: test_scan_parts
 # v0.0.2: Initial release
 
@@ -32,3 +33,8 @@ qt_add_executable(test_scan_parts test_scan_parts.cpp)
 target_link_libraries(test_scan_parts PRIVATE chrono_ip_scanner_core Qt6::Test)
 chrono_ip_scanner_strict_warnings(test_scan_parts)
 chrono_ip_scanner_add_test(test_scan_parts)
+
+qt_add_executable(test_resources test_resources.cpp)
+target_link_libraries(test_resources PRIVATE chrono_ip_scanner_core Qt6::Test)
+chrono_ip_scanner_strict_warnings(test_resources)
+chrono_ip_scanner_add_test(test_resources)

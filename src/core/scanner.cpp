@@ -18,6 +18,8 @@
 #include "scanner.h"
 
 #include "arp_table.h"
+#include "name_lookup.h"
+#include "resource_probe.h"
 #include "probe.h"
 
 #include <QMetaObject>
@@ -25,9 +27,10 @@
 #include <QThread>
 
 // --- Version ------------------------------------------------------------
-// scanner.cpp 0.0.6
+// scanner.cpp 0.0.7
 
 // --- Version history ----------------------------------------------------
+// v0.0.7: Names and resources of every living device
 // v0.0.6: Initial release
 
 namespace chrono_ip_scanner {
@@ -41,9 +44,55 @@ constexpr int knockWait = 400;      // for a TCP knock
 // The ports most devices keep open: web, Windows sharing, SSH.
 constexpr quint16 knockPorts[] = {80, 443, 445, 139, 22};
 constexpr int pauseStep = 50;
+constexpr int serviceWait = 1500;  // for a service's answer
+constexpr int toolWait = 5000;     // for the Samba tools
 
-ProbeResult ask(quint32 address, bool highAccuracy, const std::atomic<bool>& stopped)
+// What a living device offers, as far as the options ask (B6.7, B10.3).
+void askResources(ProbeResult& result, const ScanOptions& options, const std::atomic<bool>& stopped)
 {
+    const quint32 address = result.address;
+    result.name = dnsName(address);
+    if (stopped.load()) {
+        return;
+    }
+    const NetbiosNames netbios = netbiosNames(address, serviceWait);
+    if (result.name.isEmpty()) {
+        result.name = netbios.name;
+    }
+    if (options.netbiosGroup) {
+        result.netbiosGroup = netbios.group;
+    }
+    if (options.user) {
+        result.user = netbios.user;
+    }
+    const auto add = [&result](const std::optional<DeviceService>& service) {
+        if (service) {
+            result.services.append(*service);
+        }
+    };
+    if (options.http && !stopped.load()) {
+        add(webService(address, false, serviceWait));
+    }
+    if (options.https && !stopped.load()) {
+        add(webService(address, true, serviceWait));
+    }
+    if (options.ftp && !stopped.load()) {
+        add(ftpService(address, serviceWait));
+    }
+    if (options.rdp && !stopped.load()) {
+        add(rdpService(address, serviceWait));
+    }
+    if (options.shares && !stopped.load()) {
+        result.shares = sharesOf(address, toolWait);
+    }
+    if (options.date && !stopped.load()) {
+        result.date = dateOf(address, toolWait);
+    }
+}
+
+ProbeResult ask(quint32 address, const ScanOptions& options, const std::atomic<bool>& stopped)
+{
+    const bool highAccuracy = options.highAccuracy;
     ProbeResult result{.address = address};
     const int tries = highAccuracy ? carefulTries : 1;
     for (int attempt = 0; attempt < tries && !result.alive && !stopped.load(); ++attempt) {
@@ -62,6 +111,9 @@ ProbeResult ask(quint32 address, bool highAccuracy, const std::atomic<bool>& sto
     result.mac = readArpTable().value(address);
     if (!result.mac.isEmpty()) {
         result.alive = true;
+    }
+    if (result.alive && !stopped.load()) {
+        askResources(result, options, stopped);
     }
     return result;
 }
@@ -100,15 +152,14 @@ void Scanner::start(const QList<quint32>& addresses, const ScanOptions& options)
     const QPointer<Scanner> self(this);
     for (const quint32 address : addresses) {
         const std::shared_ptr<State> state = m_state;
-        const bool highAccuracy = options.highAccuracy;
-        m_pool.start([self, state, address, highAccuracy] {
+        m_pool.start([self, state, address, options] {
             while (state->paused.load() && !state->stopped.load()) {
                 QThread::msleep(pauseStep);
             }
             if (state->stopped.load()) {
                 return;
             }
-            const ProbeResult result = ask(address, highAccuracy, state->stopped);
+            const ProbeResult result = ask(address, options, state->stopped);
             if (state->stopped.load()) {
                 return;
             }
