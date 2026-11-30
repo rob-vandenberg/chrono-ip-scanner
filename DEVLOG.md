@@ -65,3 +65,8 @@ dialog box. Tests: test_device_actions.
 
 The Shutdown options dialog box as the reference program's, Shut down and Abort shut down through Samba's net rpc,
 each failure said with the computer's answer. Tests: test_shutdown.
+
+## 30 November 2026: S11, files and printing (0.0.11)
+
+Save as HTML, XML and CSV, Scan from file, the favorites kept between starts and Load favorites, Print preview and
+Print. Tests: test_device_export, test_files.

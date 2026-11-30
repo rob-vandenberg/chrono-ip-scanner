@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/core/CMakeLists.txt 0.0.10
+# src/core/CMakeLists.txt 0.0.11
 
 # --- Version history ----------------------------------------------------
+# v0.0.11: Device lists as HTML, XML and CSV
 # v0.0.10: Remote shutdown
 # v0.0.9: Wake-On-LAN
 # v0.0.7: Names and resources
@@ -32,6 +33,8 @@ qt_add_library(chrono_ip_scanner_core STATIC
     arp_table.h
     device.cpp
     device.h
+    device_export.cpp
+    device_export.h
     ip_ranges.cpp
     ip_ranges.h
     local_network.cpp

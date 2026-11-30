@@ -104,6 +104,7 @@ MainWindow::MainWindow(QSettings& settings, Appearance& appearance, QWidget* par
     restoreState(m_settings.value(stateKey).toByteArray());
     makeScan();
     makeDeviceActions();
+    makeFileActions();
     applySettings();
     // The menu ticks follow the toolbars as they really are.
     m_actions.showMiscToolbar->setChecked(m_miscToolbar->isVisibleTo(this) || !m_miscToolbar->isHidden());

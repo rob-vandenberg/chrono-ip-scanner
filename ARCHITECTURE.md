@@ -45,3 +45,7 @@ build`).
 14. Shut down: `src/core/remote_shutdown` (the `net rpc shutdown` and `abortshutdown` commands; the password in
     the environment, never on the command line), `shutdown_dialog` (the Shutdown options dialog box); run apart
     from the window in `main_window_actions`.
+15. Files: `src/core/device_export` (HTML table as printed, XML with every field, CSV with a semicolon or a comma),
+    `main_window_files` (Save as with the comma option, Scan from file, Load favorites, the favorites kept under
+    [favorites], Print preview as a window that keeps its place, Print). Files are written aside and put in place
+    at once (QSaveFile), so a full disk never leaves half a file.

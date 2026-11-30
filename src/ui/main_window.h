@@ -23,9 +23,10 @@
 #include <QMainWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 0.0.9
+// main_window.h 0.0.11
 
 // --- Version history ----------------------------------------------------
+// v0.0.11: Save as, Scan from file, favorites kept and loaded, Print preview, Print
 // v0.0.9: The device commands, the right-click menus and the Details pane
 // v0.0.8: Follows Settings > Misc
 // v0.0.6: Scan, Stop, Pause and the progress
@@ -133,6 +134,14 @@ public:
     void addToFavorites(const QList<Device>& devices);
     // The right-click menu of a row of the list in front (B7).
     QMenu* menuFor(const QModelIndex& index);
+    // Writes these devices to a file as its ending says: .html, .xml or .csv (B8.1).
+    bool saveDevices(const QList<Device>& devices, const QString& path, bool comma);
+    // Reads the favorites of an XML file into the Favorites tab; false when it holds none (B8.3).
+    bool loadFavorites(const QString& path);
+    // The text of a ranges file into the range box (B8.2).
+    bool readRanges(const QString& path);
+    // The list in front as it prints: a table with the shown columns.
+    QString printedList() const;
 
 protected:
     void closeEvent(QCloseEvent* event) override;
@@ -165,6 +174,11 @@ private:
     void scanAddresses(const QList<quint32>& addresses, DeviceListModel* model);
     void copy(const QString& what);
     void runOnSelected(int tool);
+    void makeFileActions();
+    void askSave(const QList<Device>& devices);
+    void keepFavorites();
+    void readKeptFavorites();
+    QStringList shownColumns() const;
 
     QSettings& m_settings;
     Appearance& m_appearance;

@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 0.0.10
+# src/ui/CMakeLists.txt 0.0.11
 
 # --- Version history ----------------------------------------------------
+# v0.0.11: Files, favorites, printing
 # v0.0.10: The Shutdown options dialog box
 # v0.0.9: The device commands, the Details pane, the dialog boxes
 # v0.0.8: Settings sections Performance, Resources, Misc
@@ -49,6 +50,7 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     main_window.cpp
     main_window.h
     main_window_actions.cpp
+    main_window_files.cpp
     main_window_menus.cpp
     main_window_scan.cpp
     range_box.cpp
@@ -85,7 +87,7 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     settings/theme.h
 )
 target_include_directories(chrono_ip_scanner_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(chrono_ip_scanner_ui PUBLIC chrono_ip_scanner_core Qt6::Widgets Qt6::Svg Qt6::Network)
+target_link_libraries(chrono_ip_scanner_ui PUBLIC chrono_ip_scanner_core Qt6::Widgets Qt6::Svg Qt6::Network Qt6::PrintSupport)
 qt_add_resources(chrono_ip_scanner_ui chrono_ip_scanner_assets
     PREFIX "/"
     BASE "${PROJECT_SOURCE_DIR}"
