@@ -6,9 +6,10 @@
 # Copyright (C) 2026 Rob Vandenberg
 #
 # --- Version ------------------------------------------------------------
-# builder_setup.sh 0.0.13
+# builder_setup.sh 0.0.15
 #
 # --- Version history ----------------------------------------------------
+# v0.0.15: Ubuntu's Dutch mirror: archive.ubuntu.com and security.ubuntu.com do not answer from here
 # v0.0.13: Initial release, adapted from Chrono Rename: Qt only
 #
 # Runs once, while the builder image is made (packaging/builder/Containerfile). It puts into Ubuntu 22.04 what a
@@ -21,7 +22,11 @@ export DEBIAN_FRONTEND=noninteractive
 
 QT_VERSION=6.10.2
 
-# 1. From Ubuntu itself, with the system libraries Qt needs to run here.
+# 1. From Ubuntu itself, with the system libraries Qt needs to run here. Through the Dutch mirror, which carries both
+#    archive and security: archive.ubuntu.com and security.ubuntu.com did not answer from here (30 November 2026),
+#    as the release script's install checks already found.
+sed -i -e 's|http://archive.ubuntu.com/ubuntu|http://nl.archive.ubuntu.com/ubuntu|g' \
+    -e 's|http://security.ubuntu.com/ubuntu|http://nl.archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list
 apt-get update
 apt-get install -y --no-install-recommends \
     ca-certificates curl xz-utils file zlib1g-dev libssl3 \
