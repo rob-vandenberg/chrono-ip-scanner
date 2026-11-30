@@ -18,3 +18,10 @@ build`).
 7. `art/`: our own artwork. `chrono-ip-scanner.svg` (the program icon, in the chrono family's blue square with the
    orange clock) and `icons-light/`, `icons-dark/`: every icon on a 24-pixel grid with its lines on whole pixels
    (Chrono Rename's D-027), carried inside the program.
+8. `src/core/device`: what a scan found out about an address (status, names, MAC, manufacturer, services, shares,
+   the person's own name and comment).
+9. The main window: `main_window` (the parts at the reference program's places, `placeParts`, the status bar),
+   `main_window_menus` (every command, the menus and the two toolbars), `range_box` (the grey example),
+   `device_list_model` (a device per row, its services and shares under it), `device_filter_model` (Show
+   alive/dead/unknown, Search, the IP column sorted by number), `device_view` (the column menu, widths kept, the
+   rows under a device drawn from the Name column on).

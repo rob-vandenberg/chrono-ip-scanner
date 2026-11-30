@@ -16,13 +16,16 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/core/CMakeLists.txt 0.0.2
+# src/core/CMakeLists.txt 0.0.5
 
 # --- Version history ----------------------------------------------------
+# v0.0.5: The device
 # v0.0.2: Initial release
 
 # What the program does, without any window: it never includes Qt Widgets.
 qt_add_library(chrono_ip_scanner_core STATIC
+    device.cpp
+    device.h
     version.cpp
     version.h
 )

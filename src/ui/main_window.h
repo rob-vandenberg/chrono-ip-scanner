@@ -17,30 +17,76 @@
 
 #pragma once
 
+#include "device.h"
+
 #include <QMainWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 0.0.3
+// main_window.h 0.0.5
 
 // --- Version history ----------------------------------------------------
+// v0.0.5: The menus, toolbars, range box, Search, tabs, device lists and status bar
 // v0.0.3: Settings > Options... opens the Settings window
 // v0.0.2: Initial release: the title, the size and place kept between starts
 
+class QLabel;
+class QLineEdit;
+class QProgressBar;
 class QSettings;
-
+class QTabWidget;
+class QToolBar;
 
 namespace chrono_ip_scanner {
 
 class Appearance;
+class DeviceFilterModel;
+class DeviceListModel;
+class DeviceView;
+class RangeBox;
 class SettingsWindow;
 
-// The main window (REQUIREMENTS.md, B2).
+// Every command of the menus and toolbars (REQUIREMENTS.md, B3, B4).
+struct MainActions
+{
+    QAction* scanFromFile = nullptr;
+    QAction* loadFavorites = nullptr;
+    QAction* saveAs = nullptr;
+    QAction* printPreview = nullptr;
+    QAction* print = nullptr;
+    QAction* exit = nullptr;
+    QAction* expandAll = nullptr;
+    QAction* collapseAll = nullptr;
+    QAction* showAlive = nullptr;
+    QAction* showDead = nullptr;
+    QAction* showUnknown = nullptr;
+    QAction* showMiscToolbar = nullptr;
+    QAction* showActionToolbar = nullptr;
+    QAction* lockToolbars = nullptr;
+    QAction* showDetails = nullptr;
+    QAction* options = nullptr;
+    QAction* supportPage = nullptr;
+    QAction* about = nullptr;
+    QAction* scan = nullptr;
+    QAction* pause = nullptr;
+    QAction* subnetThis = nullptr;
+    QAction* subnetClassC = nullptr;
+    QAction* explore = nullptr;
+    QAction* http = nullptr;
+    QAction* https = nullptr;
+    QAction* ftp = nullptr;
+    QAction* rdp = nullptr;
+    QAction* wakeOnLan = nullptr;
+};
+
+// The main window (REQUIREMENTS.md, B2): menus, toolbars, the range box and Search, the Results and Favorites tabs
+// and the status bar, each part at the reference program's place.
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
 
 public:
     MainWindow(QSettings& settings, Appearance& appearance, QWidget* parent = nullptr);
+    ~MainWindow() override;
 
     // Settings > Options...: one Settings window, brought to the front when it is already open.
     SettingsWindow* showSettings();
@@ -48,13 +94,52 @@ public:
     // A later start asked for this window: it comes to the front, also from the taskbar.
     void comeToFront(const QByteArray& activationToken);
 
+    const MainActions& actions() const { return m_actions; }
+    RangeBox* rangeBox() const { return m_rangeBox; }
+    QLineEdit* searchBox() const { return m_search; }
+    QTabWidget* tabs() const { return m_tabs; }
+    QToolBar* miscToolbar() const { return m_miscToolbar; }
+    QToolBar* actionToolbar() const { return m_actionToolbar; }
+    DeviceListModel& results() const { return *m_resultsModel; }
+    DeviceListModel& favorites() const { return *m_favoritesModel; }
+    DeviceView* currentView() const;
+    bool isFavoritesShown() const;
+    QString statusText() const;
+
 protected:
     void closeEvent(QCloseEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
+    void makeActions();
+    void makeMenus();
+    void makeToolbars();
+    void makeCentre();
+    void placeParts();
+    void showTab();
+    void showStatus();
+    void showListActions();
+    void setShown(DeviceStatus status, bool shown);
+    DeviceListModel& currentModel() const;
+
     QSettings& m_settings;
     Appearance& m_appearance;
     SettingsWindow* m_settingsWindow = nullptr;
+    MainActions m_actions;
+    QToolBar* m_miscToolbar = nullptr;
+    QToolBar* m_actionToolbar = nullptr;
+    QWidget* m_centre = nullptr;
+    RangeBox* m_rangeBox = nullptr;
+    QLineEdit* m_search = nullptr;
+    QTabWidget* m_tabs = nullptr;
+    DeviceListModel* m_resultsModel = nullptr;
+    DeviceFilterModel* m_resultsFilter = nullptr;
+    DeviceView* m_resultsView = nullptr;
+    DeviceListModel* m_favoritesModel = nullptr;
+    DeviceFilterModel* m_favoritesFilter = nullptr;
+    DeviceView* m_favoritesView = nullptr;
+    QLabel* m_statusText = nullptr;
+    QProgressBar* m_progress = nullptr;
 };
 
 } // namespace chrono_ip_scanner

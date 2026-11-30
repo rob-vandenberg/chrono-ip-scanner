@@ -1,0 +1,228 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono IP Scanner, a program that finds the devices on a network.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#include "main_window.h"
+
+#include "device_view.h"
+#include "fixed_places.h"
+#include "settings/program_scale.h"
+#include "settings/scaled_sizes.h"
+#include "toolbar_icon.h"
+
+#include <QDesktopServices>
+#include <QMenuBar>
+#include <QSettings>
+#include <QToolBar>
+#include <QToolButton>
+#include <QUrl>
+
+// --- Version ------------------------------------------------------------
+// main_window_menus.cpp 0.0.5
+
+// --- Version history ----------------------------------------------------
+// v0.0.5: Initial release: the menus and the toolbars of the reference program
+
+namespace chrono_ip_scanner {
+
+namespace {
+
+const QString supportPage = QStringLiteral("https://github.com/rob-vandenberg/chrono-ip-scanner");
+// The size of a toolbar button, in the reference program's pixels (measured).
+constexpr int buttonHeight = 47;
+constexpr int scanWidth = 90;
+constexpr int buttonWidth = 29;
+// The Scan icon is larger than the others.
+constexpr int scanIconPixels = 32;
+
+QAction* command(QObject* owner, const QString& text, const QString& icon = {}, const QKeySequence& keys = {})
+{
+    auto* action = new QAction(text, owner);
+    if (!icon.isEmpty()) {
+        action->setIcon(toolbarIcon(icon));
+    }
+    if (!keys.isEmpty()) {
+        action->setShortcut(keys);
+    }
+    return action;
+}
+
+QAction* tick(QObject* owner, const QString& text, bool ticked)
+{
+    auto* action = new QAction(text, owner);
+    action->setCheckable(true);
+    action->setChecked(ticked);
+    return action;
+}
+
+} // namespace
+
+void MainWindow::makeActions()
+{
+    MainActions& a = m_actions;
+    a.scanFromFile = command(this, tr("Scan from file..."));
+    a.loadFavorites = command(this, tr("Load favorites..."), QStringLiteral("favorites"));
+    a.saveAs = command(this, tr("Save as..."), QStringLiteral("save"), QKeySequence(Qt::CTRL | Qt::Key_S));
+    a.printPreview = command(this, tr("Print preview..."), QStringLiteral("print-preview"));
+    a.print = command(this, tr("Print..."), QStringLiteral("print"), QKeySequence(Qt::CTRL | Qt::Key_P));
+    a.exit = command(this, tr("Exit"), {}, QKeySequence(Qt::CTRL | Qt::Key_F4));
+    a.expandAll = command(this, tr("Expand all"), QStringLiteral("expand-all"),
+                          QKeySequence(QKeyCombination(Qt::ControlModifier | Qt::KeypadModifier, Qt::Key_Plus)));
+    a.collapseAll = command(this, tr("Collapse all"), QStringLiteral("collapse-all"),
+                            QKeySequence(QKeyCombination(Qt::ControlModifier | Qt::KeypadModifier, Qt::Key_Minus)));
+    a.showAlive = tick(this, tr("Show alive"), m_settings.value(QStringLiteral("view/show-alive"), true).toBool());
+    a.showDead = tick(this, tr("Show dead"), m_settings.value(QStringLiteral("view/show-dead"), true).toBool());
+    a.showUnknown = tick(this, tr("Show unknown"),
+                         m_settings.value(QStringLiteral("view/show-unknown"), false).toBool());
+    a.showMiscToolbar = tick(this, tr("Show miscellaneous toolbar"), true);
+    a.showActionToolbar = tick(this, tr("Show action toolbar"), false);
+    a.lockToolbars = tick(this, tr("Lock toolbars"), m_settings.value(QStringLiteral("view/lock-toolbars"), true).toBool());
+    a.showDetails = tick(this, tr("Show the Details pane"), false);
+    a.options = command(this, tr("Options..."), QStringLiteral("options"));
+    a.supportPage = command(this, tr("Open the support page"), QStringLiteral("support"));
+    a.about = command(this, tr("About..."), QStringLiteral("about"), QKeySequence(Qt::Key_F1));
+    a.scan = command(this, tr("Scan"), QStringLiteral("scan"));
+    a.pause = command(this, tr("Pause"), QStringLiteral("pause"));
+    a.pause->setCheckable(true);
+    a.pause->setEnabled(false);
+    a.subnetThis = command(this, tr("IP"), QStringLiteral("subnet-this"));
+    a.subnetThis->setToolTip(tr("Subnet of this machine will be scanned"));
+    a.subnetClassC = command(this, tr("C"), QStringLiteral("subnet-class-c"));
+    a.subnetClassC->setToolTip(tr("Subnet of class \"C\" will be scanned"));
+    a.explore = command(this, tr("Explore"), QStringLiteral("explore"));
+    a.http = command(this, tr("HTTP"), QStringLiteral("http"));
+    a.https = command(this, tr("HTTPS"), QStringLiteral("https"));
+    a.ftp = command(this, tr("FTP"), QStringLiteral("ftp"));
+    a.rdp = command(this, tr("RDP"), QStringLiteral("rdp"));
+    a.wakeOnLan = command(this, tr("Wake-On-LAN"), QStringLiteral("wake-on-lan"));
+    // The Details pane comes with the device actions (ROADMAP.md, S9).
+    a.showDetails->setEnabled(false);
+
+    connect(a.exit, &QAction::triggered, this, &QWidget::close);
+    connect(a.options, &QAction::triggered, this, [this] { showSettings(); });
+    connect(a.supportPage, &QAction::triggered, this, [] { QDesktopServices::openUrl(QUrl(supportPage)); });
+    connect(a.expandAll, &QAction::triggered, this, [this] { currentView()->expandAll(); });
+    connect(a.collapseAll, &QAction::triggered, this, [this] { currentView()->collapseAll(); });
+    const std::pair<QAction*, DeviceStatus> filters[] = {
+        {a.showAlive, DeviceStatus::Alive}, {a.showDead, DeviceStatus::Dead}, {a.showUnknown, DeviceStatus::Unknown}};
+    for (const auto& [action, status] : filters) {
+        connect(action, &QAction::toggled, this, [this, status](bool shown) {
+            setShown(status, shown);
+            const QString key = status == DeviceStatus::Alive  ? QStringLiteral("view/show-alive")
+                                : status == DeviceStatus::Dead ? QStringLiteral("view/show-dead")
+                                                               : QStringLiteral("view/show-unknown");
+            m_settings.setValue(key, shown);
+        });
+    }
+}
+
+void MainWindow::makeMenus()
+{
+    const MainActions& a = m_actions;
+    QMenu* file = menuBar()->addMenu(tr("&File"));
+    file->addAction(a.scanFromFile);
+    file->addSeparator();
+    file->addAction(a.loadFavorites);
+    file->addAction(a.saveAs);
+    file->addSeparator();
+    file->addAction(a.printPreview);
+    file->addAction(a.print);
+    file->addSeparator();
+    file->addAction(a.exit);
+
+    QMenu* view = menuBar()->addMenu(tr("&View"));
+    view->addAction(a.expandAll);
+    view->addAction(a.collapseAll);
+    view->addSeparator();
+    view->addAction(a.showAlive);
+    view->addAction(a.showDead);
+    view->addAction(a.showUnknown);
+    view->addSeparator();
+    view->addAction(a.showMiscToolbar);
+    view->addAction(a.showActionToolbar);
+    view->addSeparator();
+    view->addAction(a.lockToolbars);
+    view->addSeparator();
+    view->addAction(a.showDetails);
+
+    QMenu* settings = menuBar()->addMenu(tr("&Settings"));
+    settings->addAction(a.options);
+
+    QMenu* help = menuBar()->addMenu(tr("&Help"));
+    help->addAction(a.supportPage);
+    help->addAction(a.about);
+}
+
+void MainWindow::makeToolbars()
+{
+    const MainActions& a = m_actions;
+    m_miscToolbar = addToolBar(tr("Miscellaneous"));
+    m_miscToolbar->setObjectName(QStringLiteral("miscellaneous-toolbar"));
+    m_miscToolbar->addAction(a.scan);
+    m_miscToolbar->addAction(a.pause);
+    m_miscToolbar->addSeparator();
+    m_miscToolbar->addAction(a.subnetThis);
+    m_miscToolbar->addAction(a.subnetClassC);
+    m_miscToolbar->addSeparator();
+    m_miscToolbar->addAction(a.expandAll);
+    m_miscToolbar->addAction(a.collapseAll);
+    m_miscToolbar->addSeparator();
+    m_actionToolbar = addToolBar(tr("Actions"));
+    m_actionToolbar->setObjectName(QStringLiteral("action-toolbar"));
+    for (QAction* action : {a.explore, a.http, a.https, a.ftp, a.rdp, a.wakeOnLan}) {
+        m_actionToolbar->addAction(action);
+    }
+    m_actionToolbar->hide();
+    // The Scan button is large and carries its word beside its icon (B4).
+    auto* scanButton = qobject_cast<QToolButton*>(m_miscToolbar->widgetForAction(a.scan));
+    scanButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    setScaledIconSize(m_miscToolbar, iconPixels);
+    setScaledIconSize(m_actionToolbar, iconPixels);
+    whenScaled(this, [this, scanButton] {
+        scanButton->setIconSize(QSize(scaledSize(scanIconPixels), scaledSize(scanIconPixels)));
+        scanButton->setFixedSize(placedSize(scanWidth), placedSize(buttonHeight));
+        for (QToolBar* bar : {m_miscToolbar, m_actionToolbar}) {
+            for (QAction* action : bar->actions()) {
+                QWidget* button = bar->widgetForAction(action);
+                if (!action->isSeparator() && button != nullptr && button != scanButton) {
+                    button->setFixedSize(placedSize(buttonWidth), placedSize(buttonHeight));
+                }
+            }
+        }
+    });
+
+    connect(a.showMiscToolbar, &QAction::toggled, m_miscToolbar, &QToolBar::setVisible);
+    connect(a.showActionToolbar, &QAction::toggled, m_actionToolbar, &QToolBar::setVisible);
+    connect(m_miscToolbar, &QToolBar::visibilityChanged, a.showMiscToolbar, [this](bool shown) {
+        if (!isMinimized() && isVisible()) {
+            m_actions.showMiscToolbar->setChecked(shown);
+        }
+    });
+    connect(m_actionToolbar, &QToolBar::visibilityChanged, a.showActionToolbar, [this](bool shown) {
+        if (!isMinimized() && isVisible()) {
+            m_actions.showActionToolbar->setChecked(shown);
+        }
+    });
+    const auto lock = [this](bool locked) {
+        m_miscToolbar->setMovable(!locked);
+        m_actionToolbar->setMovable(!locked);
+        m_settings.setValue(QStringLiteral("view/lock-toolbars"), locked);
+    };
+    lock(a.lockToolbars->isChecked());
+    connect(a.lockToolbars, &QAction::toggled, this, lock);
+}
+
+} // namespace chrono_ip_scanner

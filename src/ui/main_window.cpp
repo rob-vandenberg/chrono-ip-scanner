@@ -17,16 +17,29 @@
 
 #include "main_window.h"
 
+#include "device_filter_model.h"
+#include "device_list_model.h"
+#include "device_view.h"
+#include "fixed_places.h"
+#include "range_box.h"
+#include "settings/program_scale.h"
 #include "settings/settings_window.h"
+#include "toolbar_icon.h"
 
 #include <QCloseEvent>
-#include <QMenuBar>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QProgressBar>
 #include <QSettings>
+#include <QStatusBar>
+#include <QTabWidget>
+#include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 0.0.3
+// main_window.cpp 0.0.5
 
 // --- Version history ----------------------------------------------------
+// v0.0.5: The range box, Search, the Results and Favorites tabs and the status bar, at the reference's places
 // v0.0.3: Settings > Options... opens the Settings window
 // v0.0.2: Initial release: the title, the size and place kept between starts
 
@@ -35,9 +48,23 @@ namespace chrono_ip_scanner {
 namespace {
 
 const QString geometryKey = QStringLiteral("window/geometry");
-// The reference program's outside size at its first start (REQUIREMENTS.md, B2.1); placed exactly in step S5.
-constexpr int firstWidth = 1060;
-constexpr int firstHeight = 760;
+const QString stateKey = QStringLiteral("window/toolbars");
+// The reference program's client area at its first start, in its pixels (REQUIREMENTS.md, B2.1; measured).
+constexpr int firstWidth = 1058;
+constexpr int firstHeight = 728;
+// Its parts below the toolbar, in its pixels from the toolbar's bottom edge.
+constexpr int edge = 3;          // the range box's and the Search box's distance to the window's sides
+constexpr int boxTop = 3;
+constexpr int boxHeight = 26;
+constexpr int searchWidth = 183;
+constexpr int boxGap = 8;        // between the range box and the Search box
+constexpr int tabsLeft = 2;
+constexpr int tabsTop = 32;
+// The list's frame inside its tab page.
+constexpr int listLeft = 6;
+constexpr int listTop = 8;
+constexpr int listRight = 12;
+constexpr int listBottom = 6;
 
 } // namespace
 
@@ -47,14 +74,163 @@ MainWindow::MainWindow(QSettings& settings, Appearance& appearance, QWidget* par
     , m_appearance(appearance)
 {
     setWindowTitle(QStringLiteral("Chrono IP Scanner"));
-    resize(firstWidth, firstHeight);
+    makeActions();
+    makeMenus();
+    makeToolbars();
+    makeCentre();
+    setShown(DeviceStatus::Alive, m_actions.showAlive->isChecked());
+    setShown(DeviceStatus::Dead, m_actions.showDead->isChecked());
+    setShown(DeviceStatus::Unknown, m_actions.showUnknown->isChecked());
+    m_statusText = new QLabel;
+    m_progress = new QProgressBar;
+    m_progress->setTextVisible(false);
+    m_progress->hide();
+    statusBar()->addWidget(m_statusText);
+    statusBar()->addWidget(m_progress, 1);
+    statusBar()->setSizeGripEnabled(true);
+
+    resize(placedSize(firstWidth), placedSize(firstHeight));
     // The size and place it had when it closed (REQUIREMENTS.md, Part A section 3); a damaged value is ignored.
     const QByteArray kept = m_settings.value(geometryKey).toByteArray();
     if (!kept.isEmpty()) {
         restoreGeometry(kept);
     }
-    QMenu* settingsMenu = menuBar()->addMenu(tr("&Settings"));
-    settingsMenu->addAction(tr("&Options..."), this, [this] { showSettings(); });
+    restoreState(m_settings.value(stateKey).toByteArray());
+    // The menu ticks follow the toolbars as they really are.
+    m_actions.showMiscToolbar->setChecked(m_miscToolbar->isVisibleTo(this) || !m_miscToolbar->isHidden());
+    m_actions.showActionToolbar->setChecked(!m_actionToolbar->isHidden());
+    showTab();
+}
+
+MainWindow::~MainWindow() = default;
+
+void MainWindow::makeCentre()
+{
+    m_centre = new QWidget;
+    setCentralWidget(m_centre);
+    m_rangeBox = new RangeBox(m_centre);
+    m_rangeBox->setExample(tr("Example: %1").arg(QStringLiteral("192.0.2.1-100, 192.0.2.200")));
+    m_search = new QLineEdit(m_centre);
+    m_search->setPlaceholderText(tr("Search"));
+    m_search->addAction(toolbarIcon(QStringLiteral("search")), QLineEdit::TrailingPosition);
+    m_tabs = new QTabWidget(m_centre);
+
+    m_resultsModel = new DeviceListModel(this);
+    m_resultsFilter = new DeviceFilterModel(this);
+    m_resultsFilter->setSourceModel(m_resultsModel);
+    m_favoritesModel = new DeviceListModel(this);
+    m_favoritesFilter = new DeviceFilterModel(this);
+    m_favoritesFilter->setSourceModel(m_favoritesModel);
+    m_resultsView = new DeviceView(*m_resultsModel, *m_resultsFilter, m_settings, QStringLiteral("results"));
+    m_favoritesView = new DeviceView(*m_favoritesModel, *m_favoritesFilter, m_settings, QStringLiteral("favorites"));
+    for (const auto& [view, name] : {std::pair{m_resultsView, tr("Results")}, std::pair{m_favoritesView, tr("Favorites")}}) {
+        auto* page = new QWidget;
+        auto* layout = new QHBoxLayout(page);
+        layout->addWidget(view);
+        whenScaled(layout, [layout] {
+            layout->setContentsMargins(placedSize(listLeft), placedSize(listTop), placedSize(listRight),
+                                       placedSize(listBottom));
+        });
+        m_tabs->addTab(page, name);
+    }
+    for (DeviceListModel* model : {m_resultsModel, m_favoritesModel}) {
+        connect(model, &QAbstractItemModel::rowsInserted, this, [this] { showStatus(); showListActions(); });
+        connect(model, &QAbstractItemModel::rowsRemoved, this, [this] { showStatus(); showListActions(); });
+        connect(model, &QAbstractItemModel::modelReset, this, [this] { showStatus(); showListActions(); });
+        connect(model, &QAbstractItemModel::dataChanged, this, [this] { showStatus(); });
+    }
+    connect(m_tabs, &QTabWidget::currentChanged, this, &MainWindow::showTab);
+    connect(m_search, &QLineEdit::textChanged, this, [this](const QString& text) {
+        m_resultsFilter->setSearchText(text);
+        m_favoritesFilter->setSearchText(text);
+    });
+    m_centre->installEventFilter(this);
+    whenScaled(this, [this] { placeParts(); });
+}
+
+bool MainWindow::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == m_centre && (event->type() == QEvent::Resize || event->type() == QEvent::LayoutRequest)) {
+        placeParts();
+    }
+    return QMainWindow::eventFilter(watched, event);
+}
+
+void MainWindow::placeParts()
+{
+    // Every part where the reference program has it; the range box and the tabs grow with the window, the Search
+    // box keeps its width at the right.
+    const int width = m_centre->width();
+    const int height = m_centre->height();
+    const int searchX = width - placedSize(edge) - placedSize(searchWidth);
+    const int top = placedSize(boxTop);
+    const int boxes = placedSize(boxHeight);
+    m_rangeBox->setGeometry(placedSize(edge), top, std::max(0, searchX - placedSize(boxGap) - placedSize(edge)), boxes);
+    m_search->setGeometry(searchX, top, placedSize(searchWidth), boxes);
+    const int tabsY = placedSize(tabsTop);
+    m_tabs->setGeometry(placedSize(tabsLeft), tabsY, std::max(0, width - 2 * placedSize(tabsLeft)),
+                        std::max(0, height - tabsY));
+}
+
+DeviceListModel& MainWindow::currentModel() const
+{
+    return isFavoritesShown() ? *m_favoritesModel : *m_resultsModel;
+}
+
+DeviceView* MainWindow::currentView() const
+{
+    return isFavoritesShown() ? m_favoritesView : m_resultsView;
+}
+
+bool MainWindow::isFavoritesShown() const
+{
+    return m_tabs->currentIndex() == 1;
+}
+
+void MainWindow::showTab()
+{
+    // On the Favorites tab Scan scans the favorites: the range box is greyed and says so (B5.4).
+    const bool favorites = isFavoritesShown();
+    m_rangeBox->setEnabled(!favorites);
+    m_rangeBox->setPlaceholderText(favorites ? tr("Favorites list will be scanned") : QString());
+    if (favorites) {
+        m_rangeBox->setProperty("typed", m_rangeBox->text());
+        m_rangeBox->clear();
+    } else if (m_rangeBox->text().isEmpty()) {
+        m_rangeBox->setText(m_rangeBox->property("typed").toString());
+    }
+    showStatus();
+    showListActions();
+}
+
+QString MainWindow::statusText() const
+{
+    const DeviceListModel& model = currentModel();
+    return tr("%1 alive, %2 dead, %3 unknown")
+        .arg(model.count(DeviceStatus::Alive))
+        .arg(model.count(DeviceStatus::Dead))
+        .arg(model.count(DeviceStatus::Unknown));
+}
+
+void MainWindow::showStatus()
+{
+    m_statusText->setText(statusText());
+}
+
+void MainWindow::showListActions()
+{
+    // Greyed while the list is empty (B3.2).
+    const bool any = !currentModel().devices().isEmpty();
+    for (QAction* action : {m_actions.saveAs, m_actions.printPreview, m_actions.print, m_actions.expandAll,
+                            m_actions.collapseAll}) {
+        action->setEnabled(any);
+    }
+}
+
+void MainWindow::setShown(DeviceStatus status, bool shown)
+{
+    m_resultsFilter->setShown(status, shown);
+    m_favoritesFilter->setShown(status, shown);
 }
 
 SettingsWindow* MainWindow::showSettings()
@@ -87,6 +263,9 @@ void MainWindow::comeToFront(const QByteArray& activationToken)
 void MainWindow::closeEvent(QCloseEvent* event)
 {
     m_settings.setValue(geometryKey, saveGeometry());
+    m_settings.setValue(stateKey, saveState());
+    m_resultsView->keepColumns();
+    m_favoritesView->keepColumns();
     QMainWindow::closeEvent(event);
 }
 

@@ -1,0 +1,230 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono IP Scanner, a program that finds the devices on a network.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#include "app_setup.h"
+#include "device_list_model.h"
+#include "device_view.h"
+#include "main_window.h"
+#include "range_box.h"
+#include "settings/appearance.h"
+
+#include <QAbstractProxyModel>
+#include <QLineEdit>
+#include <QMenu>
+#include <QMenuBar>
+#include <QSettings>
+#include <QTabWidget>
+#include <QTemporaryDir>
+#include <QToolBar>
+#include <QtTest>
+
+#include <memory>
+
+// --- Version ------------------------------------------------------------
+// test_main_window.cpp 0.0.5
+
+// --- Version history ----------------------------------------------------
+// v0.0.5: Initial release
+
+using namespace chrono_ip_scanner;
+
+namespace {
+
+Device device(const QString& address, DeviceStatus status, const QString& name = {})
+{
+    Device made;
+    made.address = QHostAddress(address);
+    made.status = status;
+    made.name = name;
+    return made;
+}
+
+QStringList texts(const QList<QAction*>& actions)
+{
+    QStringList found;
+    for (const QAction* action : actions) {
+        found.append(action->isSeparator() ? QStringLiteral("-") : action->text());
+    }
+    return found;
+}
+
+} // namespace
+
+class TestMainWindow : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase() { setUpApplication(); }
+    void init();
+    void cleanup();
+    void the_menus_are_those_of_the_reference_program();
+    void the_toolbar_has_its_buttons_and_tooltips();
+    void an_empty_list_greys_what_needs_devices();
+    void the_status_bar_counts_alive_dead_and_unknown();
+    void the_favorites_tab_greys_the_range_box();
+    void show_alive_dead_and_unknown_filter_the_list();
+    void search_shows_only_matching_devices();
+    void the_ip_column_sorts_by_number();
+    void netbios_group_user_and_date_are_hidden_at_first();
+    void the_range_box_shows_its_example();
+
+private:
+    std::unique_ptr<QTemporaryDir> m_folder;
+    std::unique_ptr<QSettings> m_settings;
+    std::unique_ptr<Appearance> m_appearance;
+    std::unique_ptr<MainWindow> m_window;
+};
+
+void TestMainWindow::init()
+{
+    m_folder = std::make_unique<QTemporaryDir>();
+    m_settings = std::make_unique<QSettings>(m_folder->filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
+    m_appearance = std::make_unique<Appearance>(*m_settings);
+    m_window = std::make_unique<MainWindow>(*m_settings, *m_appearance);
+}
+
+void TestMainWindow::cleanup()
+{
+    m_window.reset();
+    m_appearance.reset();
+    m_settings.reset();
+    m_folder.reset();
+}
+
+void TestMainWindow::the_menus_are_those_of_the_reference_program()
+{
+    const QList<QAction*> menus = m_window->menuBar()->actions();
+    QCOMPARE(texts(menus), QStringList({"&File", "&View", "&Settings", "&Help"}));
+    QCOMPARE(texts(menus.at(0)->menu()->actions()),
+             QStringList({"Scan from file...", "-", "Load favorites...", "Save as...", "-", "Print preview...",
+                          "Print...", "-", "Exit"}));
+    QCOMPARE(texts(menus.at(1)->menu()->actions()),
+             QStringList({"Expand all", "Collapse all", "-", "Show alive", "Show dead", "Show unknown", "-",
+                          "Show miscellaneous toolbar", "Show action toolbar", "-", "Lock toolbars", "-",
+                          "Show the Details pane"}));
+    QCOMPARE(texts(menus.at(2)->menu()->actions()), QStringList({"Options..."}));
+    QCOMPARE(texts(menus.at(3)->menu()->actions()), QStringList({"Open the support page", "About..."}));
+    const MainActions& a = m_window->actions();
+    QCOMPARE(a.saveAs->shortcut(), QKeySequence(Qt::CTRL | Qt::Key_S));
+    QCOMPARE(a.print->shortcut(), QKeySequence(Qt::CTRL | Qt::Key_P));
+    QCOMPARE(a.exit->shortcut(), QKeySequence(Qt::CTRL | Qt::Key_F4));
+    QCOMPARE(a.about->shortcut(), QKeySequence(Qt::Key_F1));
+    QVERIFY(a.showAlive->isChecked() && a.showDead->isChecked() && !a.showUnknown->isChecked());
+    QVERIFY(a.lockToolbars->isChecked());
+}
+
+void TestMainWindow::the_toolbar_has_its_buttons_and_tooltips()
+{
+    QCOMPARE(texts(m_window->miscToolbar()->actions()),
+             QStringList({"Scan", "Pause", "-", "IP", "C", "-", "Expand all", "Collapse all", "-"}));
+    QCOMPARE(m_window->actions().subnetThis->toolTip(), QStringLiteral("Subnet of this machine will be scanned"));
+    QCOMPARE(m_window->actions().subnetClassC->toolTip(), QStringLiteral("Subnet of class \"C\" will be scanned"));
+    QCOMPARE(texts(m_window->actionToolbar()->actions()),
+             QStringList({"Explore", "HTTP", "HTTPS", "FTP", "RDP", "Wake-On-LAN"}));
+    QVERIFY(m_window->actionToolbar()->isHidden());
+    QVERIFY(!m_window->actions().pause->isEnabled());
+}
+
+void TestMainWindow::an_empty_list_greys_what_needs_devices()
+{
+    const MainActions& a = m_window->actions();
+    for (QAction* action : {a.saveAs, a.printPreview, a.print, a.expandAll, a.collapseAll}) {
+        QVERIFY2(!action->isEnabled(), qPrintable(action->text()));
+    }
+    m_window->results().putDevice(device(QStringLiteral("192.0.2.5"), DeviceStatus::Alive));
+    for (QAction* action : {a.saveAs, a.printPreview, a.print, a.expandAll, a.collapseAll}) {
+        QVERIFY2(action->isEnabled(), qPrintable(action->text()));
+    }
+}
+
+void TestMainWindow::the_status_bar_counts_alive_dead_and_unknown()
+{
+    QCOMPARE(m_window->statusText(), QStringLiteral("0 alive, 0 dead, 0 unknown"));
+    m_window->results().putDevice(device(QStringLiteral("192.0.2.5"), DeviceStatus::Alive));
+    m_window->results().putDevice(device(QStringLiteral("192.0.2.6"), DeviceStatus::Alive));
+    m_window->results().putDevice(device(QStringLiteral("192.0.2.7"), DeviceStatus::Unknown));
+    QCOMPARE(m_window->statusText(), QStringLiteral("2 alive, 0 dead, 1 unknown"));
+}
+
+void TestMainWindow::the_favorites_tab_greys_the_range_box()
+{
+    m_window->rangeBox()->setText(QStringLiteral("192.0.2.1-254"));
+    m_window->tabs()->setCurrentIndex(1);
+    QVERIFY(!m_window->rangeBox()->isEnabled());
+    QCOMPARE(m_window->rangeBox()->placeholderText(), QStringLiteral("Favorites list will be scanned"));
+    m_window->tabs()->setCurrentIndex(0);
+    QVERIFY(m_window->rangeBox()->isEnabled());
+    QCOMPARE(m_window->rangeBox()->text(), QStringLiteral("192.0.2.1-254"));
+}
+
+void TestMainWindow::show_alive_dead_and_unknown_filter_the_list()
+{
+    m_window->results().putDevice(device(QStringLiteral("192.0.2.5"), DeviceStatus::Alive));
+    m_window->results().putDevice(device(QStringLiteral("192.0.2.6"), DeviceStatus::Dead));
+    m_window->results().putDevice(device(QStringLiteral("192.0.2.7"), DeviceStatus::Unknown));
+    QAbstractItemModel* shown = m_window->currentView()->model();
+    QCOMPARE(shown->rowCount(), 2);
+    m_window->actions().showUnknown->setChecked(true);
+    QCOMPARE(shown->rowCount(), 3);
+    m_window->actions().showAlive->setChecked(false);
+    QCOMPARE(shown->rowCount(), 2);
+    QCOMPARE(m_settings->value(QStringLiteral("view/show-alive")).toBool(), false);
+}
+
+void TestMainWindow::search_shows_only_matching_devices()
+{
+    m_window->results().putDevice(device(QStringLiteral("192.0.2.5"), DeviceStatus::Alive, QStringLiteral("printer")));
+    m_window->results().putDevice(device(QStringLiteral("192.0.2.6"), DeviceStatus::Alive, QStringLiteral("laptop")));
+    m_window->searchBox()->setText(QStringLiteral("LAP"));
+    QAbstractItemModel* shown = m_window->currentView()->model();
+    QCOMPARE(shown->rowCount(), 1);
+    QCOMPARE(shown->index(0, DeviceListModel::Name).data().toString(), QStringLiteral("laptop"));
+    m_window->searchBox()->clear();
+    QCOMPARE(shown->rowCount(), 2);
+}
+
+void TestMainWindow::the_ip_column_sorts_by_number()
+{
+    for (const char* address : {"192.0.2.100", "192.0.2.9", "192.0.2.20"}) {
+        m_window->results().putDevice(device(QLatin1String(address), DeviceStatus::Alive));
+    }
+    QAbstractItemModel* shown = m_window->currentView()->model();
+    QCOMPARE(shown->index(0, DeviceListModel::Ip).data().toString(), QStringLiteral("192.0.2.9"));
+    QCOMPARE(shown->index(1, DeviceListModel::Ip).data().toString(), QStringLiteral("192.0.2.20"));
+    QCOMPARE(shown->index(2, DeviceListModel::Ip).data().toString(), QStringLiteral("192.0.2.100"));
+}
+
+void TestMainWindow::netbios_group_user_and_date_are_hidden_at_first()
+{
+    DeviceView* view = m_window->currentView();
+    QVERIFY(view->isColumnHidden(DeviceListModel::NetbiosGroup));
+    QVERIFY(view->isColumnHidden(DeviceListModel::User));
+    QVERIFY(view->isColumnHidden(DeviceListModel::Date));
+    for (const int shown : {DeviceListModel::Status, DeviceListModel::Name, DeviceListModel::Ip,
+                            DeviceListModel::Manufacturer, DeviceListModel::Mac, DeviceListModel::Comments}) {
+        QVERIFY(!view->isColumnHidden(shown));
+    }
+}
+
+void TestMainWindow::the_range_box_shows_its_example()
+{
+    QCOMPARE(m_window->rangeBox()->example(), QStringLiteral("Example: 192.0.2.1-100, 192.0.2.200"));
+}
+
+QTEST_MAIN(TestMainWindow)
+#include "test_main_window.moc"

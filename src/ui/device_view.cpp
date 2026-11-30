@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono IP Scanner, a program that finds the devices on a network.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#include "device_view.h"
+
+#include "device_filter_model.h"
+#include "device_list_model.h"
+#include "fixed_places.h"
+#include "settings/program_scale.h"
+#include "settings/scaled_sizes.h"
+
+#include <QHeaderView>
+#include <QMenu>
+#include <QPainter>
+#include <QSettings>
+#include <QStyledItemDelegate>
+
+// --- Version ------------------------------------------------------------
+// device_view.cpp 0.0.5
+
+// --- Version history ----------------------------------------------------
+// v0.0.5: Initial release
+
+namespace chrono_ip_scanner {
+
+namespace {
+
+// The reference program's widths at its first start, in its pixels (measured from its captures).
+constexpr int firstWidths[DeviceListModel::ColumnCount] = {97, 188, 123, 120, 261, 134, 100, 140, 206};
+// Its row height, in its pixels.
+constexpr int rowHeight = 22;
+
+// Every row as high as the reference program's; a row under a device drawn from the Name column on, so its text
+// stands under the device's name and may run across the other columns.
+class RowDelegate : public QStyledItemDelegate
+{
+public:
+    RowDelegate(QTreeView* view)
+        : QStyledItemDelegate(view)
+        , m_view(view)
+    {
+    }
+
+    QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override
+    {
+        QSize size = QStyledItemDelegate::sizeHint(option, index);
+        size.setHeight(std::max(size.height(), placedSize(rowHeight)));
+        return size;
+    }
+
+    void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override
+    {
+        if (!index.parent().isValid()) {
+            QStyledItemDelegate::paint(painter, option, index);
+            return;
+        }
+        QStyleOptionViewItem moved(option);
+        const int nameAt = m_view->header()->sectionViewportPosition(DeviceListModel::Name);
+        moved.rect.setLeft(std::max(option.rect.left(), nameAt));
+        QStyledItemDelegate::paint(painter, moved, index);
+    }
+
+private:
+    QTreeView* m_view;
+};
+
+} // namespace
+
+DeviceView::DeviceView(DeviceListModel& model, DeviceFilterModel& filter, QSettings& settings, const QString& group,
+                       QWidget* parent)
+    : QTreeView(parent)
+    , m_model(model)
+    , m_filter(filter)
+    , m_settings(settings)
+    , m_group(group)
+{
+    setModel(&m_filter);
+    setItemDelegate(new RowDelegate(this));
+    setUniformRowHeights(true);
+    setSortingEnabled(true);
+    setSelectionMode(QAbstractItemView::ExtendedSelection);
+    setSelectionBehavior(QAbstractItemView::SelectRows);
+    // Rename and Edit comment open the editor themselves (B7.6).
+    setEditTriggers(QAbstractItemView::NoEditTriggers);
+    setAllColumnsShowFocus(true);
+    setIconSize(QSize(scaledSize(16), scaledSize(16)));
+    whenScaled(this, [this] { setIconSize(QSize(scaledSize(16), scaledSize(16))); });
+
+    QHeaderView* top = header();
+    top->setSectionsMovable(false);
+    top->setDefaultAlignment(Qt::AlignCenter);
+    top->setStretchLastSection(false);
+    top->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(top, &QHeaderView::customContextMenuRequested, this, &DeviceView::showColumnMenu);
+    for (int column = 0; column < DeviceListModel::ColumnCount; ++column) {
+        setScaledSection(top, column, static_cast<int>(firstWidths[column] * referenceFactor()));
+    }
+    // At the first start: NetBIOS group, User and Date hidden, sorted by IP (B6.1, B6.3).
+    for (const int hidden : {DeviceListModel::NetbiosGroup, DeviceListModel::User, DeviceListModel::Date}) {
+        setColumnHidden(hidden, true);
+    }
+    sortByColumn(DeviceListModel::Ip, Qt::AscendingOrder);
+    const QByteArray kept = m_settings.value(m_group + QStringLiteral("/columns")).toByteArray();
+    if (!kept.isEmpty()) {
+        top->restoreState(kept);
+    }
+    // Status is always shown.
+    setColumnHidden(DeviceListModel::Status, false);
+
+    connect(&m_filter, &QAbstractItemModel::rowsInserted, this, &DeviceView::spanDetailRows);
+    connect(&m_filter, &QAbstractItemModel::layoutChanged, this, [this] {
+        for (int row = 0; row < m_filter.rowCount(); ++row) {
+            const QModelIndex device = m_filter.index(row, 0);
+            spanDetailRows(device, 0, m_filter.rowCount(device) - 1);
+        }
+    });
+    connect(&m_filter, &QAbstractItemModel::modelReset, this, [this] {
+        for (int row = 0; row < m_filter.rowCount(); ++row) {
+            const QModelIndex device = m_filter.index(row, 0);
+            spanDetailRows(device, 0, m_filter.rowCount(device) - 1);
+        }
+    });
+}
+
+void DeviceView::spanDetailRows(const QModelIndex& parent, int first, int last)
+{
+    if (!parent.isValid()) {
+        for (int row = first; row <= last; ++row) {
+            const QModelIndex device = m_filter.index(row, 0);
+            spanDetailRows(device, 0, m_filter.rowCount(device) - 1);
+        }
+        return;
+    }
+    for (int row = first; row <= last; ++row) {
+        setFirstColumnSpanned(row, parent, true);
+    }
+}
+
+void DeviceView::setUserAndDateAvailable(bool available)
+{
+    m_userAndDateAvailable = available;
+    if (!available) {
+        setColumnHidden(DeviceListModel::User, true);
+        setColumnHidden(DeviceListModel::Date, true);
+    }
+}
+
+void DeviceView::keepColumns()
+{
+    m_settings.setValue(m_group + QStringLiteral("/columns"), header()->saveState());
+}
+
+void DeviceView::showColumnMenu(const QPoint& at)
+{
+    QMenu menu(this);
+    for (int column = 0; column < DeviceListModel::ColumnCount; ++column) {
+        QAction* action = menu.addAction(DeviceListModel::columnName(column));
+        action->setCheckable(true);
+        action->setChecked(!isColumnHidden(column));
+        const bool fixed = column == DeviceListModel::Status;
+        const bool waiting = (column == DeviceListModel::User || column == DeviceListModel::Date)
+                             && !m_userAndDateAvailable;
+        action->setEnabled(!fixed && !waiting);
+        connect(action, &QAction::toggled, this, [this, column](bool shown) {
+            setColumnHidden(column, !shown);
+            keepColumns();
+        });
+    }
+    menu.exec(header()->viewport()->mapToGlobal(at));
+}
+
+} // namespace chrono_ip_scanner

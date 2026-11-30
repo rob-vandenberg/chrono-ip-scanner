@@ -30,3 +30,9 @@ test_settings_window (range, OK, Cancel, grows and shrinks, the main window keep
 S3: the main window measured from the captures (private). The action toolbar, the Details pane and a share's
 Properties were asked of the twin machine. S4: the program icon and 24 icons in light and dark, all our own;
 test_artwork.
+
+## 30 November 2026: S5, the main window (0.0.5)
+
+Menus and toolbars as the reference program's, the range box with its example, Search, the Results and Favorites
+tabs, the device list with its column menu and number sort, the status bar; every part at the measured place.
+Tests: test_main_window; test_program_start updated to the reference first size.

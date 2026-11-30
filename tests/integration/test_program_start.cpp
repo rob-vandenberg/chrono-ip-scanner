@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "app_setup.h"
+#include "fixed_places.h"
 #include "main_window.h"
 #include "settings/appearance.h"
 #include "single_instance.h"
@@ -28,9 +29,10 @@
 #include <QUuid>
 
 // --- Version ------------------------------------------------------------
-// test_program_start.cpp 0.0.3
+// test_program_start.cpp 0.0.5
 
 // --- Version history ----------------------------------------------------
+// v0.0.5: The first size is the reference program's, grown with the desktop's text
 // v0.0.3: The main window takes the appearance
 // v0.0.2: Initial release: -nograb, one running program, the main window's size and place
 
@@ -123,7 +125,7 @@ private slots:
         settings.setValue(QStringLiteral("window/geometry"), QByteArrayLiteral("not a geometry"));
         chrono_ip_scanner::Appearance appearance(settings);
         chrono_ip_scanner::MainWindow window(settings, appearance);
-        QCOMPARE(window.size(), QSize(1060, 760));
+        QCOMPARE(window.size(), QSize(chrono_ip_scanner::placedSize(1058), chrono_ip_scanner::placedSize(728)));
     }
 };
 

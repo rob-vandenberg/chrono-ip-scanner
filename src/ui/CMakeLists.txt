@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 0.0.4
+# src/ui/CMakeLists.txt 0.0.5
 
 # --- Version history ----------------------------------------------------
+# v0.0.5: The main window
 # v0.0.4: The program icon and every icon, light and dark
 # v0.0.3: UI scaling, theme and the Settings window
 # v0.0.2: Initial release
@@ -29,8 +30,17 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     app_setup.h
     fixed_places.cpp
     fixed_places.h
+    device_filter_model.cpp
+    device_filter_model.h
+    device_list_model.cpp
+    device_list_model.h
+    device_view.cpp
+    device_view.h
     main_window.cpp
     main_window.h
+    main_window_menus.cpp
+    range_box.cpp
+    range_box.h
     single_instance.cpp
     single_instance.h
     toolbar_icon.cpp
@@ -81,6 +91,7 @@ qt_add_resources(chrono_ip_scanner_ui chrono_ip_scanner_assets
         "${PROJECT_SOURCE_DIR}/art/icons-dark/rdp.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/save.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/scan.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/search.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/shared-folder.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/stop.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/subnet-class-c.svg"
@@ -88,6 +99,7 @@ qt_add_resources(chrono_ip_scanner_ui chrono_ip_scanner_assets
         "${PROJECT_SOURCE_DIR}/art/icons-dark/support.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/toolbar-more.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/unknown.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/wake-on-lan.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/about.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/alive.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/collapse-all.svg"
@@ -106,6 +118,7 @@ qt_add_resources(chrono_ip_scanner_ui chrono_ip_scanner_assets
         "${PROJECT_SOURCE_DIR}/art/icons-light/rdp.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/save.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/scan.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/search.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/shared-folder.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/stop.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/subnet-class-c.svg"
@@ -113,6 +126,7 @@ qt_add_resources(chrono_ip_scanner_ui chrono_ip_scanner_assets
         "${PROJECT_SOURCE_DIR}/art/icons-light/support.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/toolbar-more.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/unknown.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/wake-on-lan.svg"
         "${PROJECT_SOURCE_DIR}/fonts/NotoSans-Regular.ttf"
         "${PROJECT_SOURCE_DIR}/fonts/NotoSans-Bold.ttf"
         "${PROJECT_SOURCE_DIR}/fonts/NotoSansMono-Regular.ttf"
