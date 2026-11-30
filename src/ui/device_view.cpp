@@ -30,9 +30,10 @@
 #include <QStyledItemDelegate>
 
 // --- Version ------------------------------------------------------------
-// device_view.cpp 0.0.20
+// device_view.cpp 0.0.21
 
 // --- Version history ----------------------------------------------------
+// v0.0.21: The owner's first-start column widths
 // v0.0.20: Rows 24 pixels high; larger row icons (the owner)
 // v0.0.5: Initial release
 
@@ -40,8 +41,12 @@ namespace chrono_ip_scanner {
 
 namespace {
 
-// The reference program's widths at its first start, in its pixels (measured from its captures).
-constexpr int firstWidths[DeviceListModel::ColumnCount] = {97, 188, 123, 120, 261, 134, 100, 140, 206};
+// The widths at the first start, in the program's pixels at 100%: the owner's own for the columns shown then (his
+// screenshot of 0.0.20); the reference program's, enlarged as its pixels are, for NetBIOS group, User and Date, which
+// are hidden then (0 here). The Results and the Favorites tab start alike.
+constexpr int firstWidths[DeviceListModel::ColumnCount] = {70, 165, 120, 0, 325, 150, 0, 0, 200};
+// The reference program's widths of the columns hidden at the first start, in its pixels (measured from its captures).
+constexpr int referenceWidths[DeviceListModel::ColumnCount] = {97, 188, 123, 120, 261, 134, 100, 140, 206};
 // The row height is the owner's own, in the program's pixels at 100%: 24.
 constexpr int rowHeight = 24;
 // The row icons' box, in the program's pixels at 100%: the drawn monitor then stands about 16 pixels high, as the
@@ -111,7 +116,9 @@ DeviceView::DeviceView(DeviceListModel& model, DeviceFilterModel& filter, QSetti
     top->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(top, &QHeaderView::customContextMenuRequested, this, &DeviceView::showColumnMenu);
     for (int column = 0; column < DeviceListModel::ColumnCount; ++column) {
-        setScaledSection(top, column, static_cast<int>(firstWidths[column] * referenceFactor()));
+        setScaledSection(top, column, firstWidths[column] > 0
+                                          ? firstWidths[column]
+                                          : static_cast<int>(referenceWidths[column] * referenceFactor()));
     }
     // At the first start: NetBIOS group, User and Date hidden, sorted by IP (B6.1, B6.3).
     for (const int hidden : {DeviceListModel::NetbiosGroup, DeviceListModel::User, DeviceListModel::Date}) {

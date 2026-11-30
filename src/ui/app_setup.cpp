@@ -23,11 +23,13 @@
 #include <QFont>
 #include <QFontDatabase>
 #include <QIcon>
+#include <QSettings>
 
 // --- Version ------------------------------------------------------------
-// app_setup.cpp 0.0.2
+// app_setup.cpp 0.0.21
 
 // --- Version history ----------------------------------------------------
+// v0.0.21: --reset: a start as if freshly installed
 // v0.0.2: Initial release, adapted from Chrono Rename
 
 namespace chrono_ip_scanner {
@@ -81,6 +83,16 @@ QStringList withoutNoGrab(QStringList arguments)
         arguments.removeAt(1);
     }
     return arguments;
+}
+
+bool resetWhenAsked(QSettings& settings, const QStringList& arguments)
+{
+    if (!arguments.mid(1).contains(QLatin1String(resetOption))) {
+        return false;
+    }
+    settings.clear();
+    settings.sync();
+    return true;
 }
 
 } // namespace chrono_ip_scanner

@@ -24,12 +24,14 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// app_setup.h 0.0.2
+// app_setup.h 0.0.21
 
 // --- Version history ----------------------------------------------------
+// v0.0.21: --reset: a start as if freshly installed
 // v0.0.2: Initial release, adapted from Chrono Rename
 
 class QIcon;
+class QSettings;
 
 namespace chrono_ip_scanner {
 
@@ -37,6 +39,13 @@ namespace chrono_ip_scanner {
 void setUpApplication();
 
 QIcon programIcon();
+
+// The option that starts the program as if it was freshly installed (REQUIREMENTS.md, Part A).
+inline constexpr const char* resetOption = "--reset";
+
+// With --reset among the program's own arguments, every stored setting and every stored piece of data is removed
+// before anything reads them; from then on everything is recorded again as normal. Tells whether it reset.
+bool resetWhenAsked(QSettings& settings, const QStringList& arguments);
 
 // The switch that keeps Qt from grabbing the keyboard and mouse for an open dropdown, menu or pop-up (L-9).
 inline constexpr const char* noGrabSwitch = "-nograb";

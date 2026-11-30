@@ -40,9 +40,10 @@
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 0.0.18
+// main_window.cpp 0.0.21
 
 // --- Version history ----------------------------------------------------
+// v0.0.21: The owner's first-start size
 // v0.0.18: The version number in the window title
 // v0.0.9: A Details pane beside each list
 // v0.0.8: Follows Settings > Misc
@@ -57,9 +58,9 @@ namespace {
 
 const QString geometryKey = QStringLiteral("window/geometry");
 const QString stateKey = QStringLiteral("window/toolbars");
-// The reference program's client area at its first start, in its pixels (REQUIREMENTS.md, B2.1; measured).
-constexpr int firstWidth = 1058;
-constexpr int firstHeight = 728;
+// The client area at the first start: the owner's own, in the program's pixels at 100% (his screenshot of 0.0.20).
+constexpr int firstWidth = 1092;
+constexpr int firstHeight = 697;
 // Its parts below the toolbar, in its pixels from the toolbar's bottom edge.
 constexpr int edge = 3;          // the range box's and the Search box's distance to the window's sides
 constexpr int boxTop = 3;
@@ -98,7 +99,7 @@ MainWindow::MainWindow(QSettings& settings, Appearance& appearance, QWidget* par
     statusBar()->addWidget(m_progress, 1);
     statusBar()->setSizeGripEnabled(true);
 
-    resize(placedSize(firstWidth), placedSize(firstHeight));
+    resize(scaledSize(firstWidth), scaledSize(firstHeight));
     // The size and place it had when it closed (REQUIREMENTS.md, Part A section 3); a damaged value is ignored.
     const QByteArray kept = m_settings.value(geometryKey).toByteArray();
     if (!kept.isEmpty()) {

@@ -16,10 +16,12 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "app_setup.h"
+#include "device_list_model.h"
 #include "version.h"
 #include "fixed_places.h"
 #include "main_window.h"
 #include "settings/appearance.h"
+#include "settings/program_scale.h"
 #include "single_instance.h"
 
 #include <QApplication>
@@ -30,9 +32,10 @@
 #include <QUuid>
 
 // --- Version ------------------------------------------------------------
-// test_program_start.cpp 0.0.18
+// test_program_start.cpp 0.0.21
 
 // --- Version history ----------------------------------------------------
+// v0.0.21: The owner's first-start size; --reset starts as if freshly installed
 // v0.0.18: The title carries the version
 // v0.0.5: The first size is the reference program's, grown with the desktop's text
 // v0.0.3: The main window takes the appearance
@@ -119,6 +122,30 @@ private slots:
         QCOMPARE(again.windowTitle(), QStringLiteral("Chrono IP Scanner %1").arg(chrono_ip_scanner::programVersion()));
     }
 
+    void reset_starts_as_if_freshly_installed()
+    {
+        QTemporaryDir folder;
+        QVERIFY(folder.isValid());
+        QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
+        {
+            chrono_ip_scanner::Appearance appearance(settings);
+            chrono_ip_scanner::MainWindow earlier(settings, appearance);
+            earlier.resize(500, 400);
+            settings.setValue(QStringLiteral("window/geometry"), earlier.saveGeometry());
+        }
+        settings.setValue(QStringLiteral("favorites/list"), QStringLiteral("kept"));
+        // Without --reset everything stays.
+        QVERIFY(!chrono_ip_scanner::resetWhenAsked(settings, {QStringLiteral("chrono-ip-scanner")}));
+        QVERIFY(settings.contains(QStringLiteral("favorites/list")));
+        // With it, nothing stored is left, and the window starts at its first size with no favorites.
+        QVERIFY(chrono_ip_scanner::resetWhenAsked(settings, {QStringLiteral("chrono-ip-scanner"), QStringLiteral("--reset")}));
+        QVERIFY(settings.allKeys().isEmpty());
+        chrono_ip_scanner::Appearance appearance(settings);
+        chrono_ip_scanner::MainWindow window(settings, appearance);
+        QCOMPARE(window.size(), QSize(chrono_ip_scanner::scaledSize(1092), chrono_ip_scanner::scaledSize(697)));
+        QCOMPARE(window.favorites().rowCount(), 0);
+    }
+
     void a_damaged_kept_size_gives_the_first_size()
     {
         QTemporaryDir folder;
@@ -127,7 +154,7 @@ private slots:
         settings.setValue(QStringLiteral("window/geometry"), QByteArrayLiteral("not a geometry"));
         chrono_ip_scanner::Appearance appearance(settings);
         chrono_ip_scanner::MainWindow window(settings, appearance);
-        QCOMPARE(window.size(), QSize(chrono_ip_scanner::placedSize(1058), chrono_ip_scanner::placedSize(728)));
+        QCOMPARE(window.size(), QSize(chrono_ip_scanner::scaledSize(1092), chrono_ip_scanner::scaledSize(697)));
     }
 };
 

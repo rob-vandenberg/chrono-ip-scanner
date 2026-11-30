@@ -102,3 +102,10 @@ button's icon and word together in its middle, as in the owner's mockup. Test: t
 The Scan button 26 pixels narrower (64 reference pixels instead of 90), the result rows the owner's own 24 pixels
 high at 100% (they were 32 on his screen), and the row icons in a box of 21 pixels instead of 16, so the drawn
 monitor stands about as high as the reference program's icon (the owner). Test: test_main_window.
+
+## 30 November 2026: the owner's first-start size and columns, and --reset (0.0.21)
+
+The main window starts at 1092 by 697 and the columns at 70, 165, 120, 325, 150 and 200 (Status, Name, IP,
+Manufacturer, MAC address, Comments), the owner's pixels at 100%, in the Results and the Favorites tab alike. The
+option `--reset` starts the program as if freshly installed: everything stored is removed before anything reads it.
+Tests: test_main_window, test_program_start.

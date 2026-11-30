@@ -22,17 +22,24 @@
 
 #include <QApplication>
 #include <QSettings>
+#include <QStringList>
 #include <QTranslator>
 
 // --- Version ------------------------------------------------------------
-// main.cpp 0.0.3
+// main.cpp 0.0.21
 
 // --- Version history ----------------------------------------------------
+// v0.0.21: --reset: a start as if freshly installed
 // v0.0.3: The theme, the scaling and the language before the first window
 // v0.0.2: Initial release: -nograb, one running program, the settings, the translation
 
 int main(int argc, char* argv[])
 {
+    // The program's own arguments, before Qt is given its own copy (L-9).
+    QStringList ownArguments;
+    for (int index = 0; index < argc; ++index) {
+        ownArguments.append(QString::fromLocal8Bit(argv[index]));
+    }
     // Before Qt takes it for the first window.
     const QByteArray activationToken = qgetenv("XDG_ACTIVATION_TOKEN");
     // No dropdown, menu or pop-up ever takes the whole system's keyboard and mouse (L-9).
@@ -45,6 +52,8 @@ int main(int argc, char* argv[])
         return 0;
     }
     QSettings settings;
+    // --reset: as if freshly installed; only the running program may do it, so after the check above.
+    chrono_ip_scanner::resetWhenAsked(settings, ownArguments);
     // The theme, the scaling and the language of Settings > General, before the first window.
     chrono_ip_scanner::Appearance appearance(settings);
     // US English is the program's own text; another language only when its translation exists.

@@ -25,6 +25,7 @@
 #include "settings/program_scale.h"
 
 #include <QAbstractProxyModel>
+#include <QHeaderView>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMenuBar>
@@ -38,9 +39,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 0.0.20
+// test_main_window.cpp 0.0.21
 
 // --- Version history ----------------------------------------------------
+// v0.0.21: The owner's first-start size and column widths
 // v0.0.20: Rows 24 pixels high with the larger row icons (the owner)
 // v0.0.19: The owner's lower toolbar buttons; Scan's icon and word in its middle
 // v0.0.17: Every toolbar button has a permanent frame
@@ -92,6 +94,7 @@ private slots:
     void a_device_shows_its_services_and_shares_under_it();
     void the_toolbar_buttons_are_the_owners_height_and_scan_is_centred();
     void the_rows_are_the_owners_height_with_larger_icons();
+    void the_first_start_has_the_owners_size_and_column_widths();
 
 private:
     std::unique_ptr<QTemporaryDir> m_folder;
@@ -304,6 +307,23 @@ void TestMainWindow::the_rows_are_the_owners_height_with_larger_icons()
     DeviceView* view = m_window->currentView();
     QCOMPARE(view->iconSize(), QSize(scaledSize(21), scaledSize(21)));
     QCOMPARE(view->sizeHintForRow(0), scaledSize(24));
+}
+
+void TestMainWindow::the_first_start_has_the_owners_size_and_column_widths()
+{
+    // The owner's screenshot of 0.0.20: the window 1092 by 697 and the shown columns' widths, in the program's
+    // pixels at 100%; the Favorites tab starts alike.
+    QCOMPARE(m_window->size(), QSize(scaledSize(1092), scaledSize(697)));
+    const QList<std::pair<int, int>> widths = {{DeviceListModel::Status, 70},       {DeviceListModel::Name, 165},
+                                               {DeviceListModel::Ip, 120},          {DeviceListModel::Manufacturer, 325},
+                                               {DeviceListModel::Mac, 150},         {DeviceListModel::Comments, 200}};
+    for (const int tab : {0, 1}) {
+        m_window->tabs()->setCurrentIndex(tab);
+        QHeaderView* top = m_window->currentView()->header();
+        for (const auto& [column, width] : widths) {
+            QCOMPARE(top->sectionSize(column), scaledSize(width));
+        }
+    }
 }
 
 QTEST_MAIN(TestMainWindow)

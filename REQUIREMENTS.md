@@ -43,6 +43,13 @@ resizable.
    opens again.
 3. This applies to windows only, not to dialog boxes.
 
+### 3.1 Starting fresh: `--reset`
+
+1. Started with the command-line option `--reset`, the program starts as if it was just freshly installed.
+2. Everything it stored is removed before it reads anything: the favorites, the names and comments given to devices,
+   the scan ranges, Settings > General, every window's size and place, the columns and the toolbars.
+3. From then on everything is recorded again as normal.
+
 ---
 
 ## 4. Dialog boxes
