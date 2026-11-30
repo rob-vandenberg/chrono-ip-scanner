@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 0.0.9
+# src/ui/CMakeLists.txt 0.0.10
 
 # --- Version history ----------------------------------------------------
+# v0.0.10: The Shutdown options dialog box
 # v0.0.9: The device commands, the Details pane, the dialog boxes
 # v0.0.8: Settings sections Performance, Resources, Misc
 # v0.0.6: The scan
@@ -54,6 +55,8 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     range_box.h
     share_properties.cpp
     share_properties.h
+    shutdown_dialog.cpp
+    shutdown_dialog.h
     single_instance.cpp
     single_instance.h
     toolbar_icon.cpp

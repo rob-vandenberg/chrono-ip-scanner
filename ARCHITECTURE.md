@@ -42,3 +42,6 @@ build`).
     `device_tools` (Tools and Explore: terminal, browser, file manager, RDP program, Wake-On-LAN from
     `src/core/wake_on_lan`), `details_pane` (View > Show the Details pane), `fixed_dialog` (every dialog box: fixed
     size that scales, close button only, centred on the main window), `share_properties`.
+14. Shut down: `src/core/remote_shutdown` (the `net rpc shutdown` and `abortshutdown` commands; the password in
+    the environment, never on the command line), `shutdown_dialog` (the Shutdown options dialog box); run apart
+    from the window in `main_window_actions`.

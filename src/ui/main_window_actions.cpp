@@ -22,19 +22,24 @@
 #include "device_list_model.h"
 #include "device_tools.h"
 #include "device_view.h"
+#include "remote_shutdown.h"
 #include "share_properties.h"
+#include "shutdown_dialog.h"
 #include "toolbar_icon.h"
 
 #include <QClipboard>
 #include <QGuiApplication>
 #include <QMenu>
+#include <QMessageBox>
+#include <QProcess>
 #include <QSettings>
 #include <QTabWidget>
 
 // --- Version ------------------------------------------------------------
-// main_window_actions.cpp 0.0.9
+// main_window_actions.cpp 0.0.10
 
 // --- Version history ----------------------------------------------------
+// v0.0.10: Shut down and Abort shut down
 // v0.0.9: Initial release: the right-click menus, Tools, Copy, Rescan, favorites, Rename, Edit comment, Details
 
 namespace chrono_ip_scanner {
@@ -47,6 +52,31 @@ QString keyFor(const Device& device)
 {
     // The settings file keeps "/" as a separator; a MAC address and an IP address hold none.
     return keptGroup + deviceKey(device);
+}
+
+// Runs a Samba command apart from the window; says what went wrong when it fails or is not installed.
+void runInBackground(const ToolCommand& command, const QString& address, QWidget* parent)
+{
+    auto* process = new QProcess(parent);
+    process->setProcessEnvironment(command.environment);
+    process->setProgram(command.program);
+    process->setArguments(command.arguments);
+    QObject::connect(process, &QProcess::errorOccurred, parent, [process, parent](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) {
+            QMessageBox::warning(parent, QStringLiteral("Chrono IP Scanner"),
+                                 MainWindow::tr("The Samba tools (net) are not installed, so this cannot be done."));
+            process->deleteLater();
+        }
+    });
+    QObject::connect(process, &QProcess::finished, parent, [process, parent, address](int code, QProcess::ExitStatus status) {
+        if (status != QProcess::NormalExit || code != 0) {
+            const QString answer = QString::fromLocal8Bit(process->readAllStandardError() + process->readAllStandardOutput()).trimmed();
+            QMessageBox::warning(parent, QStringLiteral("Chrono IP Scanner"),
+                                 MainWindow::tr("%1 did not accept it.\n\n%2").arg(address, answer));
+        }
+        process->deleteLater();
+    });
+    process->start();
 }
 
 QAction* command(QObject* owner, const QString& text, const QString& icon = {})
@@ -96,6 +126,24 @@ void MainWindow::makeDeviceActions()
         scanAddresses(addresses, &currentModel());
     });
     connect(a.addToFavorites, &QAction::triggered, this, [this] { addToFavorites(selectedDevices()); });
+    connect(a.shutDown, &QAction::triggered, this, [this] {
+        const QList<Device> chosen = selectedDevices();
+        if (chosen.isEmpty()) {
+            return;
+        }
+        ShutdownDialog options(this);
+        if (options.exec() != QDialog::Accepted) {
+            return;
+        }
+        for (const Device& device : chosen) {
+            runInBackground(shutdownCommand(options.request(device.address.toString())), device.address.toString(), this);
+        }
+    });
+    connect(a.abortShutDown, &QAction::triggered, this, [this] {
+        for (const Device& device : selectedDevices()) {
+            runInBackground(abortShutdownCommand(device.address.toString()), device.address.toString(), this);
+        }
+    });
     connect(a.deleteFavorite, &QAction::triggered, this, [this] {
         for (const Device& device : selectedDevices()) {
             m_favoritesModel->removeDevice(m_favoritesModel->rowOf(device.address));

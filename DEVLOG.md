@@ -60,3 +60,8 @@ test_resources.
 The right-click menus as the reference program's, Tools on Linux, Copy, Rescan, Add to favorites and Delete,
 Rename and Edit comment in the list and kept per device, the action toolbar, the Details pane, the share Properties
 dialog box. Tests: test_device_actions.
+
+## 30 November 2026: S10, Shut down (0.0.10)
+
+The Shutdown options dialog box as the reference program's, Shut down and Abort shut down through Samba's net rpc,
+each failure said with the computer's answer. Tests: test_shutdown.
