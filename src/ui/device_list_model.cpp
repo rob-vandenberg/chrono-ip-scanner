@@ -22,9 +22,10 @@
 #include <QIcon>
 
 // --- Version ------------------------------------------------------------
-// device_list_model.cpp 0.0.5
+// device_list_model.cpp 0.0.24
 
 // --- Version history ----------------------------------------------------
+// v0.0.24: A device row can be dragged (onto the Favorites tab)
 // v0.0.5: Initial release
 
 namespace chrono_ip_scanner {
@@ -249,6 +250,10 @@ Qt::ItemFlags DeviceListModel::flags(const QModelIndex& index) const
     // Rename and Edit comment edit the cell in the list itself (B7.6); they open the editor, a double-click does not.
     if (index.internalId() == noParent && (index.column() == Name || index.column() == Comments)) {
         flags |= Qt::ItemIsEditable;
+    }
+    // A device, not a row under it, can be dragged onto the Favorites tab (B7.5).
+    if (index.internalId() == noParent) {
+        flags |= Qt::ItemIsDragEnabled;
     }
     return flags;
 }

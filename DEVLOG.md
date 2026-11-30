@@ -122,3 +122,9 @@ The tab bar was scaled twice (half its size at 50%, double at 200%); it is now s
 icon was shortened at every UI scaling but 100%; the icon and word are now centred at their real size. OK and Cancel
 carry our own icons in the program's theme, since the desktop's could not be seen on a light window. Measured at
 every scale from 50% to 200%. Test: test_main_window.
+
+## 30 November 2026: results dragged onto the Favorites tab (0.0.24)
+
+As in the reference program, the selected devices on the Results tab can be dragged onto the Favorites tab itself;
+the drop does what Add to favorites does: the devices are copied, none twice, and the Results tab stays shown.
+Anywhere else the pointer shows that they cannot be dropped. Test: test_main_window.

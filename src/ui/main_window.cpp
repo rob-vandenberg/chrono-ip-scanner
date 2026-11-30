@@ -31,18 +31,22 @@
 #include "version.h"
 
 #include <QCloseEvent>
+#include <QDragMoveEvent>
+#include <QDropEvent>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QProgressBar>
 #include <QSettings>
 #include <QStatusBar>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 0.0.21
+// main_window.cpp 0.0.24
 
 // --- Version history ----------------------------------------------------
+// v0.0.24: The selected results dragged onto the Favorites tab are added to the favorites
 // v0.0.21: The owner's first-start size
 // v0.0.18: The version number in the window title
 // v0.0.9: A Details pane beside each list
@@ -137,6 +141,10 @@ void MainWindow::makeCentre()
     m_favoritesFilter->setSourceModel(m_favoritesModel);
     m_resultsView = new DeviceView(*m_resultsModel, *m_resultsFilter, m_settings, QStringLiteral("results"));
     m_favoritesView = new DeviceView(*m_favoritesModel, *m_favoritesFilter, m_settings, QStringLiteral("favorites"));
+    // The selected results can be dragged onto the Favorites tab, as in the reference program (B7.5).
+    m_resultsView->setDragEnabled(true);
+    m_resultsView->setDragDropMode(QAbstractItemView::DragOnly);
+    m_resultsView->setDefaultDropAction(Qt::CopyAction);
     m_resultsDetails = new DetailsPane;
     m_favoritesDetails = new DetailsPane;
     const std::tuple<DeviceView*, DetailsPane*, QString> pages[] = {{m_resultsView, m_resultsDetails, tr("Results")},
@@ -167,6 +175,8 @@ void MainWindow::makeCentre()
         m_favoritesFilter->setSearchText(text);
     });
     m_centre->installEventFilter(this);
+    m_tabs->tabBar()->setAcceptDrops(true);
+    m_tabs->tabBar()->installEventFilter(this);
     whenScaled(this, [this] { placeParts(); });
 }
 
@@ -175,7 +185,38 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event)
     if (watched == m_centre && (event->type() == QEvent::Resize || event->type() == QEvent::LayoutRequest)) {
         placeParts();
     }
+    if (watched == m_tabs->tabBar()) {
+        return acceptsResultsDrop(event);
+    }
     return QMainWindow::eventFilter(watched, event);
+}
+
+bool MainWindow::acceptsResultsDrop(QEvent* event)
+{
+    // Results dragged onto the Favorites tab itself: they are copied there, as Add to favorites does (B7.5); the
+    // Results tab stays shown. Anywhere else on the tabs the pointer shows they cannot be dropped.
+    const auto type = event->type();
+    if (type != QEvent::DragEnter && type != QEvent::DragMove && type != QEvent::Drop) {
+        return false;
+    }
+    auto* drop = static_cast<QDropEvent*>(event);
+    const bool fromResults = drop->source() == m_resultsView;
+    const bool onFavorites = m_tabs->tabBar()->tabAt(drop->position().toPoint()) == 1;
+    if (type == QEvent::DragEnter) {
+        // Accepted for the whole tab bar, so DragMove follows and can say yes or no per place.
+        fromResults ? drop->acceptProposedAction() : drop->ignore();
+        return true;
+    }
+    if (!fromResults || !onFavorites) {
+        drop->ignore();
+        return true;
+    }
+    drop->setDropAction(Qt::CopyAction);
+    drop->accept();
+    if (type == QEvent::Drop) {
+        addToFavorites(selectedDevices());
+    }
+    return true;
 }
 
 void MainWindow::placeParts()

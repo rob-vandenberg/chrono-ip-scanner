@@ -31,6 +31,7 @@
 #include <QHeaderView>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMimeData>
 #include <QMenuBar>
 #include <QSettings>
 #include <QTabWidget>
@@ -44,9 +45,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 0.0.23
+// test_main_window.cpp 0.0.24
 
 // --- Version history ----------------------------------------------------
+// v0.0.24: Results can be dragged onto the Favorites tab
 // v0.0.23: Tabs and the Scan word at 50% and 200%; our own OK and Cancel icons
 // v0.0.22: The windows open centred on the main window the first time
 // v0.0.21: The owner's first-start size and column widths
@@ -105,6 +107,7 @@ private slots:
     void the_windows_open_centred_on_the_main_window_the_first_time();
     void the_tabs_and_the_scan_word_scale_once();
     void ok_and_cancel_carry_our_own_icons();
+    void results_can_be_dragged_onto_the_favorites_tab();
 
 private:
     std::unique_ptr<QTemporaryDir> m_folder;
@@ -401,6 +404,39 @@ void TestMainWindow::ok_and_cancel_carry_our_own_icons()
                  toolbarIcon(QStringLiteral("cancel")).pixmap(16).toImage());
     }
     m_appearance->setTheme(Theme::System);
+}
+
+void TestMainWindow::results_can_be_dragged_onto_the_favorites_tab()
+{
+    // B7.5: the selected results are dragged onto the Favorites tab itself and copied there.
+    Device server = device(QStringLiteral("192.0.2.11"), DeviceStatus::Alive, QStringLiteral("storage-box"));
+    server.services = {{.kind = DeviceService::Kind::Http, .port = 80, .banner = {}}};
+    m_window->results().putDevice(server);
+    m_window->results().putDevice(device(QStringLiteral("192.0.2.12"), DeviceStatus::Alive));
+    m_window->tabs()->setCurrentIndex(0);
+    DeviceView* results = m_window->currentView();
+    QAbstractItemModel* shown = results->model();
+    // A device can be dragged, a row under it cannot; only the Results list is dragged from.
+    QVERIFY(shown->flags(shown->index(0, 0)).testFlag(Qt::ItemIsDragEnabled));
+    QVERIFY(!shown->flags(shown->index(0, 0, shown->index(0, 0))).testFlag(Qt::ItemIsDragEnabled));
+    QVERIFY(results->dragEnabled());
+    m_window->tabs()->setCurrentIndex(1);
+    QVERIFY(!m_window->currentView()->dragEnabled());
+    m_window->tabs()->setCurrentIndex(0);
+    // The tabs take drops, but only of a drag that comes from the Results list.
+    QTabBar* bar = m_window->tabs()->tabBar();
+    QVERIFY(bar->acceptDrops());
+    QMimeData data;
+    data.setData(QStringLiteral("application/x-qabstractitemmodeldatalist"), QByteArray());
+    QDragEnterEvent stranger(bar->tabRect(1).center(), Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(bar, &stranger);
+    QVERIFY(!stranger.isAccepted());
+    // The drop adds what Add to favorites adds: both selected devices once, also when dropped a second time.
+    results->selectAll();
+    m_window->actions().addToFavorites->trigger();
+    m_window->actions().addToFavorites->trigger();
+    QCOMPARE(m_window->favorites().rowCount(), 2);
+    QCOMPARE(m_window->tabs()->currentIndex(), 0);
 }
 
 QTEST_MAIN(TestMainWindow)

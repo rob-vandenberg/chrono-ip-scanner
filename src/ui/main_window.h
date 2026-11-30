@@ -23,9 +23,10 @@
 #include <QMainWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 0.0.12
+// main_window.h 0.0.24
 
 // --- Version history ----------------------------------------------------
+// v0.0.24: The drop of results on the Favorites tab
 // v0.0.12: Help > About... and F1 open the About box
 // v0.0.11: Save as, Scan from file, favorites kept and loaded, Print preview, Print
 // v0.0.9: The device commands, the right-click menus and the Details pane
@@ -152,6 +153,7 @@ protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
+    bool acceptsResultsDrop(QEvent* event);
     void makeActions();
     void makeMenus();
     void makeToolbars();

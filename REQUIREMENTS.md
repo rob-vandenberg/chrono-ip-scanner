@@ -268,7 +268,10 @@ favorites · Rename · Edit comment · Advanced >. Separators after Tools, after
    after Shared folders). Each puts that text on the clipboard.
 4. Rescan scans this device again. Save as... saves the selected devices (B8).
 5. Add to favorites adds the device to the Favorites tab. On the Favorites tab this item is Delete, which removes it
-   from the favorites.
+   from the favorites. As in the reference program, the selected devices on the Results tab can also be dragged onto
+   the Favorites tab itself: dropping them there does what Add to favorites does (they are copied, a device already
+   among the favorites is not added twice, the Results tab stays shown). Anywhere else the pointer shows that they
+   cannot be dropped.
 6. Rename and Edit comment edit the Name or Comments cell in the list itself. A name or comment given this way is
    kept for that device between scans and starts.
 7. Advanced >: Shut down... · Abort shut down.
