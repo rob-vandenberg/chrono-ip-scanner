@@ -22,9 +22,10 @@
 #include <QtGlobal>
 
 // --- Version ------------------------------------------------------------
-// name_lookup.h 0.0.7
+// name_lookup.h 0.0.8
 
 // --- Version history ----------------------------------------------------
+// v0.0.8: The names in the charset of Settings > Misc
 // v0.0.7: Initial release
 
 namespace chrono_ip_scanner {
@@ -41,8 +42,9 @@ struct NetbiosNames
 };
 
 // Asks the device for its NetBIOS names (a node status request on UDP port 137).
-NetbiosNames netbiosNames(quint32 address, int milliseconds);
+// The names are read in charset ("windows-1252", ...): Settings > Misc > NetBIOS names charset.
+NetbiosNames netbiosNames(quint32 address, int milliseconds, const QByteArray& charset = "windows-1252");
 // Reads a node status answer; for the tests.
-NetbiosNames readNodeStatus(const QByteArray& answer);
+NetbiosNames readNodeStatus(const QByteArray& answer, const QByteArray& charset = "windows-1252");
 
 } // namespace chrono_ip_scanner

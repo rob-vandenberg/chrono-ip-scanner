@@ -16,14 +16,18 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "app_setup.h"
+#include "device_view.h"
 #include "main_window.h"
 #include "settings/appearance.h"
 #include "settings/program_scale.h"
+#include "settings/section_scanning.h"
 #include "settings/settings_section_registry.h"
 #include "settings/settings_window.h"
 #include "version.h"
 
 #include <QApplication>
+#include <QCheckBox>
+#include <QListWidget>
 #include <QFile>
 #include <QFontInfo>
 #include <QRadioButton>
@@ -35,9 +39,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 0.0.3
+// test_settings_window.cpp 0.0.8
 
 // --- Version history ----------------------------------------------------
+// v0.0.8: Performance, Resources and Misc
 // v0.0.3: Initial release
 
 using namespace chrono_ip_scanner;
@@ -59,6 +64,11 @@ private slots:
     void the_main_window_keeps_its_own_size_when_scaled();
     void the_settings_window_comes_back_at_its_place();
     void options_opens_one_settings_window();
+    void the_sections_are_general_performance_resources_and_misc();
+    void the_resources_start_as_the_reference_programs();
+    void ok_keeps_performance_resources_and_misc();
+    void the_speed_sets_how_many_addresses_are_asked_at_once();
+    void the_lists_follow_alternate_background_color();
 
 private:
     void choose(SettingsWindow& window, const QString& theme) const;
@@ -110,7 +120,7 @@ void TestSettingsWindow::the_slider_goes_from_50_to_200_in_steps_of_5_with_a_mar
     QCOMPARE(validProgramScale(112), 110);
     QCOMPARE(validProgramScale(113), 115);
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-    auto* slider = window.findChild<QSlider*>();
+    auto* slider = window.section(settings_sections::general)->findChild<QSlider*>();
     QVERIFY(slider != nullptr);
     QCOMPARE(slider->minimum(), 50);
     QCOMPARE(slider->maximum(), 200);
@@ -123,7 +133,7 @@ void TestSettingsWindow::the_slider_scales_the_program_at_once()
 {
     const int pixelsAtFullSize = QFontInfo(QApplication::font()).pixelSize();
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-    window.findChild<QSlider*>()->setValue(150);
+    window.section(settings_sections::general)->findChild<QSlider*>()->setValue(150);
     QCOMPARE(programScale(), 150);
     QVERIFY(QFontInfo(QApplication::font()).pixelSize() > pixelsAtFullSize);
     QCOMPARE(scaledSize(100), 150);
@@ -132,7 +142,7 @@ void TestSettingsWindow::the_slider_scales_the_program_at_once()
 void TestSettingsWindow::cancel_puts_back_the_theme_and_the_scaling()
 {
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-    window.findChild<QSlider*>()->setValue(175);
+    window.section(settings_sections::general)->findChild<QSlider*>()->setValue(175);
     choose(window, QStringLiteral("Dark"));
     QCOMPARE(m_appearance->theme(), Theme::Dark);
     window.reject();
@@ -145,7 +155,7 @@ void TestSettingsWindow::ok_keeps_the_theme_and_the_scaling_in_the_file()
 {
     {
         SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-        window.findChild<QSlider*>()->setValue(125);
+        window.section(settings_sections::general)->findChild<QSlider*>()->setValue(125);
         choose(window, QStringLiteral("Light"));
         window.accept();
     }
@@ -167,7 +177,7 @@ void TestSettingsWindow::the_settings_window_grows_and_shrinks_with_the_scaling(
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     const QSize atFullSize = window.size();
-    auto* slider = window.findChild<QSlider*>();
+    auto* slider = window.section(settings_sections::general)->findChild<QSlider*>();
     slider->setValue(150);
     QTRY_VERIFY(window.width() > atFullSize.width() && window.height() > atFullSize.height());
     slider->setValue(75);
@@ -210,6 +220,70 @@ void TestSettingsWindow::options_opens_one_settings_window()
     SettingsWindow* second = main.showSettings();
     QCOMPARE(first, second);
     first->reject();
+}
+
+void TestSettingsWindow::the_sections_are_general_performance_resources_and_misc()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    auto* sidebar = window.findChild<QListWidget*>();
+    QStringList names;
+    for (int row = 0; row < sidebar->count(); ++row) {
+        names.append(sidebar->item(row)->text());
+    }
+    QCOMPARE(names, QStringList({"General", "Performance", "Resources", "Misc"}));
+}
+
+void TestSettingsWindow::the_resources_start_as_the_reference_programs()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    QStringList ticked;
+    QStringList open;
+    for (QCheckBox* box : window.section(settings_sections::resources)->findChildren<QCheckBox*>()) {
+        (box->isChecked() ? ticked : open).append(box->text());
+    }
+    QCOMPARE(ticked, QStringList({"Shared folders and printers", "HTTP", "HTTPS", "FTP", "NetBIOS group"}));
+    QCOMPARE(open, QStringList({"Active user name", "RDP", "Date, time, time zone"}));
+    const auto performance = window.section(settings_sections::performance)->findChildren<QCheckBox*>();
+    QCOMPARE(performance.size(), 1);
+    QVERIFY(performance.first()->isChecked());
+}
+
+void TestSettingsWindow::ok_keeps_performance_resources_and_misc()
+{
+    {
+        SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+        for (QCheckBox* box : window.section(settings_sections::resources)->findChildren<QCheckBox*>()) {
+            if (box->text() == QStringLiteral("RDP")) {
+                box->setChecked(true);
+            }
+        }
+        window.section(settings_sections::performance)->findChild<QSlider*>()->setValue(7);
+        window.accept();
+    }
+    QCOMPARE(m_settings->value(QStringLiteral("resources/rdp")).toBool(), true);
+    QCOMPARE(m_settings->value(QStringLiteral("resources/http")).toBool(), true);
+    QCOMPARE(m_settings->value(scan_settings::speed).toInt(), 7);
+    QCOMPARE(m_settings->value(scan_settings::netbiosCharset).toString(), QStringLiteral("windows-1252"));
+}
+
+void TestSettingsWindow::the_speed_sets_how_many_addresses_are_asked_at_once()
+{
+    QCOMPARE(scan_settings::parallelFor(1), 4);
+    QCOMPARE(scan_settings::parallelFor(scan_settings::standardSpeed), 16);
+    QCOMPARE(scan_settings::parallelFor(10), 192);
+    QCOMPARE(scan_settings::parallelFor(99), 192);
+}
+
+void TestSettingsWindow::the_lists_follow_alternate_background_color()
+{
+    MainWindow main(*m_settings, *m_appearance);
+    QVERIFY(!main.currentView()->alternatingRowColors());
+    SettingsWindow* window = main.showSettings();
+    for (QCheckBox* box : window->section(settings_sections::misc)->findChildren<QCheckBox*>()) {
+        box->setChecked(true);
+    }
+    window->accept();
+    QVERIFY(main.currentView()->alternatingRowColors());
 }
 
 QTEST_MAIN(TestSettingsWindow)

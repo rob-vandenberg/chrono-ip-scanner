@@ -28,9 +28,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// scanner.h 0.0.7
+// scanner.h 0.0.8
 
 // --- Version history ----------------------------------------------------
+// v0.0.8: The NetBIOS charset; 16 addresses at a time at the standard speed
 // v0.0.7: Names and resources of every living device
 // v0.0.6: Initial release
 
@@ -40,7 +41,8 @@ namespace chrono_ip_scanner {
 struct ScanOptions
 {
     bool highAccuracy = true; // asks every address more than once and in more ways: slower
-    int parallel = 64;        // addresses asked at the same time: the Scanning speed slider
+    int parallel = 16;        // addresses asked at the same time: the Scanning speed slider
+    QByteArray netbiosCharset = "windows-1252";
     // Settings > Resources (B10.3), at the reference program's defaults.
     bool shares = true;
     bool http = true;

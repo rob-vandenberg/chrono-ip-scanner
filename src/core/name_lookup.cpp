@@ -19,12 +19,14 @@
 
 #include <QHostAddress>
 #include <QHostInfo>
+#include <QStringDecoder>
 #include <QUdpSocket>
 
 // --- Version ------------------------------------------------------------
-// name_lookup.cpp 0.0.7
+// name_lookup.cpp 0.0.8
 
 // --- Version history ----------------------------------------------------
+// v0.0.8: The names in the charset of Settings > Misc
 // v0.0.7: Initial release
 
 namespace chrono_ip_scanner {
@@ -87,9 +89,13 @@ QString dnsName(quint32 address)
     return name;
 }
 
-NetbiosNames readNodeStatus(const QByteArray& answer)
+NetbiosNames readNodeStatus(const QByteArray& answer, const QByteArray& charset)
 {
     NetbiosNames names;
+    QStringDecoder decoder(charset.constData());
+    const auto text = [&decoder](const QByteArray& bytes) {
+        return decoder.isValid() ? QString(decoder.decode(bytes)) : QString::fromLatin1(bytes);
+    };
     int at = skipName(answer, headerSize);
     // The kind, the class, the time to live and the length of the data.
     at = at < 0 ? -1 : at + 10;
@@ -99,7 +105,7 @@ NetbiosNames readNodeStatus(const QByteArray& answer)
     const int count = static_cast<unsigned char>(answer.at(at));
     ++at;
     for (int entry = 0; entry < count && at + nameEntrySize <= answer.size(); ++entry, at += nameEntrySize) {
-        const QString name = QString::fromLatin1(answer.mid(at, 15)).trimmed();
+        const QString name = text(answer.mid(at, 15)).trimmed();
         const auto kind = static_cast<quint8>(answer.at(at + 15));
         const bool group = (static_cast<quint8>(answer.at(at + 16)) & groupFlag) != 0;
         if (kind == workstation && !group && names.name.isEmpty()) {
@@ -115,7 +121,7 @@ NetbiosNames readNodeStatus(const QByteArray& answer)
     return names;
 }
 
-NetbiosNames netbiosNames(quint32 address, int milliseconds)
+NetbiosNames netbiosNames(quint32 address, int milliseconds, const QByteArray& charset)
 {
     QUdpSocket socket;
     if (!socket.bind(QHostAddress::AnyIPv4, 0)) {
@@ -128,7 +134,7 @@ NetbiosNames netbiosNames(quint32 address, int milliseconds)
     }
     QByteArray answer(static_cast<int>(socket.pendingDatagramSize()), '\0');
     socket.readDatagram(answer.data(), answer.size());
-    return readNodeStatus(answer);
+    return readNodeStatus(answer, charset);
 }
 
 } // namespace chrono_ip_scanner

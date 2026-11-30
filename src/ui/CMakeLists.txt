@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 0.0.6
+# src/ui/CMakeLists.txt 0.0.8
 
 # --- Version history ----------------------------------------------------
+# v0.0.8: Settings sections Performance, Resources, Misc
 # v0.0.6: The scan
 # v0.0.5: The main window
 # v0.0.4: The program icon and every icon, light and dark
@@ -59,6 +60,8 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     settings/scaled_style.h
     settings/section_general.cpp
     settings/section_general.h
+    settings/section_scanning.cpp
+    settings/section_scanning.h
     settings/settings_section.cpp
     settings/settings_section.h
     settings/settings_section_registry.cpp

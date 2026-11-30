@@ -21,9 +21,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_resources.cpp 0.0.7
+// test_resources.cpp 0.0.8
 
 // --- Version history ----------------------------------------------------
+// v0.0.8: The NetBIOS charset
 // v0.0.7: Initial release
 
 using namespace chrono_ip_scanner;
@@ -60,6 +61,18 @@ private slots:
         QCOMPARE(names.name, QStringLiteral("OFFICE-PC"));
         QCOMPARE(names.group, QStringLiteral("WORKGROUP"));
         QCOMPARE(names.user, QStringLiteral("ALICE"));
+    }
+
+    void the_names_are_read_in_the_chosen_charset()
+    {
+        QByteArray answer = QByteArray::fromHex("1234" "8400" "0000" "0001" "0000" "0000");
+        answer.append(char(32)).append(QByteArray(32, 'A')).append('\0');
+        answer.append(QByteArray::fromHex("0021" "0001" "00000000" "0013"));
+        answer.append(char(1));
+        // "PC" followed by the Cyrillic letter Zhe in windows-1251.
+        answer.append(entry("PC\xC6", 0x00, false));
+        QCOMPARE(readNodeStatus(answer, "windows-1251").name, QStringLiteral("PC") + QChar(0x0416));
+        QCOMPARE(readNodeStatus(answer, "windows-1252").name, QStringLiteral("PC") + QChar(0x00C6));
     }
 
     void a_broken_answer_gives_nothing()

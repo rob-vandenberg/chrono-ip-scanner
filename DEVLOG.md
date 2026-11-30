@@ -48,3 +48,9 @@ Tests: test_scan_parts, test_scan (a real ping of 127.0.0.1).
 DNS and NetBIOS names, the NetBIOS group and user, HTTP/HTTPS/FTP banners, RDP, shared folders and printers, the
 date; shown under each device. The private scan skips private words in the IEEE company list (the owner, Q20).
 Tests: test_resources, test_main_window (rows under a device).
+
+## 30 November 2026: S8, the Settings sections (0.0.8)
+
+Performance, Resources and Misc with the reference program's options and defaults; the scan reads them; NetBIOS
+names in the chosen charset; alternate rows; Delete stored data asks first. Tests: test_settings_window,
+test_resources.

@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono IP Scanner, a program that finds the devices on a network.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#pragma once
+
+#include "settings/settings_section.h"
+
+#include <QList>
+
+// --- Version ------------------------------------------------------------
+// section_scanning.h 0.0.8
+
+// --- Version history ----------------------------------------------------
+// v0.0.8: Initial release
+
+class QCheckBox;
+class QComboBox;
+class QLineEdit;
+class QSlider;
+
+namespace chrono_ip_scanner {
+
+// The settings keys and their standard values, shared by the sections and the scan.
+namespace scan_settings {
+inline const QString highAccuracy = QStringLiteral("performance/high-accuracy");
+inline const QString speed = QStringLiteral("performance/speed"); // 1 to 10
+inline constexpr int standardSpeed = 3;
+// The addresses asked at the same time for each speed.
+int parallelFor(int speed);
+inline const QString alternateRows = QStringLiteral("misc/alternate-rows");
+inline const QString netbiosCharset = QStringLiteral("misc/netbios-charset");
+inline const QString standardCharset = QStringLiteral("windows-1252");
+inline const QString sshProgram = QStringLiteral("misc/ssh");
+inline const QString telnetProgram = QStringLiteral("misc/telnet");
+inline const QString ftpProgram = QStringLiteral("misc/ftp");
+inline const QString httpProgram = QStringLiteral("misc/http");
+} // namespace scan_settings
+
+// Settings > Performance (REQUIREMENTS.md, B10.2).
+class PerformanceSection : public SettingsSection
+{
+    Q_OBJECT
+
+public:
+    explicit PerformanceSection(const SettingsContext& context);
+    void load() override;
+    void apply() override;
+    void showDefaults() override;
+
+private:
+    QSettings& m_settings;
+    QCheckBox* m_highAccuracy;
+    QSlider* m_speed;
+};
+
+// Settings > Resources (B10.3).
+class ResourcesSection : public SettingsSection
+{
+    Q_OBJECT
+
+public:
+    explicit ResourcesSection(const SettingsContext& context);
+    void load() override;
+    void apply() override;
+    void showDefaults() override;
+
+private:
+    struct Resource
+    {
+        QString key;
+        bool byDefault;
+        QCheckBox* box;
+    };
+    QSettings& m_settings;
+    QList<Resource> m_resources;
+};
+
+// Settings > Misc (B10.4).
+class MiscSection : public SettingsSection
+{
+    Q_OBJECT
+
+public:
+    explicit MiscSection(const SettingsContext& context);
+    void load() override;
+    void apply() override;
+    void showDefaults() override;
+
+signals:
+    // The favorites, the names and comments and the ranges were deleted (Delete stored data).
+    void storedDataDeleted();
+
+private:
+    QLineEdit* addProgram(const QString& label);
+    void deleteStoredData();
+
+    QSettings& m_settings;
+    QLineEdit* m_ssh;
+    QLineEdit* m_telnet;
+    QLineEdit* m_ftp;
+    QLineEdit* m_http;
+    QCheckBox* m_alternateRows;
+    QComboBox* m_charset;
+};
+
+} // namespace chrono_ip_scanner

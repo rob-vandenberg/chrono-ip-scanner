@@ -27,9 +27,10 @@
 #include <QThread>
 
 // --- Version ------------------------------------------------------------
-// scanner.cpp 0.0.7
+// scanner.cpp 0.0.8
 
 // --- Version history ----------------------------------------------------
+// v0.0.8: The NetBIOS charset
 // v0.0.7: Names and resources of every living device
 // v0.0.6: Initial release
 
@@ -55,7 +56,7 @@ void askResources(ProbeResult& result, const ScanOptions& options, const std::at
     if (stopped.load()) {
         return;
     }
-    const NetbiosNames netbios = netbiosNames(address, serviceWait);
+    const NetbiosNames netbios = netbiosNames(address, serviceWait, options.netbiosCharset);
     if (result.name.isEmpty()) {
         result.name = netbios.name;
     }

@@ -23,6 +23,8 @@
 #include "fixed_places.h"
 #include "range_box.h"
 #include "settings/program_scale.h"
+#include "settings/section_scanning.h"
+#include "settings/settings_section_registry.h"
 #include "settings/settings_window.h"
 #include "toolbar_icon.h"
 
@@ -36,9 +38,10 @@
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 0.0.6
+// main_window.cpp 0.0.8
 
 // --- Version history ----------------------------------------------------
+// v0.0.8: Follows Settings > Misc
 // v0.0.6: The scan, and its percentage in the status bar
 // v0.0.5: The range box, Search, the Results and Favorites tabs and the status bar, at the reference's places
 // v0.0.3: Settings > Options... opens the Settings window
@@ -98,6 +101,7 @@ MainWindow::MainWindow(QSettings& settings, Appearance& appearance, QWidget* par
     }
     restoreState(m_settings.value(stateKey).toByteArray());
     makeScan();
+    applySettings();
     // The menu ticks follow the toolbars as they really are.
     m_actions.showMiscToolbar->setChecked(m_miscToolbar->isVisibleTo(this) || !m_miscToolbar->isHidden());
     m_actions.showActionToolbar->setChecked(!m_actionToolbar->isHidden());
@@ -231,6 +235,18 @@ void MainWindow::showListActions()
     }
 }
 
+void MainWindow::applySettings()
+{
+    const bool alternate = m_settings.value(scan_settings::alternateRows, false).toBool();
+    m_resultsView->setAlternatingRowColors(alternate);
+    m_favoritesView->setAlternatingRowColors(alternate);
+    // User and Date can be shown only while they are scanned (B6.2).
+    const bool userOrDate = m_settings.value(QStringLiteral("resources/user"), false).toBool()
+                            || m_settings.value(QStringLiteral("resources/date"), false).toBool();
+    m_resultsView->setUserAndDateAvailable(userOrDate);
+    m_favoritesView->setUserAndDateAvailable(userOrDate);
+}
+
 void MainWindow::setShown(DeviceStatus status, bool shown)
 {
     m_resultsFilter->setShown(status, shown);
@@ -243,6 +259,13 @@ SettingsWindow* MainWindow::showSettings()
         m_settingsWindow = new SettingsWindow({.settings = m_settings, .appearance = m_appearance}, this);
         m_settingsWindow->setAttribute(Qt::WA_DeleteOnClose);
         connect(m_settingsWindow, &QObject::destroyed, this, [this] { m_settingsWindow = nullptr; });
+        connect(m_settingsWindow, &QDialog::finished, this, &MainWindow::applySettings);
+        if (auto* misc = qobject_cast<MiscSection*>(m_settingsWindow->section(settings_sections::misc))) {
+            connect(misc, &MiscSection::storedDataDeleted, this, [this] {
+                m_favoritesModel->clear();
+                applySettings();
+            });
+        }
         m_settingsWindow->open();
     }
     m_settingsWindow->raise();

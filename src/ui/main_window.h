@@ -23,9 +23,10 @@
 #include <QMainWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 0.0.6
+// main_window.h 0.0.8
 
 // --- Version history ----------------------------------------------------
+// v0.0.8: Follows Settings > Misc
 // v0.0.6: Scan, Stop, Pause and the progress
 // v0.0.5: The menus, toolbars, range box, Search, tabs, device lists and status bar
 // v0.0.3: Settings > Options... opens the Settings window
@@ -132,6 +133,8 @@ private:
     void showProgress(int done, int total);
     void showScanEnded();
     void showScanning(bool scanning);
+    // What Settings > Misc changes in the window: alternate rows; the favorites after Delete stored data.
+    void applySettings();
 
     QSettings& m_settings;
     Appearance& m_appearance;

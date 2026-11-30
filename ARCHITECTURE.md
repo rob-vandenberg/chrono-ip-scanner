@@ -34,3 +34,6 @@ build`).
     node status request on UDP 137), `resource_probe` (the HTTP and HTTPS server name, the FTP greeting, RDP, the
     shares through `smbclient`, the date through `net time`). The scanner asks a living device for what Settings >
     Resources ticks.
+12. `src/ui/settings/section_scanning`: Settings > Performance (high accuracy, speed 1 to 10 = 4 to 192 addresses at a
+    time), Resources (what a living device is asked for) and Misc (the programs for SSH, Telnet, FTP and HTTP,
+    alternate rows, the NetBIOS charset, Delete stored data). Their keys are in `scan_settings`.

@@ -22,6 +22,7 @@
 #include "local_network.h"
 #include "manufacturers.h"
 #include "range_box.h"
+#include "settings/section_scanning.h"
 #include "toolbar_icon.h"
 
 #include <QMessageBox>
@@ -31,9 +32,10 @@
 #include <QTabWidget>
 
 // --- Version ------------------------------------------------------------
-// main_window_scan.cpp 0.0.7
+// main_window_scan.cpp 0.0.8
 
 // --- Version history ----------------------------------------------------
+// v0.0.8: Settings > Performance and Misc
 // v0.0.7: Names, NetBIOS group, user, date, services and shares of every device
 // v0.0.6: Initial release: Scan, Stop, Pause, the IP and C buttons, the progress
 
@@ -97,8 +99,9 @@ void MainWindow::startScan()
     }
     m_scanned = isFavoritesShown() ? m_favoritesModel : m_resultsModel;
     ScanOptions options;
-    options.highAccuracy = m_settings.value(QStringLiteral("performance/high-accuracy"), true).toBool();
-    options.parallel = m_settings.value(QStringLiteral("performance/parallel"), options.parallel).toInt();
+    options.highAccuracy = m_settings.value(scan_settings::highAccuracy, true).toBool();
+    options.parallel = scan_settings::parallelFor(m_settings.value(scan_settings::speed, scan_settings::standardSpeed).toInt());
+    options.netbiosCharset = m_settings.value(scan_settings::netbiosCharset, scan_settings::standardCharset).toString().toLatin1();
     const auto resource = [this](const char* key, bool byDefault) {
         return m_settings.value(QStringLiteral("resources/") + QLatin1String(key), byDefault).toBool();
     };
