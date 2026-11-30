@@ -1,0 +1,154 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono IP Scanner, a program that finds the devices on a network.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#include "scanner.h"
+
+#include "arp_table.h"
+#include "probe.h"
+
+#include <QMetaObject>
+#include <QPointer>
+#include <QThread>
+
+// --- Version ------------------------------------------------------------
+// scanner.cpp 0.0.6
+
+// --- Version history ----------------------------------------------------
+// v0.0.6: Initial release
+
+namespace chrono_ip_scanner {
+
+namespace {
+
+constexpr int quickWait = 500;      // milliseconds for an echo, at normal accuracy
+constexpr int carefulWait = 1000;   // at high accuracy
+constexpr int carefulTries = 2;
+constexpr int knockWait = 400;      // for a TCP knock
+// The ports most devices keep open: web, Windows sharing, SSH.
+constexpr quint16 knockPorts[] = {80, 443, 445, 139, 22};
+constexpr int pauseStep = 50;
+
+ProbeResult ask(quint32 address, bool highAccuracy, const std::atomic<bool>& stopped)
+{
+    ProbeResult result{.address = address};
+    const int tries = highAccuracy ? carefulTries : 1;
+    for (int attempt = 0; attempt < tries && !result.alive && !stopped.load(); ++attempt) {
+        result.alive = answersPing(address, highAccuracy ? carefulWait : quickWait);
+    }
+    if (highAccuracy) {
+        for (const quint16 port : knockPorts) {
+            if (result.alive || stopped.load()) {
+                break;
+            }
+            result.alive = answersTcp(address, port, knockWait);
+        }
+    }
+    // The echo or the knock made the computer learn the MAC address of a device on its own network, even of one
+    // that answered neither.
+    result.mac = readArpTable().value(address);
+    if (!result.mac.isEmpty()) {
+        result.alive = true;
+    }
+    return result;
+}
+
+} // namespace
+
+Scanner::Scanner(QObject* parent)
+    : QObject(parent)
+{
+    qRegisterMetaType<ProbeResult>();
+}
+
+Scanner::~Scanner()
+{
+    m_state->stopped = true;
+    m_state->paused = false;
+    m_pool.clear();
+    m_pool.waitForDone();
+}
+
+void Scanner::start(const QList<quint32>& addresses, const ScanOptions& options)
+{
+    stop();
+    m_pool.waitForDone();
+    m_state = std::make_shared<State>();
+    m_running = true;
+    m_done = 0;
+    m_total = static_cast<int>(addresses.size());
+    m_pool.setMaxThreadCount(std::clamp(options.parallel, 1, 256));
+    emit progress(0, m_total);
+    if (addresses.isEmpty()) {
+        m_running = false;
+        emit finished();
+        return;
+    }
+    const QPointer<Scanner> self(this);
+    for (const quint32 address : addresses) {
+        const std::shared_ptr<State> state = m_state;
+        const bool highAccuracy = options.highAccuracy;
+        m_pool.start([self, state, address, highAccuracy] {
+            while (state->paused.load() && !state->stopped.load()) {
+                QThread::msleep(pauseStep);
+            }
+            if (state->stopped.load()) {
+                return;
+            }
+            const ProbeResult result = ask(address, highAccuracy, state->stopped);
+            if (state->stopped.load()) {
+                return;
+            }
+            QMetaObject::invokeMethod(self, [self, state, result] {
+                if (self != nullptr && state == self->m_state) {
+                    self->report(result);
+                }
+            }, Qt::QueuedConnection);
+        });
+    }
+}
+
+void Scanner::report(const ProbeResult& result)
+{
+    if (!m_running) {
+        return;
+    }
+    ++m_done;
+    emit probed(result);
+    emit progress(m_done, m_total);
+    if (m_done >= m_total) {
+        m_running = false;
+        emit finished();
+    }
+}
+
+void Scanner::stop()
+{
+    m_state->stopped = true;
+    m_state->paused = false;
+    m_pool.clear();
+    if (m_running) {
+        m_running = false;
+        emit finished();
+    }
+}
+
+void Scanner::setPaused(bool paused)
+{
+    m_state->paused = paused;
+}
+
+} // namespace chrono_ip_scanner

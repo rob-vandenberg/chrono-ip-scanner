@@ -36,9 +36,10 @@
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 0.0.5
+// main_window.cpp 0.0.6
 
 // --- Version history ----------------------------------------------------
+// v0.0.6: The scan, and its percentage in the status bar
 // v0.0.5: The range box, Search, the Results and Favorites tabs and the status bar, at the reference's places
 // v0.0.3: Settings > Options... opens the Settings window
 // v0.0.2: Initial release: the title, the size and place kept between starts
@@ -96,6 +97,7 @@ MainWindow::MainWindow(QSettings& settings, Appearance& appearance, QWidget* par
         restoreGeometry(kept);
     }
     restoreState(m_settings.value(stateKey).toByteArray());
+    makeScan();
     // The menu ticks follow the toolbars as they really are.
     m_actions.showMiscToolbar->setChecked(m_miscToolbar->isVisibleTo(this) || !m_miscToolbar->isHidden());
     m_actions.showActionToolbar->setChecked(!m_actionToolbar->isHidden());
@@ -205,8 +207,10 @@ void MainWindow::showTab()
 
 QString MainWindow::statusText() const
 {
-    const DeviceListModel& model = currentModel();
-    return tr("%1 alive, %2 dead, %3 unknown")
+    const DeviceListModel& model = m_scanned != nullptr ? *m_scanned : currentModel();
+    // While a scan runs the percentage comes first (B9.2).
+    const QString percent = m_percent >= 0 ? tr("%1%, ").arg(m_percent) : QString();
+    return percent + tr("%1 alive, %2 dead, %3 unknown")
         .arg(model.count(DeviceStatus::Alive))
         .arg(model.count(DeviceStatus::Dead))
         .arg(model.count(DeviceStatus::Unknown));

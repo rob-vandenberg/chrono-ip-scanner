@@ -16,21 +16,40 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/core/CMakeLists.txt 0.0.5
+# src/core/CMakeLists.txt 0.0.6
 
 # --- Version history ----------------------------------------------------
+# v0.0.6: Ranges, the local network, manufacturers, the ARP table, the probe and the scanner
 # v0.0.5: The device
 # v0.0.2: Initial release
 
 # What the program does, without any window: it never includes Qt Widgets.
 qt_add_library(chrono_ip_scanner_core STATIC
+    arp_table.cpp
+    arp_table.h
     device.cpp
     device.h
+    ip_ranges.cpp
+    ip_ranges.h
+    local_network.cpp
+    local_network.h
+    manufacturers.cpp
+    manufacturers.h
+    probe.cpp
+    probe.h
+    scanner.cpp
+    scanner.h
     version.cpp
     version.h
 )
 target_include_directories(chrono_ip_scanner_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(chrono_ip_scanner_core PUBLIC Qt6::Core Qt6::Network)
+# The manufacturer list from the public IEEE registry, carried inside the program (REQUIREMENTS.md, B6.6).
+qt_add_resources(chrono_ip_scanner_core chrono_ip_scanner_data
+    PREFIX "/"
+    BASE "${PROJECT_SOURCE_DIR}"
+    FILES "${PROJECT_SOURCE_DIR}/data/manufacturers.tsv"
+)
 # The one place the version lives is the project() line of the top-level CMakeLists.txt (L-1).
 target_compile_definitions(chrono_ip_scanner_core PRIVATE CHRONO_IP_SCANNER_VERSION="${PROJECT_VERSION}")
 chrono_ip_scanner_strict_warnings(chrono_ip_scanner_core)

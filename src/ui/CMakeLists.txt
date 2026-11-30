@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 0.0.5
+# src/ui/CMakeLists.txt 0.0.6
 
 # --- Version history ----------------------------------------------------
+# v0.0.6: The scan
 # v0.0.5: The main window
 # v0.0.4: The program icon and every icon, light and dark
 # v0.0.3: UI scaling, theme and the Settings window
@@ -39,6 +40,7 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     main_window.cpp
     main_window.h
     main_window_menus.cpp
+    main_window_scan.cpp
     range_box.cpp
     range_box.h
     single_instance.cpp

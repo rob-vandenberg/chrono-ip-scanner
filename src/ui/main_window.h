@@ -18,13 +18,15 @@
 #pragma once
 
 #include "device.h"
+#include "scanner.h"
 
 #include <QMainWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 0.0.5
+// main_window.h 0.0.6
 
 // --- Version history ----------------------------------------------------
+// v0.0.6: Scan, Stop, Pause and the progress
 // v0.0.5: The menus, toolbars, range box, Search, tabs, device lists and status bar
 // v0.0.3: Settings > Options... opens the Settings window
 // v0.0.2: Initial release: the title, the size and place kept between starts
@@ -105,6 +107,10 @@ public:
     DeviceView* currentView() const;
     bool isFavoritesShown() const;
     QString statusText() const;
+    bool isScanning() const;
+    // Scan: the ranges in the range box, or the favorites on the Favorites tab (B4, B5.4).
+    void startScan();
+    void stopScan();
 
 protected:
     void closeEvent(QCloseEvent* event) override;
@@ -121,6 +127,11 @@ private:
     void showListActions();
     void setShown(DeviceStatus status, bool shown);
     DeviceListModel& currentModel() const;
+    void makeScan();
+    void showProbed(const ProbeResult& result);
+    void showProgress(int done, int total);
+    void showScanEnded();
+    void showScanning(bool scanning);
 
     QSettings& m_settings;
     Appearance& m_appearance;
@@ -140,6 +151,9 @@ private:
     DeviceView* m_favoritesView = nullptr;
     QLabel* m_statusText = nullptr;
     QProgressBar* m_progress = nullptr;
+    Scanner* m_scanner = nullptr;
+    DeviceListModel* m_scanned = nullptr; // the list the running scan fills
+    int m_percent = -1;                   // shown before the counts while a scan runs
 };
 
 } // namespace chrono_ip_scanner

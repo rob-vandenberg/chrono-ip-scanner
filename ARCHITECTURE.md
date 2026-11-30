@@ -25,3 +25,8 @@ build`).
    `device_list_model` (a device per row, its services and shares under it), `device_filter_model` (Show
    alive/dead/unknown, Search, the IP column sorted by number), `device_view` (the column menu, widths kept, the
    rows under a device drawn from the Name column on).
+10. The scan, in `src/core/`: `ip_ranges` (what the range box takes, at most 65536 addresses), `local_network` (the
+    IP and C buttons), `probe` (an ICMP echo through Linux's unprivileged ping socket, no root needed; a TCP knock),
+    `arp_table` (MAC addresses from /proc/net/arp), `manufacturers` (`data/manufacturers.tsv`, from the public IEEE
+    registry, carried inside the program; rebuilt by a private script), `scanner` (a pool of threads, Pause and
+    Stop). `main_window_scan` joins it to the window.

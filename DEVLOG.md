@@ -36,3 +36,9 @@ test_artwork.
 Menus and toolbars as the reference program's, the range box with its example, Search, the Results and Favorites
 tabs, the device list with its column menu and number sort, the status bar; every part at the measured place.
 Tests: test_main_window; test_program_start updated to the reference first size.
+
+## 30 November 2026: S6, ranges and the alive check (0.0.6)
+
+Range parsing, the IP and C buttons, the alive check (unprivileged ICMP, TCP knock at high accuracy, the ARP table),
+MAC address and manufacturer, Scan/Stop/Pause with the percentage, dead and unknown devices, the ranges kept.
+Tests: test_scan_parts, test_scan (a real ping of 127.0.0.1).

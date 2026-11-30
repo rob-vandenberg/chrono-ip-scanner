@@ -11,7 +11,7 @@ says; the release script runs at the end, when the owner says.
 | S3 | - | Look-ups in the reference program and measurements of its windows | **done** |
 | S4 | 0.0.4 | Artwork: program icon and every icon, light and dark | **done** |
 | S5 | 0.0.5 | Main window: menus, toolbars, range box, Search, tabs, device list, status bar | **done** |
-| S6 | 0.0.6 | Ranges, IP and C buttons, alive check, MAC and manufacturer, Scan/Stop/Pause | open |
+| S6 | 0.0.6 | Ranges, IP and C buttons, alive check, MAC and manufacturer, Scan/Stop/Pause | **done** |
 | S7 | 0.0.7 | Names and resources: DNS, NetBIOS, HTTP/HTTPS/FTP, RDP, shares, user, date | open |
 | S8 | 0.0.8 | Settings sections Performance, Resources, Misc | open |
 | S9 | 0.0.9 | Right-click menus, Tools, action toolbar, Details pane, filters, rename, comments | open |

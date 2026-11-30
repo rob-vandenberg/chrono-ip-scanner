@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 0.0.5 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 0.0.6 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 0.0.5
+# CMakeLists.txt 0.0.6
 
 # --- Version history ----------------------------------------------------
+# v0.0.6: Ranges, alive check, manufacturers, the scan
 # v0.0.5: The main window
 # v0.0.4: The artwork
 # v0.0.3: UI scaling, theme, Settings window
