@@ -20,27 +20,44 @@
 #include "settings/service_editor.h"
 
 #include <QDialogButtonBox>
+#include <QLabel>
+#include <QListWidget>
 #include <QPushButton>
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_window.cpp 1.0.47
+// service_window.cpp 1.0.48
 
 // --- Version history ----------------------------------------------------
+// v1.0.48: In profiles:, every profile with a tick
 // v1.0.47: Initial release
 
 namespace chrono_ip_scanner {
 
-ServiceWindow::ServiceWindow(const ServiceEntry& service, const ServiceList& list, QWidget* parent)
+ServiceWindow::ServiceWindow(const ServiceEntry& service, const ServiceList& list, const QList<ScanProfile>& profiles,
+                             QWidget* parent)
     : QDialog(parent)
     , m_editor(new ServiceEditor)
+    , m_profiles(new QListWidget)
 {
     setWindowTitle(service.key.isEmpty() ? tr("New service") : tr("Edit service"));
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     m_ok = buttons->button(QDialogButtonBox::Ok);
     auto* layout = new QVBoxLayout(this);
     layout->addWidget(m_editor);
-    layout->addStretch(1);
+    // Every profile with a tick; All services asks every service: ticked, and nothing to change. A new service
+    // starts in no profile.
+    layout->addWidget(new QLabel(tr("In profiles:")));
+    m_profiles->setObjectName(QStringLiteral("profiles"));
+    m_profiles->setSelectionMode(QAbstractItemView::NoSelection);
+    for (const ScanProfile& profile : sortedProfiles(profiles)) {
+        auto* item = new QListWidgetItem(profile.name, m_profiles);
+        item->setData(Qt::UserRole, profile.key);
+        const bool on = profile.isAllServices() || (!service.key.isEmpty() && profile.services.contains(service.key));
+        item->setCheckState(on ? Qt::Checked : Qt::Unchecked);
+        item->setFlags(profile.isAllServices() ? Qt::ItemIsUserCheckable : Qt::ItemIsEnabled | Qt::ItemIsUserCheckable);
+    }
+    layout->addWidget(m_profiles, 1);
     layout->addWidget(buttons);
     m_editor->showService(service, list);
     m_editor->focusName();
@@ -55,6 +72,18 @@ ServiceEntry ServiceWindow::service() const
     ServiceEntry service = m_editor->service();
     service.name = service.name.trimmed();
     return service;
+}
+
+QStringList ServiceWindow::tickedProfiles() const
+{
+    QStringList keys;
+    for (int at = 0; at < m_profiles->count(); ++at) {
+        const QListWidgetItem* item = m_profiles->item(at);
+        if (item->checkState() == Qt::Checked && (item->flags() & Qt::ItemIsEnabled)) {
+            keys.append(item->data(Qt::UserRole).toString());
+        }
+    }
+    return keys;
 }
 
 void ServiceWindow::showOk()

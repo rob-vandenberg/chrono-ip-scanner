@@ -21,9 +21,10 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// service_actions.h 1.0.47
+// service_actions.h 1.0.48
 
 // --- Version history ----------------------------------------------------
+// v1.0.48: The profiles ticked in the service window
 // v1.0.47: Initial release: what Settings > Services did, for the section Profiles, Services
 
 class QMenu;
@@ -67,6 +68,9 @@ signals:
     void message(const QString& text);
 
 private:
+    // The service ticked in exactly these profiles.
+    void keepProfiles(const QString& service, const QStringList& ticked);
+
     ScanSetupDraft& m_draft;
     QWidget* m_parent;
 };

@@ -30,9 +30,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_editor.cpp 1.0.35
+// service_editor.cpp 1.0.48
 
 // --- Version history ----------------------------------------------------
+// v1.0.48: No red line for an empty Ports field: the window's OK waits
 // v1.0.35: Initial release
 
 namespace chrono_ip_scanner {
@@ -155,7 +156,20 @@ void ServiceEditor::showProblem()
     const bool begun = !m_service.name.trimmed().isEmpty()
                        || std::any_of(m_service.lines.cbegin(), m_service.lines.cend(),
                                       [](const PortLine& line) { return !line.ports.trimmed().isEmpty(); });
-    const QString problem = begun ? m_service.problem() : QString();
+    // An empty Ports field needs no words: OK of the service's window stays greyed until ports are typed (the owner,
+    // 2 December 2026). A wrong port still says what is wrong, on whichever line it is.
+    QString problem;
+    if (begun && m_service.name.trimmed().isEmpty()) {
+        problem = m_service.problem();
+    }
+    for (const PortLine& line : m_service.lines) {
+        if (!begun || !problem.isEmpty() || line.ports.trimmed().isEmpty()) {
+            continue;
+        }
+        if (const PortList list = readPortList(line.ports); !list.isValid()) {
+            problem = list.error;
+        }
+    }
     m_problem->setText(problem);
     m_problem->setVisible(!problem.isEmpty());
 }

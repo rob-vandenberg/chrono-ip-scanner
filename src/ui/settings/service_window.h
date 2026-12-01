@@ -17,37 +17,44 @@
 
 #pragma once
 
+#include "scan_profiles.h"
 #include "service_list.h"
 
 #include <QDialog>
 
 // --- Version ------------------------------------------------------------
-// service_window.h 1.0.47
+// service_window.h 1.0.48
 
 // --- Version history ----------------------------------------------------
+// v1.0.48: In profiles:, every profile with a tick
 // v1.0.47: Initial release
 
+class QListWidget;
 class QPushButton;
 
 namespace chrono_ip_scanner {
 
 class ServiceEditor;
 
-// The window of one service (REQUIREMENTS.md, B10.3): New service and Edit open it; OK keeps the fields, Cancel
-// leaves the service as it was. OK waits until the service is right.
+// The window of one service (REQUIREMENTS.md, B10.4.1): New service and Edit open it; OK keeps the fields and the
+// profiles ticked, Cancel leaves the service as it was. OK waits until the service is right.
 class ServiceWindow : public QDialog
 {
     Q_OBJECT
 
 public:
-    ServiceWindow(const ServiceEntry& service, const ServiceList& list, QWidget* parent = nullptr);
+    ServiceWindow(const ServiceEntry& service, const ServiceList& list, const QList<ScanProfile>& profiles,
+                  QWidget* parent = nullptr);
     // The service as the fields hold it, its name trimmed.
     ServiceEntry service() const;
+    // The keys of the profiles ticked in "In profiles:"; All services is not among them.
+    QStringList tickedProfiles() const;
 
 private:
     void showOk();
 
     ServiceEditor* m_editor;
+    QListWidget* m_profiles;
     QPushButton* m_ok;
 };
 

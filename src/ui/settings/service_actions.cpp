@@ -33,9 +33,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_actions.cpp 1.0.47
+// service_actions.cpp 1.0.48
 
 // --- Version history ----------------------------------------------------
+// v1.0.48: The profiles ticked in the service window are kept with the service
 // v1.0.47: Initial release: what Settings > Services did, for the section Profiles, Services
 
 namespace chrono_ip_scanner {
@@ -64,7 +65,7 @@ ServiceActions::ServiceActions(ScanSetupDraft& draft, QWidget* parent)
 void ServiceActions::newService(const QString& group)
 {
     ServiceWindow window({.key = {}, .name = {}, .group = group, .lines = {}, .type = QStringLiteral("generic")},
-                         m_draft.services(), m_parent);
+                         m_draft.services(), m_draft.profiles(), m_parent);
     if (window.exec() != QDialog::Accepted) {
         return;
     }
@@ -72,8 +73,8 @@ void ServiceActions::newService(const QString& group)
     service.key = newServiceKey();
     ServiceList list = m_draft.services();
     list.services.append(service);
-    // A new service starts in no profile.
     m_draft.setServices(list);
+    keepProfiles(service.key, window.tickedProfiles());
     emit choose(service.key);
 }
 
@@ -83,7 +84,7 @@ void ServiceActions::editService(const QString& key)
     if (found == nullptr) {
         return;
     }
-    ServiceWindow window(*found, m_draft.services(), m_parent);
+    ServiceWindow window(*found, m_draft.services(), m_draft.profiles(), m_parent);
     if (window.exec() != QDialog::Accepted) {
         return;
     }
@@ -95,7 +96,23 @@ void ServiceActions::editService(const QString& key)
         }
     }
     m_draft.setServices(list);
+    keepProfiles(key, window.tickedProfiles());
     emit choose(key);
+}
+
+void ServiceActions::keepProfiles(const QString& service, const QStringList& ticked)
+{
+    QList<ScanProfile> profiles = m_draft.profiles();
+    for (ScanProfile& profile : profiles) {
+        if (profile.isAllServices()) {
+            continue;
+        }
+        profile.services.removeAll(service);
+        if (ticked.contains(profile.key)) {
+            profile.services.append(service);
+        }
+    }
+    m_draft.setProfiles(profiles);
 }
 
 void ServiceActions::deleteService(const QString& key)

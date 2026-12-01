@@ -31,6 +31,7 @@
 #include <QDialogButtonBox>
 #include <QFile>
 #include <QInputDialog>
+#include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
@@ -47,9 +48,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.0.47
+// test_service_settings.cpp 1.0.48
 
 // --- Version history ----------------------------------------------------
+// v1.0.48: In profiles: in the service window; no red line for empty ports
 // v1.0.47: The services in Profiles, Services: the service window, groups, Export, Import and the predefined list
 // v1.0.41: The profiles a service is ticked in
 // v1.0.35: The services list: tree, edit part, groups, Export and Import
@@ -153,6 +155,8 @@ private slots:
     void a_new_service_takes_the_group_of_what_is_chosen();
     void a_new_service_and_group_show_also_while_hide_unused_is_pushed_in();
     void a_service_is_deleted_after_asking();
+    void in_profiles_shows_the_ticks_and_ok_keeps_them();
+    void an_empty_ports_field_shows_no_red_line_a_wrong_port_does();
     void a_group_with_services_stays_and_an_empty_one_is_deleted_after_asking();
     void groups_are_added_renamed_and_brought_back();
     void export_and_import_with_add_and_replace();
@@ -531,6 +535,69 @@ void TestServiceSettings::delete_stored_data_puts_back_the_predefined_services()
     }
     QCOMPARE(tree(*window)->topLevelItemCount(), 1 + 9);
     window->reject();
+}
+
+void TestServiceSettings::in_profiles_shows_the_ticks_and_ok_keeps_them()
+{
+    {
+        SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+        tree(window)->setCurrentItem(find(tree(window), QStringLiteral("SSH")));
+        QList<Qt::CheckState> seen;
+        bool allChangeable = true;
+        inNext<ServiceWindow>([&seen, &allChangeable](ServiceWindow* edit) {
+            auto* list = edit->findChild<QListWidget*>(QStringLiteral("profiles"));
+            QListWidgetItem* standard = list->findItems(QStringLiteral("Default"), Qt::MatchExactly).value(0);
+            QListWidgetItem* all = list->findItems(QStringLiteral("All services"), Qt::MatchExactly).value(0);
+            seen << standard->checkState() << all->checkState();
+            allChangeable = all->flags().testFlag(Qt::ItemIsEnabled);
+            standard->setCheckState(Qt::Checked);
+            okOf(edit)->click();
+        });
+        section(window)->editChosen();
+        QCOMPARE(seen, QList<Qt::CheckState>({Qt::Unchecked, Qt::Checked}));
+        QVERIFY(!allChangeable);
+        // The list shows the tick at once.
+        QCOMPARE(find(tree(window), QStringLiteral("SSH"))->checkState(0), Qt::Checked);
+        // A new service starts in no profile.
+        QList<Qt::CheckState> fresh;
+        inNext<ServiceWindow>([&fresh](ServiceWindow* edit) {
+            auto* list = edit->findChild<QListWidget*>(QStringLiteral("profiles"));
+            fresh << list->findItems(QStringLiteral("Default"), Qt::MatchExactly).value(0)->checkState()
+                  << list->findItems(QStringLiteral("Web"), Qt::MatchExactly).value(0)->checkState();
+            edit->reject();
+        });
+        section(window)->serviceActions()->newService({});
+        QCOMPARE(fresh, QList<Qt::CheckState>({Qt::Unchecked, Qt::Unchecked}));
+        window.accept();
+    }
+    QVERIFY(readScanSetup(*m_settings).profile(defaultProfileKey)->services.contains(QStringLiteral("ssh")));
+}
+
+void TestServiceSettings::an_empty_ports_field_shows_no_red_line_a_wrong_port_does()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    QList<bool> shown;
+    inNext<ServiceWindow>([&shown](ServiceWindow* edit) {
+        auto* problem = edit->findChild<QLabel*>(QStringLiteral("problem"));
+        QTest::keyClicks(fieldOf(edit, QStringLiteral("name")), QStringLiteral("NAS"));
+        shown << problem->isVisible() << okOf(edit)->isEnabled();
+        QTest::keyClicks(fieldOf(edit, QStringLiteral("ports-0")), QStringLiteral("x"));
+        shown << problem->isVisible();
+        // A wrong port on the second line still says so while the first line is empty.
+        for (QToolButton* each : edit->findChildren<QToolButton*>()) {
+            if (each->toolTip() == QStringLiteral("Add a line of ports")) {
+                each->click();
+                break;
+            }
+        }
+        QTRY_VERIFY(fieldOf(edit, QStringLiteral("ports-1")) != nullptr);
+        fieldOf(edit, QStringLiteral("ports-0"))->clear();
+        QTest::keyClicks(fieldOf(edit, QStringLiteral("ports-1")), QStringLiteral("y"));
+        shown << problem->isVisible();
+        edit->reject();
+    });
+    section(window)->serviceActions()->newService({});
+    QCOMPARE(shown, QList<bool>({false, false, true, true}));
 }
 
 QTEST_MAIN(TestServiceSettings)

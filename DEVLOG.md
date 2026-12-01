@@ -263,3 +263,10 @@ window of its own (New, Edit..., a double-click), its OK greyed until the servic
 services is not deleted. What Settings > Services did lives in service_actions.cpp; section_services is gone.
 Tests: test_service_settings (rewritten), test_profile_settings, test_settings_window, test_main_window,
 test_scan_profiles.
+
+## 2 December 2026: Profiles, Services, part 2 (1.0.48)
+
+The service window got "In profiles:", every profile with a tick (All services ticked and greyed, a new service in
+none); OK keeps the ticks with the service, and the list shows them at once. An empty Ports field no longer shows
+the red "Type one or more ports..." line: OK stays greyed until ports are typed; a wrong port still says what is
+wrong. Tests: test_service_settings, test_profile_settings, test_settings_window.

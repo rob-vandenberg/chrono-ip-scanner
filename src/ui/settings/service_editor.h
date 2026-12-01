@@ -22,9 +22,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// service_editor.h 1.0.35
+// service_editor.h 1.0.48
 
 // --- Version history ----------------------------------------------------
+// v1.0.48: The fields of the service's window
 // v1.0.35: Initial release
 
 class QComboBox;
@@ -34,7 +35,7 @@ class QLineEdit;
 
 namespace chrono_ip_scanner {
 
-// The edit part of Settings > Services (REQUIREMENTS.md, B10.4): the service chosen in the tree, field by field:
+// The fields of the service's window (REQUIREMENTS.md, B10.4.1), field by field:
 // Name, Group, its lines of ports each with a protocol, and its service type. Typing a usual port (25) proposes its
 // type (SMTP) until the person picks a type themselves.
 class ServiceEditor : public QWidget
