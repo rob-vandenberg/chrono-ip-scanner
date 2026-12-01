@@ -28,9 +28,10 @@
 #include <atomic>
 
 // --- Version ------------------------------------------------------------
-// service_probe.h 1.0.34
+// service_probe.h 1.0.36
 
 // --- Version history ----------------------------------------------------
+// v1.0.36: chosenServices is gone: the profiles choose (scan_profiles.h)
 // v1.0.34: The requests of one service of the services list, asked by its service type
 // v1.0.32: Initial release
 
@@ -47,10 +48,6 @@ struct ServiceRequest
     ServiceProtocol protocol = ServiceProtocol::Tcp;
     ServiceAsk ask = ServiceAsk::Connect; // how it is asked on TCP; on UDP the catalogue's query, else Empty
 };
-
-// The ticked services of Settings > Services, then the services of Settings > Custom services that are on and right,
-// one request per port.
-QList<ServiceRequest> chosenServices(const QSettings& settings);
 
 // One request per port of a service of Settings > Services (B10.4), each asked as its service type says, on
 // whatever port; nothing for a service that is not right.

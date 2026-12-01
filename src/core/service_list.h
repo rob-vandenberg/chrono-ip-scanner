@@ -19,6 +19,7 @@
 
 #include "service_catalog.h"
 
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QList>
@@ -28,9 +29,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// service_list.h 1.0.35
+// service_list.h 1.0.36
 
 // --- Version history ----------------------------------------------------
+// v1.0.36: addServiceList says which keys of the file became keys of the list
 // v1.0.35: The export file; Import with Add
 // v1.0.33: Initial release
 
@@ -97,8 +99,9 @@ QJsonObject serviceListToJson(const ServiceList& list);
 std::optional<ServiceList> serviceListFromJson(const QJsonObject& json, QString* why, bool strict = true);
 
 // Import... with Add: a group of the same key or name (in any letter case) is the same group; a service of the same
-// key, or of the same name in the same group, is replaced where it stands; the rest is added.
-ServiceList addServiceList(ServiceList mine, const ServiceList& added);
+// key, or of the same name in the same group, is replaced where it stands; the rest is added. `renamed` gets the
+// file's keys that are now another key of the list, so that the file's profiles keep their ticks.
+ServiceList addServiceList(ServiceList mine, const ServiceList& added, QHash<QString, QString>* renamed = nullptr);
 
 // The file Export... writes: {"program": "Chrono IP Scanner", "format": 2, "groups", "services", "profiles"}.
 QByteArray scanSetupFile(const ServiceList& list, const QJsonArray& profiles);

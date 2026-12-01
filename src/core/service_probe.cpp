@@ -17,7 +17,6 @@
 
 #include "service_probe.h"
 
-#include "custom_services.h"
 #include "port_list.h"
 #include "resource_probe.h"
 #include "service_type.h"
@@ -38,9 +37,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// service_probe.cpp 1.0.34
+// service_probe.cpp 1.0.36
 
 // --- Version history ----------------------------------------------------
+// v1.0.36: chosenServices is gone: the profiles choose (scan_profiles.h)
 // v1.0.34: requestsOf: a service asked by its service type on any port
 // v1.0.32: Initial release
 
@@ -289,38 +289,6 @@ void askUdp(quint32 address, const QList<ServiceRequest>& requests, const std::v
 }
 
 } // namespace
-
-QList<ServiceRequest> chosenServices(const QSettings& settings)
-{
-    QList<ServiceRequest> requests;
-    for (const ServiceGroup& group : serviceCatalog()) {
-        for (const CatalogService& service : group.services) {
-            if (isTicked(settings, service)) {
-                requests.append({.name = service.name,
-                                 .kind = service.kind,
-                                 .port = service.port,
-                                 .protocol = service.protocol,
-                                 .ask = service.ask});
-            }
-        }
-    }
-    for (const CustomService& service : readCustomServices(settings)) {
-        // A service that is off, or not right yet, is not asked for (B10.5).
-        if (!service.on || !service.problem().isEmpty()) {
-            continue;
-        }
-        for (const CustomPortLine& line : service.lines) {
-            for (const quint16 port : readPortList(line.ports).ports()) {
-                requests.append({.name = service.name.trimmed(),
-                                 .kind = DeviceService::Kind::Other,
-                                 .port = port,
-                                 .protocol = line.protocol,
-                                 .ask = line.protocol == ServiceProtocol::Udp ? ServiceAsk::Empty : ServiceAsk::Connect});
-            }
-        }
-    }
-    return requests;
-}
 
 QList<ServiceRequest> requestsOf(const ServiceEntry& service)
 {

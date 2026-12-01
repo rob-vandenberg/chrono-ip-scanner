@@ -15,7 +15,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-#include "custom_services.h"
 #include "port_list.h"
 #include "service_catalog.h"
 #include "service_probe.h"
@@ -33,9 +32,10 @@
 #include <thread>
 
 // --- Version ------------------------------------------------------------
-// test_services.cpp 1.0.34
+// test_services.cpp 1.0.36
 
 // --- Version history ----------------------------------------------------
+// v1.0.36: The tests of the 1.0.32 own services and ticks moved to test_scan_profiles and test_service_list
 // v1.0.34: Service types: asked on any port; proposed by the port
 // v1.0.32: Initial release
 
@@ -44,12 +44,6 @@ using namespace chrono_ip_scanner;
 namespace {
 
 const quint32 localHost = QHostAddress(QHostAddress::LocalHost).toIPv4Address();
-
-CustomService own(const QString& name, const QString& ports, ServiceProtocol protocol = ServiceProtocol::Tcp,
-                  bool on = true)
-{
-    return {.name = name, .group = {}, .on = on, .lines = {{.ports = ports, .protocol = protocol}}};
-}
 
 // Runs the probe on a thread of its own, so that the test servers, which need this thread's events, can answer.
 void askOnTheSide(const QList<ServiceRequest>& requests, QList<DeviceService>& found)
@@ -140,114 +134,6 @@ private slots:
             }
         }
         QCOMPARE(captions, QStringList({"DNS (53, TCP and UDP)", "NTP (123, UDP)", "mDNS (5353, UDP)"}));
-    }
-
-    void the_ticks_of_resources_are_carried_over()
-    {
-        QTemporaryDir folder;
-        QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
-        settings.setValue(QStringLiteral("resources/http"), false);
-        settings.setValue(QStringLiteral("resources/rdp"), true);
-        QStringList ticked;
-        for (const ServiceGroup& group : serviceCatalog()) {
-            for (const CatalogService& service : group.services) {
-                if (isTicked(settings, service)) {
-                    ticked.append(service.id);
-                }
-            }
-        }
-        QCOMPARE(ticked, QStringList({"https", "rdp", "ftp"}));
-        // Its own tick wins over the old one.
-        settings.setValue(QStringLiteral("services/rdp"), false);
-        QCOMPARE(chosenServices(settings).size(), 2);
-    }
-
-    void the_scan_asks_the_ticked_services_and_the_custom_ones_that_are_on_and_right()
-    {
-        QTemporaryDir folder;
-        QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
-        writeCustomServices(settings, {own(QStringLiteral("Home Assistant"), QStringLiteral("8123, 8200-8201")),
-                                       own(QStringLiteral("Off"), QStringLiteral("9000"), ServiceProtocol::Tcp, false),
-                                       own(QStringLiteral("Wrong"), QStringLiteral("9000-8000")),
-                                       own(QStringLiteral("Game"), QStringLiteral("27015"), ServiceProtocol::Udp)});
-        const QList<ServiceRequest> requests = chosenServices(settings);
-        QStringList asked;
-        for (const ServiceRequest& request : requests) {
-            asked.append(request.name + QLatin1Char(' ') + QString::number(request.port));
-        }
-        QCOMPARE(asked, QStringList({"HTTP 80", "HTTPS 443", "FTP 21", "Home Assistant 8123", "Home Assistant 8200",
-                                     "Home Assistant 8201", "Game 27015"}));
-        QCOMPARE(requests.last().ask, ServiceAsk::Empty);
-        QCOMPARE(requests.at(3).kind, DeviceService::Kind::Other);
-    }
-
-    void the_custom_services_are_kept_as_typed_wrong_ports_and_off_included()
-    {
-        QTemporaryDir folder;
-        QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
-        CustomService two = own(QStringLiteral("Two lines"), QStringLiteral("22"));
-        two.group = QStringLiteral("Mine");
-        two.lines.append({.ports = QStringLiteral("53"), .protocol = ServiceProtocol::TcpAndUdp});
-        const QList<CustomService> kept = {two, own(QStringLiteral("Wrong"), QStringLiteral("70000"), ServiceProtocol::Udp, false)};
-        writeCustomServices(settings, kept);
-        const QList<CustomService> read = readCustomServices(settings);
-        QCOMPARE(read.size(), 2);
-        QCOMPARE(read.first().group, QStringLiteral("Mine"));
-        QCOMPARE(read.first().lines.last().protocol, ServiceProtocol::TcpAndUdp);
-        QCOMPARE(read.last().lines.first().ports, QStringLiteral("70000"));
-        QVERIFY(!read.last().on);
-        QVERIFY(!read.last().problem().isEmpty());
-    }
-
-    void an_exported_list_is_read_back()
-    {
-        CustomService service = own(QStringLiteral("Printer panel"), QStringLiteral("8080, 9000-9001"));
-        service.group = QStringLiteral("Printing");
-        const QList<CustomService> list = {service, own(QStringLiteral("Off one"), QStringLiteral("161"),
-                                                         ServiceProtocol::Udp, false)};
-        const QByteArray json = customServicesToJson(list);
-        QVERIFY(json.contains("\"program\": \"Chrono IP Scanner\""));
-        QVERIFY(json.contains("\"format\": 1"));
-        QString why;
-        const auto read = customServicesFromJson(json, &why);
-        QVERIFY2(read.has_value(), qPrintable(why));
-        QCOMPARE(read->size(), 2);
-        QCOMPARE(read->first().name, QStringLiteral("Printer panel"));
-        QCOMPARE(read->first().group, QStringLiteral("Printing"));
-        QCOMPARE(read->first().lines.first().ports, QStringLiteral("8080, 9000-9001"));
-        QVERIFY(!read->last().on);
-        QCOMPARE(read->last().lines.first().protocol, ServiceProtocol::Udp);
-    }
-
-    void a_broken_file_is_refused_and_says_why()
-    {
-        const QByteArray broken[] = {
-            "not json at all",
-            R"({"program": "Something else", "format": 1, "services": []})",
-            R"({"program": "Chrono IP Scanner", "format": 2, "services": []})",
-            R"({"program": "Chrono IP Scanner", "format": 1, "services": [{"name": "", "ports": [{"ports": "22", "protocol": "TCP"}]}]})",
-            R"({"program": "Chrono IP Scanner", "format": 1, "services": [{"name": "X", "ports": [{"ports": "22", "protocol": "SCTP"}]}]})",
-            R"({"program": "Chrono IP Scanner", "format": 1, "services": [{"name": "X", "ports": [{"ports": "99999", "protocol": "TCP"}]}]})",
-            R"({"program": "Chrono IP Scanner", "format": 1, "services": [{"name": "X", "ports": []}]})",
-        };
-        for (const QByteArray& file : broken) {
-            QString why;
-            QVERIFY2(!customServicesFromJson(file, &why).has_value(), file.constData());
-            QVERIFY2(!why.isEmpty(), file.constData());
-        }
-    }
-
-    void add_replaces_a_service_of_the_same_name_and_adds_the_rest()
-    {
-        const QList<CustomService> mine = {own(QStringLiteral("NAS"), QStringLiteral("5000")),
-                                           own(QStringLiteral("Camera"), QStringLiteral("554"))};
-        const QList<CustomService> added = {own(QStringLiteral("nas"), QStringLiteral("5001")),
-                                            own(QStringLiteral("Robot"), QStringLiteral("8000"))};
-        const QList<CustomService> result = addCustomServices(mine, added);
-        QCOMPARE(result.size(), 3);
-        QCOMPARE(result.at(0).lines.first().ports, QStringLiteral("5001"));
-        QCOMPARE(result.at(1).name, QStringLiteral("Camera"));
-        QCOMPARE(result.at(2).name, QStringLiteral("Robot"));
     }
 
     void the_greetings_lose_their_numbers()

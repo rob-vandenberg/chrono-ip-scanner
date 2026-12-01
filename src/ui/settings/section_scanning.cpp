@@ -19,7 +19,6 @@
 
 #include "settings/settings_section_registry.h"
 
-#include "custom_services.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -36,9 +35,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_scanning.cpp 1.0.35
+// section_scanning.cpp 1.0.36
 
 // --- Version history ----------------------------------------------------
+// v1.0.36: Delete stored data: the 1.0.32 own services by their group name
 // v1.0.35: Delete stored data puts back the predefined services
 // v1.0.32: HTTP, HTTPS, FTP and RDP moved to Settings > Services; Delete stored data removes the custom services
 // v0.0.8: Initial release: Performance, Resources and Misc
@@ -226,7 +226,7 @@ void MiscSection::deleteStoredData()
     for (const char* group : {"favorites", "devices", "scan"}) {
         m_settings.remove(QLatin1String(group));
     }
-    m_settings.remove(customServicesGroup);
+    m_settings.remove(QStringLiteral("custom-services"));
     m_settings.remove(QStringLiteral("scan-setup"));
     emit storedDataDeleted();
 }

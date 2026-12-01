@@ -29,9 +29,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_list.cpp 1.0.35
+// service_list.cpp 1.0.36
 
 // --- Version history ----------------------------------------------------
+// v1.0.36: addServiceList says which keys of the file became keys of the list
 // v1.0.35: The export file; Import with Add
 // v1.0.33: Initial release
 
@@ -359,7 +360,7 @@ ServiceList readServiceList(const QSettings& settings)
     return list;
 }
 
-ServiceList addServiceList(ServiceList mine, const ServiceList& added)
+ServiceList addServiceList(ServiceList mine, const ServiceList& added, QHash<QString, QString>* renamed)
 {
     // Their group keys, as this list knows the same groups.
     QHash<QString, QString> groupOf;
@@ -381,6 +382,9 @@ ServiceList addServiceList(ServiceList mine, const ServiceList& added)
                    || (each.group == service.group && each.name.compare(service.name, Qt::CaseInsensitive) == 0);
         });
         if (same != mine.services.end()) {
+            if (renamed != nullptr && service.key != same->key) {
+                renamed->insert(service.key, same->key);
+            }
             service.key = same->key;
             *same = service;
         } else {

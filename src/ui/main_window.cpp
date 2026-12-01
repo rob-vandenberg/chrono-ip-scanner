@@ -23,6 +23,7 @@
 #include "device_view.h"
 #include "fixed_places.h"
 #include "range_box.h"
+#include "scan_profiles.h"
 #include "settings/program_scale.h"
 #include "settings/section_scanning.h"
 #include "settings/settings_section_registry.h"
@@ -43,9 +44,10 @@
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.0.35
+// main_window.cpp 1.0.36
 
 // --- Version history ----------------------------------------------------
+// v1.0.36: User and Date follow the chosen profile
 // v1.0.35: Delete stored data empties the open Services section
 // v1.0.32: Delete stored data also empties the open Custom services section
 // v0.0.29: The update made with the window
@@ -305,8 +307,8 @@ void MainWindow::applySettings()
     m_resultsView->setAlternatingRowColors(alternate);
     m_favoritesView->setAlternatingRowColors(alternate);
     // User and Date can be shown only while they are scanned (B6.2).
-    const bool userOrDate = m_settings.value(QStringLiteral("resources/user"), false).toBool()
-                            || m_settings.value(QStringLiteral("resources/date"), false).toBool();
+    const ScanProfile profile = chosenProfile(m_settings);
+    const bool userOrDate = profile.user || profile.date;
     m_resultsView->setUserAndDateAvailable(userOrDate);
     m_favoritesView->setUserAndDateAvailable(userOrDate);
 }

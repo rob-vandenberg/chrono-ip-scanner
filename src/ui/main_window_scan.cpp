@@ -22,6 +22,7 @@
 #include "local_network.h"
 #include "manufacturers.h"
 #include "range_box.h"
+#include "scan_profiles.h"
 #include "service_probe.h"
 #include "settings/section_scanning.h"
 #include "toolbar_icon.h"
@@ -33,9 +34,10 @@
 #include <QTabWidget>
 
 // --- Version ------------------------------------------------------------
-// main_window_scan.cpp 1.0.32
+// main_window_scan.cpp 1.0.36
 
 // --- Version history ----------------------------------------------------
+// v1.0.36: What a scan asks comes from the chosen profile
 // v1.0.32: The services of Settings > Services and Custom services
 // v0.0.9: Rescan of chosen devices; kept names and comments
 // v0.0.8: Settings > Performance and Misc
@@ -110,14 +112,14 @@ void MainWindow::scanAddresses(const QList<quint32>& addresses, DeviceListModel*
     options.highAccuracy = m_settings.value(scan_settings::highAccuracy, true).toBool();
     options.parallel = scan_settings::parallelFor(m_settings.value(scan_settings::speed, scan_settings::standardSpeed).toInt());
     options.netbiosCharset = m_settings.value(scan_settings::netbiosCharset, scan_settings::standardCharset).toString().toLatin1();
-    const auto resource = [this](const char* key, bool byDefault) {
-        return m_settings.value(QStringLiteral("resources/") + QLatin1String(key), byDefault).toBool();
-    };
-    options.shares = resource("shares", options.shares);
-    options.netbiosGroup = resource("netbios-group", options.netbiosGroup);
-    options.user = resource("user", options.user);
-    options.date = resource("date", options.date);
-    options.services = chosenServices(m_settings);
+    // What every living device is asked: the chosen profile (B10.3).
+    const ScanSetup setup = readScanSetup(m_settings);
+    const ScanProfile profile = chosenProfile(m_settings);
+    options.shares = profile.shares;
+    options.netbiosGroup = profile.netbiosGroup;
+    options.user = profile.user;
+    options.date = profile.date;
+    options.services = requestsFor(profile, setup.services);
     showScanning(true);
     m_scanner->start(addresses, options);
 }
