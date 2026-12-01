@@ -21,9 +21,10 @@
 #include <QSettings>
 
 // --- Version ------------------------------------------------------------
-// service_catalog.cpp 1.0.32
+// service_catalog.cpp 1.0.33
 
 // --- Version history ----------------------------------------------------
+// v1.0.33: Every group has a key
 // v1.0.32: Initial release
 
 namespace chrono_ip_scanner {
@@ -45,12 +46,12 @@ QList<ServiceGroup> makeCatalog()
 {
     // HTTP, HTTPS, FTP and RDP were ticks of Settings > Resources: they keep the person's tick and its standard.
     return {
-        {group(QT_TRANSLATE_NOOP("ServiceGroups", "Web")),
+        {"web", group(QT_TRANSLATE_NOOP("ServiceGroups", "Web")),
          {{"http", "HTTP", 80, tcp, Ask::Http, Kind::Http, true, "resources/http"},
           {"https", "HTTPS", 443, tcp, Ask::Https, Kind::Https, true, "resources/https"},
           {"http-8080", "HTTP", 8080, tcp, Ask::Http, Kind::Http, false, {}},
           {"https-8443", "HTTPS", 8443, tcp, Ask::Https, Kind::Https, false, {}}}},
-        {group(QT_TRANSLATE_NOOP("ServiceGroups", "Email")),
+        {"email", group(QT_TRANSLATE_NOOP("ServiceGroups", "Email")),
          {{"smtp", "SMTP", 25, tcp, Ask::Greeting, Kind::Other, false, {}},
           {"smtps", "SMTPS", 465, tcp, Ask::Connect, Kind::Other, false, {}},
           {"submission", "Submission", 587, tcp, Ask::Greeting, Kind::Other, false, {}},
@@ -58,35 +59,35 @@ QList<ServiceGroup> makeCatalog()
           {"pop3s", "POP3S", 995, tcp, Ask::Connect, Kind::Other, false, {}},
           {"imap", "IMAP", 143, tcp, Ask::Greeting, Kind::Other, false, {}},
           {"imaps", "IMAPS", 993, tcp, Ask::Connect, Kind::Other, false, {}}}},
-        {group(QT_TRANSLATE_NOOP("ServiceGroups", "Remote access")),
+        {"remote-access", group(QT_TRANSLATE_NOOP("ServiceGroups", "Remote access")),
          {{"ssh", "SSH", 22, tcp, Ask::Greeting, Kind::Ssh, false, {}},
           {"telnet", "Telnet", 23, tcp, Ask::Connect, Kind::Telnet, false, {}},
           {"rdp", "RDP", 3389, tcp, Ask::Connect, Kind::Rdp, false, "resources/rdp"},
           {"vnc", "VNC", 5900, tcp, Ask::Connect, Kind::Other, false, {}}}},
-        {group(QT_TRANSLATE_NOOP("ServiceGroups", "File transfer")),
+        {"file-transfer", group(QT_TRANSLATE_NOOP("ServiceGroups", "File transfer")),
          {{"ftp", "FTP", 21, tcp, Ask::Greeting, Kind::Ftp, true, "resources/ftp"},
           {"ftps", "FTPS", 990, tcp, Ask::Connect, Kind::Other, false, {}},
           {"nfs", "NFS", 2049, tcp, Ask::Connect, Kind::Other, false, {}},
           {"rsync", "rsync", 873, tcp, Ask::Connect, Kind::Other, false, {}}}},
-        {group(QT_TRANSLATE_NOOP("ServiceGroups", "Name and time")),
+        {"name-and-time", group(QT_TRANSLATE_NOOP("ServiceGroups", "Name and time")),
          {{"dns", "DNS", 53, both, Ask::Dns, Kind::Other, false, {}},
           {"ntp", "NTP", 123, udp, Ask::Ntp, Kind::Other, false, {}},
           {"mdns", "mDNS", 5353, udp, Ask::Mdns, Kind::Other, false, {}}}},
-        {group(QT_TRANSLATE_NOOP("ServiceGroups", "Printing")),
+        {"printing", group(QT_TRANSLATE_NOOP("ServiceGroups", "Printing")),
          {{"ipp", "IPP", 631, tcp, Ask::Connect, Kind::Other, false, {}},
           {"lpd", "LPD", 515, tcp, Ask::Connect, Kind::Other, false, {}},
           {"raw-printing", "Raw printing", 9100, tcp, Ask::Connect, Kind::Other, false, {}}}},
-        {group(QT_TRANSLATE_NOOP("ServiceGroups", "Directory")),
+        {"directory", group(QT_TRANSLATE_NOOP("ServiceGroups", "Directory")),
          {{"ldap", "LDAP", 389, tcp, Ask::Connect, Kind::Other, false, {}},
           {"ldaps", "LDAPS", 636, tcp, Ask::Connect, Kind::Other, false, {}},
           {"kerberos", "Kerberos", 88, tcp, Ask::Connect, Kind::Other, false, {}}}},
-        {group(QT_TRANSLATE_NOOP("ServiceGroups", "Databases")),
+        {"databases", group(QT_TRANSLATE_NOOP("ServiceGroups", "Databases")),
          {{"mysql", "MySQL", 3306, tcp, Ask::Connect, Kind::Other, false, {}},
           {"postgresql", "PostgreSQL", 5432, tcp, Ask::Connect, Kind::Other, false, {}},
           {"sql-server", "SQL Server", 1433, tcp, Ask::Connect, Kind::Other, false, {}},
           {"redis", "Redis", 6379, tcp, Ask::Connect, Kind::Other, false, {}},
           {"mongodb", "MongoDB", 27017, tcp, Ask::Connect, Kind::Other, false, {}}}},
-        {group(QT_TRANSLATE_NOOP("ServiceGroups", "Network devices")),
+        {"network-devices", group(QT_TRANSLATE_NOOP("ServiceGroups", "Network devices")),
          {{"snmp", "SNMP", 161, udp, Ask::Snmp, Kind::Other, false, {}},
           {"upnp", "UPnP", 1900, udp, Ask::Upnp, Kind::Other, false, {}},
           {"mqtt", "MQTT", 1883, tcp, Ask::Connect, Kind::Other, false, {}},

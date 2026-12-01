@@ -23,9 +23,10 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// service_catalog.h 1.0.32
+// service_catalog.h 1.0.33
 
 // --- Version history ----------------------------------------------------
+// v1.0.33: Every group has a key
 // v1.0.32: Initial release
 
 class QSettings;
@@ -64,6 +65,7 @@ struct CatalogService
 
 struct ServiceGroup
 {
+    QString key{};  // "web": what a services list and its profiles know the group by
     QString name{}; // "Web"
     QList<CatalogService> services{};
 };

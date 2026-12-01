@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono IP Scanner, a program that finds the devices on a network.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#pragma once
+
+#include "service_catalog.h"
+
+#include <QJsonObject>
+#include <QList>
+#include <QString>
+#include <QStringList>
+
+#include <optional>
+
+// --- Version ------------------------------------------------------------
+// service_list.h 1.0.33
+
+// --- Version history ----------------------------------------------------
+// v1.0.33: Initial release
+
+class QSettings;
+
+namespace chrono_ip_scanner {
+
+// One line of ports of a service: "22, 25, 8876-8889" on TCP.
+struct PortLine
+{
+    QString ports{};
+    ServiceProtocol protocol = ServiceProtocol::Tcp;
+};
+
+// A group of Settings > Services (REQUIREMENTS.md, B10.4): a folder of services.
+struct ServiceGroupEntry
+{
+    QString key{}; // never changes, also when the group is renamed; a predefined group keeps its catalogue key
+    QString name{};
+};
+
+// A service of Settings > Services. Every service is the person's to change or delete; a predefined one only
+// started out in the list.
+struct ServiceEntry
+{
+    QString key{};   // never changes; what the profiles tick
+    QString name{};
+    QString group{}; // the key of its group; empty for a service outside any group
+    QList<PortLine> lines{};
+    QString type = QStringLiteral("generic"); // its service type: how it is asked (service_type.h)
+
+    // Why the service cannot be asked for (no name, ports that are not right); empty when it can.
+    QString problem() const;
+    // The lowest port of its lines; 0 when none is right.
+    quint16 lowestPort() const;
+};
+
+struct ServiceList
+{
+    QList<ServiceGroupEntry> groups{};
+    QList<ServiceEntry> services{};
+
+    const ServiceGroupEntry* group(const QString& key) const;
+    const ServiceEntry* service(const QString& key) const;
+    // The groups, then the services of one group (empty: those outside any group), each sorted by name.
+    QList<ServiceGroupEntry> sortedGroups() const;
+    QList<ServiceEntry> servicesIn(const QString& groupKey) const;
+};
+
+// The list a new installation starts with: the nine groups of the catalogue and their 37 services.
+ServiceList predefinedServiceList();
+// How many of the group's predefined services the list misses (a service moved to another group is not missing).
+int missingPredefined(const ServiceList& list, const QString& groupKey);
+// Adds the predefined group when the list misses it, and its predefined services the list misses, into it.
+ServiceList withPredefinedGroup(ServiceList list, const QString& groupKey);
+// A key for a group or service of the person's own.
+QString newServiceKey();
+
+// The list as JSON: {"groups": [{"key", "name"}], "services": [{"key", "name", "group", "type", "ports": [{"ports",
+// "protocol"}]}]}.
+QJsonObject serviceListToJson(const ServiceList& list);
+// Nothing when it is not such a list; `why` then says what is wrong. Not `strict`: a service that is not right is
+// kept as it is (the settings file); `strict`: it makes the list wrong (a file to import).
+std::optional<ServiceList> serviceListFromJson(const QJsonObject& json, QString* why, bool strict = true);
+
+// The list as the settings file keeps it. Before 1.0.33 there was none: then the predefined list, with the person's
+// own services of 1.0.32 added (into groups of their group's name).
+ServiceList readServiceList(const QSettings& settings);
+void writeServiceList(QSettings& settings, const ServiceList& list);
+
+// "TCP", "UDP", "TCP+UDP".
+QString protocolText(ServiceProtocol protocol);
+std::optional<ServiceProtocol> protocolFromText(const QString& text);
+
+} // namespace chrono_ip_scanner
