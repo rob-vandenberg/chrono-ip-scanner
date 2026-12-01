@@ -3,7 +3,10 @@
   <title>chrono-ip-scanner.svg</title>
   <g id="Layer_1" data-name="Layer 1">
     <path d="M26 0 L102 0 C116.359 0 128 11.641 128 26 L128 102 C128 116.359 116.359 128 102 128 L26 128 C11.641 128 0 116.359 0 102 L0 26 C0 11.641 11.641 0 26 0 Z" fill="#2873c2"/>
-    <text transform="matrix(1 0 0 1 25.596 75.955)" x="0" y="0" xml:space="preserve" font-family="&apos;Noto Sans&apos;, sans-serif" font-size="80" font-weight="bold" fill="#ffffff" letter-spacing="2.4"><tspan x="0" y="0">IP</tspan></text>
+    <g>
+      <polygon points="54.583,79.005 27.5,79.005 27.5,71.838 34.75,68.505 34.75,30.005 27.5,26.672 27.5,19.505 54.583,19.505 54.583,26.672 47.333,30.005 47.333,68.505 54.583,71.838" fill="#ffffff"/>
+      <path d="M85.417 19.505 C93.083 19.505 98.681 21.158 102.208 24.463 C105.736 27.769 107.5 32.311 107.5 38.088 C107.5 41.532 106.778 44.769 105.333 47.797 C103.889 50.824 101.486 53.255 98.125 55.088 C94.764 56.922 90.194 57.838 84.417 57.838 L79 57.838 L79 79.005 L66.417 79.005 L66.417 19.505 Z M84.75 29.838 L79 29.838 L79 47.505 L83.167 47.505 C86.723 47.505 89.542 46.797 91.625 45.38 C93.708 43.963 94.75 41.672 94.75 38.505 C94.75 32.728 91.417 29.838 84.75 29.838 Z" fill="#ffffff"/>
+    </g>
     <g>
       <circle cx="97" cy="93" r="23" fill="#ed8936" stroke="#ffffff" stroke-width="6"/>
       <polyline points="97,79 97,93 106,99" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
