@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/core/CMakeLists.txt 1.0.33
+# src/core/CMakeLists.txt 1.0.34
 
 # --- Version history ----------------------------------------------------
+# v1.0.34: Service types
 # v1.0.33: The services list
 # v1.0.32: The service catalogue, the port notation, the custom services and the service probe
 # v0.0.12: The release check
@@ -63,6 +64,8 @@ qt_add_library(chrono_ip_scanner_core STATIC
     service_catalog.h
     service_list.cpp
     service_list.h
+    service_type.cpp
+    service_type.h
     service_probe.cpp
     service_probe.h
     scanner.h

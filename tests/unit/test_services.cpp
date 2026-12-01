@@ -19,6 +19,7 @@
 #include "port_list.h"
 #include "service_catalog.h"
 #include "service_probe.h"
+#include "service_type.h"
 
 #include <QHostAddress>
 #include <QSettings>
@@ -32,9 +33,10 @@
 #include <thread>
 
 // --- Version ------------------------------------------------------------
-// test_services.cpp 1.0.32
+// test_services.cpp 1.0.34
 
 // --- Version history ----------------------------------------------------
+// v1.0.34: Service types: asked on any port; proposed by the port
 // v1.0.32: Initial release
 
 using namespace chrono_ip_scanner;
@@ -342,6 +344,49 @@ private slots:
               .protocol = ServiceProtocol::TcpAndUdp, .ask = ServiceAsk::Connect}}, found);
         QCOMPARE(found.size(), 1);
         QCOMPARE(found.first().protocol, DeviceService::Protocol::Tcp);
+    }
+
+    void the_service_types_start_with_generic_and_a_usual_port_proposes_its_type()
+    {
+        QCOMPARE(serviceTypes().size(), 21);
+        QCOMPARE(serviceTypes().first().key, QStringLiteral("generic"));
+        QCOMPARE(typeForPort(25).key, QStringLiteral("smtp"));
+        QCOMPARE(typeForPort(53).protocol, ServiceProtocol::TcpAndUdp);
+        QCOMPARE(typeForPort(12345).key, QStringLiteral("generic"));
+        QCOMPARE(serviceType(QStringLiteral("nonsense")).key, QStringLiteral("generic"));
+        QCOMPARE(serviceType(QStringLiteral("ssh")).kind, DeviceService::Kind::Ssh);
+    }
+
+    void a_service_is_asked_as_its_type_on_any_port()
+    {
+        QTcpServer server;
+        QVERIFY(server.listen(QHostAddress::LocalHost));
+        connect(&server, &QTcpServer::newConnection, &server, [&server] {
+            while (QTcpSocket* client = server.nextPendingConnection()) {
+                client->write("220 forwarded.example ESMTP\r\n");
+                client->flush();
+            }
+        });
+        const ServiceEntry forwarded{.key = QStringLiteral("own-1"), .name = QStringLiteral("Mail via forward"), .group = {},
+                                     .lines = {{.ports = QString::number(server.serverPort()), .protocol = ServiceProtocol::Tcp}},
+                                     .type = QStringLiteral("smtp")};
+        const QList<ServiceRequest> requests = requestsOf(forwarded);
+        QCOMPARE(requests.size(), 1);
+        QCOMPARE(requests.first().ask, ServiceAsk::Greeting);
+        QList<DeviceService> found;
+        askOnTheSide(requests, found);
+        QCOMPARE(found.size(), 1);
+        QCOMPARE(found.first().banner, QStringLiteral("forwarded.example ESMTP"));
+        // A Generic service on the same port only says that it answers.
+        ServiceEntry generic = forwarded;
+        generic.type = QStringLiteral("generic");
+        found.clear();
+        askOnTheSide(requestsOf(generic), found);
+        QCOMPARE(found.size(), 1);
+        QCOMPARE(found.first().banner, QString());
+        // A service that is not right is not asked.
+        generic.lines.first().ports = QStringLiteral("0");
+        QVERIFY(requestsOf(generic).isEmpty());
     }
 
     void ports_at_once_stay_within_what_the_program_may_open()

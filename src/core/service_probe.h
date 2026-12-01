@@ -19,6 +19,7 @@
 
 #include "device.h"
 #include "service_catalog.h"
+#include "service_list.h"
 
 #include <QByteArray>
 #include <QList>
@@ -27,9 +28,10 @@
 #include <atomic>
 
 // --- Version ------------------------------------------------------------
-// service_probe.h 1.0.32
+// service_probe.h 1.0.34
 
 // --- Version history ----------------------------------------------------
+// v1.0.34: The requests of one service of the services list, asked by its service type
 // v1.0.32: Initial release
 
 class QSettings;
@@ -49,6 +51,10 @@ struct ServiceRequest
 // The ticked services of Settings > Services, then the services of Settings > Custom services that are on and right,
 // one request per port.
 QList<ServiceRequest> chosenServices(const QSettings& settings);
+
+// One request per port of a service of Settings > Services (B10.4), each asked as its service type says, on
+// whatever port; nothing for a service that is not right.
+QList<ServiceRequest> requestsOf(const ServiceEntry& service);
 
 // Asks the device for every requested service, at most `atOnce` ports at the same time, each waiting at most
 // `milliseconds`. Returns the services that answered, in the order of the requests; a port asked on TCP and UDP

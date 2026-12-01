@@ -29,9 +29,10 @@
 #include <QStandardPaths>
 
 // --- Version ------------------------------------------------------------
-// device_tools.cpp 1.0.32
+// device_tools.cpp 1.0.34
 
 // --- Version history ----------------------------------------------------
+// v1.0.34: SSH, Telnet and RDP open at the port that answered
 // v1.0.32: toolFor; a service on its own port opens at that port
 // v0.0.9: Initial release
 
@@ -152,10 +153,15 @@ void runTool(DeviceTool tool, const Device& device, QSettings& settings, QWidget
         started = start(inTerminal({QStringLiteral("traceroute"), ip}));
         break;
     case DeviceTool::Telnet:
-        started = startChosen(settings, scan_settings::telnetProgram, ip, inTerminal({QStringLiteral("telnet"), ip}));
+        started = startChosen(settings, scan_settings::telnetProgram, ip,
+                              inTerminal(port != 0 && port != 23 ? QStringList{QStringLiteral("telnet"), ip, QString::number(port)}
+                                                                 : QStringList{QStringLiteral("telnet"), ip}));
         break;
     case DeviceTool::Ssh:
-        started = startChosen(settings, scan_settings::sshProgram, ip, inTerminal({QStringLiteral("ssh"), ip}));
+        started = startChosen(settings, scan_settings::sshProgram, ip,
+                              inTerminal(port != 0 && port != 22
+                                             ? QStringList{QStringLiteral("ssh"), QStringLiteral("-p"), QString::number(port), ip}
+                                             : QStringList{QStringLiteral("ssh"), ip}));
         break;
     case DeviceTool::Http:
     case DeviceTool::Https:
@@ -174,10 +180,12 @@ void runTool(DeviceTool tool, const Device& device, QSettings& settings, QWidget
     }
     case DeviceTool::Rdp: {
         started = false;
-        const QStringList clients[] = {{QStringLiteral("xfreerdp3"), QStringLiteral("/v:") + ip},
-                                       {QStringLiteral("xfreerdp"), QStringLiteral("/v:") + ip},
-                                       {QStringLiteral("remmina"), QStringLiteral("-c"), QStringLiteral("rdp://") + ip},
-                                       {QStringLiteral("krdc"), QStringLiteral("rdp://") + ip}};
+        // A port other than RDP's own goes with the address: "192.0.2.10:3390".
+        const QString at = port != 0 && port != 3389 ? ip + QLatin1Char(':') + QString::number(port) : ip;
+        const QStringList clients[] = {{QStringLiteral("xfreerdp3"), QStringLiteral("/v:") + at},
+                                       {QStringLiteral("xfreerdp"), QStringLiteral("/v:") + at},
+                                       {QStringLiteral("remmina"), QStringLiteral("-c"), QStringLiteral("rdp://") + at},
+                                       {QStringLiteral("krdc"), QStringLiteral("rdp://") + at}};
         for (const QStringList& client : clients) {
             if (start(client)) {
                 started = true;

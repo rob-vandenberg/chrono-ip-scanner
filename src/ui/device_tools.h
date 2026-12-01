@@ -26,9 +26,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// device_tools.h 1.0.32
+// device_tools.h 1.0.34
 
 // --- Version history ----------------------------------------------------
+// v1.0.34: SSH, Telnet and RDP open at the port that answered
 // v1.0.32: toolFor; a service on its own port opens at that port
 // v0.0.9: Initial release
 
@@ -41,7 +42,7 @@ namespace chrono_ip_scanner {
 // dialog box over parent when the program it needs is not on the computer.
 enum class DeviceTool { Ping, Tracert, Telnet, Ssh, Http, Https, Ftp, Rdp, WakeOnLan };
 
-// `port`: the port of the service row it was opened from (HTTP on 8080); 0 for the standard port.
+// `port`: the port of the service row it was opened from (HTTP on 8080, SSH on 2222); 0 for the standard port.
 void runTool(DeviceTool tool, const Device& device, QSettings& settings, QWidget* parent, quint16 port = 0);
 // The tool that opens a service of this kind (B7): HTTP, HTTPS, FTP, SSH, Telnet, RDP; nothing for any other.
 std::optional<DeviceTool> toolFor(DeviceService::Kind kind);
