@@ -27,10 +27,13 @@
 #include <QPointer>
 #include <QThread>
 
+#include <algorithm>
+
 // --- Version ------------------------------------------------------------
-// scanner.cpp 1.0.32
+// scanner.cpp 1.0.38
 
 // --- Version history ----------------------------------------------------
+// v1.0.38: estimatedSeconds: how long a scan can take at most
 // v1.0.32: The services through the service probe, as many ports at once as the speed leaves room for
 // v0.0.8: The NetBIOS charset
 // v0.0.7: Names and resources of every living device
@@ -108,6 +111,24 @@ ProbeResult ask(quint32 address, const ScanOptions& options, int ports, const st
 }
 
 } // namespace
+
+int estimatedSeconds(int addresses, const ScanOptions& options)
+{
+    const int parallel = std::clamp(options.parallel, 1, 256);
+    const int atOnce = portsAtOnce(parallel);
+    const auto count = [&options](bool tcp) {
+        return static_cast<int>(std::count_if(options.services.cbegin(), options.services.cend(), [tcp](const ServiceRequest& each) {
+            return tcp ? each.protocol != ServiceProtocol::Udp : each.protocol != ServiceProtocol::Tcp;
+        }));
+    };
+    const int batches = (count(true) + atOnce - 1) / atOnce + (count(false) + atOnce - 1) / atOnce;
+    // The alive check, the names, then the services batch by batch, then the Samba tools.
+    const int alive = options.highAccuracy ? carefulTries * carefulWait + 5 * knockWait : quickWait;
+    const int perDevice = alive + 2 * serviceWait + batches * serviceWait + (options.shares ? toolWait : 0)
+                          + (options.date ? toolWait : 0);
+    const int rounds = (std::max(addresses, 0) + parallel - 1) / parallel;
+    return static_cast<int>(static_cast<qint64>(rounds) * perDevice / 1000);
+}
 
 Scanner::Scanner(QObject* parent)
     : QObject(parent)

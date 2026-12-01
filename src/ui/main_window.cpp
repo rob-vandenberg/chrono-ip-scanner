@@ -34,6 +34,7 @@
 #include <QCloseEvent>
 #include <QDragMoveEvent>
 #include <QDropEvent>
+#include <QComboBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QProgressBar>
@@ -44,9 +45,10 @@
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.0.36
+// main_window.cpp 1.0.38
 
 // --- Version history ----------------------------------------------------
+// v1.0.38: The Profile dropdown between the range box and Search
 // v1.0.36: User and Date follow the chosen profile
 // v1.0.35: Delete stored data empties the open Services section
 // v1.0.32: Delete stored data also empties the open Custom services section
@@ -77,6 +79,8 @@ constexpr int boxTop = 3;
 constexpr int boxHeight = 26;
 constexpr int searchWidth = 183;
 constexpr int boxGap = 8;        // between the range box and the Search box
+constexpr int profileWidth = 183; // the Profile dropdown, between them: as wide as the Search box (the owner's mockup)
+const QString editProfiles = QStringLiteral("#edit");
 constexpr int tabsLeft = 2;
 constexpr int tabsTop = 32;
 // The list's frame inside its tab page.
@@ -135,6 +139,8 @@ void MainWindow::makeCentre()
     setCentralWidget(m_centre);
     m_rangeBox = new RangeBox(m_centre);
     m_rangeBox->setExample(tr("Example: %1").arg(QStringLiteral("192.0.2.1-100, 192.0.2.200")));
+    m_profile = new QComboBox(m_centre);
+    m_profile->setToolTip(tr("What every device is asked: the profile, set in Settings > Profiles"));
     m_search = new QLineEdit(m_centre);
     m_search->setPlaceholderText(tr("Search"));
     m_search->addAction(toolbarIcon(QStringLiteral("search")), QLineEdit::TrailingPosition);
@@ -177,6 +183,18 @@ void MainWindow::makeCentre()
         connect(model, &QAbstractItemModel::dataChanged, this, [this] { showStatus(); });
     }
     connect(m_tabs, &QTabWidget::currentChanged, this, &MainWindow::showTab);
+    fillProfiles();
+    connect(m_profile, &QComboBox::activated, this, [this](int index) {
+        const QString key = m_profile->itemData(index).toString();
+        if (key == editProfiles) {
+            // Back to the profile chosen, and to the place where profiles are made.
+            fillProfiles();
+            showSettings()->showSection(settings_sections::profiles);
+            return;
+        }
+        setChosenProfileKey(m_settings, key);
+        applySettings();
+    });
     connect(m_search, &QLineEdit::textChanged, this, [this](const QString& text) {
         m_resultsFilter->setSearchText(text);
         m_favoritesFilter->setSearchText(text);
@@ -228,6 +246,19 @@ bool MainWindow::acceptsResultsDrop(QEvent* event)
     return true;
 }
 
+void MainWindow::fillProfiles()
+{
+    const QSignalBlocker quiet(m_profile);
+    m_profile->clear();
+    for (const ScanProfile& profile : sortedProfiles(readScanSetup(m_settings).profiles)) {
+        m_profile->addItem(profile.name, profile.key);
+    }
+    m_profile->insertSeparator(m_profile->count());
+    m_profile->addItem(tr("Edit profiles..."), editProfiles);
+    const int chosen = m_profile->findData(chosenProfileKey(m_settings));
+    m_profile->setCurrentIndex(chosen >= 0 ? chosen : m_profile->findData(defaultProfileKey));
+}
+
 void MainWindow::placeParts()
 {
     // Every part where the reference program has it; the range box and the tabs grow with the window, the Search
@@ -237,7 +268,9 @@ void MainWindow::placeParts()
     const int searchX = width - placedSize(edge) - placedSize(searchWidth);
     const int top = placedSize(boxTop);
     const int boxes = placedSize(boxHeight);
-    m_rangeBox->setGeometry(placedSize(edge), top, std::max(0, searchX - placedSize(boxGap) - placedSize(edge)), boxes);
+    const int profileX = searchX - placedSize(boxGap) - placedSize(profileWidth);
+    m_rangeBox->setGeometry(placedSize(edge), top, std::max(0, profileX - placedSize(boxGap) - placedSize(edge)), boxes);
+    m_profile->setGeometry(profileX, top, placedSize(profileWidth), boxes);
     m_search->setGeometry(searchX, top, placedSize(searchWidth), boxes);
     const int tabsY = placedSize(tabsTop);
     m_tabs->setGeometry(placedSize(tabsLeft), tabsY, std::max(0, width - 2 * placedSize(tabsLeft)),
@@ -307,6 +340,7 @@ void MainWindow::applySettings()
     m_resultsView->setAlternatingRowColors(alternate);
     m_favoritesView->setAlternatingRowColors(alternate);
     // User and Date can be shown only while they are scanned (B6.2).
+    fillProfiles();
     const ScanProfile profile = chosenProfile(m_settings);
     const bool userOrDate = profile.user || profile.date;
     m_resultsView->setUserAndDateAvailable(userOrDate);

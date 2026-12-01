@@ -19,6 +19,7 @@
 #include "device_list_model.h"
 #include "main_window.h"
 #include "range_box.h"
+#include "scan_profiles.h"
 #include "scanner.h"
 #include "settings/appearance.h"
 
@@ -26,14 +27,19 @@
 #include <QSettings>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include <QAbstractButton>
+#include <QComboBox>
+#include <QMessageBox>
+#include <QTimer>
 #include <QtTest>
 
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_scan.cpp 0.0.6
+// test_scan.cpp 1.0.38
 
 // --- Version history ----------------------------------------------------
+// v1.0.38: The Profile dropdown; a long scan asks first; the estimate
 // v0.0.6: Initial release
 
 using namespace chrono_ip_scanner;
@@ -84,6 +90,7 @@ private slots:
         QVERIFY(window.isScanning());
         QCOMPARE(window.actions().scan->text(), QStringLiteral("Stop"));
         QVERIFY(!window.actions().subnetThis->isEnabled());
+        QVERIFY(!window.profileBox()->isEnabled());
         QTRY_VERIFY_WITH_TIMEOUT(!window.isScanning(), 5000);
         QCOMPARE(window.actions().scan->text(), QStringLiteral("Scan"));
         QCOMPARE(window.results().devices().size(), 1);
@@ -91,6 +98,71 @@ private slots:
         QCOMPARE(window.statusText(), QStringLiteral("1 alive, 0 dead, 0 unknown"));
         // The ranges are kept for the next start.
         QCOMPARE(settings.value(QStringLiteral("scan/ranges")).toString(), QStringLiteral("127.0.0.1"));
+        QVERIFY(window.profileBox()->isEnabled());
+    }
+
+    void the_profile_box_stands_between_the_range_box_and_search_and_is_remembered()
+    {
+        QTemporaryDir folder;
+        QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
+        Appearance appearance(settings);
+        {
+            MainWindow window(settings, appearance);
+            window.resize(1092, 697);
+            window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            QComboBox* box = window.profileBox();
+            QVERIFY(window.rangeBox()->geometry().right() < box->geometry().left());
+            QCOMPARE(box->currentText(), QStringLiteral("Default"));
+            QCOMPARE(box->itemText(1), QStringLiteral("All services"));
+            QCOMPARE(box->itemText(box->count() - 1), QStringLiteral("Edit profiles..."));
+            box->setCurrentIndex(box->findText(QStringLiteral("Email")));
+            emit box->activated(box->currentIndex());
+            QCOMPARE(chosenProfileKey(settings), QStringLiteral("email"));
+        }
+        MainWindow again(settings, appearance);
+        QCOMPARE(again.profileBox()->currentText(), QStringLiteral("Email"));
+    }
+
+    void the_estimate_grows_with_the_ports_and_the_addresses()
+    {
+        ScanOptions options{.highAccuracy = false, .parallel = 16};
+        options.services = requestsFor(defaultProfile(), predefinedServiceList());
+        QVERIFY(estimatedSeconds(1, options) < 60);
+        QVERIFY(estimatedSeconds(254, options) < 5 * 60);
+        ServiceList wide;
+        wide.services = {{.key = QStringLiteral("own-1"), .name = QStringLiteral("Everything"), .group = {},
+                          .lines = {{.ports = QStringLiteral("1-65535"), .protocol = ServiceProtocol::Tcp}}, .type = {}}};
+        options.services = requestsFor({.key = QStringLiteral("p"), .name = QStringLiteral("p"), .services = {"own-1"}}, wide);
+        QVERIFY(estimatedSeconds(254, options) > 5 * 60);
+    }
+
+    void a_scan_that_can_take_long_asks_first()
+    {
+        QTemporaryDir folder;
+        QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
+        ScanSetup setup = readScanSetup(settings);
+        setup.services.services.append({.key = QStringLiteral("own-1"), .name = QStringLiteral("Everything"), .group = {},
+                                        .lines = {{.ports = QStringLiteral("1-65535"), .protocol = ServiceProtocol::Tcp}},
+                                        .type = {}});
+        setup.profiles.append({.key = QStringLiteral("own-p"), .name = QStringLiteral("Every port"), .services = {"own-1"}});
+        writeScanSetup(settings, setup);
+        setChosenProfileKey(settings, QStringLiteral("own-p"));
+        Appearance appearance(settings);
+        MainWindow window(settings, appearance);
+        window.rangeBox()->setText(QStringLiteral("127.0.0.1-254"));
+        QString asked;
+        QTimer::singleShot(0, &window, [&asked] {
+            for (QWidget* each : QApplication::topLevelWidgets()) {
+                if (auto* box = qobject_cast<QMessageBox*>(each); box != nullptr && box->isVisible()) {
+                    asked = box->text();
+                    box->button(QMessageBox::Cancel)->click();
+                }
+            }
+        });
+        window.startScan();
+        QVERIFY2(asked.contains(QStringLiteral("65535 port")), qPrintable(asked));
+        QVERIFY(!window.isScanning());
     }
 };
 

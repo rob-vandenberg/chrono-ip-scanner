@@ -28,15 +28,18 @@
 #include "toolbar_icon.h"
 
 #include <QMessageBox>
+#include <QComboBox>
 #include <QProgressBar>
+#include <QPushButton>
 #include <QSettings>
 #include <QTabBar>
 #include <QTabWidget>
 
 // --- Version ------------------------------------------------------------
-// main_window_scan.cpp 1.0.36
+// main_window_scan.cpp 1.0.38
 
 // --- Version history ----------------------------------------------------
+// v1.0.38: The Profile dropdown is greyed while a scan runs; a scan that can take long asks first
 // v1.0.36: What a scan asks comes from the chosen profile
 // v1.0.32: The services of Settings > Services and Custom services
 // v0.0.9: Rescan of chosen devices; kept names and comments
@@ -47,6 +50,9 @@
 namespace chrono_ip_scanner {
 
 namespace {
+
+// Above five minutes a scan asks first.
+constexpr int longScan = 5 * 60;
 
 const QString rangesKey = QStringLiteral("scan/ranges");
 
@@ -120,6 +126,26 @@ void MainWindow::scanAddresses(const QList<quint32>& addresses, DeviceListModel*
     options.user = profile.user;
     options.date = profile.date;
     options.services = requestsFor(profile, setup.services);
+    // A scan that can take long asks first (B5.7).
+    const int seconds = estimatedSeconds(static_cast<int>(addresses.size()), options);
+    if (seconds > longScan) {
+        const QString time = seconds >= 2 * 3600 ? tr("%1 hours").arg(seconds / 3600)
+                                                 : tr("%1 minutes").arg((seconds + 59) / 60);
+        QMessageBox ask(QMessageBox::Question, tr("Scan"),
+                        tr("This scan asks %1 ports on every device that answers, of %2, and can take up to about %3. "
+                           "Scan anyway?")
+                            .arg(options.services.size())
+                            .arg(addresses.size() == 1 ? tr("1 address") : tr("%1 addresses").arg(addresses.size()))
+                            .arg(time),
+                        QMessageBox::Cancel, this);
+        QPushButton* scan = ask.addButton(tr("Scan"), QMessageBox::AcceptRole);
+        ask.setDefaultButton(scan);
+        ask.exec();
+        if (ask.clickedButton() != scan) {
+            m_scanned = nullptr;
+            return;
+        }
+    }
     showScanning(true);
     m_scanner->start(addresses, options);
 }
@@ -187,6 +213,7 @@ void MainWindow::showScanning(bool scanning)
     m_actions.subnetThis->setEnabled(!scanning);
     m_actions.subnetClassC->setEnabled(!scanning);
     m_rangeBox->setEnabled(!scanning && !isFavoritesShown());
+    m_profile->setEnabled(!scanning);
     m_tabs->tabBar()->setEnabled(!scanning);
     m_progress->setVisible(scanning);
     m_percent = scanning ? 0 : -1;

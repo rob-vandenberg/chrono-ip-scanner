@@ -23,9 +23,10 @@
 #include <QMainWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 0.0.29
+// main_window.h 1.0.38
 
 // --- Version history ----------------------------------------------------
+// v1.0.38: The Profile dropdown
 // v0.0.29: The update: the automatic check, the offer, the close for Restart
 // v0.0.24: The drop of results on the Favorites tab
 // v0.0.12: Help > About... and F1 open the About box
@@ -38,6 +39,7 @@
 // v0.0.2: Initial release: the title, the size and place kept between starts
 
 class QLabel;
+class QComboBox;
 class QLineEdit;
 class QProgressBar;
 class QSettings;
@@ -129,6 +131,7 @@ public:
     RangeBox* rangeBox() const { return m_rangeBox; }
     QLineEdit* searchBox() const { return m_search; }
     QTabWidget* tabs() const { return m_tabs; }
+    QComboBox* profileBox() const { return m_profile; }
     QToolBar* miscToolbar() const { return m_miscToolbar; }
     QToolBar* actionToolbar() const { return m_actionToolbar; }
     DeviceListModel& results() const { return *m_resultsModel; }
@@ -185,6 +188,8 @@ private:
     // The name and comment the person gave this device before, put back after a scan (B7.6).
     void putKept(Device& device) const;
     void scanAddresses(const QList<quint32>& addresses, DeviceListModel* model);
+    // The profiles in the Profile dropdown, the chosen one shown (B5.7).
+    void fillProfiles();
     void copy(const QString& what);
     void runOnSelected(int tool);
     void makeFileActions();
@@ -210,6 +215,7 @@ private:
     QWidget* m_centre = nullptr;
     RangeBox* m_rangeBox = nullptr;
     QLineEdit* m_search = nullptr;
+    QComboBox* m_profile = nullptr;
     QTabWidget* m_tabs = nullptr;
     DeviceListModel* m_resultsModel = nullptr;
     DeviceFilterModel* m_resultsFilter = nullptr;

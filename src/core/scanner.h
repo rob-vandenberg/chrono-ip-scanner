@@ -29,9 +29,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// scanner.h 1.0.32
+// scanner.h 1.0.38
 
 // --- Version history ----------------------------------------------------
+// v1.0.38: estimatedSeconds: how long a scan can take at most
 // v1.0.32: The services of Settings > Services and Custom services
 // v0.0.8: The NetBIOS charset; 16 addresses at a time at the standard speed
 // v0.0.7: Names and resources of every living device
@@ -53,6 +54,10 @@ struct ScanOptions
     // Settings > Services and Custom services (B10.4, B10.5): one request per port.
     QList<ServiceRequest> services{};
 };
+
+// How long a scan of this many addresses can take at most, in seconds: every address alive, every port silent
+// (B5.7).
+int estimatedSeconds(int addresses, const ScanOptions& options);
 
 // What one address answered.
 struct ProbeResult
