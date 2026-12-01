@@ -28,3 +28,4 @@ says; the release script runs at the end, when the owner says.
 | I5 | 1.0.37 | Settings > Profiles replaces Resources | **done** |
 | I6 | 1.0.38 | The Profile dropdown in the main window; a long scan asks first | **done** |
 | I7 | 1.0.39 | UI scaling of the new sections and the dropdown, 50% to 200% | **done** |
+| J | 1.0.41 | Profiles and Services sections reworked: Load and Save profile, two columns, In profiles (D-009) | **done** |

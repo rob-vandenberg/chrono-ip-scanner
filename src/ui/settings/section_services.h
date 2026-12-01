@@ -22,14 +22,16 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// section_services.h 1.0.35
+// section_services.h 1.0.41
 
 // --- Version history ----------------------------------------------------
+// v1.0.41: Two columns; the profiles the service is ticked in
 // v1.0.35: The services list: a tree of groups and services, an edit part, groups edited in the tree, Export and
 //          Import (replaces the ticks of 1.0.32, which go to the profiles)
 // v1.0.32: Initial release
 
 class QLabel;
+class QListWidget;
 class QPushButton;
 class QSettings;
 class QTreeWidget;
@@ -41,7 +43,8 @@ class ScanSetupDraft;
 class ServiceEditor;
 
 // Settings > Services (REQUIREMENTS.md, B10.4): every service the profiles can tick, in groups like folders, and
-// services outside any group. The tree on top; the edit part below shows the service chosen in it.
+// services outside any group. The tree on the left; on the right the service chosen in it, with the profiles it is
+// ticked in.
 class ServicesSection : public SettingsSection
 {
     Q_OBJECT
@@ -72,6 +75,8 @@ private:
     void buildTree(const QString& selectKey = {});
     void chosen(QTreeWidgetItem* current, QTreeWidgetItem* previous);
     void showChosen();
+    // The profiles, ticked as the chosen service is; keepTicks keeps the ticks shown.
+    void fillProfiles(bool keepTicks);
     void groupRenamed(QTreeWidgetItem* item);
     void showButtons();
     Answer askAboutEdit();
@@ -90,6 +95,7 @@ private:
     QPushButton* m_save;
     QPushButton* m_delete;
     QLabel* m_message;
+    QListWidget* m_profiles;
     QTreeWidgetItem* m_newItem = nullptr; // the row of a new service not saved yet
     bool m_dirty = false;                 // the edit part holds changes not saved
     bool m_keepOnCancel = false;

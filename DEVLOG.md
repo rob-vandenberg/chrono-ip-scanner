@@ -199,3 +199,15 @@ of 1.0.32 carried over into Default. A Profile dropdown in the main window picks
 above five minutes asks first. UI scaling measured at all 31 scales, both themes (the chosen row now scrolled into
 view, no empty message line). Reviewers: round 1 nothing real. Tests: test_service_list, test_scan_profiles,
 test_services, test_service_settings, test_profile_settings, test_settings_window, test_scan, test_main_window.
+
+## 1 December 2026: the Profiles and Services sections reworked (1.0.41)
+
+Changelist J (D-009). The main window got the label "Profile:" and a dropdown as narrow as the owner drew it; All
+services is listed last. The tick boxes of Settings > Profiles were invisible on the owner's desktop: KDE reports a
+dark colour scheme and refuses the program's own, and Qt's Fusion style picks its box outline by that scheme, so a
+light program got outlines that cannot be seen on white (found by drawing the section on the real desktop with and
+without the KDE theme); the program now outlines the boxes itself there too. A "–" group goes round three steps;
+Load profile and Save profile carry the services along; Services has two columns with "In profiles:"; every
+section starts and ends on the lines of the list of sections. Measured at 31 scales in both themes. Tests:
+test_scan_profiles, test_profile_settings, test_service_settings, test_scan, test_service_list, test_services,
+test_settings_window. Reviewers: round 1 nothing real; the file name proposed for a profile with "/" in its name now uses "-".

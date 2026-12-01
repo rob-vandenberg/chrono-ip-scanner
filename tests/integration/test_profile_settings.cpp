@@ -25,6 +25,7 @@
 
 #include <QApplication>
 #include <QComboBox>
+#include <QFile>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
@@ -34,12 +35,14 @@
 #include <QTreeWidget>
 #include <QtTest>
 
+#include <algorithm>
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_profile_settings.cpp 1.0.37
+// test_profile_settings.cpp 1.0.41
 
 // --- Version history ----------------------------------------------------
+// v1.0.41: All services last; a "–" box goes round three steps; Save profile and Load profile
 // v1.0.37: Initial release
 
 using namespace chrono_ip_scanner;
@@ -104,7 +107,7 @@ private slots:
     void init();
     void cleanup();
     void default_shows_the_reference_programs_ticks();
-    void the_profiles_are_default_all_services_then_the_others_by_name();
+    void the_profiles_are_default_then_the_others_by_name_then_all_services();
     void a_tick_counts_after_ok_and_cancel_takes_it_back();
     void new_copies_the_shown_profile_and_names_are_checked();
     void default_and_all_services_cannot_be_renamed_or_deleted();
@@ -113,6 +116,8 @@ private slots:
     void restore_defaults_puts_back_default();
     void a_new_service_shows_unticked_and_a_deleted_one_leaves_the_profiles();
     void the_search_shows_only_what_matches();
+    void a_partly_ticked_group_goes_on_off_and_back_until_something_else_is_clicked();
+    void a_saved_profile_loads_on_another_computer_with_its_services();
 
 private:
     ProfilesSection* section(SettingsWindow& window) const;
@@ -159,12 +164,12 @@ void TestProfileSettings::default_shows_the_reference_programs_ticks()
     QCOMPARE(find(tree(window), QStringLiteral("Email"))->checkState(0), Qt::Unchecked);
 }
 
-void TestProfileSettings::the_profiles_are_default_all_services_then_the_others_by_name()
+void TestProfileSettings::the_profiles_are_default_then_the_others_by_name_then_all_services()
 {
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
     QCOMPARE(choices(section(window)->findChild<QComboBox*>()),
-             QStringList({"Default", "All services", "Email", "Network devices", "Printers", "Quick", "Remote access",
-                          "Web", "Windows"}));
+             QStringList({"Default", "Email", "Network devices", "Printers", "Quick", "Remote access", "Web", "Windows",
+                          "All services"}));
 }
 
 void TestProfileSettings::a_tick_counts_after_ok_and_cancel_takes_it_back()
@@ -312,6 +317,100 @@ void TestProfileSettings::the_search_shows_only_what_matches()
     QCOMPARE(shown, QStringList({"Email"}));
     section(window)->findChild<QLineEdit*>()->clear();
     QVERIFY(!find(tree(window), QStringLiteral("Windows resources"))->isHidden());
+}
+
+
+void TestProfileSettings::a_partly_ticked_group_goes_on_off_and_back_until_something_else_is_clicked()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.showSection(settings_sections::profiles);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTreeWidget* view = tree(window);
+    QTreeWidgetItem* web = find(view, QStringLiteral("Web"));
+    const QStringList before = ticked(view);
+    QCOMPARE(web->checkState(0), Qt::PartiallyChecked);
+    view->setCurrentItem(web);
+    view->setFocus();
+    // Space on the group's box, as a click on it: On, Off, its own ticks again, and round.
+    QTest::keyClick(view, Qt::Key_Space);
+    QCOMPARE(web->checkState(0), Qt::Checked);
+    QTest::keyClick(view, Qt::Key_Space);
+    QCOMPARE(web->checkState(0), Qt::Unchecked);
+    QTest::keyClick(view, Qt::Key_Space);
+    QCOMPARE(web->checkState(0), Qt::PartiallyChecked);
+    QCOMPARE(ticked(view), before);
+    QTest::keyClick(view, Qt::Key_Space);
+    QCOMPARE(web->checkState(0), Qt::Checked);
+    // A click on something else forgets the group's own ticks: from then on only On and Off.
+    QTest::mouseClick(section(window)->findChild<QLineEdit*>(), Qt::LeftButton);
+    view->setFocus();
+    QTest::keyClick(view, Qt::Key_Space);
+    QCOMPARE(web->checkState(0), Qt::Unchecked);
+    QTest::keyClick(view, Qt::Key_Space);
+    QCOMPARE(web->checkState(0), Qt::Checked);
+    // What the tree shows is what the profile keeps.
+    window.accept();
+    const ScanProfile standard = *readScanSetup(*m_settings).profile(defaultProfileKey);
+    QVERIFY(standard.services.contains(QStringLiteral("http")));
+    QVERIFY(standard.services.size() > 4);
+}
+
+void TestProfileSettings::a_saved_profile_loads_on_another_computer_with_its_services()
+{
+    // This computer: an own service, ticked in an own profile.
+    ScanSetup setup = readScanSetup(*m_settings);
+    setup.services.services.append({.key = QStringLiteral("own-plex"), .name = QStringLiteral("Plex"), .group = {},
+                                    .lines = {{.ports = QStringLiteral("32400"), .protocol = ServiceProtocol::Tcp}},
+                                    .type = QStringLiteral("generic")});
+    setup.profiles.append({.key = QStringLiteral("own-media"), .name = QStringLiteral("Media"), .shares = false,
+                           .netbiosGroup = false, .user = false, .date = false,
+                           .services = {QStringLiteral("own-plex"), QStringLiteral("http")}});
+    writeScanSetup(*m_settings, setup);
+    const QString path = m_folder->filePath(QStringLiteral("Media.json"));
+    {
+        SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+        section(window)->showProfile(QStringLiteral("own-media"));
+        QCOMPARE(section(window)->saveProfileTo(path), QString());
+        window.reject();
+    }
+    // Another computer, which has no Plex.
+    QTemporaryDir otherFolder;
+    QSettings other(otherFolder.filePath(QStringLiteral("other.conf")), QSettings::IniFormat);
+    Appearance otherLook(other);
+    {
+        SettingsWindow window({.settings = other, .appearance = otherLook});
+        ProfilesSection* profiles = qobject_cast<ProfilesSection*>(window.section(settings_sections::profiles));
+        QCOMPARE(profiles->loadProfileFrom(path), QString());
+        QCOMPARE(profiles->findChild<QComboBox*>()->currentText(), QStringLiteral("Media"));
+        QCOMPARE(ticked(profiles->findChild<QTreeWidget*>()), QStringList({"HTTP (80)", "Plex (32400)"}));
+        // Loaded again: it asks before it replaces Media; Cancel changes nothing, Replace keeps one Media.
+        const int count = profiles->findChild<QComboBox*>()->count();
+        answerNext(QStringLiteral("Cancel"));
+        QCOMPARE(profiles->loadProfileFrom(path), QString());
+        answerNext(QStringLiteral("Replace"));
+        QCOMPARE(profiles->loadProfileFrom(path), QString());
+        QCOMPARE(profiles->findChild<QComboBox*>()->count(), count);
+        window.accept();
+    }
+    const ScanSetup loaded = readScanSetup(other);
+    const auto plex = std::find_if(loaded.services.services.cbegin(), loaded.services.services.cend(),
+                                   [](const ServiceEntry& each) { return each.name == QLatin1String("Plex"); });
+    QVERIFY(plex != loaded.services.services.cend());
+    const auto media = std::find_if(loaded.profiles.cbegin(), loaded.profiles.cend(),
+                                    [](const ScanProfile& each) { return each.name == QLatin1String("Media"); });
+    QVERIFY(media != loaded.profiles.cend());
+    QVERIFY(media->services.contains(plex->key));
+    // A broken file loads nothing and says why.
+    QFile broken(m_folder->filePath(QStringLiteral("broken.json")));
+    QVERIFY(broken.open(QIODevice::WriteOnly));
+    broken.write("not json");
+    broken.close();
+    SettingsWindow window({.settings = other, .appearance = otherLook});
+    QVERIFY(!qobject_cast<ProfilesSection*>(window.section(settings_sections::profiles))
+                 ->loadProfileFrom(broken.fileName())
+                 .isEmpty());
+    window.reject();
 }
 
 QTEST_MAIN(TestProfileSettings)

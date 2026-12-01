@@ -21,10 +21,13 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <optional>
+
 // --- Version ------------------------------------------------------------
-// test_scan_profiles.cpp 1.0.36
+// test_scan_profiles.cpp 1.0.41
 
 // --- Version history ----------------------------------------------------
+// v1.0.41: All services last; the profile file of Save profile and Load profile
 // v1.0.36: Initial release
 
 using namespace chrono_ip_scanner;
@@ -59,8 +62,8 @@ private slots:
     void a_new_installation_has_default_all_services_and_the_suggested_profiles()
     {
         QCOMPARE(names(sortedProfiles(predefinedProfiles())),
-                 QStringList({"Default", "All services", "Email", "Network devices", "Printers", "Quick",
-                              "Remote access", "Web", "Windows"}));
+                 QStringList({"Default", "Email", "Network devices", "Printers", "Quick", "Remote access", "Web",
+                              "Windows", "All services"}));
         const ScanProfile standard = defaultProfile();
         QVERIFY(standard.isDefault());
         QVERIFY(standard.shares && standard.netbiosGroup && !standard.user && !standard.date);
@@ -135,6 +138,48 @@ private slots:
         });
         QCOMPARE(email->services, QStringList({"smtp"}));
         QCOMPARE(result.last().name, QStringLiteral("Cameras"));
+    }
+
+    void a_profile_file_carries_its_services_and_loads_them_where_they_are_missing()
+    {
+        ServiceList mine = predefinedServiceList();
+        mine.groups.append({.key = QStringLiteral("own-g"), .name = QStringLiteral("Media")});
+        mine.services.append({.key = QStringLiteral("own-plex"), .name = QStringLiteral("Plex"),
+                              .group = QStringLiteral("own-g"),
+                              .lines = {{.ports = QStringLiteral("32400"), .protocol = ServiceProtocol::Tcp}},
+                              .type = QStringLiteral("generic")});
+        const ScanProfile media{.key = QStringLiteral("own-media"), .name = QStringLiteral("Home media"),
+                                .services = {QStringLiteral("own-plex"), QStringLiteral("http")}};
+        QString why;
+        const std::optional<ProfileFile> read = readProfileFile(profileFile(media, mine), &why);
+        QVERIFY2(read.has_value(), qPrintable(why));
+        // Only the profile, the services it ticks and their groups.
+        QCOMPARE(read->profiles.size(), 1);
+        QCOMPARE(read->profiles.first().name, QStringLiteral("Home media"));
+        QCOMPARE(read->services.services.size(), 2);
+        QCOMPARE(read->services.groups.size(), 2);
+        // Loaded where Plex is missing: Plex comes along and is ticked by its key there.
+        QString first;
+        const ScanSetup loaded = loadProfiles({.services = predefinedServiceList(), .profiles = predefinedProfiles()},
+                                              *read, &first);
+        QCOMPARE(loaded.services.services.size(), predefinedServiceList().services.size() + 1);
+        const ScanProfile* profile = loaded.profile(first);
+        QVERIFY(profile != nullptr);
+        QCOMPARE(profile->name, QStringLiteral("Home media"));
+        QCOMPARE(profile->services.size(), 2);
+        // A profile of mine with the file's key but another name stays; the file's is added beside it.
+        QList<ScanProfile> renamed = predefinedProfiles();
+        renamed.append({.key = QStringLiteral("own-media"), .name = QStringLiteral("Films")});
+        const ScanSetup beside = loadProfiles({.services = predefinedServiceList(), .profiles = renamed}, *read, &first);
+        QCOMPARE(beside.profiles.size(), renamed.size() + 1);
+        QVERIFY(first != QLatin1String("own-media"));
+        // A file of All services holds nothing to load; neither does a broken one.
+        const QList<ScanProfile> predefined = predefinedProfiles();
+        const auto all = std::find_if(predefined.cbegin(), predefined.cend(),
+                                      [](const ScanProfile& each) { return each.isAllServices(); });
+        QVERIFY(!readProfileFile(profileFile(*all, mine), &why).has_value());
+        QVERIFY(!why.isEmpty());
+        QVERIFY(!readProfileFile("not json", &why).has_value());
     }
 };
 

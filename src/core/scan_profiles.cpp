@@ -19,15 +19,17 @@
 
 #include <QCoreApplication>
 #include <QJsonDocument>
+#include <QHash>
 #include <QJsonObject>
 #include <QSettings>
 
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// scan_profiles.cpp 1.0.36
+// scan_profiles.cpp 1.0.41
 
 // --- Version history ----------------------------------------------------
+// v1.0.41: All services last; Save profile and Load profile
 // v1.0.36: Initial release
 
 namespace chrono_ip_scanner {
@@ -116,8 +118,8 @@ QList<ScanProfile> predefinedProfiles()
 QList<ScanProfile> sortedProfiles(QList<ScanProfile> profiles)
 {
     std::stable_sort(profiles.begin(), profiles.end(), [](const ScanProfile& one, const ScanProfile& other) {
-        const int mine = one.isDefault() ? 0 : one.isAllServices() ? 1 : 2;
-        const int theirs = other.isDefault() ? 0 : other.isAllServices() ? 1 : 2;
+        const int mine = one.isDefault() ? 0 : one.isAllServices() ? 2 : 1;
+        const int theirs = other.isDefault() ? 0 : other.isAllServices() ? 2 : 1;
         if (mine != theirs) {
             return mine < theirs;
         }
@@ -272,6 +274,79 @@ QList<ScanProfile> addProfiles(QList<ScanProfile> mine, const QList<ScanProfile>
             *same = profile;
         } else {
             mine.append(profile);
+        }
+    }
+    return mine;
+}
+
+QByteArray profileFile(const ScanProfile& profile, const ServiceList& services)
+{
+    ServiceList ticked;
+    for (const ServiceEntry& service : services.services) {
+        if (!profile.isAllServices() && !profile.services.contains(service.key)) {
+            continue;
+        }
+        ticked.services.append(service);
+        const ServiceGroupEntry* group = services.group(service.group);
+        if (group != nullptr && ticked.group(group->key) == nullptr) {
+            ticked.groups.append(*group);
+        }
+    }
+    return scanSetupFile(ticked, profilesToJson({profile}));
+}
+
+std::optional<ProfileFile> readProfileFile(const QByteArray& bytes, QString* why)
+{
+    const std::optional<ScanSetupFile> read = readScanSetupFile(bytes, why);
+    if (!read) {
+        return std::nullopt;
+    }
+    // profilesFromJson adds Default and All services when the file lacks them: only what the file holds counts.
+    QStringList held;
+    for (const QJsonValue& value : read->profiles) {
+        held.append(value.toObject().value(QStringLiteral("key")).toString());
+    }
+    ProfileFile file{.services = read->services, .profiles = {}};
+    for (const ScanProfile& profile : profilesFromJson(read->profiles)) {
+        if (held.contains(profile.key) && !profile.isAllServices()) {
+            file.profiles.append(profile);
+        }
+    }
+    if (file.profiles.isEmpty()) {
+        if (why != nullptr) {
+            *why = QCoreApplication::translate("ScanProfiles", "The file holds no profile to load.");
+        }
+        return std::nullopt;
+    }
+    return file;
+}
+
+ScanSetup loadProfiles(ScanSetup mine, const ProfileFile& file, QString* firstKey)
+{
+    QHash<QString, QString> renamed;
+    mine.services = addServiceList(mine.services, file.services, &renamed);
+    QList<ScanProfile> added;
+    for (ScanProfile profile : file.profiles) {
+        for (QString& service : profile.services) {
+            service = renamed.value(service, service);
+        }
+        const auto sameName = [&profile](const ScanProfile& each) {
+            return each.name.compare(profile.name, Qt::CaseInsensitive) == 0;
+        };
+        const auto sameKey = [&profile](const ScanProfile& each) { return each.key == profile.key; };
+        if (std::none_of(mine.profiles.cbegin(), mine.profiles.cend(), sameName)
+            && std::any_of(mine.profiles.cbegin(), mine.profiles.cend(), sameKey)) {
+            profile.key = newServiceKey();
+        }
+        added.append(profile);
+    }
+    mine.profiles = addProfiles(mine.profiles, added);
+    mine.forgetGoneServices();
+    if (firstKey != nullptr && !added.isEmpty()) {
+        for (const ScanProfile& profile : mine.profiles) {
+            if (profile.name.compare(added.first().name, Qt::CaseInsensitive) == 0) {
+                *firstKey = profile.key;
+            }
         }
     }
     return mine;

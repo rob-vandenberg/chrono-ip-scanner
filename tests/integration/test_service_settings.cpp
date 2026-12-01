@@ -18,6 +18,7 @@
 #include "app_setup.h"
 #include "main_window.h"
 #include "service_list.h"
+#include "scan_profiles.h"
 #include "settings/appearance.h"
 #include "settings/section_services.h"
 #include "settings/settings_section_registry.h"
@@ -33,15 +34,17 @@
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QListWidget>
 #include <QTreeWidget>
 #include <QtTest>
 
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.0.35
+// test_service_settings.cpp 1.0.41
 
 // --- Version history ----------------------------------------------------
+// v1.0.41: The profiles a service is ticked in
 // v1.0.35: The services list: tree, edit part, groups, Export and Import
 // v1.0.32: Initial release
 
@@ -87,6 +90,12 @@ QStringList topLevel(QTreeWidget* tree)
     return texts;
 }
 
+QListWidgetItem* profileTick(QWidget* in, const QString& name)
+{
+    auto* list = in->findChild<QListWidget*>(QStringLiteral("profiles"));
+    return list == nullptr ? nullptr : list->findItems(name, Qt::MatchExactly).value(0);
+}
+
 QPushButton* button(QWidget* in, const QString& text)
 {
     for (QPushButton* each : in->findChildren<QPushButton*>()) {
@@ -120,6 +129,7 @@ private slots:
     void ok_keeps_cancel_takes_back_and_closing_asks_about_an_edit();
     void restore_defaults_asks_then_puts_back_the_predefined_list();
     void delete_stored_data_puts_back_the_predefined_services();
+    void the_profiles_a_service_is_ticked_in_are_saved_with_it();
 
 private:
     ServicesSection* section(SettingsWindow& window) const;
@@ -450,6 +460,48 @@ void TestServiceSettings::delete_stored_data_puts_back_the_predefined_services()
     }
     QCOMPARE(tree(*window)->topLevelItemCount(), 9);
     window->reject();
+}
+
+
+void TestServiceSettings::the_profiles_a_service_is_ticked_in_are_saved_with_it()
+{
+    {
+        SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+        QTreeWidget* services = tree(window);
+        services->setCurrentItem(find(services, QStringLiteral("SSH (22)")));
+        QListWidgetItem* standard = profileTick(section(window), QStringLiteral("Default"));
+        QCOMPARE(standard->checkState(), Qt::Unchecked);
+        // All services asks every service: ticked, and nothing to change.
+        QListWidgetItem* all = profileTick(section(window), QStringLiteral("All services"));
+        QCOMPARE(all->checkState(), Qt::Checked);
+        QVERIFY(!(all->flags() & Qt::ItemIsEnabled));
+        // A tick is a change of the service: Discard forgets it.
+        standard->setCheckState(Qt::Checked);
+        QVERIFY(button(section(window), QStringLiteral("Save"))->isEnabled());
+        answerNext(QStringLiteral("Discard"));
+        services->setCurrentItem(find(services, QStringLiteral("VNC (5900)")));
+        services->setCurrentItem(find(services, QStringLiteral("SSH (22)")));
+        QCOMPARE(profileTick(section(window), QStringLiteral("Default"))->checkState(), Qt::Unchecked);
+        // Save keeps it, and Settings > Profiles shows it.
+        profileTick(section(window), QStringLiteral("Default"))->setCheckState(Qt::Checked);
+        button(section(window), QStringLiteral("Save"))->click();
+        QCOMPARE(profileTick(section(window), QStringLiteral("Default"))->checkState(), Qt::Checked);
+        // A new service starts in no profile.
+        section(window)->newService();
+        QCOMPARE(profileTick(section(window), QStringLiteral("Default"))->checkState(), Qt::Unchecked);
+        QCOMPARE(profileTick(section(window), QStringLiteral("Web"))->checkState(), Qt::Unchecked);
+        window.accept();
+    }
+    QVERIFY(readScanSetup(*m_settings).profile(defaultProfileKey)->services.contains(QStringLiteral("ssh")));
+    // Cancel takes a saved tick back.
+    {
+        SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+        tree(window)->setCurrentItem(find(tree(window), QStringLiteral("SSH (22)")));
+        profileTick(section(window), QStringLiteral("Default"))->setCheckState(Qt::Unchecked);
+        button(section(window), QStringLiteral("Save"))->click();
+        window.reject();
+    }
+    QVERIFY(readScanSetup(*m_settings).profile(defaultProfileKey)->services.contains(QStringLiteral("ssh")));
 }
 
 QTEST_MAIN(TestServiceSettings)

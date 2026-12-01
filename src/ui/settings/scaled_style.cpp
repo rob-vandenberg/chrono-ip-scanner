@@ -24,6 +24,7 @@
 
 #include <QApplication>
 #include <QPainter>
+#include <QStyleHints>
 #include <QStyleOption>
 #include <QToolBar>
 #include <QToolButton>
@@ -31,9 +32,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 0.0.28
+// scaled_style.cpp 1.0.41
 
 // --- Version history ----------------------------------------------------
+// v1.0.41: Tick boxes outlined too when the program is light on a desktop that reports dark
 // v0.0.28: Our own Yes, No and Close icons too
 // v0.0.23: The tab bar scaled once; a tool button's icon and word centred at their real size; own OK and
 //          Cancel icons
@@ -317,12 +319,17 @@ bool isPlacedDirectly(QStyle::SubElement element)
 
 namespace {
 
-// Fusion outlines boxes darker than the window, which cannot be seen on a dark one.
+// Fusion outlines boxes darker than the window, which cannot be seen on a dark one. And it picks its outline by the
+// desktop's colour scheme, not by the program's colours: on a desktop that reports dark (KDE, which refuses the
+// program's own scheme) it outlines a box of the light theme so light that it cannot be seen on white (the owner's
+// screenshot of 1.0.40). Both get an outline of the program's own.
 void outlineIndicator(QStyle::PrimitiveElement element, const QStyleOption& option, QPainter& painter)
 {
     const bool round = element == QStyle::PE_IndicatorRadioButton;
+    const bool darkWindow = option.palette.window().color().lightness() <= 127;
+    const bool darkDesktop = QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
     if ((!round && element != QStyle::PE_IndicatorCheckBox && element != QStyle::PE_IndicatorItemViewItemCheck)
-        || option.palette.window().color().lightness() > 127) {
+        || (!darkWindow && !darkDesktop)) {
         return;
     }
     QColor color = option.palette.text().color();

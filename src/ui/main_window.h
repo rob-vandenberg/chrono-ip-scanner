@@ -23,9 +23,10 @@
 #include <QMainWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 1.0.38
+// main_window.h 1.0.41
 
 // --- Version history ----------------------------------------------------
+// v1.0.41: The label Profile:
 // v1.0.38: The Profile dropdown
 // v0.0.29: The update: the automatic check, the offer, the close for Restart
 // v0.0.24: The drop of results on the Favorites tab
@@ -215,6 +216,7 @@ private:
     QWidget* m_centre = nullptr;
     RangeBox* m_rangeBox = nullptr;
     QLineEdit* m_search = nullptr;
+    QLabel* m_profileLabel = nullptr;
     QComboBox* m_profile = nullptr;
     QTabWidget* m_tabs = nullptr;
     DeviceListModel* m_resultsModel = nullptr;

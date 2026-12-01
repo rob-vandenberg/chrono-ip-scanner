@@ -45,9 +45,10 @@
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.0.38
+// main_window.cpp 1.0.41
 
 // --- Version history ----------------------------------------------------
+// v1.0.41: The label Profile: in front of the Profile dropdown, as the owner drew it
 // v1.0.38: The Profile dropdown between the range box and Search
 // v1.0.36: User and Date follow the chosen profile
 // v1.0.35: Delete stored data empties the open Services section
@@ -78,8 +79,11 @@ constexpr int edge = 3;          // the range box's and the Search box's distanc
 constexpr int boxTop = 3;
 constexpr int boxHeight = 26;
 constexpr int searchWidth = 183;
-constexpr int boxGap = 8;        // between the range box and the Search box
-constexpr int profileWidth = 183; // the Profile dropdown, between them: as wide as the Search box (the owner's mockup)
+// The label Profile: and the Profile dropdown between them, as the owner drew them (his drawing of 1.0.40).
+constexpr int profileWidth = 124;
+constexpr int profileLabelGap = 26; // between the range box and the label
+constexpr int labelGap = 7;         // between the label and the dropdown
+constexpr int profileGap = 24;      // between the dropdown and the Search box
 const QString editProfiles = QStringLiteral("#edit");
 constexpr int tabsLeft = 2;
 constexpr int tabsTop = 32;
@@ -140,6 +144,8 @@ void MainWindow::makeCentre()
     m_rangeBox = new RangeBox(m_centre);
     m_rangeBox->setExample(tr("Example: %1").arg(QStringLiteral("192.0.2.1-100, 192.0.2.200")));
     m_profile = new QComboBox(m_centre);
+    m_profileLabel = new QLabel(tr("Profile:"), m_centre);
+    m_profileLabel->setBuddy(m_profile);
     m_profile->setToolTip(tr("What every device is asked: the profile, set in Settings > Profiles"));
     m_search = new QLineEdit(m_centre);
     m_search->setPlaceholderText(tr("Search"));
@@ -268,8 +274,12 @@ void MainWindow::placeParts()
     const int searchX = width - placedSize(edge) - placedSize(searchWidth);
     const int top = placedSize(boxTop);
     const int boxes = placedSize(boxHeight);
-    const int profileX = searchX - placedSize(boxGap) - placedSize(profileWidth);
-    m_rangeBox->setGeometry(placedSize(edge), top, std::max(0, profileX - placedSize(boxGap) - placedSize(edge)), boxes);
+    const int profileX = searchX - placedSize(profileGap) - placedSize(profileWidth);
+    const int labelWidth = m_profileLabel->sizeHint().width();
+    const int labelX = profileX - placedSize(labelGap) - labelWidth;
+    m_rangeBox->setGeometry(placedSize(edge), top, std::max(0, labelX - placedSize(profileLabelGap) - placedSize(edge)),
+                            boxes);
+    m_profileLabel->setGeometry(labelX, top, labelWidth, boxes);
     m_profile->setGeometry(profileX, top, placedSize(profileWidth), boxes);
     m_search->setGeometry(searchX, top, placedSize(searchWidth), boxes);
     const int tabsY = placedSize(tabsTop);

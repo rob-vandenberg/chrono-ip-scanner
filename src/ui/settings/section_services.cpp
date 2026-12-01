@@ -24,19 +24,23 @@
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
+#include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSaveFile>
 #include <QSet>
 #include <QTreeWidget>
+#include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_services.cpp 1.0.39
+// section_services.cpp 1.0.41
 
 // --- Version history ----------------------------------------------------
+// v1.0.41: Two columns: the tree on the left, the service on the right with the profiles it is ticked in
 // v1.0.39: The chosen row is scrolled into view; the message line shows only with a message
 // v1.0.38: Counts in proper English: "1 profile", "3 profiles"
 // v1.0.37: Deleting says in how many profiles; Export and Import carry the profiles
@@ -78,34 +82,58 @@ ServicesSection::ServicesSection(const SettingsContext& context)
     , m_save(new QPushButton(tr("Save")))
     , m_delete(new QPushButton(tr("Delete")))
     , m_message(new QLabel)
+    , m_profiles(new QListWidget)
 {
     m_tree->setHeaderHidden(true);
     m_tree->setColumnCount(1);
     m_tree->setExpandsOnDoubleClick(false);
     // A group is renamed in the tree itself: a double-click or F2.
     m_tree->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed);
-    rows()->addWidget(m_tree, 1);
 
+    // Two columns (the owner, 1 December 2026): the tree at full height on the left, the service on the right. Both
+    // start with their title and end with a row of buttons, so their tops and bottoms are on one line.
+    auto* left = new QVBoxLayout;
+    left->addWidget(new QLabel(tr("Services:")));
+    left->addWidget(m_tree, 1);
     auto* groupButtons = new QHBoxLayout;
-    auto* exporting = new QPushButton(tr("Export..."));
-    auto* importing = new QPushButton(tr("Import..."));
     groupButtons->addWidget(m_addGroup);
     groupButtons->addWidget(m_deleteGroup);
     groupButtons->addStretch(1);
-    groupButtons->addWidget(importing);
-    groupButtons->addWidget(exporting);
-    rows()->addLayout(groupButtons);
+    left->addLayout(groupButtons);
+
+    // The service's box: its fields, then the profiles it is ticked in, which take the rest of the height.
+    auto* box = new QGroupBox;
+    auto* inBox = new QVBoxLayout(box);
+    inBox->addWidget(m_editor);
+    inBox->addWidget(new QLabel(tr("In profiles:")));
+    m_profiles->setObjectName(QStringLiteral("profiles"));
+    m_profiles->setSelectionMode(QAbstractItemView::NoSelection);
+    inBox->addWidget(m_profiles, 1);
     m_message->setWordWrap(true);
     m_message->hide();
-    rows()->addWidget(m_message);
-    addSeparator();
-    rows()->addWidget(m_editor);
+    inBox->addWidget(m_message);
     auto* serviceButtons = new QHBoxLayout;
     serviceButtons->addWidget(m_new);
     serviceButtons->addStretch(1);
     serviceButtons->addWidget(m_save);
     serviceButtons->addWidget(m_delete);
-    rows()->addLayout(serviceButtons);
+    inBox->addLayout(serviceButtons);
+
+    auto* right = new QVBoxLayout;
+    right->addWidget(new QLabel(tr("Service:")));
+    right->addWidget(box, 1);
+    auto* fileButtons = new QHBoxLayout;
+    auto* importing = new QPushButton(tr("Import..."));
+    auto* exporting = new QPushButton(tr("Export..."));
+    fileButtons->addWidget(importing);
+    fileButtons->addStretch(1);
+    fileButtons->addWidget(exporting);
+    right->addLayout(fileButtons);
+
+    auto* columns = new QHBoxLayout;
+    columns->addLayout(left, 3);
+    columns->addLayout(right, 4);
+    rows()->addLayout(columns, 1);
     fillHeight();
 
     connect(m_tree, &QTreeWidget::currentItemChanged, this, &ServicesSection::chosen);
@@ -120,6 +148,18 @@ ServicesSection::ServicesSection(const SettingsContext& context)
             item->setExpanded(!item->isExpanded());
         }
     });
+    // A tick in the profiles list is part of the service's change: Save keeps it.
+    connect(m_profiles, &QListWidget::itemChanged, this, [this] {
+        if (m_building) {
+            return;
+        }
+        m_dirty = true;
+        m_message->clear();
+        m_message->hide();
+        showButtons();
+    });
+    // A profile added, renamed or deleted in Settings > Profiles shows here at once; ticks not saved stay.
+    connect(m_draft.get(), &ScanSetupDraft::profilesChanged, this, [this] { fillProfiles(m_dirty); });
     connect(m_editor, &ServiceEditor::edited, this, [this] {
         m_dirty = true;
         m_message->clear();
@@ -272,7 +312,37 @@ void ServicesSection::showChosen()
         m_editor->showNothing(m_draft->services());
     }
     m_dirty = false;
+    fillProfiles(false);
     showButtons();
+}
+
+void ServicesSection::fillProfiles(bool keepTicks)
+{
+    // The ticks as shown, to keep those not saved yet.
+    QHash<QString, Qt::CheckState> shown;
+    for (int at = 0; at < m_profiles->count() && keepTicks; ++at) {
+        shown.insert(m_profiles->item(at)->data(Qt::UserRole).toString(), m_profiles->item(at)->checkState());
+    }
+    const QTreeWidgetItem* current = m_tree->currentItem();
+    const bool onService = current != nullptr && !isGroup(current);
+    const QString key = current == m_newItem ? QString() : keyOf(current);
+    const bool wasBuilding = m_building;
+    m_building = true;
+    m_profiles->clear();
+    for (const ScanProfile& profile : sortedProfiles(m_draft->profiles())) {
+        auto* item = new QListWidgetItem(profile.name, m_profiles);
+        item->setData(Qt::UserRole, profile.key);
+        // All services asks every service: ticked, and nothing to change.
+        const bool on = profile.isAllServices() || (!key.isEmpty() && profile.services.contains(key));
+        item->setCheckState(shown.value(profile.key, on ? Qt::Checked : Qt::Unchecked));
+        item->setFlags(profile.isAllServices() || !onService ? Qt::ItemIsUserCheckable
+                                                             : Qt::ItemIsEnabled | Qt::ItemIsUserCheckable);
+        if (profile.isAllServices()) {
+            item->setCheckState(Qt::Checked);
+        }
+    }
+    m_profiles->setEnabled(onService);
+    m_building = wasBuilding;
 }
 
 void ServicesSection::showButtons()
@@ -362,6 +432,8 @@ void ServicesSection::newService()
     m_building = false;
     m_editor->showService({.key = {}, .name = {}, .group = group, .lines = {}, .type = QStringLiteral("generic")},
                           m_draft->services());
+    // A new service starts in no profile.
+    fillProfiles(false);
     m_editor->focusName();
     showButtons();
 }
@@ -386,7 +458,25 @@ bool ServicesSection::saveService()
         }
     }
     m_dirty = false;
+    // The profiles ticked for it, read before the tree is built again.
+    QSet<QString> ticked;
+    for (int at = 0; at < m_profiles->count(); ++at) {
+        if (m_profiles->item(at)->checkState() == Qt::Checked) {
+            ticked.insert(m_profiles->item(at)->data(Qt::UserRole).toString());
+        }
+    }
     m_draft->setServices(list);
+    QList<ScanProfile> profiles = m_draft->profiles();
+    for (ScanProfile& profile : profiles) {
+        if (profile.isAllServices()) {
+            continue;
+        }
+        profile.services.removeAll(service.key);
+        if (ticked.contains(profile.key)) {
+            profile.services.append(service.key);
+        }
+    }
+    m_draft->setProfiles(profiles);
     buildTree(service.key);
     return true;
 }

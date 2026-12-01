@@ -26,12 +26,14 @@
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QStyle>
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_section.cpp 0.0.3
+// settings_section.cpp 1.0.41
 
 // --- Version history ----------------------------------------------------
+// v1.0.41: The first row on the top line of the list of sections, the last on its bottom line
 // v0.0.3: Initial release, adapted from Chrono Rename
 
 namespace chrono_ip_scanner {
@@ -65,6 +67,12 @@ SettingsSection::SettingsSection(QWidget* parent)
     : QWidget(parent)
 {
     auto* outer = new QVBoxLayout(this);
+    // The first row on the top line of the list of sections, the last on its bottom line (the owner, 1 December
+    // 2026): no margin above or below, the style's beside.
+    whenScaled(outer, [this, outer] {
+        outer->setContentsMargins(style()->pixelMetric(QStyle::PM_LayoutLeftMargin, nullptr, this), 0,
+                                  style()->pixelMetric(QStyle::PM_LayoutRightMargin, nullptr, this), 0);
+    });
     m_rows = new QVBoxLayout;
     outer->addLayout(m_rows);
     outer->addStretch(1);

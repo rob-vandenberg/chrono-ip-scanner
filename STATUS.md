@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.0.40.
+Version 1.0.41.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -8,6 +8,8 @@ UI scaling correct at every scale from 50% to 200%, `--reset`, dragging results 
 GitHub from 0.0.26, and the first release with its packages is 0.0.26. From 0.0.29 the program updates itself from
 GitHub releases (D-006). From 1.0.32 every service found shows as a row under its device (D-007). From 1.0.39 the
 services are one list the person changes (Settings > Services, with service types), and named profiles of ticks
-(Settings > Profiles, the Profile box in the main window) choose what a scan asks (D-008).
+(Settings > Profiles, the Profile box in the main window) choose what a scan asks (D-008). From 1.0.41 profiles are
+saved to and loaded from files with their services, and Settings > Services has two columns with the profiles each
+service is ticked in (D-009).
 The application requirements in Part A are the finished version of 30 November 2026; the Help menu and the About box
 follow them (D-005).

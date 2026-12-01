@@ -19,12 +19,15 @@
 
 #include "settings/settings_section.h"
 
+#include <QHash>
+
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.h 1.0.37
+// section_profiles.h 1.0.41
 
 // --- Version history ----------------------------------------------------
+// v1.0.41: A "–" box goes On, Off and back to its own ticks; Load profile and Save profile
 // v1.0.37: Initial release
 
 class QComboBox;
@@ -59,6 +62,12 @@ public:
     QString addProfile(const QString& name);
     QString renameProfile(const QString& name);
     void deleteProfile();
+    // A click on a group's tick box: On, Off, and back to the ticks it had if it had some.
+    void tickGroup(QTreeWidgetItem* group);
+    // Save profile... and Load profile...; they return why not, or nothing. Load asks before it replaces a profile
+    // of the same name.
+    QString saveProfileTo(const QString& path);
+    QString loadProfileFrom(const QString& path);
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
@@ -70,6 +79,7 @@ private:
     void search(const QString& text);
     void showButtons();
     QString nameProblem(const QString& name, const QString& except) const;
+    void forgetCycle();
 
     std::shared_ptr<ScanSetupDraft> m_draft;
     QSettings& m_settings;
@@ -78,10 +88,14 @@ private:
     QPushButton* m_rename;
     QPushButton* m_delete;
     QLineEdit* m_search;
+    QPushButton* m_load;
+    QPushButton* m_save;
     QTreeWidget* m_tree;
     QLabel* m_note;
     bool m_building = false;
     bool m_tickChanged = false; // the click that is ending changed a tick
+    QString m_cycleGroup;       // the group whose own ticks are kept while it is clicked round
+    QHash<QString, Qt::CheckState> m_cycleTicks;
 };
 
 } // namespace chrono_ip_scanner

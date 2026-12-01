@@ -49,10 +49,12 @@ Settings > Options... has five sections:
 2. **Performance:** high-accuracy scanning, and the scanning speed.
 3. **Profiles:** what to look for on each device, as named sets of ticks: shared folders and printers, NetBIOS
    group, active user, date and time, and any of the services. Default, All services, and suggestions such as Web,
-   Email and Printers to start from. The Profile box beside the range box picks the one for the next scan.
+   Email and Printers to start from. A profile is saved to a file and loaded on another computer with the services
+   it needs. The Profile box beside the range box picks the one for the next scan.
 4. **Services:** the services to look for, in groups you can change, rename or delete: 37 common ones to start
    with, and your own. Each service has its ports (`22, 25, 8876-8889`) on TCP, UDP or both, and a service type
-   (SMTP, SSH, DNS, ...) that decides how it is asked, on any port. Exported to and imported from a file.
+   (SMTP, SSH, DNS, ...) that decides how it is asked, on any port, and the profiles it is ticked in. Exported to
+   and imported from a file.
 5. **Misc:** the programs to use for SSH, Telnet, FTP and HTTP; alternate row colours; the character set of
    NetBIOS names; and Delete stored data.
 

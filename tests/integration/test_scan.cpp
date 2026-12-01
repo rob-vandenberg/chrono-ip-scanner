@@ -29,6 +29,7 @@
 #include <QTemporaryDir>
 #include <QAbstractButton>
 #include <QComboBox>
+#include <QLabel>
 #include <QMessageBox>
 #include <QTimer>
 #include <QtTest>
@@ -36,9 +37,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_scan.cpp 1.0.38
+// test_scan.cpp 1.0.41
 
 // --- Version history ----------------------------------------------------
+// v1.0.41: The label Profile: and All services last in the dropdown
 // v1.0.38: The Profile dropdown; a long scan asks first; the estimate
 // v0.0.6: Initial release
 
@@ -112,9 +114,21 @@ private slots:
             window.show();
             QVERIFY(QTest::qWaitForWindowExposed(&window));
             QComboBox* box = window.profileBox();
-            QVERIFY(window.rangeBox()->geometry().right() < box->geometry().left());
+            // The label Profile: stands between the range box and the dropdown, as the owner drew it.
+            QLabel* label = nullptr;
+            for (QLabel* each : window.findChildren<QLabel*>()) {
+                if (each->buddy() == box) {
+                    label = each;
+                }
+            }
+            QVERIFY(label != nullptr);
+            QCOMPARE(label->text(), QStringLiteral("Profile:"));
+            QVERIFY(window.rangeBox()->geometry().right() < label->geometry().left());
+            QVERIFY(label->geometry().right() < box->geometry().left());
+            QVERIFY(box->fontMetrics().horizontalAdvance(QStringLiteral("Network devices")) < box->width());
             QCOMPARE(box->currentText(), QStringLiteral("Default"));
-            QCOMPARE(box->itemText(1), QStringLiteral("All services"));
+            QCOMPARE(box->itemText(1), QStringLiteral("Email"));
+            QCOMPARE(box->itemText(box->count() - 3), QStringLiteral("All services"));
             QCOMPARE(box->itemText(box->count() - 1), QStringLiteral("Edit profiles..."));
             box->setCurrentIndex(box->findText(QStringLiteral("Email")));
             emit box->activated(box->currentIndex());

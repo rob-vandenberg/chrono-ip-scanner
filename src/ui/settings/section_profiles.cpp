@@ -22,22 +22,31 @@
 
 #include <QApplication>
 #include <QComboBox>
+#include <QDir>
+#include <QFile>
+#include <QFileDialog>
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QInputDialog>
+#include <QKeyEvent>
+#include <QMouseEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPainter>
 #include <QPushButton>
+#include <QSaveFile>
 #include <QSet>
 #include <QStyledItemDelegate>
 #include <QTreeWidget>
 
+#include <functional>
+
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.0.37
+// section_profiles.cpp 1.0.41
 
 // --- Version history ----------------------------------------------------
+// v1.0.41: A "–" box goes On, Off and back to its own ticks; Load profile and Save profile
 // v1.0.37: Initial release
 
 namespace chrono_ip_scanner {
@@ -74,6 +83,45 @@ public:
         dash.moveCenter(box.center());
         painter->fillRect(dash, shown.palette.text());
     }
+
+    // A click on a group's tick box, or Space on it, goes to the section, which knows the ticks it had (the owner,
+    // 1 December 2026); a service's box ticks as usual.
+    std::function<void(const QModelIndex&)> groupTicked;
+
+    bool editorEvent(QEvent* event, QAbstractItemModel* model, const QStyleOptionViewItem& option,
+                     const QModelIndex& index) override
+    {
+        const Qt::ItemFlags flags = index.flags();
+        if (!groupTicked || !index.model()->hasChildren(index) || !(flags & Qt::ItemIsUserCheckable)
+            || !(flags & Qt::ItemIsEnabled)) {
+            return QStyledItemDelegate::editorEvent(event, model, option, index);
+        }
+        const QEvent::Type type = event->type();
+        if (type == QEvent::MouseButtonPress || type == QEvent::MouseButtonRelease
+            || type == QEvent::MouseButtonDblClick) {
+            const auto* mouse = static_cast<QMouseEvent*>(event);
+            QStyleOptionViewItem shown = option;
+            initStyleOption(&shown, index);
+            const QWidget* widget = shown.widget;
+            const QStyle* style = widget != nullptr ? widget->style() : QApplication::style();
+            const QRect box = style->subElementRect(QStyle::SE_ItemViewItemCheckIndicator, &shown, widget);
+            if (mouse->button() != Qt::LeftButton || !box.contains(mouse->position().toPoint())) {
+                return false;
+            }
+            if (type == QEvent::MouseButtonRelease) {
+                groupTicked(index);
+            }
+            return true;
+        }
+        if (type == QEvent::KeyPress) {
+            const int key = static_cast<QKeyEvent*>(event)->key();
+            if (key == Qt::Key_Space || key == Qt::Key_Select) {
+                groupTicked(index);
+                return true;
+            }
+        }
+        return false;
+    }
 };
 
 QString caption(const ServiceEntry& service)
@@ -96,6 +144,8 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     , m_rename(new QPushButton(tr("Rename...")))
     , m_delete(new QPushButton(tr("Delete")))
     , m_search(new QLineEdit)
+    , m_load(new QPushButton(tr("Load profile...")))
+    , m_save(new QPushButton(tr("Save profile...")))
     , m_tree(new QTreeWidget)
     , m_note(new QLabel)
 {
@@ -108,12 +158,19 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     rows()->addLayout(top);
     m_search->setPlaceholderText(tr("Search"));
     m_search->setClearButtonEnabled(true);
-    rows()->addWidget(m_search);
+    // Search is as wide as what is left beside Load profile... and Save profile..., not the whole row (the owner).
+    auto* searchRow = new QHBoxLayout;
+    searchRow->addWidget(m_search, 1);
+    searchRow->addWidget(m_load);
+    searchRow->addWidget(m_save);
+    rows()->addLayout(searchRow);
     m_tree->setHeaderHidden(true);
     m_tree->setColumnCount(1);
     m_tree->setExpandsOnDoubleClick(false);
     m_tree->setSelectionMode(QAbstractItemView::NoSelection);
-    m_tree->setItemDelegate(new SomeTickedDelegate(m_tree));
+    auto* delegate = new SomeTickedDelegate(m_tree);
+    delegate->groupTicked = [this](const QModelIndex& index) { tickGroup(m_tree->itemFromIndex(index)); };
+    m_tree->setItemDelegate(delegate);
     rows()->addWidget(m_tree, 1);
     m_note->setWordWrap(true);
     rows()->addWidget(m_note);
@@ -141,6 +198,31 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
         }
     });
     connect(m_delete, &QPushButton::clicked, this, &ProfilesSection::deleteProfile);
+    connect(m_save, &QPushButton::clicked, this, [this] {
+        const ScanProfile* profile = m_draft->setup().profile(shownProfile());
+        // The profile's name as the file's name; a slash in it would make it a folder.
+        const QString proposed = profile != nullptr ? QString(profile->name).replace(QLatin1Char('/'), QLatin1Char('-'))
+                                                          + QStringLiteral(".json")
+                                                    : QString();
+        const QString path = QFileDialog::getSaveFileName(this, tr("Save profile"), QDir::home().filePath(proposed),
+                                                          tr("JSON files (*.json)"));
+        if (path.isEmpty()) {
+            return;
+        }
+        if (const QString why = saveProfileTo(path); !why.isEmpty()) {
+            QMessageBox::warning(this, tr("Save profile"), why);
+        }
+    });
+    connect(m_load, &QPushButton::clicked, this, [this] {
+        const QString path = QFileDialog::getOpenFileName(this, tr("Load profile"), QDir::homePath(),
+                                                          tr("JSON files (*.json)"));
+        if (path.isEmpty()) {
+            return;
+        }
+        if (const QString why = loadProfileFrom(path); !why.isEmpty()) {
+            QMessageBox::warning(this, tr("Load profile"), tr("Nothing was loaded. %1").arg(why));
+        }
+    });
     connect(m_search, &QLineEdit::textChanged, this, &ProfilesSection::search);
     connect(m_tree, &QTreeWidget::itemChanged, this, [this] {
         m_tickChanged = true;
@@ -162,10 +244,68 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
 
 bool ProfilesSection::eventFilter(QObject* watched, QEvent* event)
 {
-    if (watched == m_tree->viewport() && event->type() == QEvent::MouseButtonPress) {
+    if (event->type() != QEvent::MouseButtonPress) {
+        return SettingsSection::eventFilter(watched, event);
+    }
+    if (watched == m_tree->viewport()) {
         m_tickChanged = false;
     }
+    // A press anywhere but on the group whose ticks are kept forgets them: a press on any part of the program comes
+    // here while they are kept. The window gets every press first; the widget pressed is what counts.
+    if (!m_cycleGroup.isEmpty() && qobject_cast<QWidget*>(watched) != nullptr) {
+        const QTreeWidgetItem* item = watched == m_tree->viewport()
+                                          ? m_tree->itemAt(static_cast<QMouseEvent*>(event)->position().toPoint())
+                                          : nullptr;
+        if (item == nullptr || item->data(0, keyRole).toString() != m_cycleGroup) {
+            forgetCycle();
+        }
+    }
     return SettingsSection::eventFilter(watched, event);
+}
+
+void ProfilesSection::tickGroup(QTreeWidgetItem* group)
+{
+    if (group == nullptr || group->childCount() == 0) {
+        return;
+    }
+    const QString key = group->data(0, keyRole).toString();
+    if (key != m_cycleGroup) {
+        forgetCycle();
+    }
+    // A group with some ticks goes On, Off, and back to those ticks, round and round until something else is
+    // clicked; a group that was On or Off only goes On and Off (the owner, 1 December 2026).
+    Qt::CheckState next = Qt::Checked;
+    if (group->checkState(0) == Qt::PartiallyChecked) {
+        m_cycleGroup = key;
+        m_cycleTicks.clear();
+        for (int at = 0; at < group->childCount(); ++at) {
+            m_cycleTicks.insert(group->child(at)->data(0, keyRole).toString(), group->child(at)->checkState(0));
+        }
+        qApp->installEventFilter(this);
+    } else if (group->checkState(0) == Qt::Checked) {
+        next = Qt::Unchecked;
+    } else if (!m_cycleGroup.isEmpty()) {
+        next = Qt::PartiallyChecked;
+    }
+    m_building = true;
+    for (int at = 0; at < group->childCount(); ++at) {
+        QTreeWidgetItem* item = group->child(at);
+        item->setCheckState(0, next == Qt::PartiallyChecked
+                                   ? m_cycleTicks.value(item->data(0, keyRole).toString(), Qt::Unchecked)
+                                   : next);
+    }
+    m_building = false;
+    m_tickChanged = true;
+    ticked();
+}
+
+void ProfilesSection::forgetCycle()
+{
+    if (!m_cycleGroup.isEmpty()) {
+        qApp->removeEventFilter(this);
+    }
+    m_cycleGroup.clear();
+    m_cycleTicks.clear();
 }
 
 void ProfilesSection::load()
@@ -220,6 +360,7 @@ void ProfilesSection::showProfile(const QString& key)
 
 void ProfilesSection::buildTree()
 {
+    forgetCycle();
     const ScanProfile* profile = m_draft->setup().profile(shownProfile());
     m_building = true;
     QSet<QString> open;
@@ -330,6 +471,7 @@ void ProfilesSection::ticked()
 
 void ProfilesSection::search(const QString& text)
 {
+    forgetCycle();
     const QString wanted = text.trimmed();
     for (int at = 0; at < m_tree->topLevelItemCount(); ++at) {
         QTreeWidgetItem* top = m_tree->topLevelItem(at);
@@ -429,6 +571,69 @@ void ProfilesSection::deleteProfile()
     profiles.removeIf([&key](const ScanProfile& each) { return each.key == key; });
     m_draft->setProfiles(profiles);
     showProfile(defaultProfileKey);
+}
+
+QString ProfilesSection::saveProfileTo(const QString& path)
+{
+    const ScanProfile* profile = m_draft->setup().profile(shownProfile());
+    if (profile == nullptr) {
+        return {};
+    }
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(profileFile(*profile, m_draft->services())) < 0
+        || !file.commit()) {
+        return tr("The file %1 could not be written: %2").arg(QDir::toNativeSeparators(path), file.errorString());
+    }
+    return {};
+}
+
+QString ProfilesSection::loadProfileFrom(const QString& path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return tr("The file %1 could not be read: %2").arg(QDir::toNativeSeparators(path), file.errorString());
+    }
+    QString why;
+    const std::optional<ProfileFile> read = readProfileFile(file.readAll(), &why);
+    if (!read) {
+        return why;
+    }
+    // A profile of the same name is replaced only when the person says so.
+    QStringList taken;
+    for (const ScanProfile& loaded : read->profiles) {
+        for (const ScanProfile& mine : m_draft->profiles()) {
+            if (mine.name.compare(loaded.name, Qt::CaseInsensitive) == 0) {
+                taken.append(mine.name);
+            }
+        }
+    }
+    if (!taken.isEmpty()) {
+        const QString question = taken.size() == 1
+                                     ? tr("A profile named \"%1\" already exists. Replace it?").arg(taken.first())
+                                     : tr("The profiles %1 already exist. Replace them?")
+                                           .arg(QStringLiteral("\"%1\"").arg(taken.join(QStringLiteral("\", \""))));
+        QMessageBox ask(QMessageBox::Question, tr("Load profile"), question, QMessageBox::Cancel, this);
+        QPushButton* replace = ask.addButton(tr("Replace"), QMessageBox::AcceptRole);
+        ask.setDefaultButton(replace);
+        ask.exec();
+        if (ask.clickedButton() != replace) {
+            return {};
+        }
+    }
+    const qsizetype before = m_draft->services().services.size();
+    QString first;
+    const ScanSetup loaded = loadProfiles(m_draft->setup(), *read, &first);
+    const qsizetype added = loaded.services.services.size() - before;
+    m_draft->setServices(loaded.services);
+    m_draft->setProfiles(loaded.profiles);
+    showProfile(first);
+    const QString services = added == 0   ? QString()
+                             : added == 1 ? tr("1 service was added to Settings > Services.")
+                                          : tr("%1 services were added to Settings > Services.").arg(added);
+    m_note->setText(tr("Profile loaded.") + QLatin1Char(' ') + (services.isEmpty() ? QString() : services + QLatin1Char(' '))
+                    + tr("OK keeps it; Cancel takes it back."));
+    m_note->show();
+    return {};
 }
 
 } // namespace chrono_ip_scanner

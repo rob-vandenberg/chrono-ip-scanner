@@ -71,7 +71,8 @@ The Settings window is the only part of the application that differs from the re
 All chrono programs share a similar Settings window:
 
 1. **Left:** a sidebar with the sections.
-2. **Right:** the content of the selected section.
+2. **Right:** the content of the selected section, starting on the top line of the sidebar and ending on its
+   bottom line.
 
 ### 5.1 General section
 
@@ -239,8 +240,8 @@ installed with an installer.
 1. Title: "Chrono IP Scanner". At the first start the window has the reference program's size (1060 by 760 pixels
    outside, at text of the desktop's size and 100% UI scaling, as Chrono Rename measures its reference); afterwards
    the size and place it had when it closed (Part A, section 3). Every part stands at the reference program's place.
-2. From top to bottom: the menu bar; the toolbar; the range box with the Search box on its right; the tabs Results
-   and Favorites; the list of devices; the status bar.
+2. From top to bottom: the menu bar; the toolbar; the range box with the Search box on its right and, between them,
+   the label "Profile:" and the Profile dropdown (B5.7); the tabs Results and Favorites; the list of devices; the status bar.
 3. Only the list grows and shrinks with the window; the other parts keep their height.
 
 ## B3. Menus
@@ -296,8 +297,9 @@ The miscellaneous toolbar, from left to right:
 5. While a scan runs the range box and the tabs are greyed.
 6. The Search box (with a magnifier icon, grey text "Search") shows only the devices whose text holds what is
    typed, as the person types.
-7. Between the range box and the Search box stands the Profile dropdown (our own addition): what every device is
-   asked (B10.3). It lists Default, All services, then the other profiles by name, then "Edit profiles...", which
+7. Between the range box and the Search box stand the label "Profile:" and the Profile dropdown (our own addition),
+   as narrow as the owner drew it, with room for "Network devices": what every device is asked (B10.3). It lists
+   Default, then the other profiles by name, then All services, then "Edit profiles...", which
    opens Settings at Profiles. The choice is remembered and is used by Scan, Rescan, Scan from file and the
    favorites; it is greyed while a scan runs. A scan that can take longer than five minutes (every address alive,
    every port silent) first asks "This scan asks N ports on every device that answers, of M addresses, and can take
@@ -390,24 +392,39 @@ The chrono Settings window (Part A, section 5), opened by Settings > Options....
    "Slow scanning, low CPU usage" to "Fast scanning, high CPU usage".
 3. **Profiles:** a profile is a set of ticks under a name: the Windows resources (Shared folders and printers,
    NetBIOS group, Active user name; Date, time, time zone) and the services of B10.4.
-   1. A Profile dropdown with New... (a copy of the profile shown, under a new name), Rename... and Delete (after a
-      question); a Search field; one tree of ticks: the Windows resources first, then the groups of B10.4 with
-      their services, then the services outside any group. A group's tick is ticked, empty, or "–" when some of
-      its services are; a click on a group's name or arrow only opens or closes it.
-   2. Default is always there: it can be changed, not renamed or deleted. At the first start it ticks the reference
+   1. A Profile dropdown (in the order of B5.7) with New... (a copy of the profile shown, under a new name),
+      Rename... and Delete (after a question); a Search field with Load profile... and Save profile... beside it;
+      one tree of ticks: the Windows resources first, then the groups of B10.4 with their services, then the
+      services outside any group. A group's tick is ticked, empty, or "–" when some of its services are; a click
+      on a group's name or arrow only opens or closes it. The tick boxes are clearly visible in the light and the
+      dark theme, whatever colours the desktop has.
+   2. A click on a group's "–" box (or Space on it) ticks all its services, the next click none, the next gives
+      back the ticks it had, and round again, until something else is clicked; a group that was ticked or empty
+      only goes between ticked and empty.
+   3. Save profile... writes the profile shown, the services it ticks and their groups to a JSON file, proposed as
+      the profile's name, in the format of Export... (B10.4). Load profile... reads such a file (an Export... file
+      too): its services and groups that are missing are added to Services (as Import... with Add), then its
+      profiles; a profile of the same name is replaced only after "A profile named ... already exists. Replace
+      it?" with Replace and Cancel. All services is never loaded. A file that cannot be read loads nothing and says
+      why. It counts after OK, as everything here.
+   4. Default is always there: it can be changed, not renamed or deleted. At the first start it ticks the reference
       program's resources: Shared folders and printers, NetBIOS group, HTTP, HTTPS, FTP. Restore Defaults puts
       these ticks back.
-   3. All services is always there and asks every service of B10.4: only its Windows resources can be changed.
-   4. Suggested, to change or delete: Web, Email, Remote access, Windows, Printers, Network devices, Quick (nothing
+   5. All services is always there and asks every service of B10.4: only its Windows resources can be changed.
+   6. Suggested, to change or delete: Web, Email, Remote access, Windows, Printers, Network devices, Quick (nothing
       but the alive check, the names and the MAC address).
-   5. The ticks of Settings > Resources, Services and Custom services of version 1.0.32 are carried over into
+   7. The ticks of Settings > Resources, Services and Custom services of version 1.0.32 are carried over into
       Default. A service deleted in B10.4 leaves every profile.
 4. **Services:** every service the profiles can tick, one list the person may change entirely; the predefined
    services only start out in it.
-   1. A tree on top: groups like folders, sorted by name, then the services outside any group. Below it an edit
-      part for the service chosen in the tree: Name, Group ("(No group)" or a group), one or more lines of ports
-      (`22, 25, 8876-8889`: 1 to 65535, a range from low to high, no empty part), each with its protocol (TCP, UDP
-      or TCP+UDP), [+] for another line and [×] to remove one, and the Service type. Buttons New, Save and Delete.
+   1. Two columns, each starting with its title and ending with a row of buttons, on one line with each other.
+      On the left "Services:", a tree at full height: groups like folders, sorted by name, then the services
+      outside any group; below it Add group and Delete group. On the right "Service:", a box for the service chosen
+      in the tree: Name, Group ("(No group)" or a group), one or more lines of ports (`22, 25, 8876-8889`: 1 to
+      65535, a range from low to high, no empty part), each with its protocol (TCP, UDP or TCP+UDP), [+] for
+      another line and [×] to remove one, the Service type, then "In profiles:", every profile with a tick, which
+      fills the rest of the box and scrolls when full; New, Save and Delete at the bottom of the box. Below the
+      box Import... and Export....
    2. New adds an empty row under the group of what is chosen in the tree (none: outside any group), the cursor in
       Name. Save is greyed while the service is not right, the reason in red. Delete asks first, and says in how
       many profiles the service is ticked.
@@ -430,6 +447,9 @@ The chrono Settings window (Part A, section 5), opened by Settings > Options....
    7. Restore Defaults asks, then puts back the predefined services. Everything here counts after OK; Cancel takes
       it back.
    8. Only alive devices are asked, as many ports at the same time as the Scanning speed (B10.2) leaves room for.
+   9. The ticks of "In profiles:" are part of the service's change: Save keeps them, and they count in the question
+      of B10.4.3. All services is always shown ticked and greyed. A new service starts in no profile. Settings >
+      Profiles shows the ticks at once.
 5. **Misc:** SSH, Telnet, FTP client and HTTP client, each a field with a "..." button to choose the program;
    Alternate background color in tables; NetBIOS names charset (a dropdown, US English at the first start); Delete
    stored data, which, after a confirmation, removes the stored favorites, names, comments and ranges, and puts

@@ -25,10 +25,13 @@
 #include <QString>
 #include <QStringList>
 
+#include <optional>
+
 // --- Version ------------------------------------------------------------
-// scan_profiles.h 1.0.36
+// scan_profiles.h 1.0.41
 
 // --- Version history ----------------------------------------------------
+// v1.0.41: All services last; Save profile and Load profile
 // v1.0.36: Initial release
 
 class QSettings;
@@ -61,7 +64,7 @@ struct ScanProfile
 QList<ScanProfile> predefinedProfiles();
 // Default as it starts: shared folders, NetBIOS group, HTTP, HTTPS and FTP.
 ScanProfile defaultProfile();
-// Default and All services first, then the others by name.
+// Default first, then the others by name, All services last (the owner).
 QList<ScanProfile> sortedProfiles(QList<ScanProfile> profiles);
 
 // The services and the profiles together, as the settings file keeps them.
@@ -96,5 +99,21 @@ QList<ScanProfile> profilesFromJson(const QJsonArray& json);
 // Import... with Add: a profile of the same name (in any letter case) is replaced; the others are added. Services
 // the file names by keys the list does not have are left out.
 QList<ScanProfile> addProfiles(QList<ScanProfile> mine, const QList<ScanProfile>& added);
+
+// Save profile...: the profile, the services it ticks (All services: every service) and their groups, in the file
+// Export... writes, so that another computer gets the services with it.
+QByteArray profileFile(const ScanProfile& profile, const ServiceList& services);
+// What Load profile... reads: the profiles the file holds (never All services, which is always there) and its
+// services. Nothing, with why, when it cannot be read or holds no profile to load.
+struct ProfileFile
+{
+    ServiceList services{};
+    QList<ScanProfile> profiles{};
+};
+std::optional<ProfileFile> readProfileFile(const QByteArray& bytes, QString* why);
+// Load profile...: the file's services are added to mine as Import... with Add adds them, then its profiles, ticking
+// those services by the keys they have in mine. A profile of the same name replaces mine; one that has the key of a
+// profile of mine by another name is added as a new one. firstKey gets the key of the file's first profile.
+ScanSetup loadProfiles(ScanSetup mine, const ProfileFile& file, QString* firstKey = nullptr);
 
 } // namespace chrono_ip_scanner
