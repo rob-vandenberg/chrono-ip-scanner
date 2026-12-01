@@ -34,9 +34,10 @@
 #include <QTreeWidget>
 
 // --- Version ------------------------------------------------------------
-// section_services.cpp 1.0.38
+// section_services.cpp 1.0.39
 
 // --- Version history ----------------------------------------------------
+// v1.0.39: The chosen row is scrolled into view; the message line shows only with a message
 // v1.0.38: Counts in proper English: "1 profile", "3 profiles"
 // v1.0.37: Deleting says in how many profiles; Export and Import carry the profiles
 // v1.0.35: The services list: a tree of groups and services, an edit part, groups edited in the tree, Export and
@@ -95,6 +96,7 @@ ServicesSection::ServicesSection(const SettingsContext& context)
     groupButtons->addWidget(exporting);
     rows()->addLayout(groupButtons);
     m_message->setWordWrap(true);
+    m_message->hide();
     rows()->addWidget(m_message);
     addSeparator();
     rows()->addWidget(m_editor);
@@ -121,6 +123,7 @@ ServicesSection::ServicesSection(const SettingsContext& context)
     connect(m_editor, &ServiceEditor::edited, this, [this] {
         m_dirty = true;
         m_message->clear();
+        m_message->hide();
         showButtons();
     });
     connect(m_new, &QPushButton::clicked, this, &ServicesSection::newService);
@@ -148,6 +151,7 @@ void ServicesSection::load()
     m_dirty = false;
     m_keepOnCancel = false;
     m_message->clear();
+    m_message->hide();
     buildTree();
 }
 
@@ -217,6 +221,7 @@ void ServicesSection::buildTree(const QString& selectKey)
         if (select->parent() != nullptr) {
             select->parent()->setExpanded(true);
         }
+        m_tree->scrollToItem(select);
     }
     m_building = false;
     showChosen();
@@ -525,6 +530,7 @@ QString ServicesSection::exportTo(const QString& path)
     }
     const qsizetype exported = m_draft->services().services.size();
     m_message->setText(exported == 1 ? tr("1 service exported.") : tr("%1 services exported.").arg(exported));
+    m_message->show();
     return {};
 }
 
@@ -560,6 +566,7 @@ QString ServicesSection::importFrom(const QString& path, Import how)
     const qsizetype count = read->services.services.size();
     m_message->setText((count == 1 ? tr("1 service read from the file.") : tr("%1 services read from the file.").arg(count))
                        + QLatin1Char(' ') + tr("OK keeps it; Cancel takes it back."));
+    m_message->show();
     return {};
 }
 
