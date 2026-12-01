@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+#
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Chrono IP Scanner, a program that finds the devices on a network.
+# Copyright (C) 2026 Rob Vandenberg
+#
+# --- Version ------------------------------------------------------------
+# package-check.sh 1.0.0
+#
+# --- Version history ----------------------------------------------------
+# v1.0.0: Initial: the checks of this project's own, moved from build-release.sh: the fonts' licence and the Samba tools
+#
+# This project's own checks of an installed package. build.sh runs it in every bare test container, as an ordinary
+# person, after its standard checks (the licence, the libraries, the start). Exit 0 is a pass.
+set -u
+
+[ -f /opt/chrono-ip-scanner/licences/noto-fonts/OFL.txt ] || { echo "THE FONTS LICENCE IS MISSING"; exit 1; }
+command -v smbclient >/dev/null && command -v net >/dev/null || { echo "THE SAMBA TOOLS ARE MISSING"; exit 1; }

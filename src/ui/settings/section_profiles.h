@@ -20,13 +20,15 @@
 #include "settings/settings_section.h"
 
 #include <QHash>
+#include <QSet>
 
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.h 1.0.42
+// section_profiles.h 1.0.43
 
 // --- Version history ----------------------------------------------------
+// v1.0.43: Expand/Collapse in the header, groups remembered, columns the list's width, serviceOpened
 // v1.0.42: Columns, sorting, Expand all and Collapse all
 // v1.0.41: A "–" box goes On, Off and back to its own ticks; Load profile and Save profile
 // v1.0.37: Initial release
@@ -71,6 +73,10 @@ public:
     QString saveProfileTo(const QString& path);
     QString loadProfileFrom(const QString& path);
 
+signals:
+    // A double-click on a service: show it in Settings > Services.
+    void serviceOpened(const QString& key);
+
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
     void changeEvent(QEvent* event) override;
@@ -83,12 +89,18 @@ private:
     void showButtons();
     QString nameProblem(const QString& name, const QString& except) const;
     void forgetCycle();
-    // Expand all and Collapse all: every group shown.
-    void openGroups(bool open);
+    // Expand/Collapse: every group shown open, or all closed when they are all open already.
+    void toggleGroups();
+    void rememberGroup(QTreeWidgetItem* item, bool open);
+    void showRememberedGroups();
+    void openServiceAt(const QPoint& at);
     void shadeGroups();
     void showIcons();
-    // The columns as wide as their values, Name the rest, until the person drags one.
+    // The columns as wide as their values, Name the rest; then a drag or a new width keeps them the list's width.
     void fitColumns();
+    void setColumns(const int (&widths)[4]);
+    void spreadColumns(int column, int oldWidth, int newWidth);
+    void scaleColumns();
 
     std::shared_ptr<ScanSetupDraft> m_draft;
     QSettings& m_settings;
@@ -97,15 +109,17 @@ private:
     QPushButton* m_rename;
     QPushButton* m_delete;
     QLineEdit* m_search;
-    QToolButton* m_expand;
-    QToolButton* m_collapse;
     QPushButton* m_load;
     QPushButton* m_save;
     QTreeWidget* m_tree;
+    QToolButton* m_toggle = nullptr;
     QLabel* m_note;
     bool m_building = false;
-    bool m_columnsDragged = false; // the person changed a column's width
+    bool m_columnsFitted = false;
     bool m_fitting = false;
+    int m_room = 0;               // the list's width the columns fill
+    bool m_searching = false;     // groups opened or closed by the program, not the person
+    QSet<QString> m_closedGroups; // remembered in the settings file
     bool m_tickChanged = false; // the click that is ending changed a tick
     QString m_cycleGroup;       // the group whose own ticks are kept while it is clicked round
     QHash<QString, Qt::CheckState> m_cycleTicks;

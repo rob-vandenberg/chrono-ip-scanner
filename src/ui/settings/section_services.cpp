@@ -34,12 +34,14 @@
 #include <QSaveFile>
 #include <QSet>
 #include <QTreeWidget>
+#include <QTreeWidgetItemIterator>
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_services.cpp 1.0.41
+// section_services.cpp 1.0.43
 
 // --- Version history ----------------------------------------------------
+// v1.0.43: selectService, for a double-click in Settings > Profiles
 // v1.0.41: Two columns: the tree on the left, the service on the right with the profiles it is ticked in
 // v1.0.39: The chosen row is scrolled into view; the message line shows only with a message
 // v1.0.38: Counts in proper English: "1 profile", "3 profiles"
@@ -173,6 +175,20 @@ ServicesSection::ServicesSection(const SettingsContext& context)
     connect(m_deleteGroup, &QPushButton::clicked, this, &ServicesSection::deleteGroup);
     connect(exporting, &QPushButton::clicked, this, &ServicesSection::askExport);
     connect(importing, &QPushButton::clicked, this, &ServicesSection::askImport);
+}
+
+void ServicesSection::selectService(const QString& key)
+{
+    for (QTreeWidgetItemIterator each(m_tree); *each != nullptr; ++each) {
+        if (!isGroup(*each) && keyOf(*each) == key) {
+            if ((*each)->parent() != nullptr) {
+                (*each)->parent()->setExpanded(true);
+            }
+            m_tree->setCurrentItem(*each);
+            m_tree->scrollToItem(m_tree->currentItem());
+            return;
+        }
+    }
 }
 
 QString ServicesSection::keyOf(const QTreeWidgetItem* item) const

@@ -393,9 +393,9 @@ The chrono Settings window (Part A, section 5), opened by Settings > Options....
 3. **Profiles:** a profile is a set of ticks under a name: the Windows resources (Shared folders and printers,
    NetBIOS group, Active user name; Date, time, time zone) and the services of B10.4.
    1. A Profile dropdown (in the order of B5.7) with New... (a copy of the profile shown, under a new name),
-      Rename... and Delete (after a question); a row with two icon buttons, Expand all and Collapse all (the
-      icons of the main window's View menu, a tooltip each), then a Search field, then Load profile... and Save
-      profile...; one list of ticks: the Windows resources first, then the groups of B10.4 with their services,
+      Rename... and Delete (after a question); under it a Search field from the left edge to where the dropdown
+      ends, and Load profile... and Save profile..., as wide as each other, spanning New... to Delete; one list of
+      ticks: the Windows resources first, then the groups of B10.4 with their services,
       then the services outside any group. A group's tick is ticked, empty, or "–" when some of its services are;
       a click on a group's name or arrow only opens or closes it. The tick boxes are clearly visible in the light
       and the dark theme, whatever colours the desktop has.
@@ -408,11 +408,19 @@ The chrono Settings window (Part A, section 5), opened by Settings > Options....
          order both ways, and so do the Windows resources, which are no services. Each time Settings opens, the
          list is sorted by Name, A to Z.
       3. Ports, Protocol and Service type start as wide as their values, Ports at most a third of the list; Name
-         takes the rest. Every column edge can be dragged; a value that is cut off ends in "..." and shows whole
-         when the pointer rests on it.
+         takes the rest. The columns always fill the list exactly, never with a horizontal scroll bar: dragging an
+         edge changes the column left of it, and the columns right of it give or take the difference, the nearest
+         first, none narrower than its header; a wider or narrower window keeps every column's share. A value that
+         is cut off ends in "..." and shows whole when the pointer rests on it.
       4. Search looks in every column: "3306" finds MySQL.
-      5. Expand all opens every group shown, Collapse all closes them; while a search is typed in, only the
-         groups shown.
+      5. A button in the header's corner, left of Name and above the fold arrows, with the owner's icon (a small
+         tree with a green plus and a red minus) and the tooltip "Expand/Collapse": when a group shown is closed
+         it opens every group shown, else it closes them; while a search is typed in, only the groups shown.
+      6. Each group opens as the person left it, kept in the settings file; the first time, and for a new group,
+         open. A search opens the groups with matches only while it lasts.
+      7. A click chooses the whole row. A double-click on a service's Name, Ports, Protocol or Service type cell
+         (not on its tick box or left of it) shows Settings > Services with that service chosen and its fields
+         filled in; a Windows resource and a group do nothing more.
    2. A click on a group's "–" box (or Space on it) ticks all its services, the next click none, the next gives
       back the ticks it had, and round again, until something else is clicked; a group that was ticked or empty
       only goes between ticked and empty.

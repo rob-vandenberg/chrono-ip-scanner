@@ -222,3 +222,12 @@ Expand all and Collapse all, stand left of the Search field. Pictures at 100% an
 test_profile_settings, test_scan_profiles. Reviewers: four rounds. Fixed on their findings: the grey band now
 follows a theme switch, the list is sorted once after it is built, the columns fit again when the list is shown,
 the Windows resources keep their order, equal values stay A to Z both ways. Round 4 found nothing real.
+
+## 1 December 2026: the Profiles list, second round (1.0.43)
+
+Changelist L (D-011). One Expand/Collapse button in the header's corner with the owner's icon (a dark version made from
+it); the Search field ends where the dropdown ends, Load and Save profile span New to Delete at equal width; a
+click chooses the whole row; the groups open as the person left them, kept in the settings file; the columns always
+fill the list (a drag takes from the columns to the right, a resize keeps the shares); a double-click on a service
+shows it in Settings > Services. Pictures at 100% and 200% in both themes. Tests: test_profile_settings,
+test_service_settings, test_settings_window, test_artwork, test_scan_profiles.

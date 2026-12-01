@@ -4,16 +4,17 @@
 # Copyright (C) 2026 Rob Vandenberg
 #
 # --- Version ------------------------------------------------------------
-# nfpm.yaml 0.0.16
+# nfpm.yaml 0.0.17
 #
 # --- Version history ----------------------------------------------------
+# v0.0.17: The maintainer's contact is PACKAGE_MAINTAINER from the project's private delivery.conf, read by build.sh
 # v0.0.16: CUPS's library, for Qt's print plugin (File > Print)
 # v0.0.13: Initial release, adapted from Chrono Rename: the network tools it uses
 #
 # The .deb and the .rpm of Chrono IP Scanner, made by build-release.sh from the program folder the builder image made
 # Paths are relative to the project folder. The packaging tool writes only the dependencies listed here:
 # what Qt itself needs from a machine, in each system's own names; Qt ships inside the package.
-# The maintainer's contact is the owner's own setting, CHRONO_IP_SCANNER_MAINTAINER, read by build-release.sh.
+# The maintainer's contact is PACKAGE_MAINTAINER from the project's private delivery data, read by build.sh.
 name: chrono-ip-scanner
 arch: amd64
 platform: linux
@@ -21,7 +22,7 @@ version: ${VERSION}
 release: 1
 section: net
 priority: optional
-maintainer: ${CHRONO_IP_SCANNER_MAINTAINER}
+maintainer: ${PACKAGE_MAINTAINER}
 description: |
   Chrono IP Scanner: finds the devices on a network, with their names, addresses and services.
 vendor: Rob Vandenberg

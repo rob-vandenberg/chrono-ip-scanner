@@ -21,6 +21,8 @@
 #include "fixed_dialog.h"
 #include "settings/appearance.h"
 #include "version.h"
+#include "settings/section_profiles.h"
+#include "settings/section_services.h"
 #include "settings/settings_section_registry.h"
 
 #include <QDialogButtonBox>
@@ -38,9 +40,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.0.35
+// settings_window.cpp 1.0.43
 
 // --- Version history ----------------------------------------------------
+// v1.0.43: A double-click on a service in Profiles shows it in Services
 // v1.0.35: An edit not saved yet is asked about on OK, Cancel and closing
 // v0.0.22: Centred on the main window the first time
 // v0.0.3: Initial release, adapted from Chrono Rename; it also keeps its place
@@ -75,6 +78,15 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
         m_sidebar->addItem(QCoreApplication::translate("SettingsSections", entry.caption));
         m_ids.append(entry.id);
         m_sections.append(section);
+    }
+    // A double-click on a service in Profiles shows it in Services (the owner, 1 December 2026).
+    auto* profiles = qobject_cast<ProfilesSection*>(section(settings_sections::profiles));
+    auto* services = qobject_cast<ServicesSection*>(section(settings_sections::services));
+    if (profiles != nullptr && services != nullptr) {
+        connect(profiles, &ProfilesSection::serviceOpened, this, [this, services](const QString& key) {
+            showSection(settings_sections::services);
+            services->selectService(key);
+        });
     }
     m_sidebar->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
     m_sidebar->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);

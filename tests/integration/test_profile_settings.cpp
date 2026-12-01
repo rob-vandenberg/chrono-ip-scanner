@@ -31,6 +31,7 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QScrollBar>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -42,9 +43,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_profile_settings.cpp 1.0.42
+// test_profile_settings.cpp 1.0.43
 
 // --- Version history ----------------------------------------------------
+// v1.0.43: Expand/Collapse, groups remembered, columns the list's width, double-click, whole rows
 // v1.0.42: The list in columns, sorted by a click on a header; Expand all and Collapse all
 // v1.0.41: All services last; a "–" box goes round three steps; Save profile and Load profile
 // v1.0.37: Initial release
@@ -120,6 +122,26 @@ QStringList childRows(QTreeWidgetItem* group)
     return found;
 }
 
+QStringList openGroups(QTreeWidget* tree)
+{
+    QStringList found;
+    for (int at = 0; at < tree->topLevelItemCount(); ++at) {
+        if (tree->topLevelItem(at)->childCount() > 0 && tree->topLevelItem(at)->isExpanded()) {
+            found.append(tree->topLevelItem(at)->text(0));
+        }
+    }
+    return found;
+}
+
+qsizetype groupCount(QTreeWidget* tree)
+{
+    qsizetype count = 0;
+    for (int at = 0; at < tree->topLevelItemCount(); ++at) {
+        count += tree->topLevelItem(at)->childCount() > 0 ? 1 : 0;
+    }
+    return count;
+}
+
 QToolButton* iconButton(QWidget* section, const QString& tip)
 {
     for (QToolButton* button : section->findChildren<QToolButton*>()) {
@@ -164,7 +186,12 @@ private slots:
     void the_profiles_list_shows_name_ports_protocol_and_service_type_in_columns();
     void a_click_on_a_header_sorts_the_services_inside_each_group_and_keeps_the_groups_in_place();
     void the_search_finds_a_service_by_its_port();
-    void expand_all_and_collapse_all_open_and_close_every_group();
+    void the_expand_collapse_button_opens_all_groups_then_closes_them();
+    void the_open_groups_are_remembered_and_all_open_the_first_time();
+    void a_search_opens_groups_only_while_it_lasts();
+    void the_columns_always_fill_the_list_and_a_wider_column_narrows_the_next();
+    void a_double_click_on_a_service_opens_it_in_services();
+    void a_click_selects_the_whole_row();
     void the_grey_of_the_groups_follows_a_theme_switch();
 
 private:
@@ -546,32 +573,145 @@ void TestProfileSettings::the_search_finds_a_service_by_its_port()
     QCOMPARE(rows, QStringList({"Databases", "MySQL (3306)"}));
 }
 
-void TestProfileSettings::expand_all_and_collapse_all_open_and_close_every_group()
+void TestProfileSettings::the_expand_collapse_button_opens_all_groups_then_closes_them()
 {
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
     QTreeWidget* view = tree(window);
-    QToolButton* expand = iconButton(section(window), QStringLiteral("Expand all"));
-    QToolButton* collapse = iconButton(section(window), QStringLiteral("Collapse all"));
-    QVERIFY(expand != nullptr && collapse != nullptr);
-    const auto open = [view] {
-        QStringList found;
-        for (int at = 0; at < view->topLevelItemCount(); ++at) {
-            if (view->topLevelItem(at)->isExpanded()) {
-                found.append(view->topLevelItem(at)->text(0));
-            }
-        }
-        return found;
-    };
-    expand->click();
-    QCOMPARE(open().size(), view->topLevelItemCount());
-    collapse->click();
-    QVERIFY(open().isEmpty());
+    QToolButton* toggle = iconButton(section(window), QStringLiteral("Expand/Collapse"));
+    QVERIFY(toggle != nullptr);
+    QCOMPARE(openGroups(view).size(), groupCount(view));
+    toggle->click();
+    QVERIFY(openGroups(view).isEmpty());
+    // One closed: all open.
+    find(view, QStringLiteral("Email"))->setExpanded(true);
+    toggle->click();
+    QCOMPARE(openGroups(view).size(), groupCount(view));
     // While a search is typed in, only the groups shown.
     section(window)->findChild<QLineEdit*>()->setText(QStringLiteral("imap"));
-    collapse->click();
-    QVERIFY(open().isEmpty());
-    expand->click();
-    QCOMPARE(open(), QStringList({"Email"}));
+    toggle->click();
+    QVERIFY(!find(view, QStringLiteral("Email"))->isExpanded());
+    // The search over: the others as they were, Email closed by the person.
+    section(window)->findChild<QLineEdit*>()->clear();
+    QVERIFY(find(view, QStringLiteral("Databases"))->isExpanded());
+    QVERIFY(!find(view, QStringLiteral("Email"))->isExpanded());
+}
+
+void TestProfileSettings::the_open_groups_are_remembered_and_all_open_the_first_time()
+{
+    {
+        SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+        QCOMPARE(openGroups(tree(window)).size(), groupCount(tree(window)));
+        find(tree(window), QStringLiteral("Databases"))->setExpanded(false);
+        find(tree(window), QStringLiteral("Web"))->setExpanded(false);
+        find(tree(window), QStringLiteral("Web"))->setExpanded(true);
+    }
+    SettingsWindow again({.settings = *m_settings, .appearance = *m_appearance});
+    QVERIFY(!find(tree(again), QStringLiteral("Databases"))->isExpanded());
+    QVERIFY(find(tree(again), QStringLiteral("Web"))->isExpanded());
+    QCOMPARE(openGroups(tree(again)).size(), groupCount(tree(again)) - 1);
+}
+
+void TestProfileSettings::a_search_opens_groups_only_while_it_lasts()
+{
+    {
+        SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+        QTreeWidget* view = tree(window);
+        QTreeWidgetItem* email = find(view, QStringLiteral("Email"));
+        email->setExpanded(false);
+        auto* field = section(window)->findChild<QLineEdit*>();
+        field->setText(QStringLiteral("imap"));
+        QVERIFY(email->isExpanded());
+        field->clear();
+        QVERIFY(!email->isExpanded());
+        QCOMPARE(openGroups(view).size(), groupCount(view) - 1);
+    }
+    SettingsWindow again({.settings = *m_settings, .appearance = *m_appearance});
+    QVERIFY(!find(tree(again), QStringLiteral("Email"))->isExpanded());
+}
+
+void TestProfileSettings::the_columns_always_fill_the_list_and_a_wider_column_narrows_the_next()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.showSection(settings_sections::profiles);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTreeWidget* view = tree(window);
+    const auto total = [view] {
+        int sum = 0;
+        for (int column = 0; column < view->columnCount(); ++column) {
+            sum += view->columnWidth(column);
+        }
+        return sum;
+    };
+    QTRY_COMPARE(total(), view->viewport()->width());
+    // Room to drag in: a wider window, every column keeping its share.
+    window.resize(window.width() + 400, window.height());
+    QTRY_COMPARE(total(), view->viewport()->width());
+    QTRY_VERIFY(view->columnWidth(1) > view->header()->sectionSizeHint(1) + 30);
+    const int name = view->columnWidth(0);
+    const int ports = view->columnWidth(1);
+    const int protocol = view->columnWidth(2);
+    const int type = view->columnWidth(3);
+    // Each as a drag of a column's right edge. Ports 30 narrower: Protocol gets the room.
+    view->header()->resizeSection(1, ports - 30);
+    QCOMPARE(view->columnWidth(2), protocol + 30);
+    QCOMPARE(total(), view->viewport()->width());
+    // Ports 20 wider: Protocol, the next one, gives the room; Name and Service type stay.
+    view->header()->resizeSection(1, ports - 10);
+    QCOMPARE(view->columnWidth(0), name);
+    QCOMPARE(view->columnWidth(1), ports - 10);
+    QCOMPARE(view->columnWidth(2), protocol + 10);
+    QCOMPARE(view->columnWidth(3), type);
+    QCOMPARE(total(), view->viewport()->width());
+    QVERIFY(!view->horizontalScrollBar()->isVisible());
+    // A narrower window: still exactly the list's width.
+    window.resize(window.width() - 120, window.height());
+    QTRY_COMPARE(total(), view->viewport()->width());
+}
+
+void TestProfileSettings::a_double_click_on_a_service_opens_it_in_services()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.showSection(settings_sections::profiles);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTreeWidget* view = tree(window);
+    QHeaderView* header = view->header();
+    const auto at = [view, header](QTreeWidgetItem* item, int column, int x) {
+        view->scrollToItem(item);
+        return QPoint(header->sectionViewportPosition(column) + x, view->visualItemRect(item).center().y());
+    };
+    QTreeWidgetItem* mysql = find(view, QStringLiteral("MySQL (3306)"));
+    // On the tick box, on a Windows resource and on a group: nothing.
+    const Qt::CheckState ticked = mysql->checkState(0);
+    QTest::mouseDClick(view->viewport(), Qt::LeftButton, {}, at(mysql, 0, 2 * view->indentation() + 4));
+    QTest::mouseDClick(view->viewport(), Qt::LeftButton, {},
+                       at(find(view, QStringLiteral("NetBIOS group")), 0, view->columnWidth(0) - 10));
+    QTest::mouseDClick(view->viewport(), Qt::LeftButton, {}, at(find(view, QStringLiteral("Email")), 0, 120));
+    QTest::qWait(50);
+    QCOMPARE(window.currentSection(), settings_sections::profiles);
+    mysql->setCheckState(0, ticked);
+    // On its Ports cell: Services, with MySQL chosen.
+    QTest::mouseDClick(view->viewport(), Qt::LeftButton, {}, at(mysql, 1, 5));
+    QTRY_COMPARE(window.currentSection(), settings_sections::services);
+    auto* services = window.section(settings_sections::services)->findChild<QTreeWidget*>();
+    QCOMPARE(services->currentItem()->text(0), QStringLiteral("MySQL (3306)"));
+}
+
+void TestProfileSettings::a_click_selects_the_whole_row()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.showSection(settings_sections::profiles);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTreeWidget* view = tree(window);
+    QTreeWidgetItem* mysql = find(view, QStringLiteral("MySQL (3306)"));
+    view->scrollToItem(mysql);
+    const QPoint ports(view->header()->sectionViewportPosition(1) + 5, view->visualItemRect(mysql).center().y());
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, {}, ports);
+    const QModelIndexList chosen = view->selectionModel()->selectedIndexes();
+    QCOMPARE(chosen.size(), view->columnCount());
+    QCOMPARE(view->selectedItems(), QList<QTreeWidgetItem*>({mysql}));
 }
 
 void TestProfileSettings::the_grey_of_the_groups_follows_a_theme_switch()

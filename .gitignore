@@ -4,6 +4,10 @@ TODO.md
 scratchpad/
 gitpush.sh
 build-release.sh
+commit.sh
+push.sh
+build.sh
+release.sh
 dist/
 build/
 build-*/
@@ -11,3 +15,6 @@ __pycache__/
 
 # Captures of the reference program hold private network data; they live in the private folder only
 reference-screens/
+
+# Artwork the program does not use stays off GitHub (the owner, Q114)
+art/backup/

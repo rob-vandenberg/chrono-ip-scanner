@@ -29,6 +29,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QEvent>
+#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QHelpEvent>
@@ -42,18 +43,22 @@
 #include <QPushButton>
 #include <QSaveFile>
 #include <QSet>
+#include <QSettings>
 #include <QStyledItemDelegate>
 #include <QToolButton>
 #include <QToolTip>
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
 
+#include <cmath>
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.0.42
+// section_profiles.cpp 1.0.43
 
 // --- Version history ----------------------------------------------------
+// v1.0.43: Expand/Collapse in the header; full rows chosen; groups remembered open or closed; columns always the
+//          list's width; a double-click opens a service in Settings > Services
 // v1.0.42: Columns Name, Ports, Protocol and Service type, sorted by a click on a header; groups as full-width
 //          rows; Expand all and Collapse all
 // v1.0.41: A "–" box goes On, Off and back to its own ticks; Load profile and Save profile
@@ -242,27 +247,91 @@ public:
     }
 };
 
-// A button of a single icon that is as high and as wide as the Search field beside it.
-class SquareButton : public QToolButton
+// The list's header, with the Expand/Collapse button in its corner above the fold arrows (the owner, 1 December
+// 2026): the word Name starts right of it.
+class ProfileHeader : public QHeaderView
 {
 public:
-    explicit SquareButton(const QWidget* match)
-        : m_match(match)
+    explicit ProfileHeader(QTreeView* tree)
+        : QHeaderView(Qt::Horizontal, tree)
+        , m_tree(tree)
+        , m_button(new QToolButton(this))
     {
-        setAutoRaise(true);
-        setFocusPolicy(Qt::TabFocus);
+        m_button->setAutoRaise(true);
+        m_button->setFocusPolicy(Qt::NoFocus);
+        // As the header a tree has of itself.
+        setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     }
+
+    QToolButton* button() const { return m_button; }
+
+protected:
+    void resizeEvent(QResizeEvent* event) override
+    {
+        QHeaderView::resizeEvent(event);
+        m_button->setGeometry(0, 0, m_tree->indentation(), height());
+    }
+
+    QSize sectionSizeFromContents(int logicalIndex) const override
+    {
+        QSize size = QHeaderView::sectionSizeFromContents(logicalIndex);
+        if (logicalIndex == 0) {
+            size.rwidth() += m_tree->indentation();
+        }
+        return size;
+    }
+
+    void paintSection(QPainter* painter, const QRect& rect, int logicalIndex) const override
+    {
+        if (logicalIndex != 0) {
+            QHeaderView::paintSection(painter, rect, logicalIndex);
+            return;
+        }
+        // The section across its whole width, its word and sort arrow right of the button.
+        QStyleOptionHeader option;
+        initStyleOption(&option);
+        initStyleOptionForIndex(&option, logicalIndex);
+        option.rect = rect;
+        QStyleOptionHeader bare = option;
+        bare.text.clear();
+        bare.sortIndicator = QStyleOptionHeader::None;
+        style()->drawControl(QStyle::CE_Header, &bare, painter, this);
+        QStyleOptionHeader shifted = option;
+        shifted.rect = rect.adjusted(m_tree->indentation(), 0, 0, 0);
+        QStyleOptionHeader label = shifted;
+        label.rect = style()->subElementRect(QStyle::SE_HeaderLabel, &shifted, this);
+        style()->drawControl(QStyle::CE_HeaderLabel, &label, painter, this);
+        if (option.sortIndicator != QStyleOptionHeader::None) {
+            QStyleOptionHeader arrow = shifted;
+            arrow.rect = style()->subElementRect(QStyle::SE_HeaderArrow, &shifted, this);
+            style()->drawPrimitive(QStyle::PE_IndicatorHeaderArrow, &arrow, painter, this);
+        }
+    }
+
+private:
+    const QTreeView* m_tree;
+    QToolButton* m_button;
+};
+
+// Load profile... and Save profile... are as wide as each other.
+class PairButton : public QPushButton
+{
+public:
+    using QPushButton::QPushButton;
+    const QPushButton* partner = nullptr;
 
     QSize sizeHint() const override
     {
-        const int side = m_match->sizeHint().height();
-        return {side, side};
+        QSize size = QPushButton::sizeHint();
+        if (partner != nullptr) {
+            size.setWidth(std::max(size.width(), partner->QPushButton::sizeHint().width()));
+        }
+        return size;
     }
     QSize minimumSizeHint() const override { return sizeHint(); }
-
-private:
-    const QWidget* m_match;
 };
+
+const QString closedGroupsKey = QStringLiteral("profiles/closed-groups");
 
 } // namespace
 
@@ -274,48 +343,55 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     , m_rename(new QPushButton(tr("Rename...")))
     , m_delete(new QPushButton(tr("Delete")))
     , m_search(new QLineEdit)
-    , m_expand(new SquareButton(m_search))
-    , m_collapse(new SquareButton(m_search))
-    , m_load(new QPushButton(tr("Load profile...")))
-    , m_save(new QPushButton(tr("Save profile...")))
+    , m_load(new PairButton(tr("Load profile...")))
+    , m_save(new PairButton(tr("Save profile...")))
     , m_tree(new QTreeWidget)
     , m_note(new QLabel)
 {
-    auto* top = new QHBoxLayout;
-    top->addWidget(new QLabel(tr("Profile:")));
-    top->addWidget(m_choice, 1);
-    top->addWidget(m_new);
-    top->addWidget(m_rename);
-    top->addWidget(m_delete);
-    rows()->addLayout(top);
+    static_cast<PairButton*>(m_load)->partner = m_save;
+    static_cast<PairButton*>(m_save)->partner = m_load;
+    const QStringList closed = m_settings.value(closedGroupsKey).toStringList();
+    m_closedGroups = QSet<QString>(closed.cbegin(), closed.cend());
+    // The Search field ends where the dropdown ends; Load profile... and Save profile... span New... to Delete (the
+    // owner, 1 December 2026).
+    auto* grid = new QGridLayout;
+    grid->addWidget(new QLabel(tr("Profile:")), 0, 0);
+    grid->addWidget(m_choice, 0, 1);
+    auto* profileButtons = new QHBoxLayout;
+    profileButtons->addWidget(m_new);
+    profileButtons->addWidget(m_rename);
+    profileButtons->addWidget(m_delete);
+    grid->addLayout(profileButtons, 0, 2);
     m_search->setPlaceholderText(tr("Search"));
     m_search->setClearButtonEnabled(true);
-    // Search is as wide as what is left beside Load profile... and Save profile..., not the whole row (the owner).
-    // Expand all and Collapse all first: they act on the list, as Search does (the owner, 1 December 2026).
-    m_expand->setToolTip(tr("Expand all"));
-    m_collapse->setToolTip(tr("Collapse all"));
-    showIcons();
-    auto* searchRow = new QHBoxLayout;
-    searchRow->setSpacing(0);
-    searchRow->addWidget(m_expand);
-    searchRow->addWidget(m_collapse);
-    searchRow->addSpacing(style()->layoutSpacing(QSizePolicy::ToolButton, QSizePolicy::LineEdit, Qt::Horizontal));
-    searchRow->addWidget(m_search, 1);
-    searchRow->addSpacing(style()->layoutSpacing(QSizePolicy::LineEdit, QSizePolicy::PushButton, Qt::Horizontal));
-    searchRow->addWidget(m_load);
-    searchRow->addSpacing(style()->layoutSpacing(QSizePolicy::PushButton, QSizePolicy::PushButton, Qt::Horizontal));
-    searchRow->addWidget(m_save);
-    rows()->addLayout(searchRow);
+    grid->addWidget(m_search, 1, 0, 1, 2);
+    auto* fileButtons = new QHBoxLayout;
+    fileButtons->addWidget(m_load, 1);
+    fileButtons->addWidget(m_save, 1);
+    grid->addLayout(fileButtons, 1, 2);
+    grid->setColumnStretch(1, 1);
+    rows()->addLayout(grid);
     // Columns under headers, as a mail program's list (the owner, 1 December 2026).
+    auto* header = new ProfileHeader(m_tree);
+    m_tree->setHeader(header);
+    m_toggle = header->button();
+    m_toggle->setToolTip(tr("Expand/Collapse"));
+    showIcons();
     m_tree->setColumnCount(columnCount);
     m_tree->setHeaderLabels({tr("Name"), tr("Ports"), tr("Protocol"), tr("Service type")});
     m_tree->header()->setSectionsMovable(false);
-    m_tree->header()->setStretchLastSection(true);
+    // The columns always fill the list: no column stretches by itself, and there is never a horizontal scroll bar
+    // (the owner, 1 December 2026); spreadColumns and scaleColumns keep them so.
+    m_tree->header()->setStretchLastSection(false);
     m_tree->header()->setSectionResizeMode(QHeaderView::Interactive);
+    m_tree->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_tree->setSortingEnabled(true);
     m_tree->sortByColumn(nameColumn, Qt::AscendingOrder);
     m_tree->setExpandsOnDoubleClick(false);
-    m_tree->setSelectionMode(QAbstractItemView::NoSelection);
+    // A click chooses the whole row: every row is read as one (the owner, 1 December 2026).
+    m_tree->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_tree->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_tree->setAllColumnsShowFocus(true);
     auto* delegate = new SomeTickedDelegate(m_tree);
     delegate->groupTicked = [this](const QModelIndex& index) { tickGroup(m_tree->itemFromIndex(index)); };
     m_tree->setItemDelegate(delegate);
@@ -372,19 +448,16 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
         }
     });
     connect(m_search, &QLineEdit::textChanged, this, &ProfilesSection::search);
-    // A column the person made wider or narrower stays so; until then the columns follow the list's width. Service
-    // type is stretched by the list itself, never dragged.
-    connect(m_tree->header(), &QHeaderView::sectionResized, this, [this](int column) {
-        m_columnsDragged = m_columnsDragged || (!m_fitting && column != typeColumn);
-    });
-    connect(m_expand, &QToolButton::clicked, this, [this] { openGroups(true); });
-    connect(m_collapse, &QToolButton::clicked, this, [this] { openGroups(false); });
-    // The rows are as high as the scale draws them; the columns start out as wide as their values again.
+    connect(m_tree->header(), &QHeaderView::sectionResized, this, &ProfilesSection::spreadColumns);
+    connect(m_toggle, &QToolButton::clicked, this, &ProfilesSection::toggleGroups);
+    // Only the person opens and closes groups for good; a search does it only while it lasts.
+    connect(m_tree, &QTreeWidget::itemExpanded, this, [this](QTreeWidgetItem* item) { rememberGroup(item, true); });
+    connect(m_tree, &QTreeWidget::itemCollapsed, this, [this](QTreeWidgetItem* item) { rememberGroup(item, false); });
+    // The icon as large as the scale draws it; the columns start out as wide as their values again.
     whenScaled(this, [this] {
         const int side = style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, this);
-        m_expand->setIconSize({side, side});
-        m_collapse->setIconSize({side, side});
-        m_columnsDragged = false;
+        m_toggle->setIconSize({side, side});
+        m_columnsFitted = false;
         fitColumns();
     });
     connect(m_tree, &QTreeWidget::itemChanged, this, [this] {
@@ -408,10 +481,19 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
 
 bool ProfilesSection::eventFilter(QObject* watched, QEvent* event)
 {
-    // A list shown again may hold services changed meanwhile in Settings > Services.
-    if ((watched == m_tree->viewport() && event->type() == QEvent::Resize)
-        || (watched == m_tree && event->type() == QEvent::Show)) {
+    // The columns as wide as their values once the list has its width; after that they keep their shares.
+    if (watched == m_tree->viewport() && event->type() == QEvent::Resize) {
+        if (m_columnsFitted) {
+            scaleColumns();
+        } else {
+            fitColumns();
+        }
+    }
+    if (watched == m_tree && event->type() == QEvent::Show && !m_columnsFitted) {
         fitColumns();
+    }
+    if (watched == m_tree->viewport() && event->type() == QEvent::MouseButtonDblClick) {
+        openServiceAt(static_cast<QMouseEvent*>(event)->position().toPoint());
     }
     // The list has its new colours only when it hears of the theme itself; the section hears of it before.
     if (watched == m_tree && event->type() == QEvent::PaletteChange) {
@@ -536,12 +618,6 @@ void ProfilesSection::buildTree()
     forgetCycle();
     const ScanProfile* profile = m_draft->setup().profile(shownProfile());
     m_building = true;
-    QSet<QString> open;
-    for (int at = 0; at < m_tree->topLevelItemCount(); ++at) {
-        if (m_tree->topLevelItem(at)->isExpanded()) {
-            open.insert(m_tree->topLevelItem(at)->data(0, keyRole).toString());
-        }
-    }
     m_tree->clear();
     // Sorted once, when every row has what it sorts by.
     m_tree->setSortingEnabled(false);
@@ -555,21 +631,20 @@ void ProfilesSection::buildTree()
     const auto tick = [](QTreeWidgetItem* item, bool on) { item->setCheckState(0, on ? Qt::Checked : Qt::Unchecked); };
     int rank = 0;
     // A group is one row across the whole list, on a grey band (shadeGroups).
-    const auto groupItem = [this, &open, &rank](const QString& key, const QString& name) {
+    const auto groupItem = [this, &rank](const QString& key, const QString& name) {
         auto* item = new ProfileItem(m_tree, {name});
         item->setData(0, keyRole, key);
         item->setData(0, rankRole, rank++);
         item->setData(0, groupRole, true);
-        item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsUserCheckable | Qt::ItemIsAutoTristate);
+        item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable | Qt::ItemIsAutoTristate);
         item->setFirstColumnSpanned(true);
-        item->setExpanded(open.contains(key));
         return item;
     };
     const auto serviceItem = [&](QTreeWidgetItem* parent, const QString& key, const QStringList& texts, bool on) {
         auto* item = parent != nullptr ? new ProfileItem(parent, texts) : new ProfileItem(m_tree, texts);
         item->setData(0, keyRole, key);
         item->setData(0, rankRole, rank);
-        item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsUserCheckable | Qt::ItemNeverHasChildren);
+        item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable | Qt::ItemNeverHasChildren);
         tick(item, on);
         return item;
     };
@@ -595,7 +670,7 @@ void ProfilesSection::buildTree()
         }
         if (item->childCount() == 0) {
             // A group without services has nothing to tick.
-            item->setFlags(Qt::ItemIsEnabled);
+            item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
         }
     }
     // The services outside any group share the last place, and are sorted among themselves.
@@ -604,6 +679,7 @@ void ProfilesSection::buildTree()
     }
     shadeGroups();
     m_tree->setSortingEnabled(true);
+    showRememberedGroups();
     // All services ticks every service, always: nothing to change but the resources.
     for (int at = 1; at < m_tree->topLevelItemCount() && all; ++at) {
         m_tree->topLevelItem(at)->setDisabled(true);
@@ -615,7 +691,6 @@ void ProfilesSection::buildTree()
     m_building = false;
     search(m_search->text());
     showButtons();
-    fitColumns();
 }
 
 void ProfilesSection::ticked()
@@ -690,20 +765,93 @@ void ProfilesSection::search(const QString& text)
         }
         top->setHidden(!anyShown);
         if (!wanted.isEmpty()) {
+            m_searching = true;
             top->setExpanded(anyShown);
+            m_searching = false;
         }
+    }
+    // The search over: every group as the person left it.
+    if (wanted.isEmpty()) {
+        showRememberedGroups();
     }
 }
 
-void ProfilesSection::openGroups(bool open)
+void ProfilesSection::toggleGroups()
 {
-    // Only the groups shown: while a search is typed in, the others stay as they are.
+    // Only the groups shown: while a search is typed in, the others stay as they are. One closed: all open; all open:
+    // all closed.
+    QList<QTreeWidgetItem*> groups;
+    bool anyClosed = false;
     for (int at = 0; at < m_tree->topLevelItemCount(); ++at) {
         QTreeWidgetItem* top = m_tree->topLevelItem(at);
         if (top->childCount() > 0 && !top->isHidden()) {
-            top->setExpanded(open);
+            groups.append(top);
+            anyClosed = anyClosed || !top->isExpanded();
         }
     }
+    for (QTreeWidgetItem* group : groups) {
+        group->setExpanded(anyClosed);
+    }
+}
+
+void ProfilesSection::rememberGroup(QTreeWidgetItem* item, bool open)
+{
+    if (m_building || m_searching || !item->data(0, groupRole).toBool()) {
+        return;
+    }
+    // Kept as the groups closed: a group never seen, or new, is open.
+    const QString key = item->data(0, keyRole).toString();
+    if (open) {
+        m_closedGroups.remove(key);
+    } else {
+        m_closedGroups.insert(key);
+    }
+    QStringList closed(m_closedGroups.cbegin(), m_closedGroups.cend());
+    closed.sort();
+    m_settings.setValue(closedGroupsKey, closed);
+}
+
+void ProfilesSection::showRememberedGroups()
+{
+    m_searching = true;
+    for (int at = 0; at < m_tree->topLevelItemCount(); ++at) {
+        QTreeWidgetItem* top = m_tree->topLevelItem(at);
+        if (top->data(0, groupRole).toBool()) {
+            top->setExpanded(!m_closedGroups.contains(top->data(0, keyRole).toString()));
+        }
+    }
+    m_searching = false;
+}
+
+void ProfilesSection::openServiceAt(const QPoint& at)
+{
+    QTreeWidgetItem* item = m_tree->itemAt(at);
+    if (item == nullptr || item->data(0, groupRole).toBool()) {
+        return;
+    }
+    const QString key = item->data(0, keyRole).toString();
+    if (key.startsWith(QLatin1Char('#'))) {
+        return; // a Windows resource: not in Settings > Services
+    }
+    // On the Name, Ports, Protocol or Service type cell; never on the tick box or left of it.
+    if (m_tree->columnAt(at.x()) == nameColumn) {
+        const int left = m_tree->header()->sectionViewportPosition(nameColumn);
+        const int depth = item->parent() != nullptr ? 2 : 1;
+        QStyleOptionViewItem option;
+        option.initFrom(m_tree);
+        option.rect = m_tree->visualItemRect(item);
+        option.rect.setLeft(left + depth * m_tree->indentation());
+        option.rect.setRight(left + m_tree->columnWidth(nameColumn) - 1);
+        option.features = QStyleOptionViewItem::HasCheckIndicator | QStyleOptionViewItem::HasDisplay;
+        option.text = item->text(nameColumn);
+        option.font = m_tree->font();
+        const QRect box = m_tree->style()->subElementRect(QStyle::SE_ItemViewItemCheckIndicator, &option, m_tree);
+        if (at.x() <= box.right()) {
+            return;
+        }
+    }
+    // After the click is over: the Services section may ask about an edit first.
+    QMetaObject::invokeMethod(this, [this, key] { emit serviceOpened(key); }, Qt::QueuedConnection);
 }
 
 void ProfilesSection::shadeGroups()
@@ -726,19 +874,17 @@ void ProfilesSection::shadeGroups()
 
 void ProfilesSection::showIcons()
 {
-    m_expand->setIcon(toolbarIcon(QStringLiteral("expand-all")));
-    m_collapse->setIcon(toolbarIcon(QStringLiteral("collapse-all")));
+    m_toggle->setIcon(toolbarIcon(QStringLiteral("expand-collapse-all")));
 }
 
 void ProfilesSection::fitColumns()
 {
-    // Fitted again at every change of the list's width, the scroll bar coming or going included.
     const int room = m_tree->viewport()->width();
-    if (m_columnsDragged || !m_tree->isVisible() || room <= 0 || m_tree->topLevelItemCount() == 0) {
+    if (!m_tree->isVisible() || room <= 0 || m_tree->topLevelItemCount() == 0) {
         return;
     }
     // Ports, Protocol and Service type as wide as their widest value, all of them, folded or not; Ports at most a
-    // third of the list. Service type takes what is left; Name the rest.
+    // third of the list; Name the rest.
     const int margin = 2 * (style()->pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, m_tree) + 1);
     const QFontMetrics metrics = m_tree->fontMetrics();
     int widths[columnCount] = {};
@@ -754,15 +900,77 @@ void ProfilesSection::fitColumns()
         }
     }
     widths[portsColumn] = std::min(widths[portsColumn], room / 3);
-    // The stretched last column never gets narrower than the header's usual width.
-    widths[typeColumn] = std::max(widths[typeColumn], m_tree->header()->defaultSectionSize());
+    // Name keeps at least a third of the list: the others give up what they have above their headers, the last
+    // one first.
+    const QHeaderView* header = m_tree->header();
+    int missing = std::max(room / 3, header->sectionSizeHint(nameColumn))
+                 - (room - widths[portsColumn] - widths[protocolColumn] - widths[typeColumn]);
+    for (int column = typeColumn; column > nameColumn && missing > 0; --column) {
+        const int give = std::min(missing, std::max(widths[column] - header->sectionSizeHint(column), 0));
+        widths[column] -= give;
+        missing -= give;
+    }
+    widths[nameColumn] = room - widths[portsColumn] - widths[protocolColumn] - widths[typeColumn];
+    setColumns(widths);
+    m_columnsFitted = true;
+}
+
+void ProfilesSection::setColumns(const int (&widths)[4])
+{
     m_fitting = true;
-    m_tree->setColumnWidth(portsColumn, widths[portsColumn]);
-    m_tree->setColumnWidth(protocolColumn, widths[protocolColumn]);
-    m_tree->setColumnWidth(nameColumn,
-                           std::max(room - widths[portsColumn] - widths[protocolColumn] - widths[typeColumn],
-                                    m_tree->header()->sectionSizeHint(nameColumn)));
+    for (int column = 0; column < columnCount; ++column) {
+        m_tree->setColumnWidth(column, std::max(widths[column], 0));
+    }
     m_fitting = false;
+    m_room = m_tree->viewport()->width();
+}
+
+void ProfilesSection::spreadColumns(int column, int oldWidth, int newWidth)
+{
+    Q_UNUSED(oldWidth);
+    if (m_fitting || !m_columnsFitted) {
+        return;
+    }
+    // The person dragged the edge right of column: the columns right of it give or take the difference, the
+    // nearest first, none narrower than its header (the owner, 1 December 2026). The last edge is the list's own.
+    const QHeaderView* header = m_tree->header();
+    int widths[columnCount] = {};
+    for (int each = 0; each < columnCount; ++each) {
+        widths[each] = m_tree->columnWidth(each);
+    }
+    widths[column] = std::max(newWidth, header->sectionSizeHint(column));
+    int excess = -m_room;
+    for (const int width : widths) {
+        excess += width;
+    }
+    for (int each = column + 1; each < columnCount && excess > 0; ++each) {
+        const int give = std::min(excess, std::max(widths[each] - header->sectionSizeHint(each), 0));
+        widths[each] -= give;
+        excess -= give;
+    }
+    if (excess > 0 || column + 1 == columnCount) {
+        widths[column] -= excess; // nothing left to take, or the last column: it stops at the list's edge
+    } else {
+        widths[column + 1] -= excess; // narrower: the next column gets the room
+    }
+    setColumns(widths);
+}
+
+void ProfilesSection::scaleColumns()
+{
+    // A wider or narrower list: every column keeps its share.
+    const int room = m_tree->viewport()->width();
+    if (m_room <= 0 || room <= 0 || room == m_room) {
+        return;
+    }
+    int widths[columnCount] = {};
+    int used = 0;
+    for (int column = 0; column + 1 < columnCount; ++column) {
+        widths[column] = static_cast<int>(std::lround(double(m_tree->columnWidth(column)) * room / m_room));
+        used += widths[column];
+    }
+    widths[columnCount - 1] = room - used;
+    setColumns(widths);
 }
 
 void ProfilesSection::changeEvent(QEvent* event)
