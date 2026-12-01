@@ -39,9 +39,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.0.32
+// test_settings_window.cpp 1.0.35
 
 // --- Version history ----------------------------------------------------
+// v1.0.35: Custom services is part of Services
 // v1.0.32: Services and Custom services; HTTP, HTTPS, FTP and RDP moved out of Resources
 // v0.0.8: Performance, Resources and Misc
 // v0.0.3: Initial release
@@ -231,7 +232,7 @@ void TestSettingsWindow::the_sections_are_general_performance_resources_services
     for (int row = 0; row < sidebar->count(); ++row) {
         names.append(sidebar->item(row)->text());
     }
-    QCOMPARE(names, QStringList({"General", "Performance", "Resources", "Services", "Custom services", "Misc"}));
+    QCOMPARE(names, QStringList({"General", "Performance", "Resources", "Services", "Misc"}));
 }
 
 void TestSettingsWindow::the_resources_start_as_the_reference_programs()

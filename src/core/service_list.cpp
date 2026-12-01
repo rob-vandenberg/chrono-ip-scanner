@@ -21,6 +21,7 @@
 
 #include <QCoreApplication>
 #include <QJsonArray>
+#include <QHash>
 #include <QJsonDocument>
 #include <QSettings>
 #include <QUuid>
@@ -28,9 +29,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_list.cpp 1.0.33
+// service_list.cpp 1.0.35
 
 // --- Version history ----------------------------------------------------
+// v1.0.35: The export file; Import with Add
 // v1.0.33: Initial release
 
 namespace chrono_ip_scanner {
@@ -39,6 +41,8 @@ namespace {
 
 const QString listKey = QStringLiteral("scan-setup/services");
 const QString formerListKey = QStringLiteral("custom-services/list"); // 1.0.32
+const QString programName = QStringLiteral("Chrono IP Scanner");
+constexpr int fileFormat = 2;
 
 QString tr(const char* text)
 {
@@ -86,6 +90,41 @@ bool byName(const QString& one, const QString& other)
 {
     const int compared = one.compare(other, Qt::CaseInsensitive);
     return compared != 0 ? compared < 0 : one < other;
+}
+
+// The person's own services as 1.0.32 kept and exported them, added to the list; a group by its name.
+void addFormerServices(ServiceList& list, const QJsonArray& former)
+{
+    for (const QJsonValue& value : former) {
+        const QJsonObject object = value.toObject();
+        ServiceEntry service{.key = newServiceKey(),
+                             .name = object.value(QStringLiteral("name")).toString().trimmed(),
+                             .group = {},
+                             .lines = {},
+                             .type = QStringLiteral("generic")};
+        for (const QJsonValue& entry : object.value(QStringLiteral("ports")).toArray()) {
+            const QJsonObject line = entry.toObject();
+            service.lines.append({.ports = line.value(QStringLiteral("ports")).toString(),
+                                  .protocol = protocolFromText(line.value(QStringLiteral("protocol")).toString())
+                                                  .value_or(ServiceProtocol::Tcp)});
+        }
+        if (service.name.isEmpty() && service.lines.isEmpty()) {
+            continue;
+        }
+        const QString groupName = object.value(QStringLiteral("group")).toString().trimmed();
+        if (!groupName.isEmpty()) {
+            const auto same = std::find_if(list.groups.cbegin(), list.groups.cend(), [&groupName](const ServiceGroupEntry& each) {
+                return each.name.compare(groupName, Qt::CaseInsensitive) == 0;
+            });
+            if (same != list.groups.cend()) {
+                service.group = same->key;
+            } else {
+                list.groups.append({.key = newServiceKey(), .name = groupName});
+                service.group = list.groups.last().key;
+            }
+        }
+        list.services.append(service);
+    }
 }
 
 } // namespace
@@ -313,41 +352,91 @@ ServiceList readServiceList(const QSettings& settings)
     }
     ServiceList list = predefinedServiceList();
     // The person's own services of 1.0.32, with their group by its name.
-    const QJsonArray former = QJsonDocument::fromJson(settings.value(formerListKey).toByteArray())
-                                  .object()
-                                  .value(QStringLiteral("services"))
-                                  .toArray();
-    for (const QJsonValue& value : former) {
-        const QJsonObject object = value.toObject();
-        ServiceEntry service{.key = newServiceKey(),
-                             .name = object.value(QStringLiteral("name")).toString().trimmed(),
-                             .group = {},
-                             .lines = {},
-                             .type = QStringLiteral("generic")};
-        for (const QJsonValue& entry : object.value(QStringLiteral("ports")).toArray()) {
-            const QJsonObject line = entry.toObject();
-            service.lines.append({.ports = line.value(QStringLiteral("ports")).toString(),
-                                  .protocol = protocolFromText(line.value(QStringLiteral("protocol")).toString())
-                                                  .value_or(ServiceProtocol::Tcp)});
+    addFormerServices(list, QJsonDocument::fromJson(settings.value(formerListKey).toByteArray())
+                                .object()
+                                .value(QStringLiteral("services"))
+                                .toArray());
+    return list;
+}
+
+ServiceList addServiceList(ServiceList mine, const ServiceList& added)
+{
+    // Their group keys, as this list knows the same groups.
+    QHash<QString, QString> groupOf;
+    for (const ServiceGroupEntry& group : added.groups) {
+        const auto same = std::find_if(mine.groups.cbegin(), mine.groups.cend(), [&group](const ServiceGroupEntry& each) {
+            return each.key == group.key || each.name.compare(group.name, Qt::CaseInsensitive) == 0;
+        });
+        if (same != mine.groups.cend()) {
+            groupOf.insert(group.key, same->key);
+        } else {
+            mine.groups.append(group);
+            groupOf.insert(group.key, group.key);
         }
-        if (service.name.isEmpty() && service.lines.isEmpty()) {
-            continue;
+    }
+    for (ServiceEntry service : added.services) {
+        service.group = groupOf.value(service.group);
+        const auto same = std::find_if(mine.services.begin(), mine.services.end(), [&service](const ServiceEntry& each) {
+            return each.key == service.key
+                   || (each.group == service.group && each.name.compare(service.name, Qt::CaseInsensitive) == 0);
+        });
+        if (same != mine.services.end()) {
+            service.key = same->key;
+            *same = service;
+        } else {
+            mine.services.append(service);
         }
-        const QString groupName = object.value(QStringLiteral("group")).toString().trimmed();
-        if (!groupName.isEmpty()) {
-            const auto same = std::find_if(list.groups.cbegin(), list.groups.cend(), [&groupName](const ServiceGroupEntry& each) {
-                return each.name.compare(groupName, Qt::CaseInsensitive) == 0;
-            });
-            if (same != list.groups.cend()) {
-                service.group = same->key;
-            } else {
-                list.groups.append({.key = newServiceKey(), .name = groupName});
-                service.group = list.groups.last().key;
+    }
+    return mine;
+}
+
+QByteArray scanSetupFile(const ServiceList& list, const QJsonArray& profiles)
+{
+    QJsonObject file = serviceListToJson(list);
+    file.insert(QStringLiteral("program"), programName);
+    file.insert(QStringLiteral("format"), fileFormat);
+    file.insert(QStringLiteral("profiles"), profiles);
+    return QJsonDocument(file).toJson(QJsonDocument::Indented);
+}
+
+std::optional<ScanSetupFile> readScanSetupFile(const QByteArray& bytes, QString* why)
+{
+    const auto fail = [why](const QString& reason) {
+        if (why != nullptr) {
+            *why = reason;
+        }
+        return std::nullopt;
+    };
+    QJsonParseError error{};
+    const QJsonDocument document = QJsonDocument::fromJson(bytes, &error);
+    if (error.error != QJsonParseError::NoError || !document.isObject()) {
+        return fail(tr("The file is not a list of services: it is not a JSON file, or it is damaged."));
+    }
+    const QJsonObject file = document.object();
+    if (file.value(QStringLiteral("program")).toString() != programName) {
+        return fail(tr("The file is not a list of services exported by Chrono IP Scanner."));
+    }
+    const int format = file.value(QStringLiteral("format")).toInt();
+    if (format == 1) {
+        // 1.0.32: the person's own services only. Each must be right, as Import... of 1.0.32 asked.
+        ScanSetupFile read;
+        addFormerServices(read.services, file.value(QStringLiteral("services")).toArray());
+        for (const ServiceEntry& service : read.services.services) {
+            if (const QString problem = service.problem(); !problem.isEmpty()) {
+                return fail(tr("The service \"%1\" is not right: %2").arg(service.name, problem));
             }
         }
-        list.services.append(service);
+        return read;
     }
-    return list;
+    if (format != fileFormat) {
+        return fail(tr("The file was made by another version of Chrono IP Scanner, in a form this version cannot read."));
+    }
+    QString reason;
+    const std::optional<ServiceList> list = serviceListFromJson(file, &reason);
+    if (!list) {
+        return fail(tr("The file is damaged. %1").arg(reason));
+    }
+    return ScanSetupFile{.services = *list, .profiles = file.value(QStringLiteral("profiles")).toArray()};
 }
 
 void writeServiceList(QSettings& settings, const ServiceList& list)

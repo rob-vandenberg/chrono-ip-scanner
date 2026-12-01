@@ -23,9 +23,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// settings_section.h 0.0.3
+// settings_section.h 1.0.35
 
 // --- Version history ----------------------------------------------------
+// v1.0.35: finishEditing and keepsOnCancel, for an edit not saved yet
 // v0.0.3: Initial release, adapted from Chrono Rename
 
 class QLabel;
@@ -60,6 +61,11 @@ public:
     virtual void showDefaults() = 0;
     // Cancel: takes back what was already shown outside the window.
     virtual void revert() {}
+    // OK, Cancel or closing while something is edited and not saved yet (Settings > Services): the section asks
+    // what to do with it. False: the person chose to stay in the window.
+    virtual bool finishEditing() { return true; }
+    // After finishEditing saved the edit on Cancel or closing, the window keeps every change, as OK does.
+    virtual bool keepsOnCancel() const { return false; }
 
 protected:
     // The rows stand under each other in it, with the room below them.

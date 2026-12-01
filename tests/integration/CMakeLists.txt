@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# tests/integration/CMakeLists.txt 1.0.32
+# tests/integration/CMakeLists.txt 1.0.35
 
 # --- Version history ----------------------------------------------------
+# v1.0.35: test_service_settings tests the new Services section
 # v1.0.32: test_service_settings
 # v0.0.29: test_update
 # v0.0.12: test_about

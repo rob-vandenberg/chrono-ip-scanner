@@ -36,9 +36,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_scanning.cpp 1.0.32
+// section_scanning.cpp 1.0.35
 
 // --- Version history ----------------------------------------------------
+// v1.0.35: Delete stored data puts back the predefined services
 // v1.0.32: HTTP, HTTPS, FTP and RDP moved to Settings > Services; Delete stored data removes the custom services
 // v0.0.8: Initial release: Performance, Resources and Misc
 
@@ -216,8 +217,8 @@ void MiscSection::deleteStoredData()
     // A dialog box asks first: what goes cannot be brought back (B10.6).
     const auto answer = QMessageBox::question(
         this, tr("Delete stored data"),
-        tr("Delete the favorites, the names and comments you gave devices, the ranges scanned, and your custom "
-           "services? This cannot be undone."),
+        tr("Delete the favorites, the names and comments you gave devices, the ranges scanned, and your services "
+           "and profiles? The predefined services and profiles come back. This cannot be undone."),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (answer != QMessageBox::Yes) {
         return;
@@ -226,6 +227,7 @@ void MiscSection::deleteStoredData()
         m_settings.remove(QLatin1String(group));
     }
     m_settings.remove(customServicesGroup);
+    m_settings.remove(QStringLiteral("scan-setup"));
     emit storedDataDeleted();
 }
 

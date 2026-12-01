@@ -43,9 +43,10 @@
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.0.32
+// main_window.cpp 1.0.35
 
 // --- Version history ----------------------------------------------------
+// v1.0.35: Delete stored data empties the open Services section
 // v1.0.32: Delete stored data also empties the open Custom services section
 // v0.0.29: The update made with the window
 // v0.0.27: The range box has the keyboard focus at the start (the owner)
@@ -326,9 +327,9 @@ SettingsWindow* MainWindow::showSettings()
         if (auto* misc = qobject_cast<MiscSection*>(m_settingsWindow->section(settings_sections::misc))) {
             connect(misc, &MiscSection::storedDataDeleted, this, [this] {
                 m_favoritesModel->clear();
-                // The custom services are gone from the file: the section shows that at once.
-                if (SettingsSection* custom = m_settingsWindow->section(settings_sections::customServices)) {
-                    custom->load();
+                // The services are back to the predefined ones: the section shows that at once.
+                if (SettingsSection* services = m_settingsWindow->section(settings_sections::services)) {
+                    services->load();
                 }
                 applySettings();
             });

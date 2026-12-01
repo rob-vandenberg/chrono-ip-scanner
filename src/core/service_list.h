@@ -19,6 +19,7 @@
 
 #include "service_catalog.h"
 
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QList>
 #include <QString>
@@ -27,9 +28,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// service_list.h 1.0.33
+// service_list.h 1.0.35
 
 // --- Version history ----------------------------------------------------
+// v1.0.35: The export file; Import with Add
 // v1.0.33: Initial release
 
 class QSettings;
@@ -93,6 +95,21 @@ QJsonObject serviceListToJson(const ServiceList& list);
 // Nothing when it is not such a list; `why` then says what is wrong. Not `strict`: a service that is not right is
 // kept as it is (the settings file); `strict`: it makes the list wrong (a file to import).
 std::optional<ServiceList> serviceListFromJson(const QJsonObject& json, QString* why, bool strict = true);
+
+// Import... with Add: a group of the same key or name (in any letter case) is the same group; a service of the same
+// key, or of the same name in the same group, is replaced where it stands; the rest is added.
+ServiceList addServiceList(ServiceList mine, const ServiceList& added);
+
+// The file Export... writes: {"program": "Chrono IP Scanner", "format": 2, "groups", "services", "profiles"}.
+QByteArray scanSetupFile(const ServiceList& list, const QJsonArray& profiles);
+struct ScanSetupFile
+{
+    ServiceList services{};
+    QJsonArray profiles{}; // as the file holds them; the profiles read them (scan_profiles.h)
+};
+// Nothing when it is not such a file; `why` then says what is wrong. A file of 1.0.32 (format 1, the person's own
+// services only, their group by its name) is read too.
+std::optional<ScanSetupFile> readScanSetupFile(const QByteArray& bytes, QString* why);
 
 // The list as the settings file keeps it. Before 1.0.33 there was none: then the predefined list, with the person's
 // own services of 1.0.32 added (into groups of their group's name).

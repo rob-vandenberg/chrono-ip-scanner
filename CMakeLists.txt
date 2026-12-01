@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.0.34 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.0.35 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.0.34
+# CMakeLists.txt 1.0.35
 
 # --- Version history ----------------------------------------------------
+# v1.0.35: Settings > Services: the services list with its edit part
 # v1.0.34: Service types
 # v1.0.33: The services list
 # v1.0.32: Settings > Services and Custom services (the owner chose version 1.0.32)

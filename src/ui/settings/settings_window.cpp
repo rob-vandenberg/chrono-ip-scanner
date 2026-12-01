@@ -38,9 +38,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 0.0.22
+// settings_window.cpp 1.0.35
 
 // --- Version history ----------------------------------------------------
+// v1.0.35: An edit not saved yet is asked about on OK, Cancel and closing
 // v0.0.22: Centred on the main window the first time
 // v0.0.3: Initial release, adapted from Chrono Rename; it also keeps its place
 
@@ -149,6 +150,11 @@ void SettingsWindow::restoreDefaults()
 void SettingsWindow::accept()
 {
     for (SettingsSection* section : std::as_const(m_sections)) {
+        if (!section->finishEditing()) {
+            return;
+        }
+    }
+    for (SettingsSection* section : std::as_const(m_sections)) {
         section->apply();
     }
     QDialog::accept();
@@ -156,6 +162,21 @@ void SettingsWindow::accept()
 
 void SettingsWindow::reject()
 {
+    bool keep = false;
+    for (SettingsSection* section : std::as_const(m_sections)) {
+        if (!section->finishEditing()) {
+            return;
+        }
+        keep = keep || section->keepsOnCancel();
+    }
+    // The person chose to save an edit: what they saved is kept, with the rest, as OK does.
+    if (keep) {
+        for (SettingsSection* section : std::as_const(m_sections)) {
+            section->apply();
+        }
+        QDialog::accept();
+        return;
+    }
     for (SettingsSection* section : std::as_const(m_sections)) {
         section->revert();
     }
