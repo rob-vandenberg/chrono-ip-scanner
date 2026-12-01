@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono IP Scanner, a program that finds the devices on a network.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#pragma once
+
+#include <QObject>
+#include <QStringList>
+
+// --- Version ------------------------------------------------------------
+// service_actions.h 1.0.47
+
+// --- Version history ----------------------------------------------------
+// v1.0.47: Initial release: what Settings > Services did, for the section Profiles, Services
+
+class QMenu;
+class QWidget;
+
+namespace chrono_ip_scanner {
+
+class ScanSetupDraft;
+
+// What is done to the services list of Settings > Profiles, Services (REQUIREMENTS.md, B10.3): services and groups
+// added, changed and deleted, the list exported and imported, the predefined services put back. Each asks what it
+// must ask, in a window over the section, and changes only the draft: OK of the Settings window keeps it.
+class ServiceActions : public QObject
+{
+    Q_OBJECT
+
+public:
+    ServiceActions(ScanSetupDraft& draft, QWidget* parent);
+
+    void newService(const QString& group);
+    void editService(const QString& key);
+    void deleteService(const QString& key);
+    void newGroup();
+    // The predefined groups, each bringing back what the list misses of it.
+    void fillPredefinedGroups(QMenu* menu);
+    void renameGroup(const QString& key);
+    // Refused while the group holds services (the owner, 2 December 2026).
+    void deleteGroup(const QString& key);
+    void exportServices();
+    void importServices();
+    void restorePredefined();
+    // For the tests: no file window.
+    QString exportTo(const QString& path);
+    enum class Import { Add, Replace };
+    QString importFrom(const QString& path, Import how);
+
+signals:
+    // The row to show chosen after a change.
+    void choose(const QString& key);
+    // A line for the person, after an export or an import.
+    void message(const QString& text);
+
+private:
+    ScanSetupDraft& m_draft;
+    QWidget* m_parent;
+};
+
+} // namespace chrono_ip_scanner

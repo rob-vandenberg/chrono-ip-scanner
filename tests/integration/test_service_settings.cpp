@@ -20,30 +20,37 @@
 #include "service_list.h"
 #include "scan_profiles.h"
 #include "settings/appearance.h"
-#include "settings/section_services.h"
+#include "settings/section_profiles.h"
+#include "settings/service_actions.h"
+#include "settings/service_window.h"
 #include "settings/settings_section_registry.h"
 #include "settings/settings_window.h"
 
 #include <QApplication>
 #include <QComboBox>
+#include <QDialogButtonBox>
 #include <QFile>
-#include <QLabel>
+#include <QInputDialog>
 #include <QLineEdit>
+#include <QListWidget>
+#include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTimer>
-#include <QListWidget>
+#include <QToolButton>
 #include <QTreeWidget>
 #include <QtTest>
 
+#include <functional>
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.0.41
+// test_service_settings.cpp 1.0.47
 
 // --- Version history ----------------------------------------------------
+// v1.0.47: The services in Profiles, Services: the service window, groups, Export, Import and the predefined list
 // v1.0.41: The profiles a service is ticked in
 // v1.0.35: The services list: tree, edit part, groups, Export and Import
 // v1.0.32: Initial release
@@ -75,10 +82,47 @@ void answerNext(const QString& button)
     timer->start(10);
 }
 
-QTreeWidgetItem* find(QTreeWidget* tree, const QString& text)
+// Does this to the next window of the kind that shows.
+template<typename Window>
+void inNext(std::function<void(Window*)> act)
 {
-    const QList<QTreeWidgetItem*> found = tree->findItems(text, Qt::MatchExactly | Qt::MatchRecursive);
-    return found.value(0);
+    auto* timer = new QTimer;
+    QObject::connect(timer, &QTimer::timeout, timer, [timer, act] {
+        for (QWidget* each : QApplication::topLevelWidgets()) {
+            if (auto* window = qobject_cast<Window*>(each); window != nullptr && window->isVisible()) {
+                timer->deleteLater();
+                timer->stop();
+                act(window);
+                return;
+            }
+        }
+    });
+    timer->start(10);
+}
+
+// Types a name in the next name window and presses OK.
+void nameNext(const QString& name)
+{
+    inNext<QInputDialog>([name](QInputDialog* window) {
+        window->setTextValue(name);
+        window->accept();
+    });
+}
+
+QPushButton* okOf(ServiceWindow* window)
+{
+    return window->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok);
+}
+
+QLineEdit* fieldOf(QWidget* window, const QString& name)
+{
+    return window->findChild<QLineEdit*>(name);
+}
+
+// A row by its Name, a service or a group.
+QTreeWidgetItem* find(QTreeWidget* tree, const QString& name)
+{
+    return tree->findItems(name, Qt::MatchExactly | Qt::MatchRecursive).value(0);
 }
 
 QStringList topLevel(QTreeWidget* tree)
@@ -88,22 +132,6 @@ QStringList topLevel(QTreeWidget* tree)
         texts.append(tree->topLevelItem(at)->text(0));
     }
     return texts;
-}
-
-QListWidgetItem* profileTick(QWidget* in, const QString& name)
-{
-    auto* list = in->findChild<QListWidget*>(QStringLiteral("profiles"));
-    return list == nullptr ? nullptr : list->findItems(name, Qt::MatchExactly).value(0);
-}
-
-QPushButton* button(QWidget* in, const QString& text)
-{
-    for (QPushButton* each : in->findChildren<QPushButton*>()) {
-        if (each->text() == text) {
-            return each;
-        }
-    }
-    return nullptr;
 }
 
 } // namespace
@@ -116,25 +144,26 @@ private slots:
     void initTestCase() { setUpApplication(); }
     void init();
     void cleanup();
-    void the_tree_shows_the_groups_first_then_the_services_outside_them();
-    void a_chosen_service_is_edited_and_saved();
+    void the_section_is_profiles_services_and_services_is_gone();
+    void the_grid_shows_the_groups_then_the_services_outside_them();
+    void edit_opens_the_service_window_and_ok_keeps_the_change();
+    void cancel_in_the_service_window_changes_nothing();
+    void ok_waits_until_the_service_is_right();
     void a_usual_port_proposes_its_type_until_one_is_chosen();
-    void new_takes_the_group_of_what_is_chosen();
-    void an_unsaved_change_asks_discard_save_or_cancel();
-    void save_waits_until_the_service_is_right();
-    void a_service_and_a_group_are_deleted_after_asking();
-    void adding_a_group_brings_back_what_it_misses_and_a_new_group_is_named_in_the_tree();
+    void a_new_service_takes_the_group_of_what_is_chosen();
+    void a_new_service_and_group_show_also_while_hide_unused_is_pushed_in();
+    void a_service_is_deleted_after_asking();
+    void a_group_with_services_stays_and_an_empty_one_is_deleted_after_asking();
+    void groups_are_added_renamed_and_brought_back();
     void export_and_import_with_add_and_replace();
     void a_file_of_1_0_32_imports_and_a_broken_file_changes_nothing();
-    void ok_keeps_cancel_takes_back_and_closing_asks_about_an_edit();
-    void restore_defaults_asks_then_puts_back_the_predefined_list();
+    void ok_keeps_and_cancel_takes_back();
+    void restore_predefined_asks_and_restore_defaults_leaves_the_services();
     void delete_stored_data_puts_back_the_predefined_services();
-    void the_profiles_a_service_is_ticked_in_are_saved_with_it();
 
 private:
-    ServicesSection* section(SettingsWindow& window) const;
+    ProfilesSection* section(SettingsWindow& window) const;
     QTreeWidget* tree(SettingsWindow& window) const;
-    QLineEdit* field(SettingsWindow& window, const QString& name) const;
 
     std::unique_ptr<QTemporaryDir> m_folder;
     std::unique_ptr<QSettings> m_settings;
@@ -156,9 +185,9 @@ void TestServiceSettings::cleanup()
     m_folder.reset();
 }
 
-ServicesSection* TestServiceSettings::section(SettingsWindow& window) const
+ProfilesSection* TestServiceSettings::section(SettingsWindow& window) const
 {
-    return qobject_cast<ServicesSection*>(window.section(settings_sections::services));
+    return qobject_cast<ProfilesSection*>(window.section(settings_sections::profiles));
 }
 
 QTreeWidget* TestServiceSettings::tree(SettingsWindow& window) const
@@ -166,12 +195,18 @@ QTreeWidget* TestServiceSettings::tree(SettingsWindow& window) const
     return section(window)->findChild<QTreeWidget*>();
 }
 
-QLineEdit* TestServiceSettings::field(SettingsWindow& window, const QString& name) const
+void TestServiceSettings::the_section_is_profiles_services_and_services_is_gone()
 {
-    return section(window)->findChild<QLineEdit*>(name);
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    auto* sidebar = window.findChild<QListWidget*>();
+    QStringList names;
+    for (int at = 0; at < sidebar->count(); ++at) {
+        names.append(sidebar->item(at)->text());
+    }
+    QCOMPARE(names, QStringList({"General", "Performance", "Profiles, Services", "Misc"}));
 }
 
-void TestServiceSettings::the_tree_shows_the_groups_first_then_the_services_outside_them()
+void TestServiceSettings::the_grid_shows_the_groups_then_the_services_outside_them()
 {
     ServiceList list = predefinedServiceList();
     list.services.append({.key = newServiceKey(), .name = QStringLiteral("Alpha"), .group = {},
@@ -179,28 +214,30 @@ void TestServiceSettings::the_tree_shows_the_groups_first_then_the_services_outs
     writeServiceList(*m_settings, list);
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
     QCOMPARE(topLevel(tree(window)),
-             QStringList({"Databases", "Directory", "Email", "File transfer", "Name and time", "Network devices",
-                          "Printing", "Remote access", "Web", "Alpha (7 UDP)"}));
-    QVERIFY(find(tree(window), QStringLiteral("DNS (53 TCP+UDP)")) != nullptr);
-    QVERIFY(!tree(window)->topLevelItem(0)->isExpanded());
+             QStringList({"Windows resources", "Databases", "Directory", "Email", "File transfer", "Name and time",
+                          "Network devices", "Printing", "Remote access", "Web", "Alpha"}));
+    QCOMPARE(find(tree(window), QStringLiteral("Alpha"))->text(2), QStringLiteral("UDP"));
 }
 
-void TestServiceSettings::a_chosen_service_is_edited_and_saved()
+void TestServiceSettings::edit_opens_the_service_window_and_ok_keeps_the_change()
 {
     {
         SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-        tree(window)->setCurrentItem(find(tree(window), QStringLiteral("SMTP (25)")));
-        QCOMPARE(field(window, QStringLiteral("name"))->text(), QStringLiteral("SMTP"));
-        QCOMPARE(section(window)->findChild<QComboBox*>(QStringLiteral("type"))->currentText(), QStringLiteral("SMTP"));
-        QCOMPARE(section(window)->findChild<QComboBox*>(QStringLiteral("group"))->currentText(), QStringLiteral("Email"));
-        QVERIFY(!button(section(window), QStringLiteral("Save"))->isEnabled());
-        QLineEdit* ports = field(window, QStringLiteral("ports-0"));
-        ports->selectAll();
-        QTest::keyClicks(ports, QStringLiteral("2525"));
-        QVERIFY(button(section(window), QStringLiteral("Save"))->isEnabled());
-        button(section(window), QStringLiteral("Save"))->click();
-        // The type stays: SMTP on another port is still asked as SMTP.
-        QVERIFY(find(tree(window), QStringLiteral("SMTP (2525)")) != nullptr);
+        tree(window)->setCurrentItem(find(tree(window), QStringLiteral("SMTP")));
+        QString group;
+        inNext<ServiceWindow>([&group](ServiceWindow* edit) {
+            QCOMPARE(fieldOf(edit, QStringLiteral("name"))->text(), QStringLiteral("SMTP"));
+            group = edit->findChild<QComboBox*>(QStringLiteral("group"))->currentText();
+            QLineEdit* ports = fieldOf(edit, QStringLiteral("ports-0"));
+            ports->selectAll();
+            QTest::keyClicks(ports, QStringLiteral("2525"));
+            okOf(edit)->click();
+        });
+        section(window)->editChosen();
+        QCOMPARE(group, QStringLiteral("Email"));
+        // The type stays: SMTP on another port is still asked as SMTP; the row stays chosen.
+        QCOMPARE(tree(window)->currentItem()->text(0), QStringLiteral("SMTP"));
+        QCOMPARE(tree(window)->currentItem()->text(1), QStringLiteral("2525"));
         window.accept();
     }
     const ServiceEntry* smtp = readServiceList(*m_settings).service(QStringLiteral("smtp"));
@@ -208,143 +245,190 @@ void TestServiceSettings::a_chosen_service_is_edited_and_saved()
     QCOMPARE(smtp->type, QStringLiteral("smtp"));
 }
 
+void TestServiceSettings::cancel_in_the_service_window_changes_nothing()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    tree(window)->setCurrentItem(find(tree(window), QStringLiteral("FTP")));
+    inNext<ServiceWindow>([](ServiceWindow* edit) {
+        QTest::keyClicks(fieldOf(edit, QStringLiteral("name")), QStringLiteral(" server"));
+        edit->reject();
+    });
+    section(window)->editChosen();
+    QVERIFY(find(tree(window), QStringLiteral("FTP")) != nullptr);
+    QVERIFY(find(tree(window), QStringLiteral("FTP server")) == nullptr);
+}
+
+void TestServiceSettings::ok_waits_until_the_service_is_right()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    QList<bool> okShown;
+    inNext<ServiceWindow>([&okShown](ServiceWindow* edit) {
+        okShown.append(okOf(edit)->isEnabled());
+        QTest::keyClicks(fieldOf(edit, QStringLiteral("name")), QStringLiteral("NAS"));
+        okShown.append(okOf(edit)->isEnabled());
+        QTest::keyClicks(fieldOf(edit, QStringLiteral("ports-0")), QStringLiteral("50x"));
+        okShown.append(okOf(edit)->isEnabled());
+        QTest::keyClick(fieldOf(edit, QStringLiteral("ports-0")), Qt::Key_Backspace);
+        okShown.append(okOf(edit)->isEnabled());
+        okOf(edit)->click();
+    });
+    section(window)->serviceActions()->newService({});
+    QCOMPARE(okShown, QList<bool>({false, false, false, true}));
+    QCOMPARE(find(tree(window), QStringLiteral("NAS"))->text(1), QStringLiteral("50"));
+}
+
 void TestServiceSettings::a_usual_port_proposes_its_type_until_one_is_chosen()
 {
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-    section(window)->newService();
-    auto* type = section(window)->findChild<QComboBox*>(QStringLiteral("type"));
-    QTest::keyClicks(field(window, QStringLiteral("name")), QStringLiteral("Forwarded"));
-    QTest::keyClicks(field(window, QStringLiteral("ports-0")), QStringLiteral("53"));
-    QCOMPARE(type->currentText(), QStringLiteral("DNS"));
-    QCOMPARE(section(window)->findChild<QComboBox*>(QStringLiteral("protocol-0"))->currentText(), QStringLiteral("TCP+UDP"));
-    QTest::keyClick(field(window, QStringLiteral("ports-0")), Qt::Key_Backspace);
-    QTest::keyClick(field(window, QStringLiteral("ports-0")), Qt::Key_Backspace);
-    QTest::keyClicks(field(window, QStringLiteral("ports-0")), QStringLiteral("10025"));
-    QCOMPARE(type->currentText(), QStringLiteral("Generic"));
-    // Picked by the person, the type stays whatever port is typed.
-    type->setCurrentIndex(type->findData(QStringLiteral("smtp")));
-    emit type->activated(type->currentIndex());
-    field(window, QStringLiteral("ports-0"))->selectAll();
-    QTest::keyClicks(field(window, QStringLiteral("ports-0")), QStringLiteral("10026"));
-    QCOMPARE(type->currentText(), QStringLiteral("SMTP"));
-    QVERIFY(section(window)->saveService());
+    QStringList seen;
+    inNext<ServiceWindow>([&seen](ServiceWindow* edit) {
+        auto* type = edit->findChild<QComboBox*>(QStringLiteral("type"));
+        // The port lines are built again when the protocol changes: the field is looked up each time.
+        const auto ports = [edit] { return fieldOf(edit, QStringLiteral("ports-0")); };
+        QTest::keyClicks(fieldOf(edit, QStringLiteral("name")), QStringLiteral("Forwarded"));
+        QTest::keyClicks(ports(), QStringLiteral("53"));
+        seen << type->currentText() << edit->findChild<QComboBox*>(QStringLiteral("protocol-0"))->currentText();
+        QTest::keyClick(ports(), Qt::Key_Backspace);
+        QTest::keyClick(ports(), Qt::Key_Backspace);
+        QTest::keyClicks(ports(), QStringLiteral("10025"));
+        seen << type->currentText();
+        // Picked by the person, the type stays whatever port is typed.
+        type->setCurrentIndex(type->findData(QStringLiteral("smtp")));
+        emit type->activated(type->currentIndex());
+        ports()->selectAll();
+        QTest::keyClicks(ports(), QStringLiteral("10026"));
+        seen << type->currentText();
+        okOf(edit)->click();
+    });
+    section(window)->serviceActions()->newService({});
+    QCOMPARE(seen, QStringList({"DNS", "TCP+UDP", "Generic", "SMTP"}));
     window.accept();
-    const ServiceList list = readServiceList(*m_settings);
-    const ServiceEntry& saved = list.services.last();
+    const ServiceEntry saved = readServiceList(*m_settings).services.last();
     QCOMPARE(saved.name, QStringLiteral("Forwarded"));
     QCOMPARE(saved.lines.first().ports, QStringLiteral("10026"));
     QCOMPARE(saved.type, QStringLiteral("smtp"));
 }
 
-void TestServiceSettings::new_takes_the_group_of_what_is_chosen()
+void TestServiceSettings::a_new_service_takes_the_group_of_what_is_chosen()
 {
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-    tree(window)->setCurrentItem(find(tree(window), QStringLiteral("IMAP (143)")));
-    section(window)->newService();
-    QCOMPARE(section(window)->findChild<QComboBox*>(QStringLiteral("group"))->currentText(), QStringLiteral("Email"));
+    const auto add = [](const QString& name, const QString& port, QString* group) {
+        inNext<ServiceWindow>([name, port, group](ServiceWindow* edit) {
+            *group = edit->findChild<QComboBox*>(QStringLiteral("group"))->currentText();
+            QTest::keyClicks(fieldOf(edit, QStringLiteral("name")), name);
+            QTest::keyClicks(fieldOf(edit, QStringLiteral("ports-0")), port);
+            okOf(edit)->click();
+        });
+    };
+    QString group;
+    tree(window)->setCurrentItem(find(tree(window), QStringLiteral("IMAP")));
+    add(QStringLiteral("Webmail"), QStringLiteral("8443"), &group);
+    // As New > Service... does it.
+    section(window)->serviceActions()->newService(QStringLiteral("email"));
+    QCOMPARE(group, QStringLiteral("Email"));
+    QCOMPARE(tree(window)->currentItem()->text(0), QStringLiteral("Webmail"));
     QCOMPARE(tree(window)->currentItem()->parent()->text(0), QStringLiteral("Email"));
-    QTest::keyClicks(field(window, QStringLiteral("name")), QStringLiteral("Webmail"));
-    QTest::keyClicks(field(window, QStringLiteral("ports-0")), QStringLiteral("8443"));
-    QVERIFY(section(window)->saveService());
-    QCOMPARE(tree(window)->currentItem()->text(0), QStringLiteral("Webmail (8443)"));
-    QCOMPARE(tree(window)->currentItem()->parent()->text(0), QStringLiteral("Email"));
-    // With nothing chosen, outside any group.
-    tree(window)->setCurrentItem(nullptr);
-    section(window)->newService();
-    QCOMPARE(section(window)->findChild<QComboBox*>(QStringLiteral("group"))->currentText(), QStringLiteral("(No group)"));
-    QTest::keyClicks(field(window, QStringLiteral("name")), QStringLiteral("Root"));
-    QTest::keyClicks(field(window, QStringLiteral("ports-0")), QStringLiteral("9"));
-    QVERIFY(section(window)->saveService());
-    QCOMPARE(topLevel(tree(window)).last(), QStringLiteral("Root (9)"));
+    add(QStringLiteral("Root"), QStringLiteral("9"), &group);
+    section(window)->serviceActions()->newService({});
+    QCOMPARE(group, QStringLiteral("(No group)"));
+    QVERIFY(tree(window)->currentItem()->parent() == nullptr);
 }
 
-void TestServiceSettings::an_unsaved_change_asks_discard_save_or_cancel()
+void TestServiceSettings::a_new_service_and_group_show_also_while_hide_unused_is_pushed_in()
 {
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-    QTreeWidget* services = tree(window);
-    services->setCurrentItem(find(services, QStringLiteral("SSH (22)")));
-    QTest::keyClicks(field(window, QStringLiteral("name")), QStringLiteral(" box"));
-    // Cancel: back to SSH, the edit still there.
-    answerNext(QStringLiteral("Cancel"));
-    services->setCurrentItem(find(services, QStringLiteral("VNC (5900)")));
-    QCOMPARE(services->currentItem()->text(0), QStringLiteral("SSH (22)"));
-    QCOMPARE(field(window, QStringLiteral("name"))->text(), QStringLiteral("SSH box"));
-    // Discard: on to VNC, SSH as it was.
-    answerNext(QStringLiteral("Discard"));
-    services->setCurrentItem(find(services, QStringLiteral("VNC (5900)")));
-    QCOMPARE(field(window, QStringLiteral("name"))->text(), QStringLiteral("VNC"));
-    QVERIFY(find(services, QStringLiteral("SSH (22)")) != nullptr);
-    // Save: on to Telnet, VNC saved.
-    QTest::keyClicks(field(window, QStringLiteral("name")), QStringLiteral(" viewer"));
-    answerNext(QStringLiteral("Save"));
-    services->setCurrentItem(find(services, QStringLiteral("Telnet (23)")));
-    QCOMPARE(field(window, QStringLiteral("name"))->text(), QStringLiteral("Telnet"));
-    QVERIFY(find(services, QStringLiteral("VNC viewer (5900)")) != nullptr);
+    for (QToolButton* each : section(window)->findChildren<QToolButton*>()) {
+        if (each->toolTip() == QStringLiteral("Hide unused")) {
+            each->click();
+        }
+    }
+    QVERIFY(find(tree(window), QStringLiteral("MongoDB"))->isHidden());
+    inNext<ServiceWindow>([](ServiceWindow* edit) {
+        QTest::keyClicks(fieldOf(edit, QStringLiteral("name")), QStringLiteral("NAS"));
+        QTest::keyClicks(fieldOf(edit, QStringLiteral("ports-0")), QStringLiteral("5000"));
+        okOf(edit)->click();
+    });
+    section(window)->serviceActions()->newService({});
+    QVERIFY(!find(tree(window), QStringLiteral("NAS"))->isHidden());
+    QCOMPARE(tree(window)->currentItem()->text(0), QStringLiteral("NAS"));
+    nameNext(QStringLiteral("Lab"));
+    section(window)->serviceActions()->newGroup();
+    QVERIFY(!find(tree(window), QStringLiteral("Lab"))->isHidden());
+    QCOMPARE(tree(window)->currentItem()->text(0), QStringLiteral("Lab"));
+    // Shown again: hidden as the button says.
+    section(window)->showProfile(defaultProfileKey);
+    QVERIFY(find(tree(window), QStringLiteral("NAS"))->isHidden());
 }
 
-void TestServiceSettings::save_waits_until_the_service_is_right()
+void TestServiceSettings::a_service_is_deleted_after_asking()
 {
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-    section(window)->newService();
-    QPushButton* save = button(section(window), QStringLiteral("Save"));
-    QTest::keyClicks(field(window, QStringLiteral("name")), QStringLiteral("Wrong"));
-    QTest::keyClicks(field(window, QStringLiteral("ports-0")), QStringLiteral("9000-8000"));
-    QVERIFY(!save->isEnabled());
-    QVERIFY(section(window)->findChild<QLabel*>(QStringLiteral("problem"))->text().contains(QStringLiteral("backwards")));
-    field(window, QStringLiteral("ports-0"))->selectAll();
-    QTest::keyClicks(field(window, QStringLiteral("ports-0")), QStringLiteral("8000-9000"));
-    QVERIFY(save->isEnabled());
-}
-
-void TestServiceSettings::a_service_and_a_group_are_deleted_after_asking()
-{
-    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-    QTreeWidget* services = tree(window);
-    services->setCurrentItem(find(services, QStringLiteral("Redis (6379)")));
+    tree(window)->setCurrentItem(find(tree(window), QStringLiteral("Redis")));
     answerNext(QStringLiteral("No"));
-    section(window)->deleteService();
-    QVERIFY(find(services, QStringLiteral("Redis (6379)")) != nullptr);
-    services->setCurrentItem(find(services, QStringLiteral("Redis (6379)")));
+    section(window)->deleteChosen();
+    QVERIFY(find(tree(window), QStringLiteral("Redis")) != nullptr);
+    tree(window)->setCurrentItem(find(tree(window), QStringLiteral("Redis")));
     answerNext(QStringLiteral("Yes"));
-    section(window)->deleteService();
-    QVERIFY(find(services, QStringLiteral("Redis (6379)")) == nullptr);
-    services->setCurrentItem(find(services, QStringLiteral("Databases")));
-    answerNext(QStringLiteral("Yes"));
-    section(window)->deleteGroup();
-    QVERIFY(find(services, QStringLiteral("Databases")) == nullptr);
-    QVERIFY(find(services, QStringLiteral("MySQL (3306)")) == nullptr);
+    section(window)->deleteChosen();
+    QVERIFY(find(tree(window), QStringLiteral("Redis")) == nullptr);
 }
 
-void TestServiceSettings::adding_a_group_brings_back_what_it_misses_and_a_new_group_is_named_in_the_tree()
+void TestServiceSettings::a_group_with_services_stays_and_an_empty_one_is_deleted_after_asking()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    tree(window)->setCurrentItem(find(tree(window), QStringLiteral("Databases")));
+    QString said;
+    inNext<QMessageBox>([&said](QMessageBox* box) {
+        said = box->text();
+        box->accept();
+    });
+    section(window)->deleteChosen();
+    QVERIFY(said.contains(QStringLiteral("still holds 5 services")));
+    QVERIFY(find(tree(window), QStringLiteral("Databases")) != nullptr);
+    nameNext(QStringLiteral("Empty"));
+    section(window)->serviceActions()->newGroup();
+    QCOMPARE(tree(window)->currentItem()->text(0), QStringLiteral("Empty"));
+    answerNext(QStringLiteral("Yes"));
+    section(window)->deleteChosen();
+    QVERIFY(find(tree(window), QStringLiteral("Empty")) == nullptr);
+}
+
+void TestServiceSettings::groups_are_added_renamed_and_brought_back()
 {
     ServiceList list = predefinedServiceList();
     list.services.removeIf([](const ServiceEntry& each) { return each.key == QLatin1String("pop3"); });
-    list.groups.removeIf([](const ServiceGroupEntry& each) { return each.key == QLatin1String("web"); });
-    list.services.removeIf([](const ServiceEntry& each) { return each.group == QLatin1String("web"); });
     writeServiceList(*m_settings, list);
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-    QTreeWidget* services = tree(window);
-    section(window)->addGroup(QStringLiteral("email"));
-    QVERIFY(find(services, QStringLiteral("POP3 (110)")) != nullptr);
-    section(window)->addGroup(QStringLiteral("web"));
-    QCOMPARE(find(services, QStringLiteral("Web"))->childCount(), 4);
-    section(window)->addGroup({});
-    QTreeWidgetItem* added = services->currentItem();
-    QCOMPARE(added->text(0), QStringLiteral("New group"));
-    added->setText(0, QStringLiteral("Smart home"));
-    QVERIFY(find(services, QStringLiteral("Smart home")) != nullptr);
+    nameNext(QStringLiteral("Smart home"));
+    section(window)->serviceActions()->newGroup();
+    nameNext(QStringLiteral("Home"));
+    section(window)->editChosen();
+    QVERIFY(find(tree(window), QStringLiteral("Home")) != nullptr);
+    QVERIFY(find(tree(window), QStringLiteral("Smart home")) == nullptr);
+    // A name another group has is refused.
+    answerNext(QStringLiteral("OK"));
+    nameNext(QStringLiteral("web"));
+    section(window)->serviceActions()->newGroup();
+    QCOMPARE(tree(window)->findItems(QStringLiteral("web"), Qt::MatchFixedString).size(), 1);
+    // The predefined group Email brings back POP3.
+    QMenu menu;
+    section(window)->serviceActions()->fillPredefinedGroups(&menu);
+    for (QAction* each : menu.actions()) {
+        if (each->text() == QStringLiteral("Email (1 missing)")) {
+            each->trigger();
+        }
+    }
+    QVERIFY(find(tree(window), QStringLiteral("POP3")) != nullptr);
     window.accept();
-    const ServiceList kept = readServiceList(*m_settings);
-    QCOMPARE(kept.groups.size(), 10);
-    QVERIFY(std::any_of(kept.groups.cbegin(), kept.groups.cend(),
-                        [](const ServiceGroupEntry& each) { return each.name == QLatin1String("Smart home"); }));
+    QCOMPARE(readServiceList(*m_settings).groups.size(), 10);
 }
 
 void TestServiceSettings::export_and_import_with_add_and_replace()
 {
     const QString exported = m_folder->filePath(QStringLiteral("chrono-ip-scanner-services.json"));
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-    QCOMPARE(section(window)->exportTo(exported), QString());
+    ServiceActions* actions = section(window)->serviceActions();
+    QCOMPARE(actions->exportTo(exported), QString());
     QFile file(exported);
     QVERIFY(file.open(QIODevice::ReadOnly));
     const auto read = readScanSetupFile(file.readAll(), nullptr);
@@ -361,14 +445,14 @@ void TestServiceSettings::export_and_import_with_add_and_replace()
     QVERIFY(out.open(QIODevice::WriteOnly));
     out.write(scanSetupFile(theirs, {}));
     out.close();
-    QCOMPARE(section(window)->importFrom(theirFile, ServicesSection::Import::Add), QString());
-    QVERIFY(find(tree(window), QStringLiteral("smtp (2525)")) != nullptr);
-    QVERIFY(find(tree(window), QStringLiteral("SMTP (25)")) == nullptr);
-    QVERIFY(find(tree(window), QStringLiteral("Robot (8000)")) != nullptr);
-    QVERIFY(find(tree(window), QStringLiteral("IMAP (143)")) != nullptr);
-    QCOMPARE(section(window)->importFrom(theirFile, ServicesSection::Import::Replace), QString());
-    QVERIFY(find(tree(window), QStringLiteral("IMAP (143)")) == nullptr);
-    QVERIFY(find(tree(window), QStringLiteral("Robot (8000)")) != nullptr);
+    QCOMPARE(actions->importFrom(theirFile, ServiceActions::Import::Add), QString());
+    QCOMPARE(find(tree(window), QStringLiteral("smtp"))->text(1), QStringLiteral("2525"));
+    QVERIFY(find(tree(window), QStringLiteral("SMTP")) == nullptr);
+    QVERIFY(find(tree(window), QStringLiteral("Robot")) != nullptr);
+    QVERIFY(find(tree(window), QStringLiteral("IMAP")) != nullptr);
+    QCOMPARE(actions->importFrom(theirFile, ServiceActions::Import::Replace), QString());
+    QVERIFY(find(tree(window), QStringLiteral("IMAP")) == nullptr);
+    QVERIFY(find(tree(window), QStringLiteral("Robot")) != nullptr);
 }
 
 void TestServiceSettings::a_file_of_1_0_32_imports_and_a_broken_file_changes_nothing()
@@ -385,62 +469,49 @@ void TestServiceSettings::a_file_of_1_0_32_imports_and_a_broken_file_changes_not
     damaged.write("{\"program\": \"Chrono IP Scanner\", \"format\": 2, \"services\": [");
     damaged.close();
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-    QCOMPARE(section(window)->importFrom(former, ServicesSection::Import::Add), QString());
-    QCOMPARE(find(tree(window), QStringLiteral("Smart home"))->child(0)->text(0), QStringLiteral("NAS (5000)"));
+    ServiceActions* actions = section(window)->serviceActions();
+    QCOMPARE(actions->importFrom(former, ServiceActions::Import::Add), QString());
+    QCOMPARE(find(tree(window), QStringLiteral("Smart home"))->child(0)->text(0), QStringLiteral("NAS"));
     const int before = tree(window)->topLevelItemCount();
-    QVERIFY(!section(window)->importFrom(broken, ServicesSection::Import::Replace).isEmpty());
-    QVERIFY(!section(window)->importFrom(m_folder->filePath(QStringLiteral("missing.json")), ServicesSection::Import::Add).isEmpty());
+    QVERIFY(!actions->importFrom(broken, ServiceActions::Import::Replace).isEmpty());
+    QVERIFY(!actions->importFrom(m_folder->filePath(QStringLiteral("missing.json")), ServiceActions::Import::Add).isEmpty());
     QCOMPARE(tree(window)->topLevelItemCount(), before);
 }
 
-void TestServiceSettings::ok_keeps_cancel_takes_back_and_closing_asks_about_an_edit()
+void TestServiceSettings::ok_keeps_and_cancel_takes_back()
 {
     {
         SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-        section(window)->addGroup({});
+        nameNext(QStringLiteral("Lab"));
+        section(window)->serviceActions()->newGroup();
         window.reject();
     }
     QCOMPARE(readServiceList(*m_settings).groups.size(), 9);
     {
-        // An edit not saved, then Cancel, and Save in the question: kept as OK would.
         SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-        tree(window)->setCurrentItem(find(tree(window), QStringLiteral("FTP (21)")));
-        QTest::keyClicks(field(window, QStringLiteral("name")), QStringLiteral(" server"));
-        answerNext(QStringLiteral("Save"));
-        window.reject();
-        QCOMPARE(window.result(), int(QDialog::Accepted));
-    }
-    QCOMPARE(readServiceList(*m_settings).service(QStringLiteral("ftp"))->name, QStringLiteral("FTP server"));
-    {
-        // Cancel in the question: the window stays.
-        SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-        window.show();
-        tree(window)->setCurrentItem(find(tree(window), QStringLiteral("NFS (2049)")));
-        QTest::keyClicks(field(window, QStringLiteral("name")), QStringLiteral("4"));
-        answerNext(QStringLiteral("Cancel"));
+        nameNext(QStringLiteral("Lab"));
+        section(window)->serviceActions()->newGroup();
         window.accept();
-        QVERIFY(window.isVisible());
-        answerNext(QStringLiteral("Discard"));
-        window.accept();
-        QVERIFY(!window.isVisible());
     }
-    QCOMPARE(readServiceList(*m_settings).service(QStringLiteral("nfs"))->name, QStringLiteral("NFS"));
+    QCOMPARE(readServiceList(*m_settings).groups.size(), 10);
 }
 
-void TestServiceSettings::restore_defaults_asks_then_puts_back_the_predefined_list()
+void TestServiceSettings::restore_predefined_asks_and_restore_defaults_leaves_the_services()
 {
     ServiceList list = predefinedServiceList();
     list.groups.clear();
     list.services.clear();
     writeServiceList(*m_settings, list);
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-    QCOMPARE(tree(window)->topLevelItemCount(), 0);
+    // Restore Defaults is the profile's part only (the owner, Q94).
+    section(window)->showDefaults();
+    QCOMPARE(tree(window)->topLevelItemCount(), 1);
     answerNext(QStringLiteral("No"));
-    section(window)->showDefaults();
-    QCOMPARE(tree(window)->topLevelItemCount(), 0);
+    section(window)->serviceActions()->restorePredefined();
+    QCOMPARE(tree(window)->topLevelItemCount(), 1);
     answerNext(QStringLiteral("Yes"));
-    section(window)->showDefaults();
-    QCOMPARE(tree(window)->topLevelItemCount(), 9);
+    section(window)->serviceActions()->restorePredefined();
+    QCOMPARE(tree(window)->topLevelItemCount(), 1 + 9);
 }
 
 void TestServiceSettings::delete_stored_data_puts_back_the_predefined_services()
@@ -451,57 +522,15 @@ void TestServiceSettings::delete_stored_data_puts_back_the_predefined_services()
     MainWindow main(*m_settings, *m_appearance);
     SettingsWindow* window = main.showSettings();
     // The four Web services stay, outside any group.
-    QCOMPARE(tree(*window)->topLevelItemCount(), 8 + 4);
+    QCOMPARE(tree(*window)->topLevelItemCount(), 1 + 8 + 4);
     answerNext(QStringLiteral("Yes"));
     for (QPushButton* each : window->section(settings_sections::misc)->findChildren<QPushButton*>()) {
         if (each->text() == QStringLiteral("Delete stored data")) {
             each->click();
         }
     }
-    QCOMPARE(tree(*window)->topLevelItemCount(), 9);
+    QCOMPARE(tree(*window)->topLevelItemCount(), 1 + 9);
     window->reject();
-}
-
-
-void TestServiceSettings::the_profiles_a_service_is_ticked_in_are_saved_with_it()
-{
-    {
-        SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-        QTreeWidget* services = tree(window);
-        services->setCurrentItem(find(services, QStringLiteral("SSH (22)")));
-        QListWidgetItem* standard = profileTick(section(window), QStringLiteral("Default"));
-        QCOMPARE(standard->checkState(), Qt::Unchecked);
-        // All services asks every service: ticked, and nothing to change.
-        QListWidgetItem* all = profileTick(section(window), QStringLiteral("All services"));
-        QCOMPARE(all->checkState(), Qt::Checked);
-        QVERIFY(!(all->flags() & Qt::ItemIsEnabled));
-        // A tick is a change of the service: Discard forgets it.
-        standard->setCheckState(Qt::Checked);
-        QVERIFY(button(section(window), QStringLiteral("Save"))->isEnabled());
-        answerNext(QStringLiteral("Discard"));
-        services->setCurrentItem(find(services, QStringLiteral("VNC (5900)")));
-        services->setCurrentItem(find(services, QStringLiteral("SSH (22)")));
-        QCOMPARE(profileTick(section(window), QStringLiteral("Default"))->checkState(), Qt::Unchecked);
-        // Save keeps it, and Settings > Profiles shows it.
-        profileTick(section(window), QStringLiteral("Default"))->setCheckState(Qt::Checked);
-        button(section(window), QStringLiteral("Save"))->click();
-        QCOMPARE(profileTick(section(window), QStringLiteral("Default"))->checkState(), Qt::Checked);
-        // A new service starts in no profile.
-        section(window)->newService();
-        QCOMPARE(profileTick(section(window), QStringLiteral("Default"))->checkState(), Qt::Unchecked);
-        QCOMPARE(profileTick(section(window), QStringLiteral("Web"))->checkState(), Qt::Unchecked);
-        window.accept();
-    }
-    QVERIFY(readScanSetup(*m_settings).profile(defaultProfileKey)->services.contains(QStringLiteral("ssh")));
-    // Cancel takes a saved tick back.
-    {
-        SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-        tree(window)->setCurrentItem(find(tree(window), QStringLiteral("SSH (22)")));
-        profileTick(section(window), QStringLiteral("Default"))->setCheckState(Qt::Unchecked);
-        button(section(window), QStringLiteral("Save"))->click();
-        window.reject();
-    }
-    QVERIFY(readScanSetup(*m_settings).profile(defaultProfileKey)->services.contains(QStringLiteral("ssh")));
 }
 
 QTEST_MAIN(TestServiceSettings)

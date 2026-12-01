@@ -25,15 +25,17 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.h 1.0.46
+// section_profiles.h 1.0.47
 
 // --- Version history ----------------------------------------------------
+// v1.0.47: Profiles, Services: the services' New, Edit and Delete; serviceOpened gone
 // v1.0.46: Hide unused in the header
 // v1.0.43: Expand/Collapse in the header, groups remembered, columns the list's width, serviceOpened
 // v1.0.42: Columns, sorting, Expand all and Collapse all
 // v1.0.41: A "–" box goes On, Off and back to its own ticks; Load profile and Save profile
 // v1.0.37: Initial release
 
+class QAction;
 class QComboBox;
 class QLabel;
 class QLineEdit;
@@ -46,6 +48,7 @@ class QTreeWidgetItem;
 namespace chrono_ip_scanner {
 
 class ScanSetupDraft;
+class ServiceActions;
 
 // Settings > Profiles (REQUIREMENTS.md, B10.3): a profile is a set of ticks, the Windows resources and the services
 // of Settings > Services, under a name. The main window picks one for every scan.
@@ -74,15 +77,26 @@ public:
     QString saveProfileTo(const QString& path);
     QString loadProfileFrom(const QString& path);
 
-signals:
-    // A double-click on a service: show it in Settings > Services.
-    void serviceOpened(const QString& key);
+    // Edit... and Delete below the grid: the chosen service or group; for the tests too.
+    void editChosen();
+    void deleteChosen();
+    ServiceActions* serviceActions() const { return m_actions; }
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
     void changeEvent(QEvent* event) override;
 
 private:
+    void connectList();
+    void showMoreLarge();
+    void askNewProfile();
+    void askRenameProfile();
+    void askSaveProfile();
+    void askLoadProfile();
+    QString chosenKey() const;
+    bool chosenIsGroup() const;
+    QString chosenGroup() const;
+    void chooseRow(const QString& key, bool reveal);
     void fillChoice(const QString& select);
     void buildTree();
     void ticked();
@@ -107,16 +121,20 @@ private:
     std::shared_ptr<ScanSetupDraft> m_draft;
     QSettings& m_settings;
     QComboBox* m_choice;
-    QPushButton* m_new;
-    QPushButton* m_rename;
-    QPushButton* m_delete;
+    QPushButton* m_profileButton;
+    QAction* m_renameProfile = nullptr;
+    QAction* m_deleteProfile = nullptr;
+    QToolButton* m_more;
     QLineEdit* m_search;
-    QPushButton* m_load;
-    QPushButton* m_save;
+    QPushButton* m_newButton;
+    QPushButton* m_edit;
+    QPushButton* m_remove;
     QTreeWidget* m_tree;
     QToolButton* m_toggle = nullptr;
     QToolButton* m_hideUnused = nullptr; // pushed in: the services without a tick are hidden
     QLabel* m_note;
+    QLabel* m_message; // after an export or an import
+    ServiceActions* m_actions;
     bool m_building = false;
     bool m_columnsFitted = false;
     bool m_fitting = false;

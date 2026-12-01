@@ -1,0 +1,303 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono IP Scanner, a program that finds the devices on a network.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#include "settings/service_actions.h"
+
+#include "settings/scan_setup_draft.h"
+#include "settings/service_window.h"
+
+#include <QDir>
+#include <QFile>
+#include <QFileDialog>
+#include <QHash>
+#include <QInputDialog>
+#include <QMenu>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QSaveFile>
+
+#include <algorithm>
+
+// --- Version ------------------------------------------------------------
+// service_actions.cpp 1.0.47
+
+// --- Version history ----------------------------------------------------
+// v1.0.47: Initial release: what Settings > Services did, for the section Profiles, Services
+
+namespace chrono_ip_scanner {
+
+namespace {
+
+const QString proposedName = QStringLiteral("chrono-ip-scanner-services.json");
+
+// Two groups of one name could not be told apart in the list or in the service's Group.
+bool groupNameTaken(const ServiceList& list, const QString& name, const QString& except)
+{
+    return std::any_of(list.groups.cbegin(), list.groups.cend(), [&name, &except](const ServiceGroupEntry& each) {
+        return each.key != except && each.name.compare(name, Qt::CaseInsensitive) == 0;
+    });
+}
+
+} // namespace
+
+ServiceActions::ServiceActions(ScanSetupDraft& draft, QWidget* parent)
+    : QObject(parent)
+    , m_draft(draft)
+    , m_parent(parent)
+{
+}
+
+void ServiceActions::newService(const QString& group)
+{
+    ServiceWindow window({.key = {}, .name = {}, .group = group, .lines = {}, .type = QStringLiteral("generic")},
+                         m_draft.services(), m_parent);
+    if (window.exec() != QDialog::Accepted) {
+        return;
+    }
+    ServiceEntry service = window.service();
+    service.key = newServiceKey();
+    ServiceList list = m_draft.services();
+    list.services.append(service);
+    // A new service starts in no profile.
+    m_draft.setServices(list);
+    emit choose(service.key);
+}
+
+void ServiceActions::editService(const QString& key)
+{
+    const ServiceEntry* found = m_draft.services().service(key);
+    if (found == nullptr) {
+        return;
+    }
+    ServiceWindow window(*found, m_draft.services(), m_parent);
+    if (window.exec() != QDialog::Accepted) {
+        return;
+    }
+    const ServiceEntry service = window.service();
+    ServiceList list = m_draft.services();
+    for (ServiceEntry& each : list.services) {
+        if (each.key == key) {
+            each = service;
+        }
+    }
+    m_draft.setServices(list);
+    emit choose(key);
+}
+
+void ServiceActions::deleteService(const QString& key)
+{
+    const ServiceEntry* service = m_draft.services().service(key);
+    if (service == nullptr) {
+        return;
+    }
+    const int using_ = m_draft.setup().profilesUsing(key);
+    const QString text = using_ == 0 ? tr("Delete the service \"%1\"?").arg(service->name)
+                                     : (using_ == 1 ? tr("Delete the service \"%1\"? It is ticked in 1 profile.").arg(service->name)
+                                                    : tr("Delete the service \"%1\"? It is ticked in %2 profiles.")
+                                                          .arg(service->name)
+                                                          .arg(using_));
+    if (QMessageBox::question(m_parent, tr("Delete service"), text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+        != QMessageBox::Yes) {
+        return;
+    }
+    ServiceList list = m_draft.services();
+    list.services.removeIf([&key](const ServiceEntry& each) { return each.key == key; });
+    m_draft.setServices(list);
+}
+
+void ServiceActions::newGroup()
+{
+    bool ok = false;
+    const QString name = QInputDialog::getText(m_parent, tr("New group"), tr("Name of the new group:"),
+                                               QLineEdit::Normal, QString(), &ok).trimmed();
+    if (!ok || name.isEmpty()) {
+        return;
+    }
+    if (groupNameTaken(m_draft.services(), name, {})) {
+        QMessageBox::warning(m_parent, tr("New group"), tr("There is already a group named \"%1\".").arg(name));
+        return;
+    }
+    ServiceList list = m_draft.services();
+    const QString key = newServiceKey();
+    list.groups.append({.key = key, .name = name});
+    m_draft.setServices(list);
+    emit choose(key);
+}
+
+void ServiceActions::fillPredefinedGroups(QMenu* menu)
+{
+    menu->clear();
+    const ServiceList& list = m_draft.services();
+    for (const ServiceGroup& group : serviceCatalog()) {
+        const int missing = missingPredefined(list, group.key);
+        QString text = group.name;
+        if (list.group(group.key) != nullptr && missing > 0) {
+            text = tr("%1 (%2 missing)").arg(group.name).arg(missing);
+        }
+        QAction* action = menu->addAction(text, this, [this, key = group.key] {
+            m_draft.setServices(withPredefinedGroup(m_draft.services(), key));
+            emit choose(key);
+        });
+        // A predefined group that is complete has nothing to add.
+        action->setEnabled(list.group(group.key) == nullptr || missing > 0);
+    }
+}
+
+void ServiceActions::renameGroup(const QString& key)
+{
+    const ServiceGroupEntry* group = m_draft.services().group(key);
+    if (group == nullptr) {
+        return;
+    }
+    bool ok = false;
+    const QString name = QInputDialog::getText(m_parent, tr("Rename group"), tr("New name of the group:"),
+                                               QLineEdit::Normal, group->name, &ok).trimmed();
+    // A group needs a name: the old one stays.
+    if (!ok || name.isEmpty()) {
+        return;
+    }
+    if (groupNameTaken(m_draft.services(), name, key)) {
+        QMessageBox::warning(m_parent, tr("Rename group"), tr("There is already a group named \"%1\".").arg(name));
+        return;
+    }
+    ServiceList list = m_draft.services();
+    for (ServiceGroupEntry& each : list.groups) {
+        if (each.key == key) {
+            each.name = name;
+        }
+    }
+    m_draft.setServices(list);
+    emit choose(key);
+}
+
+void ServiceActions::deleteGroup(const QString& key)
+{
+    const ServiceGroupEntry* group = m_draft.services().group(key);
+    if (group == nullptr) {
+        return;
+    }
+    const qsizetype count = m_draft.services().servicesIn(key).size();
+    if (count > 0) {
+        QMessageBox::information(m_parent, tr("Delete group"),
+                                 (count == 1 ? tr("The group \"%1\" still holds 1 service.").arg(group->name)
+                                             : tr("The group \"%1\" still holds %2 services.").arg(group->name).arg(count))
+                                     + QLatin1Char(' ') + tr("Move or delete them first."));
+        return;
+    }
+    if (QMessageBox::question(m_parent, tr("Delete group"), tr("Delete the group \"%1\"?").arg(group->name),
+                              QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+        != QMessageBox::Yes) {
+        return;
+    }
+    ServiceList list = m_draft.services();
+    list.groups.removeIf([&key](const ServiceGroupEntry& each) { return each.key == key; });
+    m_draft.setServices(list);
+}
+
+QString ServiceActions::exportTo(const QString& path)
+{
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly)
+        || file.write(scanSetupFile(m_draft.services(), profilesToJson(m_draft.profiles()))) < 0 || !file.commit()) {
+        return tr("The file %1 could not be written: %2").arg(QDir::toNativeSeparators(path), file.errorString());
+    }
+    const qsizetype exported = m_draft.services().services.size();
+    emit message(exported == 1 ? tr("1 service exported.") : tr("%1 services exported.").arg(exported));
+    return {};
+}
+
+QString ServiceActions::importFrom(const QString& path, Import how)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return tr("The file %1 could not be read: %2").arg(QDir::toNativeSeparators(path), file.errorString());
+    }
+    QString why;
+    const std::optional<ScanSetupFile> read = readScanSetupFile(file.readAll(), &why);
+    if (!read) {
+        return why;
+    }
+    QHash<QString, QString> renamed;
+    m_draft.setServices(how == Import::Replace ? read->services
+                                               : addServiceList(m_draft.services(), read->services, &renamed));
+    // The file's profiles, ticking the services by the keys they have now.
+    if (!read->profiles.isEmpty()) {
+        QList<ScanProfile> theirs = profilesFromJson(read->profiles);
+        for (ScanProfile& profile : theirs) {
+            for (QString& service : profile.services) {
+                service = renamed.value(service, service);
+            }
+        }
+        ScanSetup setup{.services = m_draft.services(),
+                        .profiles = how == Import::Replace ? theirs : addProfiles(m_draft.profiles(), theirs)};
+        setup.forgetGoneServices();
+        m_draft.setProfiles(setup.profiles);
+    }
+    const qsizetype count = read->services.services.size();
+    emit message((count == 1 ? tr("1 service read from the file.") : tr("%1 services read from the file.").arg(count))
+                 + QLatin1Char(' ') + tr("OK keeps it; Cancel takes it back."));
+    return {};
+}
+
+void ServiceActions::exportServices()
+{
+    const QString path = QFileDialog::getSaveFileName(m_parent, tr("Export services"),
+                                                      QDir::home().filePath(proposedName), tr("JSON files (*.json)"));
+    if (path.isEmpty()) {
+        return;
+    }
+    if (const QString why = exportTo(path); !why.isEmpty()) {
+        QMessageBox::warning(m_parent, tr("Export services"), why);
+    }
+}
+
+void ServiceActions::importServices()
+{
+    const QString path = QFileDialog::getOpenFileName(m_parent, tr("Import services"), QDir::homePath(),
+                                                      tr("JSON files (*.json)"));
+    if (path.isEmpty()) {
+        return;
+    }
+    QMessageBox ask(QMessageBox::Question, tr("Import services"), tr("Add to your list, or replace your list?"),
+                    QMessageBox::Cancel, m_parent);
+    ask.setInformativeText(tr("Add: a service of the same name in the same group replaces yours; the others are "
+                              "added. Replace: your list becomes the file's list."));
+    QPushButton* add = ask.addButton(tr("Add"), QMessageBox::AcceptRole);
+    QPushButton* replace = ask.addButton(tr("Replace"), QMessageBox::DestructiveRole);
+    ask.setDefaultButton(add);
+    ask.exec();
+    if (ask.clickedButton() != add && ask.clickedButton() != replace) {
+        return;
+    }
+    if (const QString why = importFrom(path, ask.clickedButton() == add ? Import::Add : Import::Replace); !why.isEmpty()) {
+        QMessageBox::warning(m_parent, tr("Import services"), tr("Nothing was imported. %1").arg(why));
+    }
+}
+
+void ServiceActions::restorePredefined()
+{
+    const auto answer = QMessageBox::question(
+        m_parent, tr("Restore predefined services"),
+        tr("Put back the predefined services? Your own services and groups, and your changes to the predefined ones, "
+           "are lost. OK keeps this; Cancel takes it back."),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (answer == QMessageBox::Yes) {
+        m_draft.setServices(predefinedServiceList());
+    }
+}
+
+} // namespace chrono_ip_scanner

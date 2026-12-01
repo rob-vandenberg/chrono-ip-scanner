@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.0.46.
+Version 1.0.47.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -14,5 +14,8 @@ service is ticked in (D-009). From 1.0.42 the Profiles list has columns (Name, P
 by a click on a header (D-010); from 1.0.43 its groups are remembered open or closed, its columns always fill the
 list, and a double-click shows a service in Settings > Services (D-011); from 1.0.44 its Expand/Collapse button shows the double-arrow icon, from 1.0.45 as two plain triangles in a header cell of its own; from 1.0.46 a Hide unused button beside it hides the
 services without a tick (D-012).
+From 1.0.47 Settings > Profiles and Settings > Services are one section, "Profiles, Services" (D-013, changelist
+P, built in parts): the profile's menu and the three dots above the list, New, Edit... and Delete of the services
+below it, a service changed in a window of its own.
 The application requirements in Part A are the finished version of 30 November 2026; the Help menu and the About box
 follow them (D-005).

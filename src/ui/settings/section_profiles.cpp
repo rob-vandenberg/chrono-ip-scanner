@@ -20,6 +20,7 @@
 #include "service_type.h"
 #include "settings/program_scale.h"
 #include "settings/scan_setup_draft.h"
+#include "settings/service_actions.h"
 #include "settings/settings_section_registry.h"
 #include "toolbar_icon.h"
 
@@ -38,6 +39,7 @@
 #include <QMouseEvent>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
 #include <QMessageBox>
 #include <QPainter>
 #include <QPushButton>
@@ -54,9 +56,11 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.0.46
+// section_profiles.cpp 1.0.47
 
 // --- Version history ----------------------------------------------------
+// v1.0.47: Profiles, Services: the profile's menu, the three dots, New, Edit and Delete of the services below
+//          the grid; what Settings > Services did comes from ServiceActions
 // v1.0.46: Hide unused: a button in a header cell of its own, pressed in while the unused services are hidden
 // v1.0.45: The Expand/Collapse button in a header cell of its own, with the dividing line
 // v1.0.44: The Expand/Collapse button shows the double-arrow icon
@@ -72,7 +76,7 @@ namespace chrono_ip_scanner {
 namespace {
 
 const SettingsSectionRegistrar<ProfilesSection> registrar(settings_sections::profiles,
-                                                          QT_TRANSLATE_NOOP("SettingsSections", "Profiles"), 300);
+                                                          QT_TRANSLATE_NOOP("SettingsSections", "Profiles, Services"), 300);
 
 constexpr int keyRole = Qt::UserRole;
 constexpr int rankRole = Qt::UserRole + 1; // a top row's place: the order of the groups never changes
@@ -360,24 +364,6 @@ private:
     QToolButton* m_eye;
 };
 
-// Load profile... and Save profile... are as wide as each other.
-class PairButton : public QPushButton
-{
-public:
-    using QPushButton::QPushButton;
-    const QPushButton* partner = nullptr;
-
-    QSize sizeHint() const override
-    {
-        QSize size = QPushButton::sizeHint();
-        if (partner != nullptr) {
-            size.setWidth(std::max(size.width(), partner->QPushButton::sizeHint().width()));
-        }
-        return size;
-    }
-    QSize minimumSizeHint() const override { return sizeHint(); }
-};
-
 const QString closedGroupsKey = QStringLiteral("profiles/closed-groups");
 const QString hideUnusedKey = QStringLiteral("profiles/hide-unused");
 
@@ -387,38 +373,48 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     : m_draft(ScanSetupDraft::shared(context.settings))
     , m_settings(context.settings)
     , m_choice(new QComboBox)
-    , m_new(new QPushButton(tr("New...")))
-    , m_rename(new QPushButton(tr("Rename...")))
-    , m_delete(new QPushButton(tr("Delete")))
+    , m_profileButton(new QPushButton(tr("Profile:")))
+    , m_more(new QToolButton)
     , m_search(new QLineEdit)
-    , m_load(new PairButton(tr("Load profile...")))
-    , m_save(new PairButton(tr("Save profile...")))
+    , m_newButton(new QPushButton(tr("New")))
+    , m_edit(new QPushButton(tr("Edit...")))
+    , m_remove(new QPushButton(tr("Delete")))
     , m_tree(new QTreeWidget)
     , m_note(new QLabel)
+    , m_message(new QLabel)
+    , m_actions(new ServiceActions(*m_draft, this))
 {
-    static_cast<PairButton*>(m_load)->partner = m_save;
-    static_cast<PairButton*>(m_save)->partner = m_load;
     const QStringList closed = m_settings.value(closedGroupsKey).toStringList();
     m_closedGroups = QSet<QString>(closed.cbegin(), closed.cend());
-    // The Search field ends where the dropdown ends; Load profile... and Save profile... span New... to Delete (the
-    // owner, 1 December 2026).
-    auto* grid = new QGridLayout;
-    grid->addWidget(new QLabel(tr("Profile:")), 0, 0);
-    grid->addWidget(m_choice, 0, 1);
-    auto* profileButtons = new QHBoxLayout;
-    profileButtons->addWidget(m_new);
-    profileButtons->addWidget(m_rename);
-    profileButtons->addWidget(m_delete);
-    grid->addLayout(profileButtons, 0, 2);
-    m_search->setPlaceholderText(tr("Search"));
-    m_search->setClearButtonEnabled(true);
-    grid->addWidget(m_search, 1, 0, 1, 2);
-    auto* fileButtons = new QHBoxLayout;
-    fileButtons->addWidget(m_load, 1);
-    fileButtons->addWidget(m_save, 1);
-    grid->addLayout(fileButtons, 1, 2);
-    grid->setColumnStretch(1, 1);
-    rows()->addLayout(grid);
+    // Above the grid the profile, below it the services (the owner, 2 December 2026): the button with the profile's
+    // actions in front of a short dropdown, the three dots alone in the upper right corner.
+    auto* profileMenu = new QMenu(m_profileButton);
+    profileMenu->addAction(tr("New..."), this, &ProfilesSection::askNewProfile);
+    m_renameProfile = profileMenu->addAction(tr("Rename..."), this, &ProfilesSection::askRenameProfile);
+    m_deleteProfile = profileMenu->addAction(tr("Delete"), this, &ProfilesSection::deleteProfile);
+    m_profileButton->setMenu(profileMenu);
+    m_choice->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    auto* moreMenu = new QMenu(m_more);
+    moreMenu->addAction(tr("Save profile..."), this, &ProfilesSection::askSaveProfile);
+    moreMenu->addAction(tr("Load profile..."), this, &ProfilesSection::askLoadProfile);
+    moreMenu->addSeparator();
+    moreMenu->addAction(tr("Export services..."), m_actions, &ServiceActions::exportServices);
+    moreMenu->addAction(tr("Import services..."), m_actions, &ServiceActions::importServices);
+    moreMenu->addSeparator();
+    moreMenu->addAction(tr("Restore predefined services..."), m_actions, &ServiceActions::restorePredefined);
+    m_more->setMenu(moreMenu);
+    m_more->setPopupMode(QToolButton::InstantPopup);
+    m_more->setAutoRaise(true);
+    m_more->setText(QString(QChar(0x22EE))); // ⋮
+    showMoreLarge();
+    m_more->setToolTip(tr("More"));
+    m_more->setStyleSheet(QStringLiteral("QToolButton::menu-indicator { image: none; }"));
+    auto* top = new QHBoxLayout;
+    top->addWidget(m_profileButton);
+    top->addWidget(m_choice);
+    top->addStretch(1);
+    top->addWidget(m_more);
+    rows()->addLayout(top);
     // Columns under headers, as a mail program's list (the owner, 1 December 2026).
     auto* header = new ProfileHeader(m_tree);
     m_tree->setHeader(header);
@@ -449,33 +445,79 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     delegate->groupTicked = [this](const QModelIndex& index) { tickGroup(m_tree->itemFromIndex(index)); };
     m_tree->setItemDelegate(delegate);
     rows()->addWidget(m_tree, 1);
+    // Below the grid what is done to the services: New asks whether a service or a group.
+    auto* newMenu = new QMenu(m_newButton);
+    newMenu->addAction(tr("Service..."), this, [this] { m_actions->newService(chosenGroup()); });
+    newMenu->addAction(tr("Group..."), m_actions, &ServiceActions::newGroup);
+    QMenu* predefined = newMenu->addMenu(tr("Predefined group"));
+    connect(predefined, &QMenu::aboutToShow, this, [this, predefined] { m_actions->fillPredefinedGroups(predefined); });
+    m_newButton->setMenu(newMenu);
+    auto* serviceButtons = new QHBoxLayout;
+    serviceButtons->addWidget(m_newButton);
+    serviceButtons->addWidget(m_edit);
+    serviceButtons->addWidget(m_remove);
+    serviceButtons->addSpacing(fontMetrics().horizontalAdvance(QLatin1Char('m')));
+    m_search->setPlaceholderText(tr("Search"));
+    m_search->setClearButtonEnabled(true);
+    serviceButtons->addWidget(m_search, 1);
+    rows()->addLayout(serviceButtons);
     m_note->setWordWrap(true);
     rows()->addWidget(m_note);
+    m_message->setWordWrap(true);
+    m_message->hide();
+    rows()->addWidget(m_message);
+    // More room between these rows and Restore Defaults, OK and Cancel (the owner, 2 December 2026).
+    rows()->addSpacing(fontMetrics().height());
     fillHeight();
 
     connect(m_choice, &QComboBox::activated, this, [this] { showProfile(m_choice->currentData().toString()); });
-    connect(m_new, &QPushButton::clicked, this, [this] {
-        bool ok = false;
-        const QString name = QInputDialog::getText(this, tr("New profile"), tr("Name of the new profile:"),
-                                                   QLineEdit::Normal, QString(), &ok);
-        if (ok) {
-            if (const QString why = addProfile(name); !why.isEmpty()) {
-                QMessageBox::warning(this, tr("New profile"), why);
-            }
-        }
+    connect(m_edit, &QPushButton::clicked, this, &ProfilesSection::editChosen);
+    connect(m_remove, &QPushButton::clicked, this, &ProfilesSection::deleteChosen);
+    connect(m_tree, &QTreeWidget::currentItemChanged, this, &ProfilesSection::showButtons);
+    connect(m_actions, &ServiceActions::choose, this, [this](const QString& key) { chooseRow(key, true); });
+    connect(m_actions, &ServiceActions::message, this, [this](const QString& text) {
+        m_message->setText(text);
+        m_message->setVisible(!text.isEmpty());
     });
-    connect(m_rename, &QPushButton::clicked, this, [this] {
-        bool ok = false;
-        const QString name = QInputDialog::getText(this, tr("Rename profile"), tr("New name of the profile:"),
-                                                   QLineEdit::Normal, m_choice->currentText(), &ok);
-        if (ok) {
-            if (const QString why = renameProfile(name); !why.isEmpty()) {
-                QMessageBox::warning(this, tr("Rename profile"), why);
-            }
+    connectList();
+}
+
+void ProfilesSection::showMoreLarge()
+{
+    // The three dots large and bold, so they are seen alone in their corner (the owner's mockup).
+    QFont large = font();
+    large.setPointSizeF(large.pointSizeF() * 1.6);
+    large.setBold(true);
+    m_more->setFont(large);
+}
+
+void ProfilesSection::askNewProfile()
+{
+    bool ok = false;
+    const QString name = QInputDialog::getText(this, tr("New profile"), tr("Name of the new profile:"),
+                                               QLineEdit::Normal, QString(), &ok);
+    if (ok) {
+        if (const QString why = addProfile(name); !why.isEmpty()) {
+            QMessageBox::warning(this, tr("New profile"), why);
         }
-    });
-    connect(m_delete, &QPushButton::clicked, this, &ProfilesSection::deleteProfile);
-    connect(m_save, &QPushButton::clicked, this, [this] {
+    }
+}
+
+void ProfilesSection::askRenameProfile()
+{
+    bool ok = false;
+    const QString name = QInputDialog::getText(this, tr("Rename profile"), tr("New name of the profile:"),
+                                               QLineEdit::Normal, m_choice->currentText(), &ok);
+    if (ok) {
+        if (const QString why = renameProfile(name); !why.isEmpty()) {
+            QMessageBox::warning(this, tr("Rename profile"), why);
+        }
+    }
+}
+
+void ProfilesSection::askSaveProfile()
+{
+    {
         const ScanProfile* profile = m_draft->setup().profile(shownProfile());
         // The profile's name as the file's name; a slash in it would make it a folder.
         const QString proposed = profile != nullptr ? QString(profile->name).replace(QLatin1Char('/'), QLatin1Char('-'))
@@ -489,8 +531,12 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
         if (const QString why = saveProfileTo(path); !why.isEmpty()) {
             QMessageBox::warning(this, tr("Save profile"), why);
         }
-    });
-    connect(m_load, &QPushButton::clicked, this, [this] {
+    }
+}
+
+void ProfilesSection::askLoadProfile()
+{
+    {
         const QString path = QFileDialog::getOpenFileName(this, tr("Load profile"), QDir::homePath(),
                                                           tr("JSON files (*.json)"));
         if (path.isEmpty()) {
@@ -499,7 +545,11 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
         if (const QString why = loadProfileFrom(path); !why.isEmpty()) {
             QMessageBox::warning(this, tr("Load profile"), tr("Nothing was loaded. %1").arg(why));
         }
-    });
+    }
+}
+
+void ProfilesSection::connectList()
+{
     connect(m_search, &QLineEdit::textChanged, this, &ProfilesSection::search);
     connect(m_tree->header(), &QHeaderView::sectionResized, this, &ProfilesSection::spreadColumns);
     connect(m_toggle, &QToolButton::clicked, this, &ProfilesSection::toggleGroups);
@@ -515,6 +565,7 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
         const int side = style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, this);
         m_toggle->setIconSize({side, side});
         m_hideUnused->setIconSize({side, side});
+        showMoreLarge();
         m_columnsFitted = false;
         fitColumns();
     });
@@ -623,6 +674,8 @@ void ProfilesSection::forgetCycle()
 
 void ProfilesSection::load()
 {
+    m_message->clear();
+    m_message->hide();
     m_draft->load();
     fillChoice(chosenProfileKey(m_settings));
 }
@@ -675,6 +728,10 @@ void ProfilesSection::buildTree()
 {
     forgetCycle();
     const ScanProfile* profile = m_draft->setup().profile(shownProfile());
+    // The row chosen now stays chosen, if it is still there; a line about an earlier export or import goes.
+    const QString chosen = chosenKey();
+    m_message->clear();
+    m_message->hide();
     m_building = true;
     m_tree->clear();
     // Sorted once, when every row has what it sorts by.
@@ -748,6 +805,9 @@ void ProfilesSection::buildTree()
     m_note->setVisible(all);
     m_building = false;
     search(m_search->text());
+    if (!chosen.isEmpty()) {
+        chooseRow(chosen, false);
+    }
     showButtons();
 }
 
@@ -914,8 +974,8 @@ void ProfilesSection::openServiceAt(const QPoint& at)
             return;
         }
     }
-    // After the click is over: the Services section may ask about an edit first.
-    QMetaObject::invokeMethod(this, [this, key] { emit serviceOpened(key); }, Qt::QueuedConnection);
+    // After the click is over: the service's window.
+    QMetaObject::invokeMethod(this, [this, key] { m_actions->editService(key); }, Qt::QueuedConnection);
 }
 
 void ProfilesSection::shadeGroups()
@@ -1051,8 +1111,90 @@ void ProfilesSection::showButtons()
 {
     const ScanProfile* profile = m_draft->setup().profile(shownProfile());
     const bool fixed = profile == nullptr || profile->isDefault() || profile->isAllServices();
-    m_rename->setEnabled(!fixed);
-    m_delete->setEnabled(!fixed);
+    m_renameProfile->setEnabled(!fixed);
+    m_deleteProfile->setEnabled(!fixed);
+    // Edit and Delete act on a service or a group, never on the Windows resources.
+    const QString key = chosenKey();
+    const bool onSomething = !key.isEmpty() && !key.startsWith(QLatin1Char('#'));
+    m_edit->setEnabled(onSomething);
+    m_remove->setEnabled(onSomething);
+}
+
+QString ProfilesSection::chosenKey() const
+{
+    const QTreeWidgetItem* item = m_tree->currentItem();
+    return item == nullptr ? QString() : item->data(0, keyRole).toString();
+}
+
+bool ProfilesSection::chosenIsGroup() const
+{
+    const QTreeWidgetItem* item = m_tree->currentItem();
+    return item != nullptr && item->data(0, groupRole).toBool();
+}
+
+QString ProfilesSection::chosenGroup() const
+{
+    // A new service goes into the group of what is chosen: that group, or the group of the chosen service.
+    const QTreeWidgetItem* item = m_tree->currentItem();
+    if (item == nullptr) {
+        return {};
+    }
+    if (item->parent() != nullptr) {
+        item = item->parent();
+    }
+    const QString key = item->data(0, groupRole).toBool() ? item->data(0, keyRole).toString() : QString();
+    return key.startsWith(QLatin1Char('#')) ? QString() : key;
+}
+
+void ProfilesSection::editChosen()
+{
+    const QString key = chosenKey();
+    if (key.isEmpty() || key.startsWith(QLatin1Char('#'))) {
+        return;
+    }
+    if (chosenIsGroup()) {
+        m_actions->renameGroup(key);
+    } else {
+        m_actions->editService(key);
+    }
+}
+
+void ProfilesSection::deleteChosen()
+{
+    const QString key = chosenKey();
+    if (key.isEmpty() || key.startsWith(QLatin1Char('#'))) {
+        return;
+    }
+    if (chosenIsGroup()) {
+        m_actions->deleteGroup(key);
+    } else {
+        m_actions->deleteService(key);
+    }
+}
+
+void ProfilesSection::chooseRow(const QString& key, bool reveal)
+{
+    for (QTreeWidgetItemIterator each(m_tree); *each != nullptr; ++each) {
+        if ((*each)->data(0, keyRole).toString() == key) {
+            // What the person just added or changed shows, also unticked or not matching the search, until the list
+            // is shown again, as a tick taken off does (B10.3.1, item 8). A row hidden for another reason stays hidden.
+            if ((*each)->isHidden() || ((*each)->parent() != nullptr && (*each)->parent()->isHidden())) {
+                if (!reveal) {
+                    return;
+                }
+                (*each)->setHidden(false);
+                if ((*each)->parent() != nullptr) {
+                    (*each)->parent()->setHidden(false);
+                }
+            }
+            if ((*each)->parent() != nullptr) {
+                (*each)->parent()->setExpanded(true);
+            }
+            m_tree->setCurrentItem(*each);
+            m_tree->scrollToItem(*each);
+            return;
+        }
+    }
 }
 
 QString ProfilesSection::nameProblem(const QString& name, const QString& except) const

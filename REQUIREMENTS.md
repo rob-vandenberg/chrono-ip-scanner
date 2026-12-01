@@ -390,15 +390,17 @@ The chrono Settings window (Part A, section 5), opened by Settings > Options....
 1. **General** (Part A, section 5.1).
 2. **Performance:** High-accuracy scanning (lower speed) (ticked at the first start); Scanning speed, a slider from
    "Slow scanning, low CPU usage" to "Fast scanning, high CPU usage".
-3. **Profiles:** a profile is a set of ticks under a name: the Windows resources (Shared folders and printers,
-   NetBIOS group, Active user name; Date, time, time zone) and the services of B10.4.
-   1. A Profile dropdown (in the order of B5.7) with New... (a copy of the profile shown, under a new name),
-      Rename... and Delete (after a question); under it a Search field from the left edge to where the dropdown
-      ends, and Load profile... and Save profile..., as wide as each other, spanning New... to Delete; one list of
-      ticks: the Windows resources first, then the groups of B10.4 with their services,
-      then the services outside any group. A group's tick is ticked, empty, or "–" when some of its services are;
-      a click on a group's name or arrow only opens or closes it. The tick boxes are clearly visible in the light
-      and the dark theme, whatever colours the desktop has.
+3. **Profiles, Services:** one section for the profiles and the services they tick (the owner, 2 December 2026).
+   A profile is a set of ticks under a name: the Windows resources (Shared folders and printers, NetBIOS group,
+   Active user name; Date, time, time zone) and the services of B10.4.
+   1. Above the list the profile: a button "Profile:" with a menu New... (a copy of the profile shown, under a new
+      name), Rename... and Delete (after a question), in front of a short Profile dropdown (in the order of B5.7);
+      alone in the upper right corner three dots with Save profile..., Load profile..., a line, Export services...,
+      Import services..., a line, Restore predefined services.... Then one list of ticks: the Windows resources
+      first, then the groups of B10.4 with their services, then the services outside any group, without a group
+      row. A group's tick is ticked, empty, or "–" when some of its services are; a click on a group's name or
+      arrow only opens or closes it. The tick boxes are clearly visible in the light and the dark theme, whatever
+      colours the desktop has.
       1. The list has columns under headers, as a mail program's list: Name (with the tick box), Ports (each
          line's ports, joined by ", "), Protocol (TCP, UDP or TCP+UDP; each line's when they differ) and Service
          type. The Windows resources leave the last three empty. A group is one row across the whole list, in
@@ -419,14 +421,35 @@ The chrono Settings window (Part A, section 5), opened by Settings > Options....
       6. Each group opens as the person left it, kept in the settings file; the first time, and for a new group,
          open. A search opens the groups with matches only while it lasts.
       7. A click chooses the whole row. A double-click on a service's Name, Ports, Protocol or Service type cell
-         (not on its tick box or left of it) shows Settings > Services with that service chosen and its fields
-         filled in; a Windows resource and a group do nothing more.
+         (not on its tick box or left of it) opens the service's window (B10.4.1); a Windows resource and a group
+         do nothing.
       8. Hide unused: a button right of Expand/Collapse, in a header cell of its own, with the owner's eye icon and
          the tooltip "Hide unused". Pushed in, its cell is drawn pressed in and every service and Windows resource
          without a tick is hidden, and every group left without a row; a second click shows everything again.
          Search works together with it. A tick taken off while it is pushed in keeps its row until the list is
          shown again (the button, another profile, a search). It stays pushed in for every profile and is kept in
          the settings file; the first time it is out.
+      9. Below the list the services: New with a menu Service..., Group... and Predefined group, Edit... and
+         Delete, for what is chosen (greyed on a Windows resource), then the Search field to the right edge; more
+         room between these and Restore Defaults, OK and Cancel. A new service goes into the group of what is
+         chosen.
+      10. Several rows are chosen with the mouse and the keyboard (Ctrl and Shift), as in a file manager. Edit...
+          is greyed then; Delete asks once for all of them; Export services... writes only the chosen services
+          when more than one is chosen. Dragging chosen services onto a group, or the right-click menu's "Move to
+          group", moves them there; the dragged picture is 30% opaque so the group under it stays visible. The
+          right-click menu also has New, Edit and Delete.
+      11. Keys in the list: Ctrl+N a new service; Ctrl+Shift+N and Ctrl+G a new group; Enter edits (a group: its
+          name); Delete deletes after asking; Space ticks or unticks the chosen services, all to the opposite of the
+          current row's tick (a group: as 2. below).
+      12. Search also finds every service whose ports or ranges hold a typed number: "8880" finds 8876-8889. What
+          it shows is always services.
+      13. An (i) button in the upper right corner opens and closes a pane right of the list, on a handle that drags
+          it wider or narrower and closes it when dragged past its least width. It starts closed, fairly narrow; open
+          or closed and its width are kept in the settings file. It only shows, never changes: for a service its
+          name in bold with its group, every port line with its protocol, its type with one line on what it does,
+          and "In profiles:", each profile a link that shows that profile with the service still chosen; for a
+          group its name and how many of its services the profile ticks; for several rows how many; for none a
+          grey "Choose a service to see its details."
    2. A click on a group's "–" box (or Space on it) ticks all its services, the next click none, the next gives
       back the ticks it had, and round again, until something else is clicked; a group that was ticked or empty
       only goes between ticked and empty.
@@ -438,47 +461,39 @@ The chrono Settings window (Part A, section 5), opened by Settings > Options....
       why. It counts after OK, as everything here.
    4. Default is always there: it can be changed, not renamed or deleted. At the first start it ticks the reference
       program's resources: Shared folders and printers, NetBIOS group, HTTP, HTTPS, FTP. Restore Defaults puts
-      these ticks back.
+      these ticks back, and nothing else (the owner, Q94).
    5. All services is always there and asks every service of B10.4: only its Windows resources can be changed.
    6. Suggested, to change or delete: Web, Email, Remote access, Windows, Printers, Network devices, Quick (nothing
       but the alive check, the names and the MAC address).
    7. The ticks of Settings > Resources, Services and Custom services of version 1.0.32 are carried over into
       Default. A service deleted in B10.4 leaves every profile.
-4. **Services:** every service the profiles can tick, one list the person may change entirely; the predefined
-   services only start out in it.
-   1. Two columns, each starting with its title and ending with a row of buttons, on one line with each other.
-      On the left "Services:", a tree at full height: groups like folders, sorted by name, then the services
-      outside any group; below it Add group and Delete group. On the right "Service:", a box for the service chosen
-      in the tree: Name, Group ("(No group)" or a group), one or more lines of ports (`22, 25, 8876-8889`: 1 to
-      65535, a range from low to high, no empty part), each with its protocol (TCP, UDP or TCP+UDP), [+] for
-      another line and [×] to remove one, the Service type, then "In profiles:", every profile with a tick, which
-      fills the rest of the box and scrolls when full; New, Save and Delete at the bottom of the box. Below the
-      box Import... and Export....
-   2. New adds an empty row under the group of what is chosen in the tree (none: outside any group), the cursor in
-      Name. Save is greyed while the service is not right, the reason in red. Delete asks first, and says in how
-      many profiles the service is ticked.
-   3. A change not saved yet asks "Save the changes first?" with Discard, Save and Cancel when another row is
-      chosen, and on OK, Cancel or closing the window; Save there keeps every change, as OK does.
-   4. Groups are edited in the tree: Add group offers the nine predefined groups and "New group" (named in the tree
-      at once); a double-click or F2 renames a group; Delete group asks, and deletes its services too. Adding a
-      predefined group that exists brings back its predefined services that are missing, not the person's own.
-   5. The Service type is the language the service speaks, which decides how it is asked, on whatever port it
+4. **The services:** every service the profiles can tick, one list the person may change entirely, in Profiles,
+   Services (B10.3); the predefined services only start out in it.
+   1. New service, Edit... and a double-click open the service's window: Name, Group ("(No group)" or a group), one
+      or more lines of ports (`22, 25, 8876-8889`: 1 to 65535, a range from low to high, no empty part), each with
+      its protocol (TCP, UDP or TCP+UDP), [+] for another line and [×] to remove one, the Service type, and "In
+      profiles:", every profile with a tick (All services always ticked and greyed; a new service starts in no
+      profile). OK stays greyed until the service is right; a wrong port shows a short hint. Cancel leaves the
+      service as it was.
+   2. Delete asks first, and says in how many profiles the service is ticked.
+   3. New > Group... asks the name of a new group; Edit... on a group renames it. A group that still holds services
+      is not deleted: "The group ... still holds N services. Move or delete them first."; an empty one is deleted
+      after asking. New > Predefined group offers the nine predefined groups: one that exists brings back its
+      predefined services that are missing, not the person's own.
+   4. The Service type is the language the service speaks, which decides how it is asked, on whatever port it
       stands: Generic (only whether something answers; on UDP an empty datagram, shown only when it answers), HTTP,
       HTTPS (the server's name), SMTP, Submission, POP3, IMAP, SSH, FTP (the server's greeting), SMTPS, POP3S, IMAPS,
       Telnet, RDP, VNC, FTPS, and DNS, NTP, SNMP, mDNS, UPnP (a real question on UDP). Typing a usual port proposes
       its type (25 gives SMTP) and its protocol, until the person picks a type. HTTP, HTTPS, FTP, SSH, Telnet and RDP
       open as Tools does, at the port that answered.
-   6. Export... writes the services, the groups and the profiles to a JSON file, proposed as
+   5. Export services... writes the services, the groups and the profiles to a JSON file, proposed as
       `chrono-ip-scanner-services.json`: `{"program": "Chrono IP Scanner", "format": 2, "groups", "services",
-      "profiles"}`. Import... asks "Add to your list, or replace your list?"; Add replaces a service of the same name
+      "profiles"}`. Import services... asks "Add to your list, or replace your list?"; Add replaces a service of the same name
       in the same group and a profile of the same name, and adds the rest. Files of version 1.0.32 are read too. A
       file that cannot be read, or is not such a file, changes nothing and says why.
-   7. Restore Defaults asks, then puts back the predefined services. Everything here counts after OK; Cancel takes
-      it back.
-   8. Only alive devices are asked, as many ports at the same time as the Scanning speed (B10.2) leaves room for.
-   9. The ticks of "In profiles:" are part of the service's change: Save keeps them, and they count in the question
-      of B10.4.3. All services is always shown ticked and greyed. A new service starts in no profile. Settings >
-      Profiles shows the ticks at once.
+   6. Restore predefined services... asks, then puts back the predefined services. Everything here counts after OK;
+      Cancel takes it back.
+   7. Only alive devices are asked, as many ports at the same time as the Scanning speed (B10.2) leaves room for.
 5. **Misc:** SSH, Telnet, FTP client and HTTP client, each a field with a "..." button to choose the program;
    Alternate background color in tables; NetBIOS names charset (a dropdown, US English at the first start); Delete
    stored data, which, after a confirmation, removes the stored favorites, names, comments and ranges, and puts

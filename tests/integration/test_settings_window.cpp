@@ -39,9 +39,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.0.37
+// test_settings_window.cpp 1.0.47
 
 // --- Version history ----------------------------------------------------
+// v1.0.47: Profiles, Services is one section
 // v1.0.37: Profiles replaces Resources; the resources are tested with the profiles
 // v1.0.35: Custom services is part of Services
 // v1.0.32: Services and Custom services; HTTP, HTTPS, FTP and RDP moved out of Resources
@@ -233,7 +234,7 @@ void TestSettingsWindow::the_sections_are_general_performance_profiles_services_
     for (int row = 0; row < sidebar->count(); ++row) {
         names.append(sidebar->item(row)->text());
     }
-    QCOMPARE(names, QStringList({"General", "Performance", "Profiles", "Services", "Misc"}));
+    QCOMPARE(names, QStringList({"General", "Performance", "Profiles, Services", "Misc"}));
 }
 
 void TestSettingsWindow::high_accuracy_is_ticked_at_the_first_start()

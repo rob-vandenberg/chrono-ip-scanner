@@ -252,3 +252,14 @@ icon (D-012). Pushed in, its cell is drawn pressed in and the services and Windo
 hidden, with the groups left empty; a tick taken off keeps its row until the list is shown again. Kept in the
 settings file. REQUIREMENTS.md B10.3.1 item 5 now names the double-arrow icon. Tests: test_profile_settings,
 test_artwork.
+
+## 2 December 2026: Profiles, Services, part 1 (1.0.47)
+
+Changelist P (D-013), built in autonomous mode. Settings > Profiles and Settings > Services became one section,
+"Profiles, Services": a "Profile:" button with New..., Rename... and Delete in front of a short dropdown, three dots
+in the upper right corner (Save and Load profile, Export and Import services, Restore predefined services), and
+below the list New (Service..., Group..., Predefined group), Edit... and Delete, then Search. A service opens in a
+window of its own (New, Edit..., a double-click), its OK greyed until the service is right. A group that holds
+services is not deleted. What Settings > Services did lives in service_actions.cpp; section_services is gone.
+Tests: test_service_settings (rewritten), test_profile_settings, test_settings_window, test_main_window,
+test_scan_profiles.

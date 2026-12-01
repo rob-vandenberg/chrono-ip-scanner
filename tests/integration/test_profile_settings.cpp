@@ -19,7 +19,8 @@
 #include "scan_profiles.h"
 #include "settings/appearance.h"
 #include "settings/section_profiles.h"
-#include "settings/section_services.h"
+#include "settings/service_actions.h"
+#include "settings/service_window.h"
 #include "settings/settings_section_registry.h"
 #include "settings/settings_window.h"
 #include "settings/theme.h"
@@ -29,6 +30,7 @@
 #include <QFile>
 #include <QHeaderView>
 #include <QLineEdit>
+#include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QScrollBar>
@@ -43,9 +45,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_profile_settings.cpp 1.0.46
+// test_profile_settings.cpp 1.0.47
 
 // --- Version history ----------------------------------------------------
+// v1.0.47: Profiles, Services: the profile's menu, the service window, Delete below the grid
 // v1.0.46: Hide unused
 // v1.0.43: Expand/Collapse, groups remembered, columns the list's width, double-click, whole rows
 // v1.0.42: The list in columns, sorted by a click on a header; Expand all and Collapse all
@@ -191,7 +194,7 @@ private slots:
     void the_open_groups_are_remembered_and_all_open_the_first_time();
     void a_search_opens_groups_only_while_it_lasts();
     void the_columns_always_fill_the_list_and_a_wider_column_narrows_the_next();
-    void a_double_click_on_a_service_opens_it_in_services();
+    void a_double_click_on_a_service_opens_its_window();
     void a_click_selects_the_whole_row();
     void the_grey_of_the_groups_follows_a_theme_switch();
     void hide_unused_hides_the_services_without_a_tick_and_the_groups_left_empty();
@@ -297,13 +300,16 @@ void TestProfileSettings::new_copies_the_shown_profile_and_names_are_checked()
 void TestProfileSettings::default_and_all_services_cannot_be_renamed_or_deleted()
 {
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    // The actions of the Profile: button's menu.
     const auto buttonNamed = [&window, this](const QString& text) {
         for (QPushButton* each : section(window)->findChildren<QPushButton*>()) {
-            if (each->text() == text) {
-                return each;
+            for (QAction* action : each->menu() != nullptr ? each->menu()->actions() : QList<QAction*>()) {
+                if (each->text() == QStringLiteral("Profile:") && action->text() == text) {
+                    return action;
+                }
             }
         }
-        return static_cast<QPushButton*>(nullptr);
+        return static_cast<QAction*>(nullptr);
     };
     for (const QString& key : {defaultProfileKey, allServicesProfileKey}) {
         section(window)->showProfile(key);
@@ -354,19 +360,22 @@ void TestProfileSettings::restore_defaults_puts_back_default()
 void TestProfileSettings::a_new_service_shows_unticked_and_a_deleted_one_leaves_the_profiles()
 {
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-    auto* services = qobject_cast<ServicesSection*>(window.section(settings_sections::services));
-    auto* serviceTree = services->findChild<QTreeWidget*>();
     // A new service, outside any group.
-    serviceTree->setCurrentItem(nullptr);
-    services->newService();
-    QTest::keyClicks(services->findChild<QLineEdit*>(QStringLiteral("name")), QStringLiteral("NAS"));
-    QTest::keyClicks(services->findChild<QLineEdit*>(QStringLiteral("ports-0")), QStringLiteral("5000"));
-    QVERIFY(services->saveService());
+    QTimer::singleShot(0, this, [] {
+        for (QWidget* each : QApplication::topLevelWidgets()) {
+            if (auto* edit = qobject_cast<ServiceWindow*>(each); edit != nullptr && edit->isVisible()) {
+                QTest::keyClicks(edit->findChild<QLineEdit*>(QStringLiteral("name")), QStringLiteral("NAS"));
+                QTest::keyClicks(edit->findChild<QLineEdit*>(QStringLiteral("ports-0")), QStringLiteral("5000"));
+                edit->accept();
+            }
+        }
+    });
+    section(window)->serviceActions()->newService({});
     QTreeWidgetItem* nas = find(tree(window), QStringLiteral("NAS (5000)"));
     QVERIFY(nas != nullptr);
     QCOMPARE(nas->checkState(0), Qt::Unchecked);
     // HTTP is ticked in three profiles; deleting it says so.
-    serviceTree->setCurrentItem(find(serviceTree, QStringLiteral("HTTP (80)")));
+    tree(window)->setCurrentItem(find(tree(window), QStringLiteral("HTTP (80)")));
     QString asked;
     QTimer::singleShot(0, this, [&asked] {
         for (QWidget* each : QApplication::topLevelWidgets()) {
@@ -376,7 +385,7 @@ void TestProfileSettings::a_new_service_shows_unticked_and_a_deleted_one_leaves_
             }
         }
     });
-    services->deleteService();
+    section(window)->deleteChosen();
     QVERIFY(asked.contains(QStringLiteral("3 profile")));
     QVERIFY(find(tree(window), QStringLiteral("HTTP (80)")) == nullptr);
     window.accept();
@@ -673,7 +682,7 @@ void TestProfileSettings::the_columns_always_fill_the_list_and_a_wider_column_na
     QTRY_COMPARE(total(), view->viewport()->width());
 }
 
-void TestProfileSettings::a_double_click_on_a_service_opens_it_in_services()
+void TestProfileSettings::a_double_click_on_a_service_opens_its_window()
 {
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
     window.showSection(settings_sections::profiles);
@@ -695,11 +704,21 @@ void TestProfileSettings::a_double_click_on_a_service_opens_it_in_services()
     QTest::qWait(50);
     QCOMPARE(window.currentSection(), settings_sections::profiles);
     mysql->setCheckState(0, ticked);
-    // On its Ports cell: Services, with MySQL chosen.
+    // On its Ports cell: the service's window, with MySQL in it.
+    QString shown;
+    auto* timer = new QTimer(this);
+    connect(timer, &QTimer::timeout, this, [timer, &shown] {
+        for (QWidget* each : QApplication::topLevelWidgets()) {
+            if (auto* edit = qobject_cast<ServiceWindow*>(each); edit != nullptr && edit->isVisible()) {
+                shown = edit->findChild<QLineEdit*>(QStringLiteral("name"))->text();
+                timer->stop();
+                edit->reject();
+            }
+        }
+    });
+    timer->start(10);
     QTest::mouseDClick(view->viewport(), Qt::LeftButton, {}, at(mysql, 1, 5));
-    QTRY_COMPARE(window.currentSection(), settings_sections::services);
-    auto* services = window.section(settings_sections::services)->findChild<QTreeWidget*>();
-    QCOMPARE(services->currentItem()->text(0), QStringLiteral("MySQL (3306)"));
+    QTRY_COMPARE(shown, QStringLiteral("MySQL"));
 }
 
 void TestProfileSettings::a_click_selects_the_whole_row()

@@ -45,9 +45,10 @@
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.0.41
+// main_window.cpp 1.0.47
 
 // --- Version history ----------------------------------------------------
+// v1.0.47: Delete stored data shows the predefined services in Profiles, Services
 // v1.0.41: The label Profile: in front of the Profile dropdown, as the owner drew it
 // v1.0.38: The Profile dropdown between the range box and Search
 // v1.0.36: User and Date follow the chosen profile
@@ -374,7 +375,7 @@ SettingsWindow* MainWindow::showSettings()
             connect(misc, &MiscSection::storedDataDeleted, this, [this] {
                 m_favoritesModel->clear();
                 // The services are back to the predefined ones: the section shows that at once.
-                if (SettingsSection* services = m_settingsWindow->section(settings_sections::services)) {
+                if (SettingsSection* services = m_settingsWindow->section(settings_sections::profiles)) {
                     services->load();
                 }
                 applySettings();
