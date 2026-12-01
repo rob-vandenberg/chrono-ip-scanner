@@ -31,3 +31,4 @@ says; the release script runs at the end, when the owner says.
 | J | 1.0.41 | Profiles and Services sections reworked: Load and Save profile, two columns, In profiles (D-009) | **done** |
 | K | 1.0.42 | The Profiles list in columns, sorted by a click on a header; Expand all and Collapse all (D-010) | **done** |
 | L | 1.0.43 | Profiles list second round: Expand/Collapse in the header, remembered groups, columns always fill, double-click to Services (D-011) | **done** |
+| M | 1.0.44 | The Expand/Collapse button shows the double-arrow icon the owner asked for | **done** |

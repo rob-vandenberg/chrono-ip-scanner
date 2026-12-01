@@ -54,9 +54,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.0.43
+// section_profiles.cpp 1.0.44
 
 // --- Version history ----------------------------------------------------
+// v1.0.44: The Expand/Collapse button shows the double-arrow icon
 // v1.0.43: Expand/Collapse in the header; full rows chosen; groups remembered open or closed; columns always the
 //          list's width; a double-click opens a service in Settings > Services
 // v1.0.42: Columns Name, Ports, Protocol and Service type, sorted by a click on a header; groups as full-width
@@ -874,7 +875,7 @@ void ProfilesSection::shadeGroups()
 
 void ProfilesSection::showIcons()
 {
-    m_toggle->setIcon(toolbarIcon(QStringLiteral("expand-collapse-all")));
+    m_toggle->setIcon(toolbarIcon(QStringLiteral("expand-collapse")));
 }
 
 void ProfilesSection::fitColumns()

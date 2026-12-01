@@ -26,9 +26,10 @@
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_artwork.cpp 1.0.43
+// test_artwork.cpp 1.0.44
 
 // --- Version history ----------------------------------------------------
+// v1.0.44: The double-arrow Expand/Collapse icon
 // v1.0.43: The Expand/Collapse icon
 // v0.0.4: Initial release
 
@@ -54,7 +55,7 @@ private slots:
         Appearance appearance(settings);
         for (const Theme theme : {Theme::Light, Theme::Dark}) {
             appearance.setTheme(theme);
-            for (const char* name : {"about", "alive", "collapse-all", "dead", "expand-all", "expand-collapse-all", "explore", "favorites", "ftp", "http", "https", "options", "pause", "print-preview", "print", "printer", "rdp", "save", "scan", "shared-folder", "stop", "subnet-class-c", "subnet-this", "support", "toolbar-more", "unknown"}) {
+            for (const char* name : {"about", "alive", "collapse-all", "dead", "expand-all", "expand-collapse", "explore", "favorites", "ftp", "http", "https", "options", "pause", "print-preview", "print", "printer", "rdp", "save", "scan", "shared-folder", "stop", "subnet-class-c", "subnet-this", "support", "toolbar-more", "unknown"}) {
                 const QIcon icon = toolbarIcon(QLatin1String(name));
                 QVERIFY2(!icon.pixmap(24, 24).isNull(), name);
             }

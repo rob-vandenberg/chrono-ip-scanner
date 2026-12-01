@@ -231,3 +231,9 @@ click chooses the whole row; the groups open as the person left them, kept in th
 fill the list (a drag takes from the columns to the right, a resize keeps the shares); a double-click on a service
 shows it in Settings > Services. Pictures at 100% and 200% in both themes. Tests: test_profile_settings,
 test_service_settings, test_settings_window, test_artwork, test_scan_profiles.
+
+## 1 December 2026: the double-arrow Expand/Collapse icon (1.0.44)
+
+The Expand/Collapse button in the header of the Profiles list showed the tree icon with plus and minus
+(expand-collapse-all.svg); the owner had asked for the double-arrow icon (Q69). It now shows
+art/icons-*/expand-collapse.svg. Tests: test_artwork, test_profile_settings.

@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.0.43 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.0.44 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.0.43
+# CMakeLists.txt 1.0.44
 
 # --- Version history ----------------------------------------------------
+# v1.0.44: The Expand/Collapse button shows the double-arrow icon
 # v1.0.43: The Profiles list, second round: Expand/Collapse, remembered groups, columns always fill, double-click
 # v1.0.42: The Profiles list in columns, sorted by a click on a header; Expand all and Collapse all
 # v1.0.41: The Profiles and Services sections reworked (D-009)

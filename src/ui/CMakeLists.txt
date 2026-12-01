@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 1.0.43
+# src/ui/CMakeLists.txt 1.0.44
 
 # --- Version history ----------------------------------------------------
+# v1.0.44: The Expand/Collapse button gets the double-arrow icon
 # v1.0.43: The Expand/Collapse icon
 # v1.0.37: Settings > Profiles
 # v1.0.35: Settings > Services: the services list, its edit part and the shared draft
@@ -124,7 +125,7 @@ qt_add_resources(chrono_ip_scanner_ui chrono_ip_scanner_assets
         "${PROJECT_SOURCE_DIR}/art/icons-dark/alive.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/collapse-all.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/dead.svg"
-        "${PROJECT_SOURCE_DIR}/art/icons-dark/expand-collapse-all.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/expand-collapse.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/expand-all.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/explore.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/favorites.svg"
@@ -155,7 +156,7 @@ qt_add_resources(chrono_ip_scanner_ui chrono_ip_scanner_assets
         "${PROJECT_SOURCE_DIR}/art/icons-light/alive.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/collapse-all.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/dead.svg"
-        "${PROJECT_SOURCE_DIR}/art/icons-light/expand-collapse-all.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/expand-collapse.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/expand-all.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/explore.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/favorites.svg"
