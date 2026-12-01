@@ -17,16 +17,17 @@
 
 #pragma once
 
-#include "service_list.h"
+#include "scan_profiles.h"
 
 #include <QObject>
 
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// scan_setup_draft.h 1.0.35
+// scan_setup_draft.h 1.0.37
 
 // --- Version history ----------------------------------------------------
+// v1.0.37: The profiles too
 // v1.0.35: Initial release
 
 class QSettings;
@@ -48,16 +49,21 @@ public:
     void load();
     void save();
 
-    const ServiceList& services() const { return m_services; }
+    const ServiceList& services() const { return m_setup.services; }
+    // Services gone from the list leave every profile too.
     void setServices(const ServiceList& services);
+    const ScanSetup& setup() const { return m_setup; }
+    const QList<ScanProfile>& profiles() const { return m_setup.profiles; }
+    void setProfiles(const QList<ScanProfile>& profiles);
 
 signals:
     // The services changed: a group or service added, changed, renamed or deleted.
     void servicesChanged();
+    void profilesChanged();
 
 private:
     QSettings& m_settings;
-    ServiceList m_services;
+    ScanSetup m_setup;
 };
 
 } // namespace chrono_ip_scanner

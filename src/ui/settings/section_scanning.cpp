@@ -24,7 +24,6 @@
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QFileDialog>
-#include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -35,9 +34,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_scanning.cpp 1.0.36
+// section_scanning.cpp 1.0.37
 
 // --- Version history ----------------------------------------------------
+// v1.0.37: Resources is gone: the profiles tick the Windows resources
 // v1.0.36: Delete stored data: the 1.0.32 own services by their group name
 // v1.0.35: Delete stored data puts back the predefined services
 // v1.0.32: HTTP, HTTPS, FTP and RDP moved to Settings > Services; Delete stored data removes the custom services
@@ -49,8 +49,6 @@ namespace {
 
 const SettingsSectionRegistrar<PerformanceSection> performanceRegistrar(
     settings_sections::performance, QT_TRANSLATE_NOOP("SettingsSections", "Performance"), 200);
-const SettingsSectionRegistrar<ResourcesSection> resourcesRegistrar(
-    settings_sections::resources, QT_TRANSLATE_NOOP("SettingsSections", "Resources"), 300);
 const SettingsSectionRegistrar<MiscSection> miscRegistrar(settings_sections::misc,
                                                           QT_TRANSLATE_NOOP("SettingsSections", "Misc"), 400);
 
@@ -122,51 +120,6 @@ void PerformanceSection::showDefaults()
 {
     m_highAccuracy->setChecked(true);
     m_speed->setValue(scan_settings::standardSpeed);
-}
-
-ResourcesSection::ResourcesSection(const SettingsContext& context)
-    : m_settings(context.settings)
-{
-    auto* group = new QGroupBox(tr("Scan resources:"));
-    auto* list = new QVBoxLayout(group);
-    const struct
-    {
-        const char* key;
-        QString text;
-        bool byDefault;
-    } all[] = {
-        {"resources/shares", tr("Shared folders and printers"), true},
-        {"resources/netbios-group", tr("NetBIOS group"), true},
-        {"resources/user", tr("Active user name"), false},
-        {"resources/date", tr("Date, time, time zone"), false},
-    };
-    for (const auto& resource : all) {
-        auto* box = new QCheckBox(resource.text);
-        list->addWidget(box);
-        m_resources.append({.key = QLatin1String(resource.key), .byDefault = resource.byDefault, .box = box});
-    }
-    rows()->addWidget(group);
-}
-
-void ResourcesSection::load()
-{
-    for (const Resource& resource : std::as_const(m_resources)) {
-        resource.box->setChecked(m_settings.value(resource.key, resource.byDefault).toBool());
-    }
-}
-
-void ResourcesSection::apply()
-{
-    for (const Resource& resource : std::as_const(m_resources)) {
-        m_settings.setValue(resource.key, resource.box->isChecked());
-    }
-}
-
-void ResourcesSection::showDefaults()
-{
-    for (const Resource& resource : std::as_const(m_resources)) {
-        resource.box->setChecked(resource.byDefault);
-    }
 }
 
 MiscSection::MiscSection(const SettingsContext& context)

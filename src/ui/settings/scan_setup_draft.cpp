@@ -22,9 +22,10 @@
 #include <map>
 
 // --- Version ------------------------------------------------------------
-// scan_setup_draft.cpp 1.0.35
+// scan_setup_draft.cpp 1.0.37
 
 // --- Version history ----------------------------------------------------
+// v1.0.37: The profiles too
 // v1.0.35: Initial release
 
 namespace chrono_ip_scanner {
@@ -49,19 +50,33 @@ std::shared_ptr<ScanSetupDraft> ScanSetupDraft::shared(QSettings& settings)
 
 void ScanSetupDraft::load()
 {
-    m_services = readServiceList(m_settings);
+    m_setup = readScanSetup(m_settings);
     emit servicesChanged();
+    emit profilesChanged();
 }
 
 void ScanSetupDraft::save()
 {
-    writeServiceList(m_settings, m_services);
+    writeScanSetup(m_settings, m_setup);
 }
 
 void ScanSetupDraft::setServices(const ServiceList& services)
 {
-    m_services = services;
+    m_setup.services = services;
+    const QList<ScanProfile> before = m_setup.profiles;
+    m_setup.forgetGoneServices();
     emit servicesChanged();
+    if (m_setup.profiles.size() != before.size()
+        || !std::equal(before.cbegin(), before.cend(), m_setup.profiles.cbegin(),
+                       [](const ScanProfile& one, const ScanProfile& other) { return one.services == other.services; })) {
+        emit profilesChanged();
+    }
+}
+
+void ScanSetupDraft::setProfiles(const QList<ScanProfile>& profiles)
+{
+    m_setup.profiles = profiles;
+    emit profilesChanged();
 }
 
 } // namespace chrono_ip_scanner

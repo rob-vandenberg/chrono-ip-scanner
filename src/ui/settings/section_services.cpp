@@ -34,9 +34,10 @@
 #include <QTreeWidget>
 
 // --- Version ------------------------------------------------------------
-// section_services.cpp 1.0.35
+// section_services.cpp 1.0.37
 
 // --- Version history ----------------------------------------------------
+// v1.0.37: Deleting says in how many profiles; Export and Import carry the profiles
 // v1.0.35: The services list: a tree of groups and services, an edit part, groups edited in the tree, Export and
 //          Import (replaces the ticks of 1.0.32, which go to the profiles)
 // v1.0.32: Initial release
@@ -402,7 +403,11 @@ void ServicesSection::deleteService()
     if (service == nullptr) {
         return;
     }
-    if (QMessageBox::question(this, tr("Services"), tr("Delete the service \"%1\"?").arg(service->name),
+    const int using_ = m_draft->setup().profilesUsing(service->key);
+    const QString text = using_ == 0 ? tr("Delete the service \"%1\"?").arg(service->name)
+                                     : tr("Delete the service \"%1\"? It is ticked in %n profile(s).", nullptr, using_)
+                                           .arg(service->name);
+    if (QMessageBox::question(this, tr("Services"), text,
                               QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
         != QMessageBox::Yes) {
         return;
@@ -484,9 +489,19 @@ void ServicesSection::deleteGroup()
     const QString key = keyOf(current);
     ServiceList list = m_draft->services();
     const qsizetype count = list.servicesIn(key).size();
-    const QString text = count == 0 ? tr("Delete the group \"%1\"?").arg(current->text(0))
-                                    : tr("Delete the group \"%1\" and its %n service(s)?", nullptr, static_cast<int>(count))
-                                          .arg(current->text(0));
+    QString text = count == 0 ? tr("Delete the group \"%1\"?").arg(current->text(0))
+                              : tr("Delete the group \"%1\" and its %n service(s)?", nullptr, static_cast<int>(count))
+                                    .arg(current->text(0));
+    int ticking = 0;
+    for (const ScanProfile& profile : m_draft->profiles()) {
+        const QList<ServiceEntry> inside = list.servicesIn(key);
+        ticking += std::any_of(inside.cbegin(), inside.cend(), [&profile](const ServiceEntry& each) {
+            return !profile.isAllServices() && profile.services.contains(each.key);
+        }) ? 1 : 0;
+    }
+    if (ticking > 0) {
+        text += QLatin1Char(' ') + tr("Its services are ticked in %n profile(s).", nullptr, ticking);
+    }
     if (QMessageBox::question(this, tr("Services"), text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
         != QMessageBox::Yes) {
         return;
@@ -501,7 +516,7 @@ void ServicesSection::deleteGroup()
 QString ServicesSection::exportTo(const QString& path)
 {
     QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly) || file.write(scanSetupFile(m_draft->services(), {})) < 0 || !file.commit()) {
+    if (!file.open(QIODevice::WriteOnly) || file.write(scanSetupFile(m_draft->services(), profilesToJson(m_draft->profiles()))) < 0 || !file.commit()) {
         return tr("The file %1 could not be written: %2").arg(QDir::toNativeSeparators(path), file.errorString());
     }
     m_message->setText(tr("%n service(s) exported.", nullptr, static_cast<int>(m_draft->services().services.size())));
@@ -520,7 +535,22 @@ QString ServicesSection::importFrom(const QString& path, Import how)
         return why;
     }
     m_dirty = false;
-    m_draft->setServices(how == Import::Replace ? read->services : addServiceList(m_draft->services(), read->services));
+    QHash<QString, QString> renamed;
+    m_draft->setServices(how == Import::Replace ? read->services
+                                                : addServiceList(m_draft->services(), read->services, &renamed));
+    // The file's profiles, ticking the services by the keys they have now.
+    if (!read->profiles.isEmpty()) {
+        QList<ScanProfile> theirs = profilesFromJson(read->profiles);
+        for (ScanProfile& profile : theirs) {
+            for (QString& service : profile.services) {
+                service = renamed.value(service, service);
+            }
+        }
+        ScanSetup setup{.services = m_draft->services(),
+                        .profiles = how == Import::Replace ? theirs : addProfiles(m_draft->profiles(), theirs)};
+        setup.forgetGoneServices();
+        m_draft->setProfiles(setup.profiles);
+    }
     buildTree();
     m_message->setText(tr("%n service(s) read from the file. OK keeps them; Cancel takes them back.", nullptr,
                           static_cast<int>(read->services.services.size())));

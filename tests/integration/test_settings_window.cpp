@@ -39,9 +39,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.0.35
+// test_settings_window.cpp 1.0.37
 
 // --- Version history ----------------------------------------------------
+// v1.0.37: Profiles replaces Resources; the resources are tested with the profiles
 // v1.0.35: Custom services is part of Services
 // v1.0.32: Services and Custom services; HTTP, HTTPS, FTP and RDP moved out of Resources
 // v0.0.8: Performance, Resources and Misc
@@ -66,9 +67,9 @@ private slots:
     void the_main_window_keeps_its_own_size_when_scaled();
     void the_settings_window_comes_back_at_its_place();
     void options_opens_one_settings_window();
-    void the_sections_are_general_performance_resources_services_custom_services_and_misc();
-    void the_resources_start_as_the_reference_programs();
-    void ok_keeps_performance_resources_and_misc();
+    void the_sections_are_general_performance_profiles_services_and_misc();
+    void high_accuracy_is_ticked_at_the_first_start();
+    void ok_keeps_performance_and_misc();
     void the_speed_sets_how_many_addresses_are_asked_at_once();
     void the_lists_follow_alternate_background_color();
 
@@ -224,7 +225,7 @@ void TestSettingsWindow::options_opens_one_settings_window()
     first->reject();
 }
 
-void TestSettingsWindow::the_sections_are_general_performance_resources_services_custom_services_and_misc()
+void TestSettingsWindow::the_sections_are_general_performance_profiles_services_and_misc()
 {
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
     auto* sidebar = window.findChild<QListWidget*>();
@@ -232,38 +233,24 @@ void TestSettingsWindow::the_sections_are_general_performance_resources_services
     for (int row = 0; row < sidebar->count(); ++row) {
         names.append(sidebar->item(row)->text());
     }
-    QCOMPARE(names, QStringList({"General", "Performance", "Resources", "Services", "Misc"}));
+    QCOMPARE(names, QStringList({"General", "Performance", "Profiles", "Services", "Misc"}));
 }
 
-void TestSettingsWindow::the_resources_start_as_the_reference_programs()
+void TestSettingsWindow::high_accuracy_is_ticked_at_the_first_start()
 {
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-    QStringList ticked;
-    QStringList open;
-    for (QCheckBox* box : window.section(settings_sections::resources)->findChildren<QCheckBox*>()) {
-        (box->isChecked() ? ticked : open).append(box->text());
-    }
-    QCOMPARE(ticked, QStringList({"Shared folders and printers", "NetBIOS group"}));
-    QCOMPARE(open, QStringList({"Active user name", "Date, time, time zone"}));
     const auto performance = window.section(settings_sections::performance)->findChildren<QCheckBox*>();
     QCOMPARE(performance.size(), 1);
     QVERIFY(performance.first()->isChecked());
 }
 
-void TestSettingsWindow::ok_keeps_performance_resources_and_misc()
+void TestSettingsWindow::ok_keeps_performance_and_misc()
 {
     {
         SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-        for (QCheckBox* box : window.section(settings_sections::resources)->findChildren<QCheckBox*>()) {
-            if (box->text() == QStringLiteral("Active user name")) {
-                box->setChecked(true);
-            }
-        }
         window.section(settings_sections::performance)->findChild<QSlider*>()->setValue(7);
         window.accept();
     }
-    QCOMPARE(m_settings->value(QStringLiteral("resources/user")).toBool(), true);
-    QCOMPARE(m_settings->value(QStringLiteral("resources/shares")).toBool(), true);
     QCOMPARE(m_settings->value(scan_settings::speed).toInt(), 7);
     QCOMPARE(m_settings->value(scan_settings::netbiosCharset).toString(), QStringLiteral("windows-1252"));
 }

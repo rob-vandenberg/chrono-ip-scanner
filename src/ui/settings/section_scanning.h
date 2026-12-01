@@ -22,9 +22,10 @@
 #include <QList>
 
 // --- Version ------------------------------------------------------------
-// section_scanning.h 1.0.32
+// section_scanning.h 1.0.37
 
 // --- Version history ----------------------------------------------------
+// v1.0.37: Resources is gone: the profiles tick the Windows resources
 // v1.0.32: Delete stored data also removes the custom services
 // v0.0.8: Initial release
 
@@ -66,28 +67,6 @@ private:
     QSettings& m_settings;
     QCheckBox* m_highAccuracy;
     QSlider* m_speed;
-};
-
-// Settings > Resources (B10.3).
-class ResourcesSection : public SettingsSection
-{
-    Q_OBJECT
-
-public:
-    explicit ResourcesSection(const SettingsContext& context);
-    void load() override;
-    void apply() override;
-    void showDefaults() override;
-
-private:
-    struct Resource
-    {
-        QString key;
-        bool byDefault;
-        QCheckBox* box;
-    };
-    QSettings& m_settings;
-    QList<Resource> m_resources;
 };
 
 // Settings > Misc (B10.6).
