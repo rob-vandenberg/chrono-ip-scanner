@@ -34,9 +34,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_scanning.cpp 1.0.37
+// section_scanning.cpp 1.0.40
 
 // --- Version history ----------------------------------------------------
+// v1.0.40: Comments point at the renumbered requirement sections
 // v1.0.37: Resources is gone: the profiles tick the Windows resources
 // v1.0.36: Delete stored data: the 1.0.32 own services by their group name
 // v1.0.35: Delete stored data puts back the predefined services
@@ -167,7 +168,7 @@ QLineEdit* MiscSection::addProgram(const QString& label)
 
 void MiscSection::deleteStoredData()
 {
-    // A dialog box asks first: what goes cannot be brought back (B10.6).
+    // A dialog box asks first: what goes cannot be brought back (B10.5).
     const auto answer = QMessageBox::question(
         this, tr("Delete stored data"),
         tr("Delete the favorites, the names and comments you gave devices, the ranges scanned, and your services "

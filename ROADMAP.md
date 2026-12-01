@@ -21,3 +21,10 @@ says; the release script runs at the end, when the owner says.
 | S13 | 0.0.13 | The release script: .deb and .rpm into `dist/` | **done** (written; runs when the owner says) |
 | B | 0.0.29 | The update as in Chrono Vault: check, download, fingerprint, PackageKit, Restart (D-006) | **done** |
 | H | 1.0.32 | Settings > Services and Custom services; every service found shown, opened and saved (D-007) | **done** |
+| I1 | 1.0.33 | The services list in the core: groups, services, keys, the predefined list (D-008) | **done** |
+| I2 | 1.0.34 | Service types, asked on any port; tools open at the port that answered | **done** |
+| I3 | 1.0.35 | Settings > Services: the tree, the edit part, groups, Export and Import | **done** |
+| I4 | 1.0.36 | Scan profiles in the core; the 1.0.32 ticks carried over into Default | **done** |
+| I5 | 1.0.37 | Settings > Profiles replaces Resources | **done** |
+| I6 | 1.0.38 | The Profile dropdown in the main window; a long scan asks first | **done** |
+| I7 | 1.0.39 | UI scaling of the new sections and the dropdown, 50% to 200% | **done** |

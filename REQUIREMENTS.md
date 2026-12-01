@@ -231,6 +231,8 @@ installed with an installer.
 3. Labels, menu items and short texts follow the reference program's wording. Longer explanatory texts say the same
    in the same tone, in our own sentences.
 4. The program runs on Linux only.
+5. Our own additions, which the reference program does not have: the scan profiles (B5.7, B10.3) and the
+   services list with its service types (B10.4).
 
 ## B2. Main window
 
@@ -294,6 +296,12 @@ The miscellaneous toolbar, from left to right:
 5. While a scan runs the range box and the tabs are greyed.
 6. The Search box (with a magnifier icon, grey text "Search") shows only the devices whose text holds what is
    typed, as the person types.
+7. Between the range box and the Search box stands the Profile dropdown (our own addition): what every device is
+   asked (B10.3). It lists Default, All services, then the other profiles by name, then "Edit profiles...", which
+   opens Settings at Profiles. The choice is remembered and is used by Scan, Rescan, Scan from file and the
+   favorites; it is greyed while a scan runs. A scan that can take longer than five minutes (every address alive,
+   every port silent) first asks "This scan asks N ports on every device that answers, of M addresses, and can take
+   up to about T. Scan anyway?" with Scan and Cancel.
 
 ## B6. The list of devices
 
@@ -308,7 +316,7 @@ The miscellaneous toolbar, from left to right:
    the IP address, or the MAC address where that is the only name.
 6. Manufacturer comes from the MAC address, through a list of manufacturers carried with the program.
 7. A device row with more to show has an arrow; opened, it shows one row per service found (the services chosen in
-   Settings > Services and Settings > Custom services, B10.4 and B10.5) and one row per shared folder and printer. A
+   profile, B10.3 and B10.4) and one row per shared folder and printer. A
    service row reads the service's name and port, then what the server tells about itself where it tells something:
    "SMTP (25), ESMTP Postfix", "HTTP (80), Apache/2", "Home Assistant (8123)". For a service of a range of ports,
    each port that answered has its own row. A port asked on TCP and UDP that answers on both is one row. The Details
@@ -380,49 +388,52 @@ The chrono Settings window (Part A, section 5), opened by Settings > Options....
 1. **General** (Part A, section 5.1).
 2. **Performance:** High-accuracy scanning (lower speed) (ticked at the first start); Scanning speed, a slider from
    "Slow scanning, low CPU usage" to "Fast scanning, high CPU usage".
-3. **Resources:** under "Scan resources:" Shared folders and printers, NetBIOS group (ticked at the first start);
-   Active user name, Date, time, time zone (not ticked).
-4. **Services:** the services every living device is asked for, in a tree of groups that open and close with the
-   arrows of the list of devices:
-   1. Web: HTTP 80, HTTPS 443, HTTP 8080, HTTPS 8443. Email: SMTP 25, SMTPS 465, Submission 587, POP3 110, POP3S 995,
-      IMAP 143, IMAPS 993. Remote access: SSH 22, Telnet 23, RDP 3389, VNC 5900. File transfer: FTP 21, FTPS 990,
-      NFS 2049, rsync 873. Name and time: DNS 53 (TCP and UDP), NTP 123 (UDP), mDNS 5353 (UDP). Printing: IPP 631,
-      LPD 515, Raw printing 9100. Directory: LDAP 389, LDAPS 636, Kerberos 88. Databases: MySQL 3306, PostgreSQL
-      5432, SQL Server 1433, Redis 6379, MongoDB 27017. Network devices: SNMP 161 (UDP), UPnP 1900 (UDP), MQTT 1883,
-      MQTT TLS 8883.
-   2. Each group has a tick of its own: ticked when all its services are, empty when none is, "–" when some are. A
-      click on it ticks or unticks all of them. A click on the arrow or on the group's name only opens or closes it.
-   3. A Search field above: typed in, it opens the groups with a match (in a service's name or port, or the group's
-      name) and hides the rest; cleared, every group shows again, closed.
-   4. At the first start HTTP 80, HTTPS 443 and FTP 21 are ticked, the others not; Restore Defaults gives the same.
-      The ticks HTTP, HTTPS, FTP and RDP had under Resources before version 1.0.32 are carried over.
-   5. How a service is asked: a TCP connection; for SSH, SMTP, Submission, POP3, IMAP and FTP also the first line the
-      server sends; for HTTP and HTTPS the server's own name from its answer. On UDP a real question: DNS, NTP, SNMP
-      (the system description, community "public"), mDNS and UPnP. Only the devices that are alive are asked, as
-      many ports at the same time as the Scanning speed (B10.2) leaves room for.
-5. **Custom services:** the person's own services, edited in place in a list:
-   1. Per service: On (ticked: asked in every scan), Name, Group (optional, typed or picked from the groups of B10.4
-      and of the own services), and one or more lines of ports, each with a protocol: TCP, UDP or TCP+UDP. Ports are
-      written as `22, 25, 8876-8889`: 1 to 65535, a range from low to high, no empty part.
-   2. [+] on a service's first line adds a line of ports; [×] removes its line, and on a service's only line, the
-      service. "Add a service" adds an empty service at the end, the cursor in its Name; one left empty is not kept.
-   3. A service without a name, or with ports that are not right, shows the reason in red under it. It is kept as
-      typed but not asked for until it is right.
-   4. "Sort by:" above the list: Name (the first time), Port (lowest), Protocol, Group. The choice is remembered.
-   5. Export... writes every service, those that are off included, to a JSON file, proposed as
-      `chrono-ip-scanner-services.json`; services that are not right are left out, and the section says so. The
-      file: `{"program": "Chrono IP Scanner", "format": 1, "services": [{"name", "group", "on", "ports": [{"ports",
-      "protocol"}]}]}`.
-   6. Import... reads such a file and, when there are services already, asks "Add to your list, or replace your
-      list?". Add: a service of the same name (in any letter case) is replaced, the others are added. Replace: the
-      list becomes the file's. A file that cannot be read, or is not such a file, changes nothing and says why.
-   7. A UDP service of one's own is asked with an empty datagram, and is shown only when it answers.
-   8. Every change here counts after OK; Cancel takes it back. Restore Defaults leaves the own services as they
-      are. The list is kept in the settings file.
-6. **Misc:** SSH, Telnet, FTP client and HTTP client, each a field with a "..." button to choose the program;
+3. **Profiles:** a profile is a set of ticks under a name: the Windows resources (Shared folders and printers,
+   NetBIOS group, Active user name; Date, time, time zone) and the services of B10.4.
+   1. A Profile dropdown with New... (a copy of the profile shown, under a new name), Rename... and Delete (after a
+      question); a Search field; one tree of ticks: the Windows resources first, then the groups of B10.4 with
+      their services, then the services outside any group. A group's tick is ticked, empty, or "–" when some of
+      its services are; a click on a group's name or arrow only opens or closes it.
+   2. Default is always there: it can be changed, not renamed or deleted. At the first start it ticks the reference
+      program's resources: Shared folders and printers, NetBIOS group, HTTP, HTTPS, FTP. Restore Defaults puts
+      these ticks back.
+   3. All services is always there and asks every service of B10.4: only its Windows resources can be changed.
+   4. Suggested, to change or delete: Web, Email, Remote access, Windows, Printers, Network devices, Quick (nothing
+      but the alive check, the names and the MAC address).
+   5. The ticks of Settings > Resources, Services and Custom services of version 1.0.32 are carried over into
+      Default. A service deleted in B10.4 leaves every profile.
+4. **Services:** every service the profiles can tick, one list the person may change entirely; the predefined
+   services only start out in it.
+   1. A tree on top: groups like folders, sorted by name, then the services outside any group. Below it an edit
+      part for the service chosen in the tree: Name, Group ("(No group)" or a group), one or more lines of ports
+      (`22, 25, 8876-8889`: 1 to 65535, a range from low to high, no empty part), each with its protocol (TCP, UDP
+      or TCP+UDP), [+] for another line and [×] to remove one, and the Service type. Buttons New, Save and Delete.
+   2. New adds an empty row under the group of what is chosen in the tree (none: outside any group), the cursor in
+      Name. Save is greyed while the service is not right, the reason in red. Delete asks first, and says in how
+      many profiles the service is ticked.
+   3. A change not saved yet asks "Save the changes first?" with Discard, Save and Cancel when another row is
+      chosen, and on OK, Cancel or closing the window; Save there keeps every change, as OK does.
+   4. Groups are edited in the tree: Add group offers the nine predefined groups and "New group" (named in the tree
+      at once); a double-click or F2 renames a group; Delete group asks, and deletes its services too. Adding a
+      predefined group that exists brings back its predefined services that are missing, not the person's own.
+   5. The Service type is the language the service speaks, which decides how it is asked, on whatever port it
+      stands: Generic (only whether something answers; on UDP an empty datagram, shown only when it answers), HTTP,
+      HTTPS (the server's name), SMTP, Submission, POP3, IMAP, SSH, FTP (the server's greeting), SMTPS, POP3S, IMAPS,
+      Telnet, RDP, VNC, FTPS, and DNS, NTP, SNMP, mDNS, UPnP (a real question on UDP). Typing a usual port proposes
+      its type (25 gives SMTP) and its protocol, until the person picks a type. HTTP, HTTPS, FTP, SSH, Telnet and RDP
+      open as Tools does, at the port that answered.
+   6. Export... writes the services, the groups and the profiles to a JSON file, proposed as
+      `chrono-ip-scanner-services.json`: `{"program": "Chrono IP Scanner", "format": 2, "groups", "services",
+      "profiles"}`. Import... asks "Add to your list, or replace your list?"; Add replaces a service of the same name
+      in the same group and a profile of the same name, and adds the rest. Files of version 1.0.32 are read too. A
+      file that cannot be read, or is not such a file, changes nothing and says why.
+   7. Restore Defaults asks, then puts back the predefined services. Everything here counts after OK; Cancel takes
+      it back.
+   8. Only alive devices are asked, as many ports at the same time as the Scanning speed (B10.2) leaves room for.
+5. **Misc:** SSH, Telnet, FTP client and HTTP client, each a field with a "..." button to choose the program;
    Alternate background color in tables; NetBIOS names charset (a dropdown, US English at the first start); Delete
-   stored data, which, after a confirmation, removes the stored favorites, names, comments, ranges and custom
-   services.
+   stored data, which, after a confirmation, removes the stored favorites, names, comments and ranges, and puts
+   back the predefined services and profiles.
 
 ## B11. Left out
 

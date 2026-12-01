@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.0.39 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.0.40 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.0.39
+# CMakeLists.txt 1.0.40
 
 # --- Version history ----------------------------------------------------
+# v1.0.40: Comments point at the renumbered requirement sections
 # v1.0.39: UI scaling: the chosen service in view, no empty message line
 # v1.0.38: The Profile dropdown in the main window; a long scan asks first
 # v1.0.37: Settings > Profiles replaces Resources

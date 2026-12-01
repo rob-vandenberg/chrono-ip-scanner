@@ -29,9 +29,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// scanner.h 1.0.38
+// scanner.h 1.0.40
 
 // --- Version history ----------------------------------------------------
+// v1.0.40: Comments point at the renumbered requirement sections
 // v1.0.38: estimatedSeconds: how long a scan can take at most
 // v1.0.32: The services of Settings > Services and Custom services
 // v0.0.8: The NetBIOS charset; 16 addresses at a time at the standard speed
@@ -51,7 +52,7 @@ struct ScanOptions
     bool netbiosGroup = true;
     bool user = false;
     bool date = false;
-    // Settings > Services and Custom services (B10.4, B10.5): one request per port.
+    // The services the chosen profile ticks (B10.3, B10.4): one request per port.
     QList<ServiceRequest> services{};
 };
 

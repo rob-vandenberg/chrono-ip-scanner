@@ -185,3 +185,17 @@ Favorites files of earlier versions still load. UI scaling of both sections meas
 round 1 found a full custom range (`1-65535`) taking about 25 minutes per filtered device (now about 3, with 512
 ports at once instead of 64); round 2 nothing real. Tests: test_services, test_service_settings, test_device_export,
 test_device_actions, test_settings_window, test_main_window, test_files, test_scan.
+
+## 1 December 2026: services, service types and profiles (1.0.33 to 1.0.40)
+
+Changelist I (D-008), built in autonomous mode, one commit per subtask. Settings has General, Performance, Profiles,
+Services, Misc. Services is one list the person changes entirely: groups like folders and services outside them, a
+tree with an edit part (Name, Group, port lines with TCP / UDP / TCP+UDP, Service type), New / Save / Delete, an
+unsaved change asking Discard / Save / Cancel, groups added, renamed and deleted in the tree, Export and Import of
+services, groups and profiles (1.0.32 files read too). The service type decides how a service is asked on any port
+(SMTP on 10025 still reads the greeting) and opens HTTP, HTTPS, FTP, SSH, Telnet and RDP at the port that answered.
+Profiles are named sets of ticks (Windows resources and services): Default, All services, and suggestions; the ticks
+of 1.0.32 carried over into Default. A Profile dropdown in the main window picks the profile; a scan estimated
+above five minutes asks first. UI scaling measured at all 31 scales, both themes (the chosen row now scrolled into
+view, no empty message line). Reviewers: round 1 nothing real. Tests: test_service_list, test_scan_profiles,
+test_services, test_service_settings, test_profile_settings, test_settings_window, test_scan, test_main_window.

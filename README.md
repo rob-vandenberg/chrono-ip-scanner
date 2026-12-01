@@ -42,18 +42,18 @@ It runs on Linux, in a dark or a light theme, and scales from 50% to 200%.
 
 ## Settings
 
-Settings > Options... has six sections:
+Settings > Options... has five sections:
 
 1. **General:** language, theme (Light, Dark or Follow the system), UI scaling from 50% to 200%, and how often to
    check for updates (Daily, Weekly, Monthly or Never).
 2. **Performance:** high-accuracy scanning, and the scanning speed.
-3. **Resources:** what to look for on each Windows device: shared folders and printers, NetBIOS group, active user,
-   and date and time.
-4. **Services:** which of 37 common services to look for, in nine groups (web, email, remote access, file transfer,
-   name and time, printing, directory, databases, network devices), with a search field.
-5. **Custom services:** services of your own: a name, an optional group, and the ports (`22, 25, 8876-8889`) on TCP,
-   UDP or both; sorted as you choose, and exported to or imported from a file.
-6. **Misc:** the programs to use for SSH, Telnet, FTP and HTTP; alternate row colours; the character set of
+3. **Profiles:** what to look for on each device, as named sets of ticks: shared folders and printers, NetBIOS
+   group, active user, date and time, and any of the services. Default, All services, and suggestions such as Web,
+   Email and Printers to start from. The Profile box beside the range box picks the one for the next scan.
+4. **Services:** the services to look for, in groups you can change, rename or delete: 37 common ones to start
+   with, and your own. Each service has its ports (`22, 25, 8876-8889`) on TCP, UDP or both, and a service type
+   (SMTP, SSH, DNS, ...) that decides how it is asked, on any port. Exported to and imported from a file.
+5. **Misc:** the programs to use for SSH, Telnet, FTP and HTTP; alternate row colours; the character set of
    NetBIOS names; and Delete stored data.
 
 ![Settings, General (light theme)](images/readme/settings-light.png)

@@ -22,9 +22,10 @@
 #include <QtGlobal>
 
 // --- Version ------------------------------------------------------------
-// port_list.h 1.0.32
+// port_list.h 1.0.40
 
 // --- Version history ----------------------------------------------------
+// v1.0.40: Comments point at the renumbered requirement sections
 // v1.0.32: Initial release
 
 namespace chrono_ip_scanner {
@@ -36,7 +37,7 @@ struct PortRange
     quint16 last = 0;
 };
 
-// The ports a person typed for a service of their own (REQUIREMENTS.md, B10.5): "22, 25, 8876-8889".
+// The ports a person typed for a service of their own (REQUIREMENTS.md, B10.4): "22, 25, 8876-8889".
 struct PortList
 {
     QList<PortRange> ranges{};

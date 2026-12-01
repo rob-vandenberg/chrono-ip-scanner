@@ -22,9 +22,10 @@
 #include <QList>
 
 // --- Version ------------------------------------------------------------
-// section_scanning.h 1.0.37
+// section_scanning.h 1.0.40
 
 // --- Version history ----------------------------------------------------
+// v1.0.40: Comments point at the renumbered requirement sections
 // v1.0.37: Resources is gone: the profiles tick the Windows resources
 // v1.0.32: Delete stored data also removes the custom services
 // v0.0.8: Initial release
@@ -69,7 +70,7 @@ private:
     QSlider* m_speed;
 };
 
-// Settings > Misc (B10.6).
+// Settings > Misc (B10.5).
 class MiscSection : public SettingsSection
 {
     Q_OBJECT
