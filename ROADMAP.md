@@ -29,3 +29,4 @@ says; the release script runs at the end, when the owner says.
 | I6 | 1.0.38 | The Profile dropdown in the main window; a long scan asks first | **done** |
 | I7 | 1.0.39 | UI scaling of the new sections and the dropdown, 50% to 200% | **done** |
 | J | 1.0.41 | Profiles and Services sections reworked: Load and Save profile, two columns, In profiles (D-009) | **done** |
+| K | 1.0.42 | The Profiles list in columns, sorted by a click on a header; Expand all and Collapse all (D-010) | **done** |

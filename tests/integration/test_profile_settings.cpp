@@ -22,16 +22,19 @@
 #include "settings/section_services.h"
 #include "settings/settings_section_registry.h"
 #include "settings/settings_window.h"
+#include "settings/theme.h"
 
 #include <QApplication>
 #include <QComboBox>
 #include <QFile>
+#include <QHeaderView>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QToolButton>
 #include <QTreeWidget>
 #include <QtTest>
 
@@ -39,9 +42,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_profile_settings.cpp 1.0.41
+// test_profile_settings.cpp 1.0.42
 
 // --- Version history ----------------------------------------------------
+// v1.0.42: The list in columns, sorted by a click on a header; Expand all and Collapse all
 // v1.0.41: All services last; a "–" box goes round three steps; Save profile and Load profile
 // v1.0.37: Initial release
 
@@ -71,9 +75,20 @@ void answerNext(const QString& button)
     timer->start(10);
 }
 
+// A row as "Name (ports)", the way the tests name a service; a row without ports by its name alone.
+QString shown(const QTreeWidgetItem* item)
+{
+    return item->text(1).isEmpty() ? item->text(0) : QStringLiteral("%1 (%2)").arg(item->text(0), item->text(1));
+}
+
 QTreeWidgetItem* find(QTreeWidget* tree, const QString& text)
 {
-    return tree->findItems(text, Qt::MatchExactly | Qt::MatchRecursive).value(0);
+    for (QTreeWidgetItem* item : tree->findItems(QStringLiteral("*"), Qt::MatchWildcard | Qt::MatchRecursive)) {
+        if (shown(item) == text) {
+            return item;
+        }
+    }
+    return nullptr;
 }
 
 QStringList ticked(QTreeWidget* tree)
@@ -81,10 +96,38 @@ QStringList ticked(QTreeWidget* tree)
     QStringList found;
     for (QTreeWidgetItem* item : tree->findItems(QStringLiteral("*"), Qt::MatchWildcard | Qt::MatchRecursive)) {
         if (item->childCount() == 0 && item->checkState(0) == Qt::Checked) {
-            found.append(item->text(0));
+            found.append(shown(item));
         }
     }
     return found;
+}
+
+QStringList topRows(QTreeWidget* tree)
+{
+    QStringList found;
+    for (int at = 0; at < tree->topLevelItemCount(); ++at) {
+        found.append(tree->topLevelItem(at)->text(0));
+    }
+    return found;
+}
+
+QStringList childRows(QTreeWidgetItem* group)
+{
+    QStringList found;
+    for (int at = 0; at < group->childCount(); ++at) {
+        found.append(shown(group->child(at)));
+    }
+    return found;
+}
+
+QToolButton* iconButton(QWidget* section, const QString& tip)
+{
+    for (QToolButton* button : section->findChildren<QToolButton*>()) {
+        if (button->toolTip() == tip) {
+            return button;
+        }
+    }
+    return nullptr;
 }
 
 QStringList choices(QComboBox* box)
@@ -118,6 +161,11 @@ private slots:
     void the_search_shows_only_what_matches();
     void a_partly_ticked_group_goes_on_off_and_back_until_something_else_is_clicked();
     void a_saved_profile_loads_on_another_computer_with_its_services();
+    void the_profiles_list_shows_name_ports_protocol_and_service_type_in_columns();
+    void a_click_on_a_header_sorts_the_services_inside_each_group_and_keeps_the_groups_in_place();
+    void the_search_finds_a_service_by_its_port();
+    void expand_all_and_collapse_all_open_and_close_every_group();
+    void the_grey_of_the_groups_follows_a_theme_switch();
 
 private:
     ProfilesSection* section(SettingsWindow& window) const;
@@ -414,4 +462,132 @@ void TestProfileSettings::a_saved_profile_loads_on_another_computer_with_its_ser
 }
 
 QTEST_MAIN(TestProfileSettings)
+void TestProfileSettings::the_profiles_list_shows_name_ports_protocol_and_service_type_in_columns()
+{
+    // A service of one's own outside any group, with two lines on different protocols.
+    ScanSetup setup = readScanSetup(*m_settings);
+    setup.services.services.append({.key = QStringLiteral("own-1"), .name = QStringLiteral("Home Assistant"), .group = {},
+                                    .lines = {{.ports = QStringLiteral("8123"), .protocol = ServiceProtocol::Tcp},
+                                              {.ports = QStringLiteral("8200-8210"), .protocol = ServiceProtocol::TcpAndUdp}},
+                                    .type = QStringLiteral("http")});
+    writeScanSetup(*m_settings, setup);
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    QTreeWidget* view = tree(window);
+    QTreeWidgetItem* header = view->headerItem();
+    QCOMPARE(QStringList({header->text(0), header->text(1), header->text(2), header->text(3)}),
+             QStringList({"Name", "Ports", "Protocol", "Service type"}));
+    QTreeWidgetItem* mysql = find(view, QStringLiteral("MySQL (3306)"));
+    QVERIFY(mysql != nullptr);
+    QCOMPARE(QStringList({mysql->text(0), mysql->text(1), mysql->text(2), mysql->text(3)}),
+             QStringList({"MySQL", "3306", "TCP", "Generic"}));
+    QTreeWidgetItem* own = find(view, QStringLiteral("Home Assistant (8123, 8200-8210)"));
+    QVERIFY(own != nullptr);
+    QCOMPARE(own->text(2), QStringLiteral("TCP, TCP+UDP"));
+    QCOMPARE(own->text(3), QStringLiteral("HTTP"));
+    // The Windows resources have no ports, protocol or type; a group is one row across the list.
+    QTreeWidgetItem* shares = find(view, QStringLiteral("Shared folders and printers"));
+    QVERIFY(shares->text(1).isEmpty() && shares->text(2).isEmpty() && shares->text(3).isEmpty());
+    QVERIFY(find(view, QStringLiteral("Databases"))->isFirstColumnSpanned());
+    QVERIFY(!own->isFirstColumnSpanned());
+}
+
+void TestProfileSettings::a_click_on_a_header_sorts_the_services_inside_each_group_and_keeps_the_groups_in_place()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.showSection(settings_sections::profiles);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTreeWidget* view = tree(window);
+    const QStringList groups = topRows(view);
+    QCOMPARE(groups.first(), QStringLiteral("Windows resources"));
+    QTreeWidgetItem* web = find(view, QStringLiteral("Web"));
+    // By name at first.
+    QCOMPARE(childRows(web), QStringList({"HTTP (80)", "HTTP (8080)", "HTTPS (443)", "HTTPS (8443)"}));
+    QHeaderView* header = view->header();
+    const QPoint ports(header->sectionViewportPosition(1) + header->sectionSize(1) / 2, header->height() / 2);
+    QTest::mouseClick(header->viewport(), Qt::LeftButton, {}, ports);
+    QCOMPARE(childRows(web), QStringList({"HTTP (80)", "HTTPS (443)", "HTTP (8080)", "HTTPS (8443)"}));
+    QCOMPARE(topRows(view), groups);
+    QTest::mouseClick(header->viewport(), Qt::LeftButton, {}, ports);
+    QCOMPARE(childRows(web), QStringList({"HTTPS (8443)", "HTTP (8080)", "HTTPS (443)", "HTTP (80)"}));
+    QCOMPARE(topRows(view), groups);
+    // The Windows resources keep their order; equal values stay A to Z either way.
+    QCOMPARE(childRows(find(view, QStringLiteral("Windows resources"))),
+             QStringList({"Shared folders and printers", "NetBIOS group", "Active user name", "Date, time, time zone"}));
+    QCOMPARE(childRows(find(view, QStringLiteral("Databases"))).first(), QStringLiteral("MongoDB (27017)"));
+    const QPoint type(header->sectionViewportPosition(3) + header->sectionSize(3) / 2, header->height() / 2);
+    QTest::mouseClick(header->viewport(), Qt::LeftButton, {}, type);
+    QTest::mouseClick(header->viewport(), Qt::LeftButton, {}, type);
+    QCOMPARE(header->sortIndicatorOrder(), Qt::DescendingOrder);
+    QCOMPARE(childRows(find(view, QStringLiteral("Databases"))),
+             QStringList({"MongoDB (27017)", "MySQL (3306)", "PostgreSQL (5432)", "Redis (6379)", "SQL Server (1433)"}));
+    QCOMPARE(childRows(find(view, QStringLiteral("Windows resources"))).first(),
+             QStringLiteral("Shared folders and printers"));
+    QTest::mouseClick(header->viewport(), Qt::LeftButton, {}, ports);
+    QTest::mouseClick(header->viewport(), Qt::LeftButton, {}, ports);
+    // Built again while sorted (another profile shown): still sorted, the groups still in place.
+    section(window)->showProfile(defaultProfileKey);
+    QCOMPARE(topRows(view), groups);
+    QCOMPARE(childRows(find(view, QStringLiteral("Web"))),
+             QStringList({"HTTPS (8443)", "HTTP (8080)", "HTTPS (443)", "HTTP (80)"}));
+}
+
+void TestProfileSettings::the_search_finds_a_service_by_its_port()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    section(window)->findChild<QLineEdit*>()->setText(QStringLiteral("3306"));
+    QTreeWidget* view = tree(window);
+    QStringList rows;
+    for (QTreeWidgetItem* item : view->findItems(QStringLiteral("*"), Qt::MatchWildcard | Qt::MatchRecursive)) {
+        if (!item->isHidden()) {
+            rows.append(shown(item));
+        }
+    }
+    QCOMPARE(rows, QStringList({"Databases", "MySQL (3306)"}));
+}
+
+void TestProfileSettings::expand_all_and_collapse_all_open_and_close_every_group()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    QTreeWidget* view = tree(window);
+    QToolButton* expand = iconButton(section(window), QStringLiteral("Expand all"));
+    QToolButton* collapse = iconButton(section(window), QStringLiteral("Collapse all"));
+    QVERIFY(expand != nullptr && collapse != nullptr);
+    const auto open = [view] {
+        QStringList found;
+        for (int at = 0; at < view->topLevelItemCount(); ++at) {
+            if (view->topLevelItem(at)->isExpanded()) {
+                found.append(view->topLevelItem(at)->text(0));
+            }
+        }
+        return found;
+    };
+    expand->click();
+    QCOMPARE(open().size(), view->topLevelItemCount());
+    collapse->click();
+    QVERIFY(open().isEmpty());
+    // While a search is typed in, only the groups shown.
+    section(window)->findChild<QLineEdit*>()->setText(QStringLiteral("imap"));
+    collapse->click();
+    QVERIFY(open().isEmpty());
+    expand->click();
+    QCOMPARE(open(), QStringList({"Email"}));
+}
+
+void TestProfileSettings::the_grey_of_the_groups_follows_a_theme_switch()
+{
+    m_appearance->setTheme(Theme::Light);
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    QTreeWidgetItem* group = find(tree(window), QStringLiteral("Databases"));
+    const auto band = [group] { return group->background(0).color().lightness(); };
+    // Light grey on white; a grey lighter than the dark list, but still dark.
+    QVERIFY(band() > 200 && band() < 255);
+    // The list hears of the theme through the event loop, as in the program.
+    m_appearance->setTheme(Theme::Dark);
+    QTRY_VERIFY(band() < 100);
+    QVERIFY(band() > tree(window)->palette().color(QPalette::Base).lightness());
+    m_appearance->setTheme(Theme::Light);
+    QTRY_VERIFY(band() > 200 && band() < 255);
+}
+
 #include "test_profile_settings.moc"

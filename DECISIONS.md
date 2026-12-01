@@ -11,3 +11,4 @@ One short file per decision: `decisions/D-nnn.md`.
 7. [D-007](decisions/D-007.md): the Services and Custom services sections (items 1 to 4 replaced by D-008).
 8. [D-008](decisions/D-008.md): services, service types and profiles.
 9. [D-009](decisions/D-009.md): the Profiles and Services sections reworked.
+10. [D-010](decisions/D-010.md): the Profiles list in columns.

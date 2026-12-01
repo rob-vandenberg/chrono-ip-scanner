@@ -393,11 +393,26 @@ The chrono Settings window (Part A, section 5), opened by Settings > Options....
 3. **Profiles:** a profile is a set of ticks under a name: the Windows resources (Shared folders and printers,
    NetBIOS group, Active user name; Date, time, time zone) and the services of B10.4.
    1. A Profile dropdown (in the order of B5.7) with New... (a copy of the profile shown, under a new name),
-      Rename... and Delete (after a question); a Search field with Load profile... and Save profile... beside it;
-      one tree of ticks: the Windows resources first, then the groups of B10.4 with their services, then the
-      services outside any group. A group's tick is ticked, empty, or "–" when some of its services are; a click
-      on a group's name or arrow only opens or closes it. The tick boxes are clearly visible in the light and the
-      dark theme, whatever colours the desktop has.
+      Rename... and Delete (after a question); a row with two icon buttons, Expand all and Collapse all (the
+      icons of the main window's View menu, a tooltip each), then a Search field, then Load profile... and Save
+      profile...; one list of ticks: the Windows resources first, then the groups of B10.4 with their services,
+      then the services outside any group. A group's tick is ticked, empty, or "–" when some of its services are;
+      a click on a group's name or arrow only opens or closes it. The tick boxes are clearly visible in the light
+      and the dark theme, whatever colours the desktop has.
+      1. The list has columns under headers, as a mail program's list: Name (with the tick box), Ports (each
+         line's ports, joined by ", "), Protocol (TCP, UDP or TCP+UDP; each line's when they differ) and Service
+         type. The Windows resources leave the last three empty. A group is one row across the whole list, in
+         bold on a grey band, in both themes.
+      2. A click on a header sorts the services inside each group by that column, a second click the other way;
+         Ports sorts by the first port number; equal values by name, A to Z either way. The groups keep their
+         order both ways, and so do the Windows resources, which are no services. Each time Settings opens, the
+         list is sorted by Name, A to Z.
+      3. Ports, Protocol and Service type start as wide as their values, Ports at most a third of the list; Name
+         takes the rest. Every column edge can be dragged; a value that is cut off ends in "..." and shows whole
+         when the pointer rests on it.
+      4. Search looks in every column: "3306" finds MySQL.
+      5. Expand all opens every group shown, Collapse all closes them; while a search is typed in, only the
+         groups shown.
    2. A click on a group's "–" box (or Space on it) ticks all its services, the next click none, the next gives
       back the ticks it had, and round again, until something else is clicked; a group that was ticked or empty
       only goes between ticked and empty.

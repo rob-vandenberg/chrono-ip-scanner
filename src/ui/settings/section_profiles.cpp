@@ -17,8 +17,11 @@
 
 #include "settings/section_profiles.h"
 
+#include "service_type.h"
+#include "settings/program_scale.h"
 #include "settings/scan_setup_draft.h"
 #include "settings/settings_section_registry.h"
+#include "toolbar_icon.h"
 
 #include <QApplication>
 #include <QComboBox>
@@ -27,6 +30,8 @@
 #include <QFileDialog>
 #include <QEvent>
 #include <QHBoxLayout>
+#include <QHeaderView>
+#include <QHelpEvent>
 #include <QInputDialog>
 #include <QKeyEvent>
 #include <QMouseEvent>
@@ -38,14 +43,19 @@
 #include <QSaveFile>
 #include <QSet>
 #include <QStyledItemDelegate>
+#include <QToolButton>
+#include <QToolTip>
 #include <QTreeWidget>
+#include <QTreeWidgetItemIterator>
 
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.0.41
+// section_profiles.cpp 1.0.42
 
 // --- Version history ----------------------------------------------------
+// v1.0.42: Columns Name, Ports, Protocol and Service type, sorted by a click on a header; groups as full-width
+//          rows; Expand all and Collapse all
 // v1.0.41: A "–" box goes On, Off and back to its own ticks; Load profile and Save profile
 // v1.0.37: Initial release
 
@@ -57,6 +67,10 @@ const SettingsSectionRegistrar<ProfilesSection> registrar(settings_sections::pro
                                                           QT_TRANSLATE_NOOP("SettingsSections", "Profiles"), 300);
 
 constexpr int keyRole = Qt::UserRole;
+constexpr int rankRole = Qt::UserRole + 1; // a top row's place: the order of the groups never changes
+constexpr int portRole = Qt::UserRole + 2; // the first port, which Ports sorts by
+constexpr int groupRole = Qt::UserRole + 3;
+enum Column { nameColumn, portsColumn, protocolColumn, typeColumn, columnCount };
 const QString resourcesKey = QStringLiteral("#resources");
 const char* const resourceKeys[] = {"#shares", "#netbios-group", "#user", "#date"};
 
@@ -65,6 +79,37 @@ class SomeTickedDelegate : public QStyledItemDelegate
 {
 public:
     using QStyledItemDelegate::QStyledItemDelegate;
+
+    // A group's row is in bold, as the date groups of a mail program.
+    void initStyleOption(QStyleOptionViewItem* option, const QModelIndex& index) const override
+    {
+        QStyledItemDelegate::initStyleOption(option, index);
+        if (index.data(groupRole).toBool()) {
+            option->font.setBold(true);
+            option->fontMetrics = QFontMetrics(option->font);
+        }
+    }
+
+    // A value cut off with "..." shows whole when the pointer rests on it.
+    bool helpEvent(QHelpEvent* event, QAbstractItemView* view, const QStyleOptionViewItem& option,
+                   const QModelIndex& index) override
+    {
+        if (event->type() != QEvent::ToolTip) {
+            return QStyledItemDelegate::helpEvent(event, view, option, index);
+        }
+        QStyleOptionViewItem shown = option;
+        initStyleOption(&shown, index);
+        const QWidget* widget = shown.widget;
+        const QStyle* style = widget != nullptr ? widget->style() : QApplication::style();
+        const QRect room = style->subElementRect(QStyle::SE_ItemViewItemText, &shown, widget);
+        const int margin = style->pixelMetric(QStyle::PM_FocusFrameHMargin, &shown, widget) + 1;
+        if (!shown.text.isEmpty() && shown.fontMetrics.horizontalAdvance(shown.text) > room.width() - 2 * margin) {
+            QToolTip::showText(event->globalPos(), shown.text, view);
+        } else {
+            QToolTip::hideText();
+        }
+        return true;
+    }
 
     void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override
     {
@@ -124,15 +169,100 @@ public:
     }
 };
 
-QString caption(const ServiceEntry& service)
+// The number a line of ports starts with: "8200-8210, 8123" sorts as 8200.
+int firstPort(const QString& ports)
 {
-    QStringList lines;
-    for (const PortLine& line : service.lines) {
-        lines.append(line.protocol == ServiceProtocol::Tcp ? line.ports.trimmed()
-                                                           : line.ports.trimmed() + QLatin1Char(' ') + protocolText(line.protocol));
+    int number = 0;
+    for (const QChar each : ports.trimmed()) {
+        if (!each.isDigit()) {
+            break;
+        }
+        number = number * 10 + each.digitValue();
     }
-    return QStringLiteral("%1 (%2)").arg(service.name, lines.join(QStringLiteral("; ")));
+    return number;
 }
+
+// A service's ports and protocols, each line's in the order of its lines: one protocol when they are all the same.
+QStringList columns(const ServiceEntry& service)
+{
+    QStringList ports;
+    QStringList protocols;
+    for (const PortLine& line : service.lines) {
+        ports.append(line.ports.trimmed());
+        protocols.append(protocolText(line.protocol));
+    }
+    protocols.removeDuplicates();
+    if (protocols.size() > 1) {
+        protocols.clear();
+        for (const PortLine& line : service.lines) {
+            protocols.append(protocolText(line.protocol));
+        }
+    }
+    const QString separator = QStringLiteral(", ");
+    return {service.name, ports.join(separator), protocols.join(separator), serviceType(service.type).name};
+}
+
+// A row of the list. A click on a header sorts the rows inside each group; the top rows keep their own order both
+// ways (the owner, 1 December 2026): Windows resources, the groups by name, then the services outside any group.
+class ProfileItem : public QTreeWidgetItem
+{
+public:
+    using QTreeWidgetItem::QTreeWidgetItem;
+
+    bool operator<(const QTreeWidgetItem& other) const override
+    {
+        const QTreeWidget* tree = treeWidget();
+        const int column = tree != nullptr ? tree->sortColumn() : nameColumn;
+        // Qt turns the order round for a sort the other way; what keeps its order is turned round here too.
+        const bool down = tree != nullptr && tree->header()->sortIndicatorOrder() == Qt::DescendingOrder;
+        const auto fixed = [down](int mine, int theirs) { return down ? mine > theirs : mine < theirs; };
+        // The Windows resources are no services: they keep the reference program's order.
+        const bool resources = parent() != nullptr && parent()->data(0, keyRole).toString() == resourcesKey;
+        if ((parent() == nullptr && other.parent() == nullptr) || resources) {
+            const int mine = data(0, rankRole).toInt();
+            const int theirs = other.data(0, rankRole).toInt();
+            if (mine != theirs || resources) {
+                return fixed(mine, theirs);
+            }
+        }
+        int order = 0;
+        if (column == portsColumn) {
+            const int mine = data(portsColumn, portRole).toInt();
+            const int theirs = other.data(portsColumn, portRole).toInt();
+            order = mine < theirs ? -1 : (mine > theirs ? 1 : 0);
+        } else if (column != nameColumn) {
+            order = text(column).localeAwareCompare(other.text(column));
+        }
+        if (order == 0) {
+            // Equal values by name, A to Z, whichever way the column is sorted.
+            const int byName = text(nameColumn).localeAwareCompare(other.text(nameColumn));
+            return column == nameColumn ? byName < 0 : fixed(byName, 0);
+        }
+        return order < 0;
+    }
+};
+
+// A button of a single icon that is as high and as wide as the Search field beside it.
+class SquareButton : public QToolButton
+{
+public:
+    explicit SquareButton(const QWidget* match)
+        : m_match(match)
+    {
+        setAutoRaise(true);
+        setFocusPolicy(Qt::TabFocus);
+    }
+
+    QSize sizeHint() const override
+    {
+        const int side = m_match->sizeHint().height();
+        return {side, side};
+    }
+    QSize minimumSizeHint() const override { return sizeHint(); }
+
+private:
+    const QWidget* m_match;
+};
 
 } // namespace
 
@@ -144,6 +274,8 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     , m_rename(new QPushButton(tr("Rename...")))
     , m_delete(new QPushButton(tr("Delete")))
     , m_search(new QLineEdit)
+    , m_expand(new SquareButton(m_search))
+    , m_collapse(new SquareButton(m_search))
     , m_load(new QPushButton(tr("Load profile...")))
     , m_save(new QPushButton(tr("Save profile...")))
     , m_tree(new QTreeWidget)
@@ -159,13 +291,29 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     m_search->setPlaceholderText(tr("Search"));
     m_search->setClearButtonEnabled(true);
     // Search is as wide as what is left beside Load profile... and Save profile..., not the whole row (the owner).
+    // Expand all and Collapse all first: they act on the list, as Search does (the owner, 1 December 2026).
+    m_expand->setToolTip(tr("Expand all"));
+    m_collapse->setToolTip(tr("Collapse all"));
+    showIcons();
     auto* searchRow = new QHBoxLayout;
+    searchRow->setSpacing(0);
+    searchRow->addWidget(m_expand);
+    searchRow->addWidget(m_collapse);
+    searchRow->addSpacing(style()->layoutSpacing(QSizePolicy::ToolButton, QSizePolicy::LineEdit, Qt::Horizontal));
     searchRow->addWidget(m_search, 1);
+    searchRow->addSpacing(style()->layoutSpacing(QSizePolicy::LineEdit, QSizePolicy::PushButton, Qt::Horizontal));
     searchRow->addWidget(m_load);
+    searchRow->addSpacing(style()->layoutSpacing(QSizePolicy::PushButton, QSizePolicy::PushButton, Qt::Horizontal));
     searchRow->addWidget(m_save);
     rows()->addLayout(searchRow);
-    m_tree->setHeaderHidden(true);
-    m_tree->setColumnCount(1);
+    // Columns under headers, as a mail program's list (the owner, 1 December 2026).
+    m_tree->setColumnCount(columnCount);
+    m_tree->setHeaderLabels({tr("Name"), tr("Ports"), tr("Protocol"), tr("Service type")});
+    m_tree->header()->setSectionsMovable(false);
+    m_tree->header()->setStretchLastSection(true);
+    m_tree->header()->setSectionResizeMode(QHeaderView::Interactive);
+    m_tree->setSortingEnabled(true);
+    m_tree->sortByColumn(nameColumn, Qt::AscendingOrder);
     m_tree->setExpandsOnDoubleClick(false);
     m_tree->setSelectionMode(QAbstractItemView::NoSelection);
     auto* delegate = new SomeTickedDelegate(m_tree);
@@ -224,6 +372,21 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
         }
     });
     connect(m_search, &QLineEdit::textChanged, this, &ProfilesSection::search);
+    // A column the person made wider or narrower stays so; until then the columns follow the list's width. Service
+    // type is stretched by the list itself, never dragged.
+    connect(m_tree->header(), &QHeaderView::sectionResized, this, [this](int column) {
+        m_columnsDragged = m_columnsDragged || (!m_fitting && column != typeColumn);
+    });
+    connect(m_expand, &QToolButton::clicked, this, [this] { openGroups(true); });
+    connect(m_collapse, &QToolButton::clicked, this, [this] { openGroups(false); });
+    // The rows are as high as the scale draws them; the columns start out as wide as their values again.
+    whenScaled(this, [this] {
+        const int side = style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, this);
+        m_expand->setIconSize({side, side});
+        m_collapse->setIconSize({side, side});
+        m_columnsDragged = false;
+        fitColumns();
+    });
     connect(m_tree, &QTreeWidget::itemChanged, this, [this] {
         m_tickChanged = true;
         if (!m_building) {
@@ -238,12 +401,22 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
         m_tickChanged = false;
     });
     m_tree->viewport()->installEventFilter(this);
+    m_tree->installEventFilter(this);
     connect(m_draft.get(), &ScanSetupDraft::servicesChanged, this, &ProfilesSection::buildTree);
     connect(m_draft.get(), &ScanSetupDraft::profilesChanged, this, [this] { fillChoice(shownProfile()); });
 }
 
 bool ProfilesSection::eventFilter(QObject* watched, QEvent* event)
 {
+    // A list shown again may hold services changed meanwhile in Settings > Services.
+    if ((watched == m_tree->viewport() && event->type() == QEvent::Resize)
+        || (watched == m_tree && event->type() == QEvent::Show)) {
+        fitColumns();
+    }
+    // The list has its new colours only when it hears of the theme itself; the section hears of it before.
+    if (watched == m_tree && event->type() == QEvent::PaletteChange) {
+        shadeGroups();
+    }
     if (event->type() != QEvent::MouseButtonPress) {
         return SettingsSection::eventFilter(watched, event);
     }
@@ -370,26 +543,40 @@ void ProfilesSection::buildTree()
         }
     }
     m_tree->clear();
+    // Sorted once, when every row has what it sorts by.
+    m_tree->setSortingEnabled(false);
     if (profile == nullptr) {
+        m_tree->setSortingEnabled(true);
         m_building = false;
         showButtons();
         return;
     }
     const bool all = profile->isAllServices();
     const auto tick = [](QTreeWidgetItem* item, bool on) { item->setCheckState(0, on ? Qt::Checked : Qt::Unchecked); };
-    const auto groupItem = [this, &open](const QString& key, const QString& name) {
-        auto* item = new QTreeWidgetItem(m_tree, {name});
+    int rank = 0;
+    // A group is one row across the whole list, on a grey band (shadeGroups).
+    const auto groupItem = [this, &open, &rank](const QString& key, const QString& name) {
+        auto* item = new ProfileItem(m_tree, {name});
         item->setData(0, keyRole, key);
+        item->setData(0, rankRole, rank++);
+        item->setData(0, groupRole, true);
         item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsUserCheckable | Qt::ItemIsAutoTristate);
+        item->setFirstColumnSpanned(true);
         item->setExpanded(open.contains(key));
         return item;
     };
-    const auto serviceItem = [&](QTreeWidgetItem* parent, const QString& key, const QString& text, bool on) {
-        auto* item = parent != nullptr ? new QTreeWidgetItem(parent, {text}) : new QTreeWidgetItem(m_tree, {text});
+    const auto serviceItem = [&](QTreeWidgetItem* parent, const QString& key, const QStringList& texts, bool on) {
+        auto* item = parent != nullptr ? new ProfileItem(parent, texts) : new ProfileItem(m_tree, texts);
         item->setData(0, keyRole, key);
+        item->setData(0, rankRole, rank);
         item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsUserCheckable | Qt::ItemNeverHasChildren);
         tick(item, on);
         return item;
+    };
+    const auto addService = [&](QTreeWidgetItem* parent, const ServiceEntry& service) {
+        QTreeWidgetItem* item = serviceItem(parent, service.key, columns(service),
+                                            all || profile->services.contains(service.key));
+        item->setData(portsColumn, portRole, service.lines.isEmpty() ? 0 : firstPort(service.lines.first().ports));
     };
     // The Windows resources first: they are no services and are always there.
     QTreeWidgetItem* resources = groupItem(resourcesKey, tr("Windows resources"));
@@ -397,22 +584,26 @@ void ProfilesSection::buildTree()
                                      tr("Date, time, time zone")};
     const bool resourceTicks[] = {profile->shares, profile->netbiosGroup, profile->user, profile->date};
     for (int at = 0; at < 4; ++at) {
-        serviceItem(resources, QLatin1String(resourceKeys[at]), resourceNames[at], resourceTicks[at]);
+        serviceItem(resources, QLatin1String(resourceKeys[at]), {resourceNames[at]}, resourceTicks[at])
+            ->setData(0, rankRole, at);
     }
     const ServiceList& list = m_draft->services();
     for (const ServiceGroupEntry& group : list.sortedGroups()) {
         QTreeWidgetItem* item = groupItem(group.key, group.name);
         for (const ServiceEntry& service : list.servicesIn(group.key)) {
-            serviceItem(item, service.key, caption(service), all || profile->services.contains(service.key));
+            addService(item, service);
         }
         if (item->childCount() == 0) {
             // A group without services has nothing to tick.
             item->setFlags(Qt::ItemIsEnabled);
         }
     }
+    // The services outside any group share the last place, and are sorted among themselves.
     for (const ServiceEntry& service : list.servicesIn({})) {
-        serviceItem(nullptr, service.key, caption(service), all || profile->services.contains(service.key));
+        addService(nullptr, service);
     }
+    shadeGroups();
+    m_tree->setSortingEnabled(true);
     // All services ticks every service, always: nothing to change but the resources.
     for (int at = 1; at < m_tree->topLevelItemCount() && all; ++at) {
         m_tree->topLevelItem(at)->setDisabled(true);
@@ -424,6 +615,7 @@ void ProfilesSection::buildTree()
     m_building = false;
     search(m_search->text());
     showButtons();
+    fitColumns();
 }
 
 void ProfilesSection::ticked()
@@ -473,17 +665,26 @@ void ProfilesSection::search(const QString& text)
 {
     forgetCycle();
     const QString wanted = text.trimmed();
+    // Every column counts: "3306" finds MySQL.
+    const auto matches = [&wanted](const QTreeWidgetItem* item) {
+        for (int column = 0; column < columnCount; ++column) {
+            if (item->text(column).contains(wanted, Qt::CaseInsensitive)) {
+                return true;
+            }
+        }
+        return false;
+    };
     for (int at = 0; at < m_tree->topLevelItemCount(); ++at) {
         QTreeWidgetItem* top = m_tree->topLevelItem(at);
         if (top->childCount() == 0) {
-            top->setHidden(!wanted.isEmpty() && !top->text(0).contains(wanted, Qt::CaseInsensitive));
+            top->setHidden(!wanted.isEmpty() && !matches(top));
             continue;
         }
         const bool groupMatches = top->text(0).contains(wanted, Qt::CaseInsensitive);
         bool anyShown = false;
         for (int child = 0; child < top->childCount(); ++child) {
             QTreeWidgetItem* item = top->child(child);
-            const bool shown = wanted.isEmpty() || groupMatches || item->text(0).contains(wanted, Qt::CaseInsensitive);
+            const bool shown = wanted.isEmpty() || groupMatches || matches(item);
             item->setHidden(!shown);
             anyShown = anyShown || shown;
         }
@@ -492,6 +693,85 @@ void ProfilesSection::search(const QString& text)
             top->setExpanded(anyShown);
         }
     }
+}
+
+void ProfilesSection::openGroups(bool open)
+{
+    // Only the groups shown: while a search is typed in, the others stay as they are.
+    for (int at = 0; at < m_tree->topLevelItemCount(); ++at) {
+        QTreeWidgetItem* top = m_tree->topLevelItem(at);
+        if (top->childCount() > 0 && !top->isHidden()) {
+            top->setExpanded(open);
+        }
+    }
+}
+
+void ProfilesSection::shadeGroups()
+{
+    // The text's colour over the list's at a tenth: light grey on white, a lighter grey on the dark theme.
+    const QPalette& palette = m_tree->palette();
+    const QColor base = palette.color(QPalette::Base);
+    const QColor text = palette.color(QPalette::Text);
+    constexpr double share = 0.1;
+    const QColor band = QColor::fromRgbF(static_cast<float>(base.redF() + (text.redF() - base.redF()) * share),
+                                         static_cast<float>(base.greenF() + (text.greenF() - base.greenF()) * share),
+                                         static_cast<float>(base.blueF() + (text.blueF() - base.blueF()) * share));
+    for (int at = 0; at < m_tree->topLevelItemCount(); ++at) {
+        QTreeWidgetItem* top = m_tree->topLevelItem(at);
+        if (top->data(0, groupRole).toBool()) {
+            top->setBackground(0, band);
+        }
+    }
+}
+
+void ProfilesSection::showIcons()
+{
+    m_expand->setIcon(toolbarIcon(QStringLiteral("expand-all")));
+    m_collapse->setIcon(toolbarIcon(QStringLiteral("collapse-all")));
+}
+
+void ProfilesSection::fitColumns()
+{
+    // Fitted again at every change of the list's width, the scroll bar coming or going included.
+    const int room = m_tree->viewport()->width();
+    if (m_columnsDragged || !m_tree->isVisible() || room <= 0 || m_tree->topLevelItemCount() == 0) {
+        return;
+    }
+    // Ports, Protocol and Service type as wide as their widest value, all of them, folded or not; Ports at most a
+    // third of the list. Service type takes what is left; Name the rest.
+    const int margin = 2 * (style()->pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, m_tree) + 1);
+    const QFontMetrics metrics = m_tree->fontMetrics();
+    int widths[columnCount] = {};
+    for (int column = portsColumn; column < columnCount; ++column) {
+        widths[column] = m_tree->header()->sectionSizeHint(column);
+    }
+    for (QTreeWidgetItemIterator each(m_tree); *each != nullptr; ++each) {
+        if ((*each)->data(0, groupRole).toBool()) {
+            continue;
+        }
+        for (int column = portsColumn; column < columnCount; ++column) {
+            widths[column] = std::max(widths[column], metrics.horizontalAdvance((*each)->text(column)) + margin);
+        }
+    }
+    widths[portsColumn] = std::min(widths[portsColumn], room / 3);
+    // The stretched last column never gets narrower than the header's usual width.
+    widths[typeColumn] = std::max(widths[typeColumn], m_tree->header()->defaultSectionSize());
+    m_fitting = true;
+    m_tree->setColumnWidth(portsColumn, widths[portsColumn]);
+    m_tree->setColumnWidth(protocolColumn, widths[protocolColumn]);
+    m_tree->setColumnWidth(nameColumn,
+                           std::max(room - widths[portsColumn] - widths[protocolColumn] - widths[typeColumn],
+                                    m_tree->header()->sectionSizeHint(nameColumn)));
+    m_fitting = false;
+}
+
+void ProfilesSection::changeEvent(QEvent* event)
+{
+    if (event->type() == QEvent::PaletteChange) {
+        // The theme changed: the icons follow it (the grey of the groups follows the list's own change).
+        showIcons();
+    }
+    SettingsSection::changeEvent(event);
 }
 
 void ProfilesSection::showButtons()

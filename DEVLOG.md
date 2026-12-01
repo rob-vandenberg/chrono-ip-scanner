@@ -211,3 +211,14 @@ Load profile and Save profile carry the services along; Services has two columns
 section starts and ends on the lines of the list of sections. Measured at 31 scales in both themes. Tests:
 test_scan_profiles, test_profile_settings, test_service_settings, test_scan, test_service_list, test_services,
 test_settings_window. Reviewers: round 1 nothing real; the file name proposed for a profile with "/" in its name now uses "-".
+
+## 1 December 2026: the Profiles list in columns (1.0.42)
+
+Changelist K (D-010). The list of Settings > Profiles has the columns Name, Ports, Protocol and Service type under
+headers, with the groups as full-width bold rows on a grey band, like the date groups of a mail program. A click on
+a header sorts the services inside each group; the groups keep their order. The columns fit the list's width until
+the person drags one; a cut-off value shows whole in a tooltip. Search looks in every column. Two icon buttons,
+Expand all and Collapse all, stand left of the Search field. Pictures at 100% and 200% in both themes. Tests:
+test_profile_settings, test_scan_profiles. Reviewers: four rounds. Fixed on their findings: the grey band now
+follows a theme switch, the list is sorted once after it is built, the columns fit again when the list is shown,
+the Windows resources keep their order, equal values stay A to Z both ways. Round 4 found nothing real.
