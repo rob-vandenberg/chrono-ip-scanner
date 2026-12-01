@@ -54,9 +54,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.0.44
+// section_profiles.cpp 1.0.45
 
 // --- Version history ----------------------------------------------------
+// v1.0.45: The Expand/Collapse button in a header cell of its own, with the dividing line
 // v1.0.44: The Expand/Collapse button shows the double-arrow icon
 // v1.0.43: Expand/Collapse in the header; full rows chosen; groups remembered open or closed; columns always the
 //          list's width; a double-click opens a service in Settings > Services
@@ -288,7 +289,7 @@ protected:
             QHeaderView::paintSection(painter, rect, logicalIndex);
             return;
         }
-        // The section across its whole width, its word and sort arrow right of the button.
+        // The button's cell of its own, with the style's dividing line; the section's word and sort arrow right of it.
         QStyleOptionHeader option;
         initStyleOption(&option);
         initStyleOptionForIndex(&option, logicalIndex);
@@ -296,6 +297,10 @@ protected:
         QStyleOptionHeader bare = option;
         bare.text.clear();
         bare.sortIndicator = QStyleOptionHeader::None;
+        const int corner = qMin(m_tree->indentation(), rect.width());
+        bare.rect = QRect(rect.left(), rect.top(), corner, rect.height());
+        style()->drawControl(QStyle::CE_Header, &bare, painter, this);
+        bare.rect = rect.adjusted(corner, 0, 0, 0);
         style()->drawControl(QStyle::CE_Header, &bare, painter, this);
         QStyleOptionHeader shifted = option;
         shifted.rect = rect.adjusted(m_tree->indentation(), 0, 0, 0);

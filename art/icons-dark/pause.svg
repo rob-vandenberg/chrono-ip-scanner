@@ -1,4 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-  <!-- SPDX-License-Identifier: AGPL-3.0-only; Copyright (C) 2026 Rob Vandenberg -->
-  <path d="M6 4H10V20H6ZM14 4H18V20H14Z" fill="#2f7fd0"/>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24" height="24" viewBox="0 0 24 24">
+  <title>pause.svg</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path d="M6 5.5 C6 4.395 6.895 3.5 8 3.5 C9.105 3.5 10 4.395 10 5.5 L10 18.5 C10 19.605 9.105 20.5 8 20.5 C6.895 20.5 6 19.605 6 18.5 Z" fill="#2f7fd0"/>
+    <path d="M14 5.5 C14 4.395 14.895 3.5 16 3.5 C17.105 3.5 18 4.395 18 5.5 L18 18.5 C18 19.605 17.105 20.5 16 20.5 C14.895 20.5 14 19.605 14 18.5 Z" fill="#2f7fd0"/>
+  </g>
 </svg>

@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.0.44.
+Version 1.0.45.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -12,6 +12,6 @@ services are one list the person changes (Settings > Services, with service type
 saved to and loaded from files with their services, and Settings > Services has two columns with the profiles each
 service is ticked in (D-009). From 1.0.42 the Profiles list has columns (Name, Ports, Protocol, Service type), sorted
 by a click on a header (D-010); from 1.0.43 its groups are remembered open or closed, its columns always fill the
-list, and a double-click shows a service in Settings > Services (D-011); from 1.0.44 its Expand/Collapse button shows the double-arrow icon.
+list, and a double-click shows a service in Settings > Services (D-011); from 1.0.44 its Expand/Collapse button shows the double-arrow icon, from 1.0.45 as two plain triangles in a header cell of its own.
 The application requirements in Part A are the finished version of 30 November 2026; the Help menu and the About box
 follow them (D-005).

@@ -237,3 +237,10 @@ test_service_settings, test_settings_window, test_artwork, test_scan_profiles.
 The Expand/Collapse button in the header of the Profiles list showed the tree icon with plus and minus
 (expand-collapse-all.svg); the owner had asked for the double-arrow icon (Q69). It now shows
 art/icons-*/expand-collapse.svg. Tests: test_artwork, test_profile_settings.
+
+## 1 December 2026: the Expand/Collapse button in a cell of its own (1.0.45)
+
+The header painted the Name section across the button, so the dividing line between the button and Name that
+the owner's mockup shows was missing. The button's area is now painted as a header cell of its own. The
+owner asked for triangles, not arrows: the stems are gone from art/icons-*/expand-collapse.svg. Tests:
+test_profile_settings, test_artwork.
