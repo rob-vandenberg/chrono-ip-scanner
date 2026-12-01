@@ -413,14 +413,20 @@ The chrono Settings window (Part A, section 5), opened by Settings > Options....
          first, none narrower than its header; a wider or narrower window keeps every column's share. A value that
          is cut off ends in "..." and shows whole when the pointer rests on it.
       4. Search looks in every column: "3306" finds MySQL.
-      5. A button in the header's corner, left of Name and above the fold arrows, with the owner's icon (a small
-         tree with a green plus and a red minus) and the tooltip "Expand/Collapse": when a group shown is closed
+      5. A button in the header's corner, above the fold arrows, in a header cell of its own, with the owner's icon
+         (two plain triangles, one up, one down) and the tooltip "Expand/Collapse": when a group shown is closed
          it opens every group shown, else it closes them; while a search is typed in, only the groups shown.
       6. Each group opens as the person left it, kept in the settings file; the first time, and for a new group,
          open. A search opens the groups with matches only while it lasts.
       7. A click chooses the whole row. A double-click on a service's Name, Ports, Protocol or Service type cell
          (not on its tick box or left of it) shows Settings > Services with that service chosen and its fields
          filled in; a Windows resource and a group do nothing more.
+      8. Hide unused: a button right of Expand/Collapse, in a header cell of its own, with the owner's eye icon and
+         the tooltip "Hide unused". Pushed in, its cell is drawn pressed in and every service and Windows resource
+         without a tick is hidden, and every group left without a row; a second click shows everything again.
+         Search works together with it. A tick taken off while it is pushed in keeps its row until the list is
+         shown again (the button, another profile, a search). It stays pushed in for every profile and is kept in
+         the settings file; the first time it is out.
    2. A click on a group's "–" box (or Space on it) ticks all its services, the next click none, the next gives
       back the ticks it had, and round again, until something else is clicked; a group that was ticked or empty
       only goes between ticked and empty.

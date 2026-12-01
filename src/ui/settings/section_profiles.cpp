@@ -54,9 +54,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.0.45
+// section_profiles.cpp 1.0.46
 
 // --- Version history ----------------------------------------------------
+// v1.0.46: Hide unused: a button in a header cell of its own, pressed in while the unused services are hidden
 // v1.0.45: The Expand/Collapse button in a header cell of its own, with the dividing line
 // v1.0.44: The Expand/Collapse button shows the double-arrow icon
 // v1.0.43: Expand/Collapse in the header; full rows chosen; groups remembered open or closed; columns always the
@@ -258,27 +259,35 @@ public:
         : QHeaderView(Qt::Horizontal, tree)
         , m_tree(tree)
         , m_button(new QToolButton(this))
+        , m_eye(new CellButton(this))
     {
         m_button->setAutoRaise(true);
         m_button->setFocusPolicy(Qt::NoFocus);
+        m_eye->setCheckable(true);
+        m_eye->setFocusPolicy(Qt::NoFocus);
+        // Pushed in or out: the header draws its cell so (the owner's mockups, 1 December 2026).
+        connect(m_eye, &QToolButton::toggled, viewport(), [this] { viewport()->update(); });
         // As the header a tree has of itself.
         setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     }
 
     QToolButton* button() const { return m_button; }
+    QToolButton* eye() const { return m_eye; }
 
 protected:
     void resizeEvent(QResizeEvent* event) override
     {
         QHeaderView::resizeEvent(event);
-        m_button->setGeometry(0, 0, m_tree->indentation(), height());
+        const int cell = m_tree->indentation();
+        m_button->setGeometry(0, 0, cell, height());
+        m_eye->setGeometry(cell, 0, cell, height());
     }
 
     QSize sectionSizeFromContents(int logicalIndex) const override
     {
         QSize size = QHeaderView::sectionSizeFromContents(logicalIndex);
         if (logicalIndex == 0) {
-            size.rwidth() += m_tree->indentation();
+            size.rwidth() += 2 * m_tree->indentation();
         }
         return size;
     }
@@ -289,7 +298,8 @@ protected:
             QHeaderView::paintSection(painter, rect, logicalIndex);
             return;
         }
-        // The button's cell of its own, with the style's dividing line; the section's word and sort arrow right of it.
+        // Each button in a cell of its own, with the style's dividing lines, the eye's pressed in while it is on; the
+        // section's word and sort arrow right of them.
         QStyleOptionHeader option;
         initStyleOption(&option);
         initStyleOptionForIndex(&option, logicalIndex);
@@ -297,13 +307,27 @@ protected:
         QStyleOptionHeader bare = option;
         bare.text.clear();
         bare.sortIndicator = QStyleOptionHeader::None;
-        const int corner = qMin(m_tree->indentation(), rect.width());
-        bare.rect = QRect(rect.left(), rect.top(), corner, rect.height());
-        style()->drawControl(QStyle::CE_Header, &bare, painter, this);
-        bare.rect = rect.adjusted(corner, 0, 0, 0);
+        // The button cells are never pressed with the Name section; only the eye's, by its own state.
+        QStyleOptionHeader corner = bare;
+        corner.state &= ~(QStyle::State_Sunken | QStyle::State_On | QStyle::State_MouseOver);
+        const int cell = qMin(m_tree->indentation(), rect.width() / 2);
+        corner.rect = QRect(rect.left(), rect.top(), cell, rect.height());
+        style()->drawControl(QStyle::CE_Header, &corner, painter, this);
+        QStyleOptionHeader eyeCell = corner;
+        eyeCell.rect = QRect(rect.left() + cell, rect.top(), cell, rect.height());
+        if (m_eye->isChecked()) {
+            eyeCell.state |= QStyle::State_Sunken | QStyle::State_On;
+        }
+        style()->drawControl(QStyle::CE_Header, &eyeCell, painter, this);
+        if (m_eye->isChecked()) {
+            // The style draws a pressed section as a released one: the cell darker inside its lines, as the owner's
+            // mockup shows it pushed in.
+            painter->fillRect(eyeCell.rect.adjusted(0, 0, -1, -1), palette().color(QPalette::Button).darker(125));
+        }
+        bare.rect = rect.adjusted(2 * cell, 0, 0, 0);
         style()->drawControl(QStyle::CE_Header, &bare, painter, this);
         QStyleOptionHeader shifted = option;
-        shifted.rect = rect.adjusted(m_tree->indentation(), 0, 0, 0);
+        shifted.rect = rect.adjusted(2 * cell, 0, 0, 0);
         QStyleOptionHeader label = shifted;
         label.rect = style()->subElementRect(QStyle::SE_HeaderLabel, &shifted, this);
         style()->drawControl(QStyle::CE_HeaderLabel, &label, painter, this);
@@ -315,8 +339,25 @@ protected:
     }
 
 private:
+    // Only the icon: the header draws the cell, pressed in or out.
+    class CellButton : public QToolButton
+    {
+    public:
+        using QToolButton::QToolButton;
+
+    protected:
+        void paintEvent(QPaintEvent*) override
+        {
+            QPainter painter(this);
+            const QSize size = iconSize();
+            const QRect place(QPoint((width() - size.width()) / 2, (height() - size.height()) / 2), size);
+            icon().paint(&painter, place, Qt::AlignCenter, isEnabled() ? QIcon::Normal : QIcon::Disabled);
+        }
+    };
+
     const QTreeView* m_tree;
     QToolButton* m_button;
+    QToolButton* m_eye;
 };
 
 // Load profile... and Save profile... are as wide as each other.
@@ -338,6 +379,7 @@ public:
 };
 
 const QString closedGroupsKey = QStringLiteral("profiles/closed-groups");
+const QString hideUnusedKey = QStringLiteral("profiles/hide-unused");
 
 } // namespace
 
@@ -382,6 +424,11 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     m_tree->setHeader(header);
     m_toggle = header->button();
     m_toggle->setToolTip(tr("Expand/Collapse"));
+    // Hide unused: the services without a tick out of sight while it is pushed in; kept for the next time (the
+    // owner, 1 December 2026).
+    m_hideUnused = header->eye();
+    m_hideUnused->setToolTip(tr("Hide unused"));
+    m_hideUnused->setChecked(m_settings.value(hideUnusedKey, false).toBool());
     showIcons();
     m_tree->setColumnCount(columnCount);
     m_tree->setHeaderLabels({tr("Name"), tr("Ports"), tr("Protocol"), tr("Service type")});
@@ -456,6 +503,10 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     connect(m_search, &QLineEdit::textChanged, this, &ProfilesSection::search);
     connect(m_tree->header(), &QHeaderView::sectionResized, this, &ProfilesSection::spreadColumns);
     connect(m_toggle, &QToolButton::clicked, this, &ProfilesSection::toggleGroups);
+    connect(m_hideUnused, &QToolButton::toggled, this, [this](bool on) {
+        m_settings.setValue(hideUnusedKey, on);
+        search(m_search->text());
+    });
     // Only the person opens and closes groups for good; a search does it only while it lasts.
     connect(m_tree, &QTreeWidget::itemExpanded, this, [this](QTreeWidgetItem* item) { rememberGroup(item, true); });
     connect(m_tree, &QTreeWidget::itemCollapsed, this, [this](QTreeWidgetItem* item) { rememberGroup(item, false); });
@@ -463,6 +514,7 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     whenScaled(this, [this] {
         const int side = style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, this);
         m_toggle->setIconSize({side, side});
+        m_hideUnused->setIconSize({side, side});
         m_columnsFitted = false;
         fitColumns();
     });
@@ -755,17 +807,23 @@ void ProfilesSection::search(const QString& text)
         }
         return false;
     };
+    // Hide unused: only what has a tick. A tick taken off later keeps its row until the list is shown again, so a
+    // slip of the mouse can be put right at once (the owner, Q78).
+    const bool hideUnused = m_hideUnused->isChecked();
+    const auto used = [hideUnused](const QTreeWidgetItem* item) {
+        return !hideUnused || ((item->flags() & Qt::ItemIsUserCheckable) && item->checkState(0) != Qt::Unchecked);
+    };
     for (int at = 0; at < m_tree->topLevelItemCount(); ++at) {
         QTreeWidgetItem* top = m_tree->topLevelItem(at);
         if (top->childCount() == 0) {
-            top->setHidden(!wanted.isEmpty() && !matches(top));
+            top->setHidden((!wanted.isEmpty() && !matches(top)) || !used(top));
             continue;
         }
         const bool groupMatches = top->text(0).contains(wanted, Qt::CaseInsensitive);
         bool anyShown = false;
         for (int child = 0; child < top->childCount(); ++child) {
             QTreeWidgetItem* item = top->child(child);
-            const bool shown = wanted.isEmpty() || groupMatches || matches(item);
+            const bool shown = (wanted.isEmpty() || groupMatches || matches(item)) && used(item);
             item->setHidden(!shown);
             anyShown = anyShown || shown;
         }
@@ -881,6 +939,7 @@ void ProfilesSection::shadeGroups()
 void ProfilesSection::showIcons()
 {
     m_toggle->setIcon(toolbarIcon(QStringLiteral("expand-collapse")));
+    m_hideUnused->setIcon(toolbarIcon(QStringLiteral("eye")));
 }
 
 void ProfilesSection::fitColumns()

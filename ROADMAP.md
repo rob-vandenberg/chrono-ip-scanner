@@ -33,3 +33,4 @@ says; the release script runs at the end, when the owner says.
 | L | 1.0.43 | Profiles list second round: Expand/Collapse in the header, remembered groups, columns always fill, double-click to Services (D-011) | **done** |
 | M | 1.0.44 | The Expand/Collapse button shows the double-arrow icon the owner asked for | **done** |
 | N | 1.0.45 | The Expand/Collapse button in a header cell of its own, with the dividing line before Name; its icon two plain triangles | **done** |
+| O | 1.0.46 | Hide unused in the Profiles list: an eye button in the header hides the services without a tick (D-012) | **done** |

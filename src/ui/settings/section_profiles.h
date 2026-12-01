@@ -25,9 +25,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.h 1.0.43
+// section_profiles.h 1.0.46
 
 // --- Version history ----------------------------------------------------
+// v1.0.46: Hide unused in the header
 // v1.0.43: Expand/Collapse in the header, groups remembered, columns the list's width, serviceOpened
 // v1.0.42: Columns, sorting, Expand all and Collapse all
 // v1.0.41: A "–" box goes On, Off and back to its own ticks; Load profile and Save profile
@@ -85,6 +86,7 @@ private:
     void fillChoice(const QString& select);
     void buildTree();
     void ticked();
+    // Shows what matches the search and, while Hide unused is pushed in, only what has a tick.
     void search(const QString& text);
     void showButtons();
     QString nameProblem(const QString& name, const QString& except) const;
@@ -113,6 +115,7 @@ private:
     QPushButton* m_save;
     QTreeWidget* m_tree;
     QToolButton* m_toggle = nullptr;
+    QToolButton* m_hideUnused = nullptr; // pushed in: the services without a tick are hidden
     QLabel* m_note;
     bool m_building = false;
     bool m_columnsFitted = false;

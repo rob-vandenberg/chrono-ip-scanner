@@ -13,3 +13,4 @@ One short file per decision: `decisions/D-nnn.md`.
 9. [D-009](decisions/D-009.md): the Profiles and Services sections reworked.
 10. [D-010](decisions/D-010.md): the Profiles list in columns.
 11. [D-011](decisions/D-011.md): the Profiles list, second round.
+12. [D-012](decisions/D-012.md): Hide unused in the Profiles list.

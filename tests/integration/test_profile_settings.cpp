@@ -43,9 +43,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_profile_settings.cpp 1.0.43
+// test_profile_settings.cpp 1.0.46
 
 // --- Version history ----------------------------------------------------
+// v1.0.46: Hide unused
 // v1.0.43: Expand/Collapse, groups remembered, columns the list's width, double-click, whole rows
 // v1.0.42: The list in columns, sorted by a click on a header; Expand all and Collapse all
 // v1.0.41: All services last; a "–" box goes round three steps; Save profile and Load profile
@@ -193,6 +194,9 @@ private slots:
     void a_double_click_on_a_service_opens_it_in_services();
     void a_click_selects_the_whole_row();
     void the_grey_of_the_groups_follows_a_theme_switch();
+    void hide_unused_hides_the_services_without_a_tick_and_the_groups_left_empty();
+    void hide_unused_works_with_the_search_and_stays_for_other_profiles_and_the_next_time();
+    void a_tick_taken_off_while_hidden_keeps_its_row_until_the_list_is_shown_again();
 
 private:
     ProfilesSection* section(SettingsWindow& window) const;
@@ -728,6 +732,72 @@ void TestProfileSettings::the_grey_of_the_groups_follows_a_theme_switch()
     QVERIFY(band() > tree(window)->palette().color(QPalette::Base).lightness());
     m_appearance->setTheme(Theme::Light);
     QTRY_VERIFY(band() > 200 && band() < 255);
+}
+
+void TestProfileSettings::hide_unused_hides_the_services_without_a_tick_and_the_groups_left_empty()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    QTreeWidget* view = tree(window);
+    QToolButton* eye = iconButton(section(window), QStringLiteral("Hide unused"));
+    QVERIFY(eye != nullptr);
+    QVERIFY(eye->isCheckable());
+    QVERIFY(!eye->isChecked());
+    QVERIFY(!find(view, QStringLiteral("MongoDB (27017)"))->isHidden());
+    eye->click();
+    QVERIFY(eye->isChecked());
+    // Default ticks the shares, the NetBIOS group and FTP among others; nothing of Databases.
+    QVERIFY(!find(view, QStringLiteral("Shared folders and printers"))->isHidden());
+    QVERIFY(find(view, QStringLiteral("Active user name"))->isHidden());
+    QVERIFY(!find(view, QStringLiteral("FTP (21)"))->isHidden());
+    QVERIFY(find(view, QStringLiteral("NFS (2049)"))->isHidden());
+    QVERIFY(!find(view, QStringLiteral("File transfer"))->isHidden());
+    QVERIFY(find(view, QStringLiteral("MongoDB (27017)"))->isHidden());
+    QVERIFY(find(view, QStringLiteral("Databases"))->isHidden());
+    // Released: everything again.
+    eye->click();
+    QVERIFY(!eye->isChecked());
+    QVERIFY(!find(view, QStringLiteral("Databases"))->isHidden());
+    QVERIFY(!find(view, QStringLiteral("MongoDB (27017)"))->isHidden());
+    QVERIFY(!find(view, QStringLiteral("Active user name"))->isHidden());
+}
+
+void TestProfileSettings::hide_unused_works_with_the_search_and_stays_for_other_profiles_and_the_next_time()
+{
+    {
+        SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+        QTreeWidget* view = tree(window);
+        iconButton(section(window), QStringLiteral("Hide unused"))->click();
+        auto* field = section(window)->findChild<QLineEdit*>();
+        field->setText(QStringLiteral("ftp"));
+        QVERIFY(!find(view, QStringLiteral("FTP (21)"))->isHidden());
+        QVERIFY(find(view, QStringLiteral("FTPS (990)"))->isHidden());
+        field->clear();
+        QVERIFY(find(view, QStringLiteral("MongoDB (27017)"))->isHidden());
+        // Another profile: still hidden.
+        QCOMPARE(section(window)->addProfile(QStringLiteral("Second")), QString());
+        section(window)->showProfile(defaultProfileKey);
+        QVERIFY(find(view, QStringLiteral("MongoDB (27017)"))->isHidden());
+    }
+    SettingsWindow again({.settings = *m_settings, .appearance = *m_appearance});
+    QVERIFY(iconButton(section(again), QStringLiteral("Hide unused"))->isChecked());
+    QVERIFY(find(tree(again), QStringLiteral("MongoDB (27017)"))->isHidden());
+}
+
+void TestProfileSettings::a_tick_taken_off_while_hidden_keeps_its_row_until_the_list_is_shown_again()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    QTreeWidget* view = tree(window);
+    QToolButton* eye = iconButton(section(window), QStringLiteral("Hide unused"));
+    eye->click();
+    QTreeWidgetItem* ftp = find(view, QStringLiteral("FTP (21)"));
+    ftp->setCheckState(0, Qt::Unchecked);
+    QVERIFY(!ftp->isHidden());
+    // A slip: ticked again on the spot.
+    ftp->setCheckState(0, Qt::Checked);
+    ftp->setCheckState(0, Qt::Unchecked);
+    eye->click();
+    eye->click();
+    QVERIFY(find(view, QStringLiteral("FTP (21)"))->isHidden());
 }
 
 #include "test_profile_settings.moc"

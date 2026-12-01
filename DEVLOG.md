@@ -244,3 +244,11 @@ The header painted the Name section across the button, so the dividing line betw
 the owner's mockup shows was missing. The button's area is now painted as a header cell of its own. The
 owner asked for triangles, not arrows: the stems are gone from art/icons-*/expand-collapse.svg. Tests:
 test_profile_settings, test_artwork.
+
+## 1 December 2026: Hide unused in the Profiles list (1.0.46)
+
+A second button in the Profiles list's header, right of Expand/Collapse, in a cell of its own with the owner's eye
+icon (D-012). Pushed in, its cell is drawn pressed in and the services and Windows resources without a tick are
+hidden, with the groups left empty; a tick taken off keeps its row until the list is shown again. Kept in the
+settings file. REQUIREMENTS.md B10.3.1 item 5 now names the double-arrow icon. Tests: test_profile_settings,
+test_artwork.
