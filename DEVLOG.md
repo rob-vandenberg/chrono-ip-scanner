@@ -370,3 +370,19 @@ inside its widget (25), as before. The README's two Settings pictures retaken. T
 test_service_settings, test_profile_settings. Reviewers: three rounds; round 1 found the scroll bar against the
 window's edge (the margin was first kept inside the section), round 2 the strip over the page's scroll bar; both
 fixed; round 3 nothing real.
+
+## 2 December 2026: Frames at every scale, column shares kept (1.0.59)
+
+Changelist V, from two screenshots of the owner. First: above 100% the right and bottom frame lines of the
+Profiles, Services list and the Search box were missing. Measured: missing at 105% and 150%, one pixel inside at
+200%. Cause: the style answered where a frame's contents go (SE_ShapedFrameContents) at 100% and enlarged the answer,
+and the rounding gave a frame of -1 pixel on the right and below, so every page and list stood a pixel outside its
+parent and was cut off; the frames themselves were also drawn at 100% into an enlarged painter. Both are now done at
+the real size (`scaled_style.cpp`); measured afterwards: the line on the last pixel at 100%, 105%, 150% and 200% in
+both themes. Second: after maximize and restore the columns lost their relative widths. Cause: the shares were taken
+again from the pixel widths at every resize, so a list narrower than Qt's least column widths changed them for good.
+Now each column keeps a share (together 100%), set only by the first fit and by a drag of an edge; a drag's shares are
+stored (`profiles/column-shares`, removed by Delete stored data). REQUIREMENTS.md B10.3.1, item 3 updated. Tests:
+test_settings_window (one new: frame lines at 105% and 150%; 200% does not fit the test's small screen),
+test_profile_settings (one new: shares through a narrow window, a drag remembered), test_main_window. Reviewers: one
+round, nothing real.

@@ -427,8 +427,11 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       3. Ports, Protocol and Service type start as wide as their values, Ports at most a third of the list; Name
          takes the rest. The columns always fill the list exactly, never with a horizontal scroll bar: dragging an
          edge changes the column left of it, and the columns right of it give or take the difference, the nearest
-         first, none narrower than its header; a wider or narrower window keeps every column's share. A value that
-         is cut off ends in "..." and shows whole when the pointer rests on it.
+         first, none narrower than its header. Each column has a share of the list's width, together 100%: only
+         the first fit and a drag of an edge set the shares, and a drag's shares are kept in the settings file
+         (Delete stored data removes them). A wider or narrower window, maximizing, restoring and another scale
+         keep every column's share. A value that is cut off ends in "..." and shows whole when the pointer rests
+         on it.
       4. Search looks in every column: "3306" finds MySQL.
       5. A button in the header's corner, above the fold arrows, in a header cell of its own, with the owner's icon
          (two plain triangles, one up, one down) and the tooltip "Expand/Collapse": when a group shown is closed

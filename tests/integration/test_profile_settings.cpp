@@ -45,9 +45,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_profile_settings.cpp 1.0.47
+// test_profile_settings.cpp 1.0.59
 
 // --- Version history ----------------------------------------------------
+// v1.0.59: The columns keep their shares through a narrow window, and a drag is remembered
 // v1.0.47: Profiles, Services: the profile's menu, the service window, Delete below the grid
 // v1.0.46: Hide unused
 // v1.0.43: Expand/Collapse, groups remembered, columns the list's width, double-click, whole rows
@@ -194,6 +195,7 @@ private slots:
     void the_open_groups_are_remembered_and_all_open_the_first_time();
     void a_search_opens_groups_only_while_it_lasts();
     void the_columns_always_fill_the_list_and_a_wider_column_narrows_the_next();
+    void the_columns_keep_their_shares_through_a_narrow_window_and_a_drag_is_remembered();
     void a_double_click_on_a_service_opens_its_window();
     void a_click_selects_the_whole_row();
     void the_grey_of_the_groups_follows_a_theme_switch();
@@ -680,6 +682,52 @@ void TestProfileSettings::the_columns_always_fill_the_list_and_a_wider_column_na
     // A narrower window: still exactly the list's width.
     window.resize(window.width() - 120, window.height());
     QTRY_COMPARE(total(), view->viewport()->width());
+}
+
+void TestProfileSettings::the_columns_keep_their_shares_through_a_narrow_window_and_a_drag_is_remembered()
+{
+    const QSize size(900, 560);
+    const auto widths = [](QTreeWidget* view) {
+        QList<int> each;
+        for (int column = 0; column < view->columnCount(); ++column) {
+            each.append(view->columnWidth(column));
+        }
+        return each;
+    };
+    QList<int> dragged;
+    {
+        SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+        window.showSection(settings_sections::profiles);
+        window.resize(size);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QTreeWidget* view = tree(window);
+        QTRY_COMPARE(view->columnWidth(0) + view->columnWidth(1) + view->columnWidth(2) + view->columnWidth(3),
+                     view->viewport()->width());
+        const QList<int> before = widths(view);
+        // Narrower than the columns' least widths, then back (the owner's screenshot of 1.0.58): nothing lost.
+        window.resize(200, size.height());
+        QTest::qWait(50);
+        window.resize(size);
+        QTRY_COMPARE(widths(view), before);
+        QVERIFY(!m_settings->contains(QStringLiteral("profiles/column-shares")));
+        // A drag of Ports' edge sets the shares and stores them.
+        view->header()->resizeSection(1, before.at(1) + 20);
+        dragged = widths(view);
+        QCOMPARE(m_settings->value(QStringLiteral("profiles/column-shares")).toList().size(), 4);
+        // A larger window and back: the dragged widths again.
+        window.resize(size.width() + 600, size.height() + 200);
+        QTest::qWait(50);
+        window.resize(size);
+        QTRY_COMPARE(widths(view), dragged);
+        window.reject();
+    }
+    SettingsWindow again({.settings = *m_settings, .appearance = *m_appearance});
+    again.showSection(settings_sections::profiles);
+    again.resize(size);
+    again.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&again));
+    QTRY_COMPARE(widths(tree(again)), dragged);
 }
 
 void TestProfileSettings::a_double_click_on_a_service_opens_its_window()

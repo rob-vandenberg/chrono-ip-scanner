@@ -32,9 +32,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 1.0.41
+// scaled_style.cpp 1.0.59
 
 // --- Version history ----------------------------------------------------
+// v1.0.59: The frames of lists and text boxes drawn and placed at their real size
 // v1.0.41: Tick boxes outlined too when the program is light on a desktop that reports dark
 // v0.0.28: Our own Yes, No and Close icons too
 // v0.0.23: The tab bar scaled once; a tool button's icon and word centred at their real size; own OK and
@@ -257,6 +258,11 @@ bool isDrawnDirectly(QStyle::PrimitiveElement element)
     case QStyle::PE_IndicatorRadioButton:
     case QStyle::PE_IndicatorItemViewItemCheck:
     case QStyle::PE_FrameFocusRect:
+    // The frames of lists and text boxes too: drawn at 100% into an enlarged painter, their right and bottom lines
+    // fell outside the box at most scales and were cut off (the owner's screenshot of 1.0.58).
+    case QStyle::PE_Frame:
+    case QStyle::PE_PanelLineEdit:
+    case QStyle::PE_FrameLineEdit:
     case QStyle::PE_PanelItemViewItem:
     case QStyle::PE_PanelItemViewRow:
     case QStyle::PE_PanelMenu:
@@ -271,6 +277,7 @@ bool isDrawnDirectly(QStyle::PrimitiveElement element)
 bool isDrawnDirectly(QStyle::ControlElement element)
 {
     switch (element) {
+    case QStyle::CE_ShapedFrame:
     case QStyle::CE_CheckBox:
     case QStyle::CE_CheckBoxLabel:
     case QStyle::CE_RadioButton:
@@ -305,6 +312,11 @@ bool isMeasuredDirectly(QStyle::ContentsType type)
 bool isPlacedDirectly(QStyle::SubElement element)
 {
     switch (element) {
+    // Where a frame's contents go: asked at 100% and enlarged, the rounding gave a frame of -1 pixel on the right
+    // and below at scales like 105% and 150%, so every list and page stood a pixel outside its parent and its
+    // last column and row were cut off (the owner's screenshot of 1.0.58).
+    case QStyle::SE_ShapedFrameContents:
+    case QStyle::SE_FrameContents:
     case QStyle::SE_ItemViewItemCheckIndicator:
     case QStyle::SE_ItemViewItemDecoration:
     case QStyle::SE_ItemViewItemText:

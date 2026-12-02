@@ -24,6 +24,7 @@
 #include "settings/pane_splitter.h"
 #include "settings/round_button.h"
 #include "settings/scan_setup_draft.h"
+#include "settings/section_scanning.h"
 #include "settings/service_actions.h"
 #include "settings/service_details.h"
 #include "settings/service_drag.h"
@@ -67,9 +68,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.0.58
+// section_profiles.cpp 1.0.59
 
 // --- Version history ----------------------------------------------------
+// v1.0.59: Each column keeps its share of the list at every width and scale; a drag sets and stores the shares
 // v1.0.58: The closed pane's strip in the window's margin, following the list
 // v1.0.57: The header with Expand/Collapse and Hide unused is the shared ExpandCollapseHeader
 // v1.0.56: The round buttons 28 pixels
@@ -355,10 +357,11 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     m_hideUnused->setChecked(m_settings.value(hideUnusedKey, false).toBool());
     showIcons();
     m_tree->setColumnCount(columnCount);
+    readShares();
     m_tree->setHeaderLabels({tr("Name"), tr("Ports"), tr("Protocol"), tr("Service type")});
     m_tree->header()->setSectionsMovable(false);
     // The columns always fill the list: no column stretches by itself, and there is never a horizontal scroll bar
-    // (the owner, 1 December 2026); spreadColumns and scaleColumns keep them so.
+    // (the owner, 1 December 2026); spreadColumns and showShares keep them so.
     m_tree->header()->setStretchLastSection(false);
     m_tree->header()->setSectionResizeMode(QHeaderView::Interactive);
     m_tree->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -597,7 +600,7 @@ void ProfilesSection::connectList()
         }
         rememberGroup(item, false);
     });
-    // The icon as large as the scale draws it; the columns start out as wide as their values again.
+    // The icon as large as the scale draws it; the columns keep their shares (the owner, 2 December 2026).
     whenScaled(this, [this] {
         const int side = style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, this);
         m_toggle->setIconSize({side, side});
@@ -659,7 +662,7 @@ bool ProfilesSection::eventFilter(QObject* watched, QEvent* event)
     // The columns as wide as their values once the list has its width; after that they keep their shares.
     if (watched == m_tree->viewport() && event->type() == QEvent::Resize) {
         if (m_columnsFitted) {
-            scaleColumns();
+            showShares();
         } else {
             fitColumns();
         }
@@ -744,6 +747,10 @@ void ProfilesSection::load()
     m_message->hide();
     m_draft->load();
     fillChoice(chosenProfileKey(m_settings));
+    // The stored shares again: after Delete stored data there are none, and the columns fit their values anew.
+    readShares();
+    m_columnsFitted = false;
+    fitColumns();
 }
 
 void ProfilesSection::apply()
@@ -1108,6 +1115,12 @@ void ProfilesSection::fitColumns()
     if (!m_tree->isVisible() || room <= 0 || m_tree->topLevelItemCount() == 0) {
         return;
     }
+    // Shares there are already (stored, or of an earlier fit) are kept: a new width or scale never changes them.
+    if (m_shares[nameColumn] > 0) {
+        showShares();
+        m_columnsFitted = true;
+        return;
+    }
     // Ports, Protocol and Service type as wide as their widest value, all of them, folded or not; Ports at most a
     // third of the list; Name the rest.
     const int margin = 2 * (style()->pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, m_tree) + 1);
@@ -1137,6 +1150,7 @@ void ProfilesSection::fitColumns()
     }
     widths[nameColumn] = room - widths[portsColumn] - widths[protocolColumn] - widths[typeColumn];
     setColumns(widths);
+    takeShares(widths); // not stored: only a drag is remembered
     m_columnsFitted = true;
 }
 
@@ -1179,23 +1193,63 @@ void ProfilesSection::spreadColumns(int column, int oldWidth, int newWidth)
         widths[column + 1] -= excess; // narrower: the next column gets the room
     }
     setColumns(widths);
+    // The drag sets the shares, and they are remembered (the owner, 2 December 2026).
+    takeShares(widths);
+    QVariantList shares;
+    for (const double share : m_shares) {
+        shares.append(share);
+    }
+    m_settings.setValue(scan_settings::columnShares, shares);
 }
 
-void ProfilesSection::scaleColumns()
+void ProfilesSection::showShares()
 {
-    // A wider or narrower list: every column keeps its share.
+    // A wider or narrower list, or another scale: the widths follow the shares, never the other way round, so a
+    // list too narrow for its columns' least widths loses nothing (the owner's screenshot of 1.0.58).
     const int room = m_tree->viewport()->width();
-    if (m_room <= 0 || room <= 0 || room == m_room) {
+    if (room <= 0 || m_shares[nameColumn] <= 0) {
         return;
     }
     int widths[columnCount] = {};
     int used = 0;
     for (int column = 0; column + 1 < columnCount; ++column) {
-        widths[column] = static_cast<int>(std::lround(double(m_tree->columnWidth(column)) * room / m_room));
+        widths[column] = static_cast<int>(std::lround(m_shares[column] * room));
         used += widths[column];
     }
     widths[columnCount - 1] = room - used;
     setColumns(widths);
+}
+
+void ProfilesSection::takeShares(const int (&widths)[4])
+{
+    int total = 0;
+    for (const int width : widths) {
+        total += std::max(width, 0);
+    }
+    if (total <= 0) {
+        return;
+    }
+    for (int column = 0; column < columnCount; ++column) {
+        m_shares[column] = double(std::max(widths[column], 0)) / total;
+    }
+}
+
+void ProfilesSection::readShares()
+{
+    // The shares of the last drag; anything else in the settings file (missing, damaged, edited by hand) leaves
+    // the columns to be fitted to their values.
+    const QVariantList stored = m_settings.value(scan_settings::columnShares).toList();
+    double shares[columnCount] = {};
+    double total = 0;
+    bool valid = stored.size() == columnCount;
+    for (int column = 0; valid && column < columnCount; ++column) {
+        shares[column] = stored.at(column).toDouble(&valid);
+        valid = valid && std::isfinite(shares[column]) && shares[column] > 0;
+        total += shares[column];
+    }
+    for (int column = 0; column < columnCount; ++column) {
+        m_shares[column] = valid ? shares[column] / total : 0;
+    }
 }
 
 void ProfilesSection::changeEvent(QEvent* event)

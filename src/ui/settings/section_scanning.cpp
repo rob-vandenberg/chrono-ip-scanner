@@ -34,9 +34,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_scanning.cpp 1.0.40
+// section_scanning.cpp 1.0.59
 
 // --- Version history ----------------------------------------------------
+// v1.0.59: Delete stored data also removes the column shares of Profiles, Services
 // v1.0.40: Comments point at the renumbered requirement sections
 // v1.0.37: Resources is gone: the profiles tick the Windows resources
 // v1.0.36: Delete stored data: the 1.0.32 own services by their group name
@@ -182,6 +183,7 @@ void MiscSection::deleteStoredData()
     }
     m_settings.remove(QStringLiteral("custom-services"));
     m_settings.remove(QStringLiteral("scan-setup"));
+    m_settings.remove(scan_settings::columnShares);
     emit storedDataDeleted();
 }
 

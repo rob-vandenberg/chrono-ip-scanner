@@ -34,6 +34,8 @@
 #include <QFile>
 #include <QFontInfo>
 #include <QLayout>
+#include <QLineEdit>
+#include <QTreeWidget>
 #include <QRadioButton>
 #include <QSettings>
 #include <QSlider>
@@ -43,9 +45,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.0.58
+// test_settings_window.cpp 1.0.59
 
 // --- Version history ----------------------------------------------------
+// v1.0.59: The frames of a list and a text box drawn to their last pixel at every scale
 // v1.0.58: A margin of 12 pixels on all four sides
 // v1.0.51: Enter never closes the window; Esc asks after a change
 // v1.0.47: Profiles, Services is one section
@@ -74,6 +77,7 @@ private slots:
     void cancel_puts_back_the_theme_and_the_scaling();
     void ok_keeps_the_theme_and_the_scaling_in_the_file();
     void the_settings_window_grows_and_shrinks_with_the_scaling();
+    void the_frames_of_a_list_and_a_text_box_have_all_four_lines_at_every_scale();
     void the_main_window_keeps_its_own_size_when_scaled();
     void the_settings_window_comes_back_at_its_place();
     void options_opens_one_settings_window();
@@ -224,6 +228,35 @@ void TestSettingsWindow::the_settings_window_grows_and_shrinks_with_the_scaling(
     QTRY_VERIFY(window.width() < atFullSize.width() && window.height() < atFullSize.height());
     slider->setValue(100);
     QTRY_COMPARE(window.size(), atFullSize);
+}
+
+void TestSettingsWindow::the_frames_of_a_list_and_a_text_box_have_all_four_lines_at_every_scale()
+{
+    // The right and bottom lines were cut off above 100% (the owner's screenshot of 1.0.58): each frame's last
+    // column and row are the colour of its first column. Not 200%: on the test's small screen the window cannot
+    // grow that large, and the list runs past its edge.
+    for (const int scale : {105, 150}) {
+        m_appearance->setScale(scale);
+        SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+        window.showSection(settings_sections::profiles);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QTest::qWait(50);
+        const QImage image = window.grab().toImage();
+        QList<QWidget*> framed{window.findChild<QTreeWidget*>()};
+        for (QLineEdit* box : window.findChildren<QLineEdit*>()) {
+            if (box->isVisible()) {
+                framed.append(box);
+            }
+        }
+        QCOMPARE_GE(framed.size(), 2);
+        for (QWidget* each : framed) {
+            const QRect place(each->mapTo(&window, QPoint(0, 0)), each->size());
+            const QColor line = image.pixelColor(place.left(), place.center().y());
+            QCOMPARE(image.pixelColor(place.right(), place.center().y()), line);
+            QCOMPARE(image.pixelColor(place.center().x(), place.bottom()), line);
+        }
+    }
 }
 
 void TestSettingsWindow::the_main_window_keeps_its_own_size_when_scaled()

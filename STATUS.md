@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.0.58.
+Version 1.0.59.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -24,6 +24,8 @@ port ranges, and an info pane opened with (i) shows the chosen service and the p
 the section lines up with the sidebar and the buttons, and a closed info pane opens from a tab right of the list.
 From 1.0.57 the Results and Favorites lists have the same Expand/Collapse button in their header's corner, and the
 status icon stands centred under the word Status. From 1.0.58 the Settings window has a margin of 12 pixels on all
-four sides (scaled), and the closed pane's strip of Profiles, Services stands in that margin.
+four sides (scaled), and the closed pane's strip of Profiles, Services stands in that margin. From 1.0.59 the frames
+of lists and text boxes have all four lines at every scale, and the columns of Profiles, Services keep their shares
+of the list at every window size; a dragged edge is remembered.
 The application requirements in Part A are the finished version of 30 November 2026; the Help menu and the About box
 follow them (D-005).

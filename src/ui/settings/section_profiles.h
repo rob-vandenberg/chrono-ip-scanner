@@ -27,9 +27,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.h 1.0.58
+// section_profiles.h 1.0.59
 
 // --- Version history ----------------------------------------------------
+// v1.0.59: Each column keeps its share of the list, remembered once dragged
 // v1.0.58: The strip in the window's margin: show and hide place it, the page it scrolls in
 // v1.0.53: The closed pane's strip
 // v1.0.51: hasChanges
@@ -139,11 +140,14 @@ private:
     void openServiceAt(const QPoint& at);
     void shadeGroups();
     void showIcons();
-    // The columns as wide as their values, Name the rest; then a drag or a new width keeps them the list's width.
+    // The columns by their shares of the list: the stored ones, else as wide as their values with Name the rest.
+    // Only a drag of a column edge changes the shares (and stores them); a new width or scale only follows them.
     void fitColumns();
     void setColumns(const int (&widths)[4]);
     void spreadColumns(int column, int oldWidth, int newWidth);
-    void scaleColumns();
+    void showShares();
+    void takeShares(const int (&widths)[4]);
+    void readShares();
 
     std::shared_ptr<ScanSetupDraft> m_draft;
     QSettings& m_settings;
@@ -177,6 +181,7 @@ private:
     bool m_columnsFitted = false;
     bool m_fitting = false;
     int m_room = 0;               // the list's width the columns fill
+    double m_shares[4] = {};      // each column's part of the list, together 1; all 0 before the first fit
     bool m_searching = false;     // groups opened or closed by the program, not the person
     QSet<QString> m_closedGroups; // remembered in the settings file
     bool m_tickChanged = false; // the click that is ending changed a tick

@@ -22,9 +22,10 @@
 #include <QList>
 
 // --- Version ------------------------------------------------------------
-// section_scanning.h 1.0.40
+// section_scanning.h 1.0.59
 
 // --- Version history ----------------------------------------------------
+// v1.0.59: The key of the column shares of Profiles, Services
 // v1.0.40: Comments point at the renumbered requirement sections
 // v1.0.37: Resources is gone: the profiles tick the Windows resources
 // v1.0.32: Delete stored data also removes the custom services
@@ -51,6 +52,8 @@ inline const QString sshProgram = QStringLiteral("misc/ssh");
 inline const QString telnetProgram = QStringLiteral("misc/telnet");
 inline const QString ftpProgram = QStringLiteral("misc/ftp");
 inline const QString httpProgram = QStringLiteral("misc/http");
+// The share of each column of Profiles, Services in its list, set by a drag of a column edge.
+inline const QString columnShares = QStringLiteral("profiles/column-shares");
 } // namespace scan_settings
 
 // Settings > Performance (REQUIREMENTS.md, B10.2).
