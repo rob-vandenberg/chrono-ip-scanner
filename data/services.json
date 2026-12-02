@@ -1,0 +1,1412 @@
+{
+    "fingerprints": [
+        {
+            "key": "cockpit",
+            "name": "Cockpit",
+            "ports": [
+                {
+                    "ports": "9090",
+                    "protocol": "TCP"
+                }
+            ],
+            "steps": [
+                {
+                    "command": "GET",
+                    "text": "/ping"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "\"service\""
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "cockpit"
+                }
+            ],
+            "type": "https"
+        },
+        {
+            "key": "cpanel",
+            "name": "cPanel",
+            "ports": [
+                {
+                    "ports": "2083",
+                    "protocol": "TCP"
+                }
+            ],
+            "steps": [
+                {
+                    "command": "GET",
+                    "text": "/"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "<title>cPanel Login</title>"
+                }
+            ],
+            "type": "https"
+        },
+        {
+            "key": "directadmin",
+            "name": "DirectAdmin",
+            "ports": [
+                {
+                    "ports": "2222",
+                    "protocol": "TCP"
+                }
+            ],
+            "steps": [
+                {
+                    "command": "GET",
+                    "text": "/CMD_API_LOGIN_TEST"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "error=1"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "text=Not+logged+in"
+                }
+            ],
+            "type": "https"
+        },
+        {
+            "key": "emby",
+            "name": "Emby",
+            "ports": [
+                {
+                    "ports": "8096, 8920",
+                    "protocol": "TCP"
+                }
+            ],
+            "steps": [
+                {
+                    "command": "GET",
+                    "text": "/System/Info/Public"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "\"ServerName\""
+                },
+                {
+                    "command": "REJECT",
+                    "text": "\"StartupWizardCompleted\""
+                },
+                {
+                    "command": "GET",
+                    "text": "/web/index.html"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "emby-apiclient"
+                }
+            ],
+            "type": "https"
+        },
+        {
+            "key": "grafana",
+            "name": "Grafana",
+            "ports": [
+                {
+                    "ports": "3000",
+                    "protocol": "TCP"
+                }
+            ],
+            "steps": [
+                {
+                    "command": "GET",
+                    "text": "/api/health"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "\"database\""
+                }
+            ],
+            "type": "https"
+        },
+        {
+            "key": "home-assistant",
+            "name": "Home Assistant",
+            "ports": [
+                {
+                    "ports": "8123",
+                    "protocol": "TCP"
+                }
+            ],
+            "steps": [
+                {
+                    "command": "GET",
+                    "text": "/"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "<title>Home Assistant</title>"
+                }
+            ],
+            "type": "https"
+        },
+        {
+            "key": "immich",
+            "name": "Immich",
+            "ports": [
+                {
+                    "ports": "2283",
+                    "protocol": "TCP"
+                }
+            ],
+            "steps": [
+                {
+                    "command": "GET",
+                    "text": "/api/server/version"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "\"major\""
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "\"prerelease\""
+                },
+                {
+                    "command": "GET",
+                    "text": "/"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "Immich"
+                }
+            ],
+            "type": "https"
+        },
+        {
+            "key": "jellyfin",
+            "name": "Jellyfin",
+            "ports": [
+                {
+                    "ports": "8096, 8920",
+                    "protocol": "TCP"
+                }
+            ],
+            "steps": [
+                {
+                    "command": "GET",
+                    "text": "/System/Info/Public"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "\"ProductName\""
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "\"StartupWizardCompleted\""
+                }
+            ],
+            "type": "https"
+        },
+        {
+            "key": "nextcloud",
+            "name": "Nextcloud",
+            "ports": [
+                {
+                    "ports": "80, 443",
+                    "protocol": "TCP"
+                }
+            ],
+            "steps": [
+                {
+                    "command": "GET",
+                    "text": "/status.php"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "\"versionstring\""
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "\"productname\""
+                },
+                {
+                    "command": "REJECT",
+                    "text": "\"productname\":\"ownCloud\""
+                }
+            ],
+            "type": "https"
+        },
+        {
+            "key": "node-red",
+            "name": "Node-RED",
+            "ports": [
+                {
+                    "ports": "1880",
+                    "protocol": "TCP"
+                }
+            ],
+            "steps": [
+                {
+                    "command": "GET",
+                    "text": "/"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "<title>Node-RED</title>"
+                }
+            ],
+            "type": "https"
+        },
+        {
+            "key": "owncloud",
+            "name": "ownCloud",
+            "ports": [
+                {
+                    "ports": "80, 443",
+                    "protocol": "TCP"
+                }
+            ],
+            "steps": [
+                {
+                    "command": "GET",
+                    "text": "/status.php"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "\"product\":\"ownCloud\""
+                }
+            ],
+            "type": "https"
+        },
+        {
+            "key": "plex",
+            "name": "Plex",
+            "ports": [
+                {
+                    "ports": "32400",
+                    "protocol": "TCP"
+                }
+            ],
+            "steps": [
+                {
+                    "command": "GET",
+                    "text": "/identity"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "<MediaContainer"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "machineIdentifier"
+                }
+            ],
+            "type": "https"
+        },
+        {
+            "key": "plesk",
+            "name": "Plesk",
+            "ports": [
+                {
+                    "ports": "8443",
+                    "protocol": "TCP"
+                }
+            ],
+            "steps": [
+                {
+                    "command": "GET",
+                    "text": "/login_up.php"
+                },
+                {
+                    "command": "OR",
+                    "text": ""
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "Plesk Obsidian"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "plesk-build"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "plesk-root"
+                }
+            ],
+            "type": "https"
+        },
+        {
+            "key": "portainer",
+            "name": "Portainer",
+            "ports": [
+                {
+                    "ports": "9443, 9000",
+                    "protocol": "TCP"
+                }
+            ],
+            "steps": [
+                {
+                    "command": "GET",
+                    "text": "/"
+                },
+                {
+                    "command": "OR",
+                    "text": ""
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "<title>Portainer"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "ng-app=\"portainer"
+                }
+            ],
+            "type": "https"
+        },
+        {
+            "key": "proxmox-ve",
+            "name": "Proxmox VE",
+            "ports": [
+                {
+                    "ports": "8006",
+                    "protocol": "TCP"
+                }
+            ],
+            "steps": [
+                {
+                    "command": "GET",
+                    "text": "/"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "Proxmox Virtual Environment"
+                }
+            ],
+            "type": "https"
+        },
+        {
+            "key": "synology-dsm",
+            "name": "Synology DSM",
+            "ports": [
+                {
+                    "ports": "5000, 5001",
+                    "protocol": "TCP"
+                }
+            ],
+            "steps": [
+                {
+                    "command": "GET",
+                    "text": "/"
+                },
+                {
+                    "command": "OR",
+                    "text": ""
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "Synology DiskStation"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "syno-no-script"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "SYNO.SDS.Session"
+                }
+            ],
+            "type": "https"
+        },
+        {
+            "key": "unifi-network",
+            "name": "UniFi Network",
+            "ports": [
+                {
+                    "ports": "8443",
+                    "protocol": "TCP"
+                }
+            ],
+            "steps": [
+                {
+                    "command": "GET",
+                    "text": "/"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "<title>UniFi Network</title>"
+                }
+            ],
+            "type": "https"
+        },
+        {
+            "key": "webmin",
+            "name": "Webmin",
+            "ports": [
+                {
+                    "ports": "10000",
+                    "protocol": "TCP"
+                }
+            ],
+            "steps": [
+                {
+                    "command": "GET",
+                    "text": "/"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "Login to Webmin"
+                }
+            ],
+            "type": "https"
+        },
+        {
+            "key": "whm",
+            "name": "WHM",
+            "ports": [
+                {
+                    "ports": "2087",
+                    "protocol": "TCP"
+                }
+            ],
+            "steps": [
+                {
+                    "command": "GET",
+                    "text": "/"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "<title>WHM Login</title>"
+                }
+            ],
+            "type": "https"
+        },
+        {
+            "key": "exim",
+            "name": "Exim",
+            "ports": [
+                {
+                    "ports": "25, 465, 587",
+                    "protocol": "TCP"
+                }
+            ],
+            "steps": [
+                {
+                    "command": "ACCEPT",
+                    "text": "ESMTP Exim"
+                }
+            ],
+            "type": "smtp"
+        }
+    ],
+    "format": 3,
+    "groups": [
+        {
+            "key": "web",
+            "name": "Web"
+        },
+        {
+            "key": "email",
+            "name": "Email"
+        },
+        {
+            "key": "remote-access",
+            "name": "Remote access"
+        },
+        {
+            "key": "file-transfer",
+            "name": "File transfer"
+        },
+        {
+            "key": "name-and-time",
+            "name": "Name and time"
+        },
+        {
+            "key": "printing",
+            "name": "Printing"
+        },
+        {
+            "key": "directory",
+            "name": "Directory"
+        },
+        {
+            "key": "databases",
+            "name": "Databases"
+        },
+        {
+            "key": "network-devices",
+            "name": "Network devices"
+        },
+        {
+            "key": "control-panels",
+            "name": "Control Panels"
+        },
+        {
+            "key": "home-servers",
+            "name": "Home Servers"
+        }
+    ],
+    "profiles": [
+        {
+            "date": false,
+            "key": "default",
+            "name": "Default",
+            "netbios-group": true,
+            "services": [
+                "http",
+                "https",
+                "ftp"
+            ],
+            "shares": true,
+            "user": false
+        },
+        {
+            "date": false,
+            "key": "all-services",
+            "name": "All services",
+            "netbios-group": false,
+            "services": [
+                "http",
+                "https",
+                "http-8080",
+                "https-8443",
+                "smtp",
+                "smtps",
+                "submission",
+                "pop3",
+                "pop3s",
+                "imap",
+                "imaps",
+                "ssh",
+                "telnet",
+                "rdp",
+                "vnc",
+                "ftp",
+                "ftps",
+                "nfs",
+                "rsync",
+                "dns",
+                "ntp",
+                "mdns",
+                "ipp",
+                "lpd",
+                "raw-printing",
+                "ldap",
+                "ldaps",
+                "kerberos",
+                "mysql",
+                "postgresql",
+                "sql-server",
+                "redis",
+                "mongodb",
+                "snmp",
+                "upnp",
+                "mqtt",
+                "mqtt-tls",
+                "cpanel",
+                "cockpit",
+                "directadmin",
+                "plesk",
+                "portainer",
+                "proxmox-ve",
+                "unifi-network",
+                "webmin",
+                "whm",
+                "emby",
+                "grafana",
+                "home-assistant",
+                "immich",
+                "jellyfin",
+                "nextcloud",
+                "node-red",
+                "owncloud",
+                "plex",
+                "synology-dsm",
+                "exim"
+            ],
+            "shares": false,
+            "user": false
+        },
+        {
+            "date": false,
+            "key": "web",
+            "name": "Web",
+            "netbios-group": false,
+            "services": [
+                "http",
+                "https",
+                "http-8080",
+                "https-8443"
+            ],
+            "shares": false,
+            "user": false
+        },
+        {
+            "date": false,
+            "key": "email",
+            "name": "Email",
+            "netbios-group": false,
+            "services": [
+                "smtp",
+                "smtps",
+                "submission",
+                "pop3",
+                "pop3s",
+                "imap",
+                "imaps"
+            ],
+            "shares": false,
+            "user": false
+        },
+        {
+            "date": false,
+            "key": "remote-access",
+            "name": "Remote access",
+            "netbios-group": false,
+            "services": [
+                "ssh",
+                "telnet",
+                "rdp",
+                "vnc"
+            ],
+            "shares": false,
+            "user": false
+        },
+        {
+            "date": true,
+            "key": "windows",
+            "name": "Windows",
+            "netbios-group": true,
+            "services": [
+                "rdp"
+            ],
+            "shares": true,
+            "user": true
+        },
+        {
+            "date": false,
+            "key": "printers",
+            "name": "Printers",
+            "netbios-group": false,
+            "services": [
+                "ipp",
+                "lpd",
+                "raw-printing",
+                "snmp"
+            ],
+            "shares": false,
+            "user": false
+        },
+        {
+            "date": false,
+            "key": "network-devices",
+            "name": "Network devices",
+            "netbios-group": false,
+            "services": [
+                "snmp",
+                "upnp",
+                "mdns",
+                "mqtt",
+                "mqtt-tls",
+                "http",
+                "https"
+            ],
+            "shares": false,
+            "user": false
+        },
+        {
+            "date": false,
+            "key": "quick",
+            "name": "Quick",
+            "netbios-group": false,
+            "services": [],
+            "shares": false,
+            "user": false
+        }
+    ],
+    "program": "Chrono IP Scanner",
+    "services": [
+        {
+            "group": "web",
+            "key": "http",
+            "name": "HTTP",
+            "ports": [
+                {
+                    "ports": "80",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "http"
+        },
+        {
+            "group": "web",
+            "key": "https",
+            "name": "HTTPS",
+            "ports": [
+                {
+                    "ports": "443",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "https"
+        },
+        {
+            "group": "web",
+            "key": "http-8080",
+            "name": "HTTP",
+            "ports": [
+                {
+                    "ports": "8080",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "http"
+        },
+        {
+            "group": "web",
+            "key": "https-8443",
+            "name": "HTTPS",
+            "ports": [
+                {
+                    "ports": "8443",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "https"
+        },
+        {
+            "group": "email",
+            "key": "smtp",
+            "name": "SMTP",
+            "ports": [
+                {
+                    "ports": "25",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "smtp"
+        },
+        {
+            "group": "email",
+            "key": "smtps",
+            "name": "SMTPS",
+            "ports": [
+                {
+                    "ports": "465",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "smtps"
+        },
+        {
+            "group": "email",
+            "key": "submission",
+            "name": "Submission",
+            "ports": [
+                {
+                    "ports": "587",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "submission"
+        },
+        {
+            "group": "email",
+            "key": "pop3",
+            "name": "POP3",
+            "ports": [
+                {
+                    "ports": "110",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "pop3"
+        },
+        {
+            "group": "email",
+            "key": "pop3s",
+            "name": "POP3S",
+            "ports": [
+                {
+                    "ports": "995",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "pop3s"
+        },
+        {
+            "group": "email",
+            "key": "imap",
+            "name": "IMAP",
+            "ports": [
+                {
+                    "ports": "143",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "imap"
+        },
+        {
+            "group": "email",
+            "key": "imaps",
+            "name": "IMAPS",
+            "ports": [
+                {
+                    "ports": "993",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "imaps"
+        },
+        {
+            "group": "remote-access",
+            "key": "ssh",
+            "name": "SSH",
+            "ports": [
+                {
+                    "ports": "22",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "ssh"
+        },
+        {
+            "group": "remote-access",
+            "key": "telnet",
+            "name": "Telnet",
+            "ports": [
+                {
+                    "ports": "23",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "telnet"
+        },
+        {
+            "group": "remote-access",
+            "key": "rdp",
+            "name": "RDP",
+            "ports": [
+                {
+                    "ports": "3389",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "rdp"
+        },
+        {
+            "group": "remote-access",
+            "key": "vnc",
+            "name": "VNC",
+            "ports": [
+                {
+                    "ports": "5900",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "vnc"
+        },
+        {
+            "group": "file-transfer",
+            "key": "ftp",
+            "name": "FTP",
+            "ports": [
+                {
+                    "ports": "21",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "ftp"
+        },
+        {
+            "group": "file-transfer",
+            "key": "ftps",
+            "name": "FTPS",
+            "ports": [
+                {
+                    "ports": "990",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "ftps"
+        },
+        {
+            "group": "file-transfer",
+            "key": "nfs",
+            "name": "NFS",
+            "ports": [
+                {
+                    "ports": "2049",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "generic"
+        },
+        {
+            "group": "file-transfer",
+            "key": "rsync",
+            "name": "rsync",
+            "ports": [
+                {
+                    "ports": "873",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "generic"
+        },
+        {
+            "group": "name-and-time",
+            "key": "dns",
+            "name": "DNS",
+            "ports": [
+                {
+                    "ports": "53",
+                    "protocol": "TCP+UDP"
+                }
+            ],
+            "type": "dns"
+        },
+        {
+            "group": "name-and-time",
+            "key": "ntp",
+            "name": "NTP",
+            "ports": [
+                {
+                    "ports": "123",
+                    "protocol": "UDP"
+                }
+            ],
+            "type": "ntp"
+        },
+        {
+            "group": "name-and-time",
+            "key": "mdns",
+            "name": "mDNS",
+            "ports": [
+                {
+                    "ports": "5353",
+                    "protocol": "UDP"
+                }
+            ],
+            "type": "mdns"
+        },
+        {
+            "group": "printing",
+            "key": "ipp",
+            "name": "IPP",
+            "ports": [
+                {
+                    "ports": "631",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "generic"
+        },
+        {
+            "group": "printing",
+            "key": "lpd",
+            "name": "LPD",
+            "ports": [
+                {
+                    "ports": "515",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "generic"
+        },
+        {
+            "group": "printing",
+            "key": "raw-printing",
+            "name": "Raw printing",
+            "ports": [
+                {
+                    "ports": "9100",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "generic"
+        },
+        {
+            "group": "directory",
+            "key": "ldap",
+            "name": "LDAP",
+            "ports": [
+                {
+                    "ports": "389",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "generic"
+        },
+        {
+            "group": "directory",
+            "key": "ldaps",
+            "name": "LDAPS",
+            "ports": [
+                {
+                    "ports": "636",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "generic"
+        },
+        {
+            "group": "directory",
+            "key": "kerberos",
+            "name": "Kerberos",
+            "ports": [
+                {
+                    "ports": "88",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "generic"
+        },
+        {
+            "group": "databases",
+            "key": "mysql",
+            "name": "MySQL",
+            "ports": [
+                {
+                    "ports": "3306",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "generic"
+        },
+        {
+            "group": "databases",
+            "key": "postgresql",
+            "name": "PostgreSQL",
+            "ports": [
+                {
+                    "ports": "5432",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "generic"
+        },
+        {
+            "group": "databases",
+            "key": "sql-server",
+            "name": "SQL Server",
+            "ports": [
+                {
+                    "ports": "1433",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "generic"
+        },
+        {
+            "group": "databases",
+            "key": "redis",
+            "name": "Redis",
+            "ports": [
+                {
+                    "ports": "6379",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "generic"
+        },
+        {
+            "group": "databases",
+            "key": "mongodb",
+            "name": "MongoDB",
+            "ports": [
+                {
+                    "ports": "27017",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "generic"
+        },
+        {
+            "group": "network-devices",
+            "key": "snmp",
+            "name": "SNMP",
+            "ports": [
+                {
+                    "ports": "161",
+                    "protocol": "UDP"
+                }
+            ],
+            "type": "snmp"
+        },
+        {
+            "group": "network-devices",
+            "key": "upnp",
+            "name": "UPnP",
+            "ports": [
+                {
+                    "ports": "1900",
+                    "protocol": "UDP"
+                }
+            ],
+            "type": "upnp"
+        },
+        {
+            "group": "network-devices",
+            "key": "mqtt",
+            "name": "MQTT",
+            "ports": [
+                {
+                    "ports": "1883",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "generic"
+        },
+        {
+            "group": "network-devices",
+            "key": "mqtt-tls",
+            "name": "MQTT TLS",
+            "ports": [
+                {
+                    "ports": "8883",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "generic"
+        },
+        {
+            "group": "control-panels",
+            "key": "cpanel",
+            "name": "cPanel",
+            "ports": [
+                {
+                    "ports": "2083",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "fingerprint:cpanel"
+        },
+        {
+            "group": "control-panels",
+            "key": "cockpit",
+            "name": "Cockpit",
+            "ports": [
+                {
+                    "ports": "9090",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "fingerprint:cockpit"
+        },
+        {
+            "group": "control-panels",
+            "key": "directadmin",
+            "name": "DirectAdmin",
+            "ports": [
+                {
+                    "ports": "2222",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "fingerprint:directadmin"
+        },
+        {
+            "group": "control-panels",
+            "key": "plesk",
+            "name": "Plesk",
+            "ports": [
+                {
+                    "ports": "8443",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "fingerprint:plesk"
+        },
+        {
+            "group": "control-panels",
+            "key": "portainer",
+            "name": "Portainer",
+            "ports": [
+                {
+                    "ports": "9443, 9000",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "fingerprint:portainer"
+        },
+        {
+            "group": "control-panels",
+            "key": "proxmox-ve",
+            "name": "Proxmox VE",
+            "ports": [
+                {
+                    "ports": "8006",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "fingerprint:proxmox-ve"
+        },
+        {
+            "group": "control-panels",
+            "key": "unifi-network",
+            "name": "UniFi Network",
+            "ports": [
+                {
+                    "ports": "8443",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "fingerprint:unifi-network"
+        },
+        {
+            "group": "control-panels",
+            "key": "webmin",
+            "name": "Webmin",
+            "ports": [
+                {
+                    "ports": "10000",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "fingerprint:webmin"
+        },
+        {
+            "group": "control-panels",
+            "key": "whm",
+            "name": "WHM",
+            "ports": [
+                {
+                    "ports": "2087",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "fingerprint:whm"
+        },
+        {
+            "group": "home-servers",
+            "key": "emby",
+            "name": "Emby",
+            "ports": [
+                {
+                    "ports": "8096, 8920",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "fingerprint:emby"
+        },
+        {
+            "group": "home-servers",
+            "key": "grafana",
+            "name": "Grafana",
+            "ports": [
+                {
+                    "ports": "3000",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "fingerprint:grafana"
+        },
+        {
+            "group": "home-servers",
+            "key": "home-assistant",
+            "name": "Home Assistant",
+            "ports": [
+                {
+                    "ports": "8123",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "fingerprint:home-assistant"
+        },
+        {
+            "group": "home-servers",
+            "key": "immich",
+            "name": "Immich",
+            "ports": [
+                {
+                    "ports": "2283, 443",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "fingerprint:immich"
+        },
+        {
+            "group": "home-servers",
+            "key": "jellyfin",
+            "name": "Jellyfin",
+            "ports": [
+                {
+                    "ports": "8096, 8920",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "fingerprint:jellyfin"
+        },
+        {
+            "group": "home-servers",
+            "key": "nextcloud",
+            "name": "Nextcloud",
+            "ports": [
+                {
+                    "ports": "80, 443",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "fingerprint:nextcloud"
+        },
+        {
+            "group": "home-servers",
+            "key": "node-red",
+            "name": "Node-RED",
+            "ports": [
+                {
+                    "ports": "1880",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "fingerprint:node-red"
+        },
+        {
+            "group": "home-servers",
+            "key": "owncloud",
+            "name": "ownCloud",
+            "ports": [
+                {
+                    "ports": "80, 443",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "fingerprint:owncloud"
+        },
+        {
+            "group": "home-servers",
+            "key": "plex",
+            "name": "Plex",
+            "ports": [
+                {
+                    "ports": "32400",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "fingerprint:plex"
+        },
+        {
+            "group": "home-servers",
+            "key": "synology-dsm",
+            "name": "Synology DSM",
+            "ports": [
+                {
+                    "ports": "5000, 5001",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "fingerprint:synology-dsm"
+        },
+        {
+            "group": "email",
+            "key": "exim",
+            "name": "Exim",
+            "ports": [
+                {
+                    "ports": "25, 465, 587",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "fingerprint:exim"
+        }
+    ]
+}

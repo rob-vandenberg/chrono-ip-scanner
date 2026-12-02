@@ -36,9 +36,10 @@
 #include <QTabWidget>
 
 // --- Version ------------------------------------------------------------
-// main_window_scan.cpp 1.0.38
+// main_window_scan.cpp 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: The open ports of the fingerprints show before their conversations end
 // v1.0.38: The Profile dropdown is greyed while a scan runs; a scan that can take long asks first
 // v1.0.36: What a scan asks comes from the chosen profile
 // v1.0.32: The services of Settings > Services and Custom services
@@ -62,6 +63,7 @@ void MainWindow::makeScan()
 {
     m_scanner = new Scanner(this);
     connect(m_scanner, &Scanner::probed, this, &MainWindow::showProbed);
+    connect(m_scanner, &Scanner::found, this, &MainWindow::showProbed);
     connect(m_scanner, &Scanner::progress, this, &MainWindow::showProgress);
     connect(m_scanner, &Scanner::finished, this, &MainWindow::showScanEnded);
     connect(m_actions.scan, &QAction::triggered, this, [this] {

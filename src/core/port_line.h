@@ -17,16 +17,17 @@
 
 #pragma once
 
-#include "service_catalog.h"
+#include "service_type.h"
 
 #include <QString>
 
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// port_line.h 1.1.65
+// port_line.h 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: The service type takes the place of the catalogue
 // v1.1.65: Initial release: the port line of a service, and now of a fingerprint too
 
 namespace chrono_ip_scanner {

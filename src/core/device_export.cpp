@@ -22,9 +22,10 @@
 #include <QXmlStreamWriter>
 
 // --- Version ------------------------------------------------------------
-// device_export.cpp 1.0.32
+// device_export.cpp 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: A service keeps the fingerprint that recognized it
 // v1.0.32: Services with a name, a port and a protocol; CSV carries them in a column of their own
 // v0.0.11: Initial release
 
@@ -190,6 +191,9 @@ QByteArray toXml(const QList<Device>& devices)
                                                                   ? QStringLiteral("UDP")
                                                                   : QStringLiteral("TCP"));
             writer.writeAttribute(QStringLiteral("banner"), service.banner);
+            if (!service.recognized.isEmpty()) {
+                writer.writeAttribute(QStringLiteral("fingerprint"), service.recognized);
+            }
         }
         for (const DeviceShare& share : device.shares) {
             writer.writeEmptyElement(QStringLiteral("share"));
@@ -246,7 +250,8 @@ std::optional<QList<Device>> fromXml(const QByteArray& xml)
                  .protocol = attributes.value(QStringLiteral("protocol")) == QLatin1String("UDP")
                                  ? DeviceService::Protocol::Udp
                                  : DeviceService::Protocol::Tcp,
-                 .banner = attributes.value(QStringLiteral("banner")).toString()});
+                 .banner = attributes.value(QStringLiteral("banner")).toString(),
+                 .recognized = attributes.value(QStringLiteral("fingerprint")).toString()});
             reader.skipCurrentElement();
         } else if (reader.name() == QLatin1String("share") && !devices.isEmpty()) {
             devices.last().shares.append({.name = attributes.value(QStringLiteral("name")).toString(),

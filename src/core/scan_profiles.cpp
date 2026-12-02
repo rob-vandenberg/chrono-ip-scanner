@@ -17,6 +17,8 @@
 
 #include "scan_profiles.h"
 
+#include "default_data.h"
+
 #include <QCoreApplication>
 #include <QJsonDocument>
 #include <QHash>
@@ -26,9 +28,11 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// scan_profiles.cpp 1.1.68
+// scan_profiles.cpp 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: The first run reads the program's files; All services is a profile like the others; nothing of older
+//          versions is read
 // v1.1.68: A list of 1.1.60 to 1.1.67 is written again without the fingerprints those versions came with
 // v1.1.62: A profile file carries the fingerprints of its services
 // v1.1.60: The requests know the list's fingerprints
@@ -39,7 +43,6 @@ namespace chrono_ip_scanner {
 
 namespace {
 
-const QString servicesKey = QStringLiteral("scan-setup/services");
 const QString profilesKey = QStringLiteral("scan-setup/profiles");
 const QString chosenKey = QStringLiteral("scan-setup/chosen");
 
@@ -48,74 +51,12 @@ QString tr(const char* text)
     return QCoreApplication::translate("ScanProfiles", text);
 }
 
-ScanProfile made(const QString& key, const QString& name, const QStringList& services, bool shares = false,
-                 bool group = false, bool user = false, bool date = false)
-{
-    return {.key = key, .name = name, .shares = shares, .netbiosGroup = group, .user = user, .date = date,
-            .services = services};
-}
-
-// Default as the person had it in 1.0.32: the ticks of Resources and Services, and the own services that were on.
-ScanProfile formerDefault(const QSettings& settings, const ServiceList& services)
-{
-    ScanProfile profile = defaultProfile();
-    const auto tick = [&settings](const char* key, bool standard) {
-        return settings.value(QStringLiteral("resources/") + QLatin1String(key), standard).toBool();
-    };
-    profile.shares = tick("shares", profile.shares);
-    profile.netbiosGroup = tick("netbios-group", profile.netbiosGroup);
-    profile.user = tick("user", profile.user);
-    profile.date = tick("date", profile.date);
-    profile.services.clear();
-    for (const ServiceGroup& group : serviceCatalog()) {
-        for (const CatalogService& service : group.services) {
-            if (isTicked(settings, service)) {
-                profile.services.append(service.id);
-            }
-        }
-    }
-    const QJsonArray own = QJsonDocument::fromJson(settings.value(QStringLiteral("custom-services/list")).toByteArray())
-                               .object()
-                               .value(QStringLiteral("services"))
-                               .toArray();
-    for (const QJsonValue& value : own) {
-        const QJsonObject object = value.toObject();
-        if (!object.value(QStringLiteral("on")).toBool(true)) {
-            continue;
-        }
-        // The services list carried the own services over by their name.
-        const QString name = object.value(QStringLiteral("name")).toString().trimmed();
-        for (const ServiceEntry& service : services.services) {
-            if (service.key.startsWith(QLatin1String("own-")) && service.name == name && !profile.services.contains(service.key)) {
-                profile.services.append(service.key);
-                break;
-            }
-        }
-    }
-    return profile;
-}
-
 } // namespace
 
 ScanProfile defaultProfile()
 {
-    return made(defaultProfileKey, tr("Default"), {"http", "https", "ftp"}, true, true);
-}
-
-QList<ScanProfile> predefinedProfiles()
-{
-    return {
-        defaultProfile(),
-        made(allServicesProfileKey, tr("All services"), {}),
-        made(QStringLiteral("web"), tr("Web"), {"http", "https", "http-8080", "https-8443"}),
-        made(QStringLiteral("email"), tr("Email"), {"smtp", "smtps", "submission", "pop3", "pop3s", "imap", "imaps"}),
-        made(QStringLiteral("remote-access"), tr("Remote access"), {"ssh", "telnet", "rdp", "vnc"}),
-        made(QStringLiteral("windows"), tr("Windows"), {"rdp"}, true, true, true, true),
-        made(QStringLiteral("printers"), tr("Printers"), {"ipp", "lpd", "raw-printing", "snmp"}),
-        made(QStringLiteral("network-devices"), tr("Network devices"),
-             {"snmp", "upnp", "mdns", "mqtt", "mqtt-tls", "http", "https"}),
-        made(QStringLiteral("quick"), tr("Quick"), {}),
-    };
+    // Only when a list has no Default: the program's file gives it its ticks.
+    return {.key = defaultProfileKey, .name = tr("Default")};
 }
 
 QList<ScanProfile> sortedProfiles(QList<ScanProfile> profiles)
@@ -142,7 +83,7 @@ const ScanProfile* ScanSetup::profile(const QString& key) const
 int ScanSetup::profilesUsing(const QString& serviceKey) const
 {
     return static_cast<int>(std::count_if(profiles.cbegin(), profiles.cend(), [&serviceKey](const ScanProfile& each) {
-        return !each.isAllServices() && each.services.contains(serviceKey);
+        return each.services.contains(serviceKey);
     }));
 }
 
@@ -153,29 +94,43 @@ void ScanSetup::forgetGoneServices()
     }
 }
 
-ScanSetup readScanSetup(QSettings& settings)
+ScanSetup defaultSetup(bool* read)
 {
     ScanSetup setup;
-    setup.services = readServiceList(settings);
-    if (storedByFormerVersion(settings)) {
-        writeServiceList(settings, setup.services);
+    const std::optional<ScanSetupFile> file = defaultServices();
+    const std::optional<QList<Fingerprint>> fingerprints = defaultFingerprints();
+    if (read != nullptr) {
+        *read = file.has_value() && fingerprints.has_value();
     }
-    const QByteArray stored = settings.value(profilesKey).toByteArray();
-    if (settings.contains(servicesKey) && !stored.isEmpty()) {
-        setup.profiles = profilesFromJson(QJsonDocument::fromJson(stored).array());
-        setup.forgetGoneServices();
+    if (file) {
+        setup.services = file->services;
+        setup.profiles = profilesFromJson(file->profiles);
+    } else {
+        setup.profiles = profilesFromJson({});
+    }
+    if (fingerprints) {
+        addFingerprints(setup.services, *fingerprints);
+    }
+    setup.forgetGoneServices();
+    return setup;
+}
+
+ScanSetup readScanSetup(QSettings& settings)
+{
+    if (!holdsServiceList(settings)) {
+        // The first run, also after Delete stored data: the program's own files, once (B10.4). When one of them
+        // cannot be read (a broken installation) nothing is kept, so the next start tries again.
+        bool read = false;
+        const ScanSetup setup = defaultSetup(&read);
+        if (read) {
+            writeScanSetup(settings, setup);
+        }
         return setup;
     }
-    // Before 1.0.36: the predefined profiles, Default as the person had it, kept from now on.
-    setup.profiles = predefinedProfiles();
-    setup.profiles.first() = formerDefault(settings, setup.services);
-    writeScanSetup(settings, setup);
-    // What 1.0.32 kept is in the services and Default now.
-    settings.remove(QStringLiteral("custom-services"));
-    settings.remove(QStringLiteral("services"));
-    for (const char* key : {"shares", "http", "https", "ftp", "netbios-group", "user", "rdp", "date"}) {
-        settings.remove(QStringLiteral("resources/") + QLatin1String(key));
-    }
+    ScanSetup setup;
+    setup.services = readServiceList(settings);
+    setup.profiles = profilesFromJson(QJsonDocument::fromJson(settings.value(profilesKey).toByteArray()).array());
+    setup.forgetGoneServices();
     return setup;
 }
 
@@ -209,7 +164,7 @@ QList<ServiceRequest> requestsFor(const ScanProfile& profile, const ServiceList&
 {
     QList<ServiceRequest> requests;
     for (const ServiceEntry& service : services.services) {
-        if (profile.isAllServices() || profile.services.contains(service.key)) {
+        if (profile.services.contains(service.key)) {
             requests.append(requestsOf(service, services.fingerprints));
         }
     }
@@ -257,9 +212,6 @@ QList<ScanProfile> profilesFromJson(const QJsonArray& json)
     const auto has = [&profiles](const QString& key) {
         return std::any_of(profiles.cbegin(), profiles.cend(), [&key](const ScanProfile& each) { return each.key == key; });
     };
-    if (!has(allServicesProfileKey)) {
-        profiles.prepend(predefinedProfiles().at(1));
-    }
     if (!has(defaultProfileKey)) {
         profiles.prepend(defaultProfile());
     }
@@ -269,9 +221,6 @@ QList<ScanProfile> profilesFromJson(const QJsonArray& json)
 QList<ScanProfile> addProfiles(QList<ScanProfile> mine, const QList<ScanProfile>& added)
 {
     for (ScanProfile profile : added) {
-        if (profile.isAllServices()) {
-            continue;
-        }
         const auto same = std::find_if(mine.begin(), mine.end(), [&profile](const ScanProfile& each) {
             return each.key == profile.key || each.name.compare(profile.name, Qt::CaseInsensitive) == 0;
         });
@@ -285,11 +234,24 @@ QList<ScanProfile> addProfiles(QList<ScanProfile> mine, const QList<ScanProfile>
     return mine;
 }
 
+QList<ScanProfile> addNewProfiles(QList<ScanProfile> mine, const QList<ScanProfile>& added)
+{
+    for (const ScanProfile& profile : added) {
+        const bool there = std::any_of(mine.cbegin(), mine.cend(), [&profile](const ScanProfile& each) {
+            return each.key == profile.key || each.name.compare(profile.name, Qt::CaseInsensitive) == 0;
+        });
+        if (!there) {
+            mine.append(profile);
+        }
+    }
+    return mine;
+}
+
 QByteArray profileFile(const ScanProfile& profile, const ServiceList& services)
 {
     ServiceList ticked;
     for (const ServiceEntry& service : services.services) {
-        if (!profile.isAllServices() && !profile.services.contains(service.key)) {
+        if (!profile.services.contains(service.key)) {
             continue;
         }
         ticked.services.append(service);
@@ -308,14 +270,14 @@ std::optional<ProfileFile> readProfileFile(const QByteArray& bytes, QString* why
     if (!read) {
         return std::nullopt;
     }
-    // profilesFromJson adds Default and All services when the file lacks them: only what the file holds counts.
+    // profilesFromJson adds Default when the file lacks it: only what the file holds counts.
     QStringList held;
     for (const QJsonValue& value : read->profiles) {
         held.append(value.toObject().value(QStringLiteral("key")).toString());
     }
     ProfileFile file{.services = read->services, .profiles = {}};
     for (const ScanProfile& profile : profilesFromJson(read->profiles)) {
-        if (held.contains(profile.key) && !profile.isAllServices()) {
+        if (held.contains(profile.key)) {
             file.profiles.append(profile);
         }
     }

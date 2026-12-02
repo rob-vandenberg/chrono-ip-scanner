@@ -28,11 +28,13 @@
 #include <QThread>
 
 #include <algorithm>
+#include <functional>
 
 // --- Version ------------------------------------------------------------
-// scanner.cpp 1.0.38
+// scanner.cpp 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: A device shows the open ports of its fingerprints before their conversations end
 // v1.0.38: estimatedSeconds: how long a scan can take at most
 // v1.0.32: The services through the service probe, as many ports at once as the speed leaves room for
 // v0.0.8: The NetBIOS charset
@@ -54,7 +56,8 @@ constexpr int serviceWait = 1500;  // for a service's answer
 constexpr int toolWait = 5000;     // for the Samba tools
 
 // What a living device offers, as far as the options ask (B6.7, B10.3).
-void askResources(ProbeResult& result, const ScanOptions& options, int ports, const std::atomic<bool>& stopped)
+void askResources(ProbeResult& result, const ScanOptions& options, int ports, const std::atomic<bool>& stopped,
+                  const std::function<void(const ProbeResult&)>& early)
 {
     const quint32 address = result.address;
     result.name = dnsName(address);
@@ -72,7 +75,13 @@ void askResources(ProbeResult& result, const ScanOptions& options, int ports, co
         result.user = netbios.user;
     }
     if (!options.services.isEmpty() && !stopped.load()) {
-        result.services = askServices(address, options.services, serviceWait, ports, stopped);
+        // The open ports of the fingerprints show before their conversations (B10.6).
+        result.services = askServices(address, options.services, serviceWait, ports, stopped,
+                                      [&result, &early](const QList<DeviceService>& found) {
+                                          ProbeResult sofar = result;
+                                          sofar.services = found;
+                                          early(sofar);
+                                      });
     }
     if (options.shares && !stopped.load()) {
         result.shares = sharesOf(address, toolWait);
@@ -82,7 +91,8 @@ void askResources(ProbeResult& result, const ScanOptions& options, int ports, co
     }
 }
 
-ProbeResult ask(quint32 address, const ScanOptions& options, int ports, const std::atomic<bool>& stopped)
+ProbeResult ask(quint32 address, const ScanOptions& options, int ports, const std::atomic<bool>& stopped,
+                const std::function<void(const ProbeResult&)>& early)
 {
     const bool highAccuracy = options.highAccuracy;
     ProbeResult result{.address = address};
@@ -105,7 +115,7 @@ ProbeResult ask(quint32 address, const ScanOptions& options, int ports, const st
         result.alive = true;
     }
     if (result.alive && !stopped.load()) {
-        askResources(result, options, ports, stopped);
+        askResources(result, options, ports, stopped, early);
     }
     return result;
 }
@@ -171,7 +181,14 @@ void Scanner::start(const QList<quint32>& addresses, const ScanOptions& options)
             if (state->stopped.load()) {
                 return;
             }
-            const ProbeResult result = ask(address, options, ports, state->stopped);
+            const auto early = [self, state](const ProbeResult& sofar) {
+                QMetaObject::invokeMethod(self, [self, state, sofar] {
+                    if (self != nullptr && state == self->m_state && self->m_running) {
+                        emit self->found(sofar);
+                    }
+                }, Qt::QueuedConnection);
+            };
+            const ProbeResult result = ask(address, options, ports, state->stopped, early);
             if (state->stopped.load()) {
                 return;
             }

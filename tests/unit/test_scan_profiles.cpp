@@ -17,6 +17,8 @@
 
 #include "scan_profiles.h"
 
+#include <QDir>
+#include <QFile>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTest>
@@ -24,9 +26,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// test_scan_profiles.cpp 1.0.41
+// test_scan_profiles.cpp 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: The profiles of the program's file; the first run; All services a profile like the others
 // v1.0.41: All services last; the profile file of Save profile and Load profile
 // v1.0.36: Initial release
 
@@ -59,48 +62,68 @@ class TestScanProfiles : public QObject
     Q_OBJECT
 
 private slots:
-    void a_new_installation_has_default_all_services_and_the_suggested_profiles()
+    void the_first_run_has_the_profiles_of_the_programs_file()
     {
-        QCOMPARE(names(sortedProfiles(predefinedProfiles())),
+        const ScanSetup defaults = defaultSetup();
+        QCOMPARE(names(sortedProfiles(defaults.profiles)),
                  QStringList({"Default", "Email", "Network devices", "Printers", "Quick", "Remote access", "Web",
                               "Windows", "All services"}));
-        const ScanProfile standard = defaultProfile();
-        QVERIFY(standard.isDefault());
-        QVERIFY(standard.shares && standard.netbiosGroup && !standard.user && !standard.date);
-        QCOMPARE(standard.services, QStringList({"http", "https", "ftp"}));
+        const ScanProfile* standard = defaults.profile(defaultProfileKey);
+        QVERIFY(standard->shares && standard->netbiosGroup && !standard->user && !standard->date);
+        QCOMPARE(standard->services, QStringList({"http", "https", "ftp"}));
+        // All services starts with every service of the file ticked.
+        QCOMPARE(defaults.profile(allServicesProfileKey)->services.size(), defaults.services.services.size());
+        QVERIFY(defaults.services.fingerprint(QStringLiteral("exim")) != nullptr);
     }
 
-    void a_profile_asks_its_ticked_services_and_all_services_asks_every_one()
+    void a_profile_asks_its_ticked_services()
     {
-        const ServiceList services = predefinedServiceList();
-        QCOMPARE(asked(requestsFor(defaultProfile(), services)), QStringList({"HTTP 80", "HTTPS 443", "FTP 21"}));
-        QCOMPARE(requestsFor(predefinedProfiles().at(1), services).size(), 37);
-        QVERIFY(requestsFor(predefinedProfiles().last(), services).isEmpty());
+        const ScanSetup defaults = defaultSetup();
+        QCOMPARE(asked(requestsFor(*defaults.profile(defaultProfileKey), defaults.services)),
+                 QStringList({"HTTP 80", "HTTPS 443", "FTP 21"}));
+        qsizetype ports = 0;
+        for (const ServiceEntry& service : defaults.services.services) {
+            ports += requestsOf(service, defaults.services.fingerprints).size();
+        }
+        QCOMPARE(requestsFor(*defaults.profile(allServicesProfileKey), defaults.services).size(), ports);
+        QVERIFY(requestsFor(*defaults.profile(QStringLiteral("quick")), defaults.services).isEmpty());
     }
 
-    void the_ticks_of_1_0_32_go_into_default_and_are_kept()
+    void the_first_run_reads_the_programs_files_once()
     {
         QTemporaryDir folder;
         QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
-        settings.setValue(QStringLiteral("resources/http"), false);
-        settings.setValue(QStringLiteral("resources/rdp"), true);
-        settings.setValue(QStringLiteral("resources/user"), true);
-        settings.setValue(QStringLiteral("services/smtp"), true);
-        settings.setValue(QStringLiteral("custom-services/list"), QStringLiteral(R"({"program": "Chrono IP Scanner", "format": 1,
-            "services": [{"name": "NAS", "group": "", "on": true, "ports": [{"ports": "5000", "protocol": "TCP"}]},
-                         {"name": "Game", "group": "", "on": false, "ports": [{"ports": "27015", "protocol": "UDP"}]}]})"));
-        const ScanSetup setup = readScanSetup(settings);
-        const ScanProfile* standard = setup.profile(defaultProfileKey);
-        QVERIFY(standard->shares && standard->netbiosGroup && standard->user && !standard->date);
-        QCOMPARE(asked(requestsFor(*standard, setup.services)),
-                 QStringList({"HTTPS 443", "SMTP 25", "RDP 3389", "FTP 21", "NAS 5000"}));
+        QVERIFY(!holdsServiceList(settings));
+        ScanSetup setup = readScanSetup(settings);
+        QVERIFY(holdsServiceList(settings));
         QCOMPARE(setup.profiles.size(), 9);
-        // Carried over once: what 1.0.32 kept is gone, and the next read gives the same.
-        QVERIFY(!settings.contains(QStringLiteral("resources/rdp")));
-        QVERIFY(!settings.contains(QStringLiteral("custom-services/list")));
-        const ScanSetup again = readScanSetup(settings);
-        QCOMPARE(again.profile(defaultProfileKey)->services, standard->services);
-        QCOMPARE(again.services.services.size(), 39);
+        QCOMPARE(setup.services.fingerprints.size(), 20);
+        // What the person changed stays: the files are not read again.
+        setup.services.services.clear();
+        setup.forgetGoneServices();
+        writeScanSetup(settings, setup);
+        QVERIFY(readScanSetup(settings).services.services.isEmpty());
+        // Without the program's files the first run starts with an empty Default.
+        QTemporaryDir empty;
+        const QByteArray data = qgetenv("CHRONO_IP_SCANNER_DATA");
+        qputenv("CHRONO_IP_SCANNER_DATA", empty.path().toUtf8());
+        QSettings fresh(empty.filePath(QStringLiteral("fresh.conf")), QSettings::IniFormat);
+        const ScanSetup bare = readScanSetup(fresh);
+        qputenv("CHRONO_IP_SCANNER_DATA", data);
+        QCOMPARE(names(bare.profiles), QStringList({"Default"}));
+        QVERIFY(bare.services.services.isEmpty());
+        // Nothing is kept then: the next start, with the files back, reads them.
+        QVERIFY(!holdsServiceList(fresh));
+        QCOMPARE(readScanSetup(fresh).profiles.size(), 9);
+        // Only the fingerprints file missing: nothing is kept either.
+        QTemporaryDir half;
+        QVERIFY(QFile::copy(QDir(QString::fromUtf8(data)).filePath(QStringLiteral("services.json")),
+                            half.filePath(QStringLiteral("services.json"))));
+        qputenv("CHRONO_IP_SCANNER_DATA", half.path().toUtf8());
+        QSettings third(half.filePath(QStringLiteral("third.conf")), QSettings::IniFormat);
+        readScanSetup(third);
+        qputenv("CHRONO_IP_SCANNER_DATA", data);
+        QVERIFY(!holdsServiceList(third));
     }
 
     void the_chosen_profile_falls_back_to_default()
@@ -114,35 +137,46 @@ private slots:
         QCOMPARE(chosenProfile(settings).key, defaultProfileKey);
     }
 
-    void default_and_all_services_are_always_there_and_gone_services_leave_the_profiles()
+    void default_is_always_there_and_gone_services_leave_the_profiles()
     {
-        const QList<ScanProfile> read = profilesFromJson(QJsonArray());
-        QCOMPARE(names(read), QStringList({"Default", "All services"}));
-        ScanSetup setup{.services = predefinedServiceList(), .profiles = predefinedProfiles()};
-        QCOMPARE(setup.profilesUsing(QStringLiteral("snmp")), 2);
+        QCOMPARE(names(profilesFromJson(QJsonArray())), QStringList({"Default"}));
+        ScanSetup setup = defaultSetup();
+        QCOMPARE(setup.profilesUsing(QStringLiteral("snmp")), 3);
         setup.services.services.removeIf([](const ServiceEntry& each) { return each.key == QLatin1String("snmp"); });
         setup.forgetGoneServices();
         QCOMPARE(setup.profilesUsing(QStringLiteral("snmp")), 0);
         QVERIFY(!setup.profile(QStringLiteral("printers"))->services.contains(QStringLiteral("snmp")));
+        // All services is a profile like the others: it can lose a tick and be deleted.
+        QVERIFY(!setup.profile(allServicesProfileKey)->services.contains(QStringLiteral("snmp")));
+        setup.profiles.removeIf([](const ScanProfile& each) { return each.key == allServicesProfileKey; });
+        QCOMPARE(names(profilesFromJson(profilesToJson(setup.profiles))).size(), 8);
     }
 
-    void add_replaces_a_profile_of_the_same_name_and_adds_the_rest()
+    void add_replaces_a_profile_of_the_same_name_and_import_only_adds()
     {
+        const QList<ScanProfile> mine = defaultSetup().profiles;
         QList<ScanProfile> theirs = {{.key = QStringLiteral("own-1"), .name = QStringLiteral("email"), .services = {"smtp"}},
-                                     {.key = QStringLiteral("own-2"), .name = QStringLiteral("Cameras"), .services = {"rdp"}},
-                                     predefinedProfiles().at(1)};
-        const QList<ScanProfile> result = addProfiles(predefinedProfiles(), theirs);
+                                     {.key = QStringLiteral("own-2"), .name = QStringLiteral("Cameras"), .services = {"rdp"}}};
+        const QList<ScanProfile> result = addProfiles(mine, theirs);
         QCOMPARE(result.size(), 10);
         const auto email = std::find_if(result.cbegin(), result.cend(), [](const ScanProfile& each) {
             return each.key == QLatin1String("email");
         });
         QCOMPARE(email->services, QStringList({"smtp"}));
         QCOMPARE(result.last().name, QStringLiteral("Cameras"));
+        // Import services... adds only what is new: Email stays as it was.
+        const QList<ScanProfile> added = addNewProfiles(mine, theirs);
+        QCOMPARE(added.size(), 10);
+        const auto kept = std::find_if(added.cbegin(), added.cend(), [](const ScanProfile& each) {
+            return each.key == QLatin1String("email");
+        });
+        QVERIFY(kept->services.size() > 1);
     }
 
     void a_profile_file_carries_its_services_and_loads_them_where_they_are_missing()
     {
-        ServiceList mine = predefinedServiceList();
+        const ScanSetup defaults = defaultSetup();
+        ServiceList mine = defaults.services;
         mine.groups.append({.key = QStringLiteral("own-g"), .name = QStringLiteral("Media")});
         mine.services.append({.key = QStringLiteral("own-plex"), .name = QStringLiteral("Plex"),
                               .group = QStringLiteral("own-g"),
@@ -160,26 +194,24 @@ private slots:
         QCOMPARE(read->services.groups.size(), 2);
         // Loaded where Plex is missing: Plex comes along and is ticked by its key there.
         QString first;
-        const ScanSetup loaded = loadProfiles({.services = predefinedServiceList(), .profiles = predefinedProfiles()},
-                                              *read, &first);
-        QCOMPARE(loaded.services.services.size(), predefinedServiceList().services.size() + 1);
+        const ScanSetup loaded = loadProfiles(defaults, *read, &first);
+        QCOMPARE(loaded.services.services.size(), defaults.services.services.size() + 1);
         const ScanProfile* profile = loaded.profile(first);
         QVERIFY(profile != nullptr);
         QCOMPARE(profile->name, QStringLiteral("Home media"));
         QCOMPARE(profile->services.size(), 2);
         // A profile of mine with the file's key but another name stays; the file's is added beside it.
-        QList<ScanProfile> renamed = predefinedProfiles();
+        QList<ScanProfile> renamed = defaults.profiles;
         renamed.append({.key = QStringLiteral("own-media"), .name = QStringLiteral("Films")});
-        const ScanSetup beside = loadProfiles({.services = predefinedServiceList(), .profiles = renamed}, *read, &first);
+        const ScanSetup beside = loadProfiles({.services = defaults.services, .profiles = renamed}, *read, &first);
         QCOMPARE(beside.profiles.size(), renamed.size() + 1);
         QVERIFY(first != QLatin1String("own-media"));
-        // A file of All services holds nothing to load; neither does a broken one.
-        const QList<ScanProfile> predefined = predefinedProfiles();
-        const auto all = std::find_if(predefined.cbegin(), predefined.cend(),
-                                      [](const ScanProfile& each) { return each.isAllServices(); });
-        QVERIFY(!readProfileFile(profileFile(*all, mine), &why).has_value());
-        QVERIFY(!why.isEmpty());
+        // All services is saved and loaded like any profile; a broken file loads nothing.
+        const std::optional<ProfileFile> all = readProfileFile(profileFile(*defaults.profile(allServicesProfileKey), mine), &why);
+        QVERIFY2(all.has_value(), qPrintable(why));
+        QCOMPARE(all->profiles.first().name, QStringLiteral("All services"));
         QVERIFY(!readProfileFile("not json", &why).has_value());
+        QVERIFY(!why.isEmpty());
     }
 };
 

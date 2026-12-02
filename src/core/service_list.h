@@ -19,7 +19,7 @@
 
 #include "fingerprint.h"
 #include "port_line.h"
-#include "service_catalog.h"
+#include "service_type.h"
 
 #include <QHash>
 #include <QJsonArray>
@@ -31,9 +31,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// service_list.h 1.1.68
+// service_list.h 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: No catalogue, no predefined group; Import only adds, Restore Defaults overwrites; holdsServiceList
 // v1.1.68: No built-in fingerprints: no removed ones kept, no addPredefinedFingerprint
 // v1.1.65: PortLine and the protocol words moved to port_line.h
 // v1.1.64: The fingerprints file: write, read, add
@@ -51,12 +52,12 @@ namespace chrono_ip_scanner {
 // A group of Settings > Services (REQUIREMENTS.md, B10.4): a folder of services.
 struct ServiceGroupEntry
 {
-    QString key{}; // never changes, also when the group is renamed; a predefined group keeps its catalogue key
+    QString key{}; // never changes, also when the group is renamed
     QString name{};
 };
 
-// A service of Settings > Services. Every service is the person's to change or delete; a predefined one only
-// started out in the list.
+// A service of Settings > Services. Every service is the person's to change or delete; one of the program's file
+// only started out in the list.
 struct ServiceEntry
 {
     QString key{};   // never changes; what the profiles tick
@@ -86,12 +87,6 @@ struct ServiceList
     QList<ServiceEntry> servicesIn(const QString& groupKey) const;
 };
 
-// The list a new installation starts with: the nine groups of the catalogue and their 37 services.
-ServiceList predefinedServiceList();
-// How many of the group's predefined services the list misses (a service moved to another group is not missing).
-int missingPredefined(const ServiceList& list, const QString& groupKey);
-// Adds the predefined group when the list misses it, and its predefined services the list misses, into it.
-ServiceList withPredefinedGroup(ServiceList list, const QString& groupKey);
 // A key for a group or service of the person's own.
 QString newServiceKey();
 // A service type's name for people: a fingerprint's own name, "Missing fingerprint" when the list no longer has it.
@@ -106,10 +101,13 @@ QJsonObject serviceListToJson(const ServiceList& list);
 // kept as it is (the settings file); `strict`: it makes the list wrong (a file to import).
 std::optional<ServiceList> serviceListFromJson(const QJsonObject& json, QString* why, bool strict = true);
 
-// Import... with Add: a group of the same key or name (in any letter case) is the same group; a service of the same
-// key, or of the same name in the same group, is replaced where it stands; the rest is added. `renamed` gets the
-// file's keys that are now another key of the list, so that the file's profiles keep their ticks.
+// Import services... (B10.4) and Load profile...: only what `mine` does not have yet is added, nothing is
+// overwritten. A group of the same key or name (in any letter case) is the same group; a service of the same key, or
+// of the same name in the same group, is the same service. `renamed` gets the file's keys that are another key of
+// the list, so that the file's profiles keep their ticks.
 ServiceList addServiceList(ServiceList mine, const ServiceList& added, QHash<QString, QString>* renamed = nullptr);
+// Restore Defaults (B10.4): as addServiceList, but the file's service overwrites the one that is the same.
+ServiceList overwriteServiceList(ServiceList mine, const ServiceList& file, QHash<QString, QString>* renamed = nullptr);
 
 // The list with its profiles as one text: {"program": "Chrono IP Scanner", "format": 3, "groups", "services",
 // "fingerprints", "profiles"}; every fingerprint (to compare two lists).
@@ -123,24 +121,23 @@ void takeFingerprints(ServiceList& mine, ServiceList& file);
 QByteArray fingerprintFile(const QList<Fingerprint>& fingerprints);
 // The fingerprints of such a file, or of a services file; nothing when it is neither, and `why` says what is wrong.
 std::optional<QList<Fingerprint>> readFingerprintFile(const QByteArray& bytes, QString* why);
-// Import fingerprints...: one of the same key, or the same name in any letter case, is replaced by the file's
-// (keeping its own key, so the services that name it keep it); the others are added. How many came in.
+// Import fingerprints... (B10.6): only the fingerprints `mine` does not have (by key, or by name in any letter case)
+// are added, nothing is overwritten. How many came in.
 int addFingerprints(ServiceList& mine, const QList<Fingerprint>& theirs);
+// Restore Defaults (B10.6): as addFingerprints, but the file's fingerprint overwrites the one that is the same.
+int overwriteFingerprints(ServiceList& mine, const QList<Fingerprint>& theirs);
 struct ScanSetupFile
 {
     ServiceList services{};
     QJsonArray profiles{}; // as the file holds them; the profiles read them (scan_profiles.h)
 };
-// Nothing when it is not such a file; `why` then says what is wrong. A file of 1.0.32 (format 1, the person's own
-// services only, their group by its name) is read too.
+// Nothing when it is not such a file (format 3); `why` then says what is wrong.
 std::optional<ScanSetupFile> readScanSetupFile(const QByteArray& bytes, QString* why);
 
-// The list as the settings file keeps it. Before 1.0.33 there was none: then the predefined list, with the person's
-// own services of 1.0.32 added (into groups of their group's name).
+// The list as the settings file keeps it; an empty list when it holds none.
 ServiceList readServiceList(const QSettings& settings);
-// Whether the settings file holds a list as 1.1.60 to 1.1.67 stored it, with the fingerprints those versions came
-// with: readServiceList leaves out the unchanged, unused ones, and the list is then written again without them.
-bool storedByFormerVersion(const QSettings& settings);
+// Whether the settings file holds a services list: it does not at the first run, nor after Delete stored data.
+bool holdsServiceList(const QSettings& settings);
 void writeServiceList(QSettings& settings, const ServiceList& list);
 
 

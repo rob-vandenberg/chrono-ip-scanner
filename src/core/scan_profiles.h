@@ -28,9 +28,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// scan_profiles.h 1.0.41
+// scan_profiles.h 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: The first run reads the program's files (defaultSetup); All services a profile like the others
 // v1.0.41: All services last; Save profile and Load profile
 // v1.0.36: Initial release
 
@@ -55,14 +56,11 @@ struct ScanProfile
 
     // Default is always there; it can be changed, not deleted.
     bool isDefault() const { return key == defaultProfileKey; }
-    // All services is always there and ticks every service: it can be neither changed nor deleted.
+    // All services is a profile like the others (the owner); it only keeps its place, last in the lists.
     bool isAllServices() const { return key == allServicesProfileKey; }
 };
 
-// What a new installation has: Default (the reference program's ticks), All services, then Web, Email, Remote
-// access, Windows, Printers, Network devices and Quick.
-QList<ScanProfile> predefinedProfiles();
-// Default as it starts: shared folders, NetBIOS group, HTTP, HTTPS and FTP.
+// An empty Default, for a list that has none; its ticks come from the program's file.
 ScanProfile defaultProfile();
 // Default first, then the others by name, All services last (the owner).
 QList<ScanProfile> sortedProfiles(QList<ScanProfile> profiles);
@@ -80,8 +78,11 @@ struct ScanSetup
     void forgetGoneServices();
 };
 
-// Reads both; before 1.0.36 there were none: then the predefined ones, with the person's 1.0.32 ticks (Settings >
-// Resources, Services and Custom services) in Default, and writes them.
+// The services, fingerprints and profiles of the program's files (default_data.h), as at the first run; `read`
+// tells whether both files could be read.
+ScanSetup defaultSetup(bool* read = nullptr);
+// Reads both; when the settings file holds none (the first run, or after Delete stored data), defaultSetup(),
+// which is written at once when both files could be read.
 ScanSetup readScanSetup(QSettings& settings);
 void writeScanSetup(QSettings& settings, const ScanSetup& setup);
 
@@ -90,21 +91,22 @@ QString chosenProfileKey(const QSettings& settings);
 void setChosenProfileKey(QSettings& settings, const QString& key);
 ScanProfile chosenProfile(QSettings& settings);
 
-// One request per port of every service the profile ticks (All services: every service), in the list's order.
+// One request per port of every service the profile ticks, in the list's order.
 QList<ServiceRequest> requestsFor(const ScanProfile& profile, const ServiceList& services);
 
 QJsonArray profilesToJson(const QList<ScanProfile>& profiles);
-// Default and All services are always in what it gives back.
+// Default is always in what it gives back.
 QList<ScanProfile> profilesFromJson(const QJsonArray& json);
-// Import... with Add: a profile of the same name (in any letter case) is replaced; the others are added. Services
-// the file names by keys the list does not have are left out.
+// Load profile... and Restore Defaults: a profile of the same name (in any letter case) is replaced; the others are
+// added. Services the file names by keys the list does not have are left out.
 QList<ScanProfile> addProfiles(QList<ScanProfile> mine, const QList<ScanProfile>& added);
+// Import services...: only a profile whose key and name (in any letter case) are new is added; nothing is replaced.
+QList<ScanProfile> addNewProfiles(QList<ScanProfile> mine, const QList<ScanProfile>& added);
 
-// Save profile...: the profile, the services it ticks (All services: every service) and their groups, in the file
+// Save profile...: the profile, the services it ticks and their groups, in the file
 // Export... writes, so that another computer gets the services with it.
 QByteArray profileFile(const ScanProfile& profile, const ServiceList& services);
-// What Load profile... reads: the profiles the file holds (never All services, which is always there) and its
-// services. Nothing, with why, when it cannot be read or holds no profile to load.
+// What Load profile... reads: the profiles the file holds and its services. Nothing, with why, when it cannot be read or holds no profile to load.
 struct ProfileFile
 {
     ServiceList services{};

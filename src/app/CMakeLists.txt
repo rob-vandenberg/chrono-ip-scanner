@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/app/CMakeLists.txt 0.0.13
+# src/app/CMakeLists.txt 1.1.69
 
 # --- Version history ----------------------------------------------------
+# v1.1.69: The program's files data/services.json and data/fingerprints.json beside it
 # v0.0.13: Installed at the root of the program folder, as the packages hold it
 # v0.0.2: Initial release
 
@@ -29,4 +30,13 @@ target_link_libraries(chrono-ip-scanner PRIVATE chrono_ip_scanner_ui)
 chrono_ip_scanner_strict_warnings(chrono-ip-scanner)
 
 install(TARGETS chrono-ip-scanner RUNTIME DESTINATION .)
+
+# The program's own files (REQUIREMENTS.md, B10.4 and B10.6): data/services.json and data/fingerprints.json beside
+# the program, in the build folder and in the package (/opt/chrono-ip-scanner/data). They are files, not resources:
+# changing them changes no code.
+set(chrono_ip_scanner_data "${PROJECT_SOURCE_DIR}/data/services.json" "${PROJECT_SOURCE_DIR}/data/fingerprints.json")
+add_custom_command(TARGET chrono-ip-scanner POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:chrono-ip-scanner>/data"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${chrono_ip_scanner_data} "$<TARGET_FILE_DIR:chrono-ip-scanner>/data")
+install(FILES ${chrono_ip_scanner_data} DESTINATION data)
 chrono_ip_scanner_add_translations(chrono-ip-scanner)

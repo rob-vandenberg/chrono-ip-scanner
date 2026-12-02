@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.1.68.
+Version 1.1.69.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -43,6 +43,10 @@ above the buttons, 6 between; windows keep their size and place, dialog boxes ar
 window is our own; Settings > Fingerprints is a grid (Name, Ports, Protocol, Steps) with an info pane.
 From 1.1.68 the program comes with no fingerprints (the owner): they come from a file (Import fingerprints...) or
 are made by hand; the ones 1.1.60 to 1.1.67 came with leave the list once, unless changed or used by a service.
+From 1.1.69 the predefined services, profiles and 20 fingerprints are in two JSON files beside the program
+(`data/services.json`, `data/fingerprints.json`, D-015), read at the first start and by Restore Defaults; Import
+only adds; All services is a profile like the others; a fingerprint has a service type and its row reads "SMTP (25)
+Exim", shown as soon as the port is open; nothing of older versions is read.
 The application requirements in Part A are the finished version of 30 November 2026; the Help menu and the About box
 follow them (D-005).
 From 1.1.67 the columns of Profiles, Services start at the shares the owner measured in his own list.

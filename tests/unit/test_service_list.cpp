@@ -15,6 +15,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+#include "default_data.h"
 #include "service_list.h"
 
 #include <QJsonDocument>
@@ -23,9 +24,11 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_service_list.cpp 1.0.33
+// test_service_list.cpp 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: The services of the program's file; Import adds only, Restore Defaults overwrites; no catalogue, nothing of
+//          older versions
 // v1.0.33: Initial release
 
 using namespace chrono_ip_scanner;
@@ -48,68 +51,64 @@ class TestServiceList : public QObject
     Q_OBJECT
 
 private slots:
-    void a_new_installation_has_the_nine_groups_and_their_services()
+    void the_programs_file_has_eleven_groups_and_their_services()
     {
-        const ServiceList list = predefinedServiceList();
-        QCOMPARE(list.groups.size(), 9);
-        QCOMPARE(list.services.size(), 37);
-        QCOMPARE(list.sortedGroups().first().name, QStringLiteral("Databases"));
+        const std::optional<ScanSetupFile> file = defaultServices();
+        QVERIFY(file.has_value());
+        const ServiceList& list = file->services;
+        QCOMPARE(list.groups.size(), 11);
+        QCOMPARE(list.services.size(), 57);
+        QCOMPARE(list.sortedGroups().first().name, QStringLiteral("Control Panels"));
         QCOMPARE(namesIn(list, QStringLiteral("remote-access")), QStringList({"RDP", "SSH", "Telnet", "VNC"}));
         QCOMPARE(list.service(QStringLiteral("smtp"))->type, QStringLiteral("smtp"));
         QCOMPARE(list.service(QStringLiteral("http-8080"))->type, QStringLiteral("http"));
         QCOMPARE(list.service(QStringLiteral("mysql"))->type, QStringLiteral("generic"));
         QCOMPARE(list.service(QStringLiteral("dns"))->lines.first().protocol, ServiceProtocol::TcpAndUdp);
+        QCOMPARE(list.service(QStringLiteral("exim"))->group, QStringLiteral("email"));
+        QCOMPARE(list.service(QStringLiteral("exim"))->type, fingerprintType(QStringLiteral("exim")));
         QVERIFY(namesIn(list, {}).isEmpty());
+        const std::optional<QList<Fingerprint>> fingerprints = defaultFingerprints();
+        QVERIFY(fingerprints.has_value());
+        QCOMPARE(fingerprints->size(), 20);
     }
 
-    void adding_a_group_brings_back_only_its_missing_predefined_services()
+    void import_adds_only_and_restore_defaults_overwrites()
     {
-        ServiceList list = predefinedServiceList();
-        list.services.removeIf([](const ServiceEntry& each) {
-            return each.key == QLatin1String("smtp") || each.key == QLatin1String("pop3");
-        });
-        // A service of the person's own in the group, and one moved out of it.
-        list.services.append({.key = newServiceKey(), .name = QStringLiteral("Mail panel"), .group = QStringLiteral("email"),
-                              .lines = {{.ports = QStringLiteral("8443"), .protocol = ServiceProtocol::Tcp}},
-                              .type = QStringLiteral("https")});
-        for (ServiceEntry& each : list.services) {
-            if (each.key == QLatin1String("imap")) {
-                each.group.clear();
+        const ServiceList file = defaultServices()->services;
+        ServiceList mine = file;
+        // Mine: SMTP on another port, POP3 deleted, a service of my own.
+        for (ServiceEntry& each : mine.services) {
+            if (each.key == QLatin1String("smtp")) {
+                each.lines.first().ports = QStringLiteral("2525");
             }
         }
-        QCOMPARE(missingPredefined(list, QStringLiteral("email")), 2);
-        list = withPredefinedGroup(list, QStringLiteral("email"));
-        QCOMPARE(missingPredefined(list, QStringLiteral("email")), 0);
-        QCOMPARE(namesIn(list, QStringLiteral("email")),
-                 QStringList({"IMAPS", "Mail panel", "POP3", "POP3S", "SMTP", "SMTPS", "Submission"}));
-        QCOMPARE(namesIn(list, {}), QStringList({"IMAP"}));
-    }
-
-    void a_deleted_group_comes_back_with_only_its_predefined_services()
-    {
-        ServiceList list = predefinedServiceList();
-        list.services.append({.key = newServiceKey(), .name = QStringLiteral("Own web"), .group = QStringLiteral("web"),
-                              .lines = {{.ports = QStringLiteral("81"), .protocol = ServiceProtocol::Tcp}}, .type = {}});
-        list.groups.removeIf([](const ServiceGroupEntry& each) { return each.key == QLatin1String("web"); });
-        list.services.removeIf([](const ServiceEntry& each) { return each.group == QLatin1String("web"); });
-        QCOMPARE(missingPredefined(list, QStringLiteral("web")), 4);
-        list = withPredefinedGroup(list, QStringLiteral("web"));
-        QCOMPARE(list.group(QStringLiteral("web"))->name, QStringLiteral("Web"));
-        QCOMPARE(namesIn(list, QStringLiteral("web")), QStringList({"HTTP", "HTTP", "HTTPS", "HTTPS"}));
-    }
-
-    void a_renamed_group_keeps_its_key_and_is_not_missing()
-    {
-        ServiceList list = predefinedServiceList();
-        list.groups.first().name = QStringLiteral("Websites");
-        list = withPredefinedGroup(list, list.groups.first().key);
-        QCOMPARE(list.groups.size(), 9);
-        QCOMPARE(list.groups.first().name, QStringLiteral("Websites"));
+        mine.services.removeIf([](const ServiceEntry& each) { return each.key == QLatin1String("pop3"); });
+        mine.services.append({.key = newServiceKey(), .name = QStringLiteral("Mail panel"), .group = QStringLiteral("email"),
+                              .lines = {{.ports = QStringLiteral("8443"), .protocol = ServiceProtocol::Tcp}},
+                              .type = QStringLiteral("https")});
+        const ServiceList added = addServiceList(mine, file);
+        QCOMPARE(added.service(QStringLiteral("smtp"))->lines.first().ports, QStringLiteral("2525"));
+        QVERIFY(added.service(QStringLiteral("pop3")) != nullptr);
+        QVERIFY(namesIn(added, QStringLiteral("email")).contains(QStringLiteral("Mail panel")));
+        const ServiceList restored = overwriteServiceList(mine, file);
+        QCOMPARE(restored.service(QStringLiteral("smtp"))->lines.first().ports, QStringLiteral("25"));
+        QVERIFY(restored.service(QStringLiteral("pop3")) != nullptr);
+        QVERIFY(namesIn(restored, QStringLiteral("email")).contains(QStringLiteral("Mail panel")));
+        // Fingerprints the same way: Import keeps mine, Restore Defaults puts the file's back.
+        ServiceList prints;
+        Fingerprint exim = defaultFingerprints()->last();
+        QCOMPARE(exim.key, QStringLiteral("exim"));
+        exim.ports.clear();
+        prints.fingerprints = {exim};
+        QCOMPARE(addFingerprints(prints, *defaultFingerprints()), 19);
+        QVERIFY(prints.fingerprint(QStringLiteral("exim"))->ports.isEmpty());
+        QCOMPARE(overwriteFingerprints(prints, *defaultFingerprints()), 20);
+        QCOMPARE(prints.fingerprint(QStringLiteral("exim"))->ports.first().ports, QStringLiteral("25, 465, 587"));
     }
 
     void the_list_goes_through_json_and_back()
     {
-        ServiceList list = predefinedServiceList();
+        ServiceList list = defaultServices()->services;
         list.groups.append({.key = newServiceKey(), .name = QStringLiteral("Smart home")});
         list.services.append({.key = newServiceKey(), .name = QStringLiteral("Home Assistant"), .group = list.groups.last().key,
                               .lines = {{.ports = QStringLiteral("8123"), .protocol = ServiceProtocol::Tcp},
@@ -118,7 +117,7 @@ private slots:
         QString why;
         const auto read = serviceListFromJson(serviceListToJson(list), &why);
         QVERIFY2(read.has_value(), qPrintable(why));
-        QCOMPARE(read->services.size(), 38);
+        QCOMPARE(read->services.size(), list.services.size());
         const ServiceEntry& own = read->services.last();
         QCOMPARE(own.key, list.services.last().key);
         QCOMPARE(read->group(own.group)->name, QStringLiteral("Smart home"));
@@ -139,25 +138,23 @@ private slots:
         QVERIFY(!ServiceEntry{}.problem().isEmpty());
     }
 
-    void the_own_services_of_1_0_32_are_carried_over()
+    void a_list_is_kept_as_typed_and_older_files_are_not_read()
     {
         QTemporaryDir folder;
         QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
-        settings.setValue(QStringLiteral("custom-services/list"), QStringLiteral(R"({"program": "Chrono IP Scanner", "format": 1,
-            "services": [{"name": "NAS", "group": "Mine", "on": true, "ports": [{"ports": "5000", "protocol": "TCP"}]},
-                         {"name": "Mail web", "group": "email", "on": false, "ports": [{"ports": "70000", "protocol": "UDP"}]},
-                         {"name": "Root one", "group": "", "on": true, "ports": [{"ports": "7", "protocol": "TCP+UDP"}]}]})"));
-        const ServiceList list = readServiceList(settings);
-        QCOMPARE(list.services.size(), 40);
-        QCOMPARE(list.groups.size(), 10);
-        QCOMPARE(namesIn(list, {}), QStringList({"Root one"}));
-        QVERIFY(namesIn(list, QStringLiteral("email")).contains(QStringLiteral("Mail web")));
-        // Kept as typed, though not right.
+        QVERIFY(readServiceList(settings).services.isEmpty());
+        ServiceList list;
+        list.services.append({.key = QStringLiteral("a"), .name = QStringLiteral("Mail web"), .group = {},
+                              .lines = {{.ports = QStringLiteral("70000"), .protocol = ServiceProtocol::Udp}}, .type = {}});
         writeServiceList(settings, list);
-        const ServiceList again = readServiceList(settings);
-        QCOMPARE(again.services.size(), 40);
-        QCOMPARE(again.services.at(38).lines.first().ports, QStringLiteral("70000"));
+        QCOMPARE(readServiceList(settings).services.first().lines.first().ports, QStringLiteral("70000"));
+        // A services file of 1.0.32 (format 1) or of 1.0.35 (format 2) is no longer read.
+        QString why;
+        QVERIFY(!readScanSetupFile(R"({"program": "Chrono IP Scanner", "format": 1, "services": []})", &why).has_value());
+        QVERIFY(!readScanSetupFile(R"({"program": "Chrono IP Scanner", "format": 2, "services": []})", &why).has_value());
+        QVERIFY(!why.isEmpty());
     }
+
 };
 
 QTEST_GUILESS_MAIN(TestServiceList)

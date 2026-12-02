@@ -46,9 +46,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_profile_settings.cpp 1.1.67
+// test_profile_settings.cpp 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: The profiles of the program's file; All services a profile like the others; Restore Defaults reads the file
 // v1.1.67: The columns start at the owner's shares
 // v1.1.66: Window sizes above the Settings window's smallest size
 // v1.0.59: The columns keep their shares through a narrow window, and a drag is remembered
@@ -183,8 +184,8 @@ private slots:
     void the_profiles_are_default_then_the_others_by_name_then_all_services();
     void a_tick_counts_after_ok_and_cancel_takes_it_back();
     void new_copies_the_shown_profile_and_names_are_checked();
-    void default_and_all_services_cannot_be_renamed_or_deleted();
-    void all_services_ticks_every_service_and_only_its_resources_change();
+    void only_default_cannot_be_renamed_or_deleted();
+    void all_services_starts_with_every_service_and_changes_like_any_profile();
     void a_profile_is_deleted_after_asking();
     void restore_defaults_puts_back_default();
     void a_new_service_shows_unticked_and_a_deleted_one_leaves_the_profiles();
@@ -303,7 +304,7 @@ void TestProfileSettings::new_copies_the_shown_profile_and_names_are_checked()
     QVERIFY(names.contains(QStringLiteral("Web")));
 }
 
-void TestProfileSettings::default_and_all_services_cannot_be_renamed_or_deleted()
+void TestProfileSettings::only_default_cannot_be_renamed_or_deleted()
 {
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
     // The actions of the Profile: button's menu.
@@ -317,27 +318,30 @@ void TestProfileSettings::default_and_all_services_cannot_be_renamed_or_deleted(
         }
         return static_cast<QAction*>(nullptr);
     };
-    for (const QString& key : {defaultProfileKey, allServicesProfileKey}) {
-        section(window)->showProfile(key);
-        QVERIFY(!buttonNamed(QStringLiteral("Rename..."))->isEnabled());
-        QVERIFY(!buttonNamed(QStringLiteral("Delete"))->isEnabled());
-    }
+    section(window)->showProfile(defaultProfileKey);
+    QVERIFY(!buttonNamed(QStringLiteral("Rename..."))->isEnabled());
+    QVERIFY(!buttonNamed(QStringLiteral("Delete"))->isEnabled());
+    // Only Default stays: All services can be renamed and deleted (the owner).
+    section(window)->showProfile(allServicesProfileKey);
+    QVERIFY(buttonNamed(QStringLiteral("Rename..."))->isEnabled());
+    QVERIFY(buttonNamed(QStringLiteral("Delete"))->isEnabled());
     section(window)->showProfile(QStringLiteral("quick"));
     QVERIFY(buttonNamed(QStringLiteral("Delete"))->isEnabled());
 }
 
-void TestProfileSettings::all_services_ticks_every_service_and_only_its_resources_change()
+void TestProfileSettings::all_services_starts_with_every_service_and_changes_like_any_profile()
 {
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
     section(window)->showProfile(allServicesProfileKey);
-    QCOMPARE(ticked(tree(window)).size(), 37);
-    QVERIFY(find(tree(window), QStringLiteral("Email"))->isDisabled());
-    QVERIFY(!find(tree(window), QStringLiteral("Windows resources"))->isDisabled());
+    QCOMPARE(ticked(tree(window)).size(), defaultSetup().services.services.size());
+    QVERIFY(!find(tree(window), QStringLiteral("Email"))->isDisabled());
+    find(tree(window), QStringLiteral("Email"))->setCheckState(0, Qt::Unchecked);
     find(tree(window), QStringLiteral("Date, time, time zone"))->setCheckState(0, Qt::Checked);
     window.accept();
     const ScanProfile all = *readScanSetup(*m_settings).profile(allServicesProfileKey);
     QVERIFY(all.date);
-    QVERIFY(all.services.isEmpty());
+    QVERIFY(!all.services.contains(QStringLiteral("smtp")));
+    QVERIFY(all.services.contains(QStringLiteral("http")));
 }
 
 void TestProfileSettings::a_profile_is_deleted_after_asking()
@@ -380,7 +384,7 @@ void TestProfileSettings::a_new_service_shows_unticked_and_a_deleted_one_leaves_
     QTreeWidgetItem* nas = find(tree(window), QStringLiteral("NAS (5000)"));
     QVERIFY(nas != nullptr);
     QCOMPARE(nas->checkState(0), Qt::Unchecked);
-    // HTTP is ticked in three profiles; deleting it says so.
+    // HTTP is ticked in four profiles (Default, Web, Network devices, All services); deleting it says so.
     tree(window)->setCurrentItem(find(tree(window), QStringLiteral("HTTP (80)")));
     QString asked;
     QTimer::singleShot(0, this, [&asked] {
@@ -392,7 +396,7 @@ void TestProfileSettings::a_new_service_shows_unticked_and_a_deleted_one_leaves_
         }
     });
     section(window)->deleteChosen();
-    QVERIFY(asked.contains(QStringLiteral("3 profile")));
+    QVERIFY(asked.contains(QStringLiteral("4 profile")));
     QVERIFY(find(tree(window), QStringLiteral("HTTP (80)")) == nullptr);
     window.accept();
     QVERIFY(!readScanSetup(*m_settings).profile(defaultProfileKey)->services.contains(QStringLiteral("http")));
@@ -454,7 +458,7 @@ void TestProfileSettings::a_saved_profile_loads_on_another_computer_with_its_ser
 {
     // This computer: an own service, ticked in an own profile.
     ScanSetup setup = readScanSetup(*m_settings);
-    setup.services.services.append({.key = QStringLiteral("own-plex"), .name = QStringLiteral("Plex"), .group = {},
+    setup.services.services.append({.key = QStringLiteral("own-plex"), .name = QStringLiteral("Jukebox"), .group = {},
                                     .lines = {{.ports = QStringLiteral("32400"), .protocol = ServiceProtocol::Tcp}},
                                     .type = QStringLiteral("generic")});
     setup.profiles.append({.key = QStringLiteral("own-media"), .name = QStringLiteral("Media"), .shares = false,
@@ -468,7 +472,7 @@ void TestProfileSettings::a_saved_profile_loads_on_another_computer_with_its_ser
         QCOMPARE(section(window)->saveProfileTo(path), QString());
         window.reject();
     }
-    // Another computer, which has no Plex.
+    // Another computer, which has no Jukebox.
     QTemporaryDir otherFolder;
     QSettings other(otherFolder.filePath(QStringLiteral("other.conf")), QSettings::IniFormat);
     Appearance otherLook(other);
@@ -477,7 +481,7 @@ void TestProfileSettings::a_saved_profile_loads_on_another_computer_with_its_ser
         ProfilesSection* profiles = qobject_cast<ProfilesSection*>(window.section(settings_sections::profiles));
         QCOMPARE(profiles->loadProfileFrom(path), QString());
         QCOMPARE(profiles->findChild<QComboBox*>()->currentText(), QStringLiteral("Media"));
-        QCOMPARE(ticked(profiles->findChild<QTreeWidget*>()), QStringList({"HTTP (80)", "Plex (32400)"}));
+        QCOMPARE(ticked(profiles->findChild<QTreeWidget*>()), QStringList({"HTTP (80)", "Jukebox (32400)"}));
         // Loaded again: it asks before it replaces Media; Cancel changes nothing, Replace keeps one Media.
         const int count = profiles->findChild<QComboBox*>()->count();
         answerNext(QStringLiteral("Cancel"));
@@ -489,7 +493,7 @@ void TestProfileSettings::a_saved_profile_loads_on_another_computer_with_its_ser
     }
     const ScanSetup loaded = readScanSetup(other);
     const auto plex = std::find_if(loaded.services.services.cbegin(), loaded.services.services.cend(),
-                                   [](const ServiceEntry& each) { return each.name == QLatin1String("Plex"); });
+                                   [](const ServiceEntry& each) { return each.name == QLatin1String("Jukebox"); });
     QVERIFY(plex != loaded.services.services.cend());
     const auto media = std::find_if(loaded.profiles.cbegin(), loaded.profiles.cend(),
                                     [](const ScanProfile& each) { return each.name == QLatin1String("Media"); });

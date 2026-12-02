@@ -18,7 +18,7 @@
 #pragma once
 
 #include "device.h"
-#include "service_catalog.h"
+#include "service_type.h"
 #include "service_list.h"
 
 #include <QByteArray>
@@ -26,11 +26,13 @@
 #include <QString>
 
 #include <atomic>
+#include <functional>
 
 // --- Version ------------------------------------------------------------
-// service_probe.h 1.1.60
+// service_probe.h 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: The service type takes the place of the catalogue; askServices shows open fingerprint ports early
 // v1.1.60: A request carries its fingerprint
 // v1.0.36: chosenServices is gone: the profiles choose (scan_profiles.h)
 // v1.0.34: The requests of one service of the services list, asked by its service type
@@ -47,7 +49,7 @@ struct ServiceRequest
     DeviceService::Kind kind = DeviceService::Kind::Other;
     quint16 port = 0;
     ServiceProtocol protocol = ServiceProtocol::Tcp;
-    ServiceAsk ask = ServiceAsk::Connect; // how it is asked on TCP; on UDP the catalogue's query, else Empty
+    ServiceAsk ask = ServiceAsk::Connect; // how it is asked on TCP; on UDP its type's query, else Empty
     Fingerprint fingerprint{}; // the conversation, when ask is Fingerprint
 };
 
@@ -57,9 +59,11 @@ QList<ServiceRequest> requestsOf(const ServiceEntry& service, const QList<Finger
 
 // Asks the device for every requested service, at most `atOnce` ports at the same time, each waiting at most
 // `milliseconds`. Returns the services that answered, in the order of the requests; a port asked on TCP and UDP
-// gives one service.
+// gives one service. A fingerprint's port gives its row as soon as it is open, the fingerprint's name added when its
+// conversation succeeds; `opened` gets the services found so far before those conversations start.
 QList<DeviceService> askServices(quint32 address, const QList<ServiceRequest>& requests, int milliseconds, int atOnce,
-                                 const std::atomic<bool>& stopped);
+                                 const std::atomic<bool>& stopped,
+                                 const std::function<void(const QList<DeviceService>&)>& opened = {});
 
 // How many ports one device may ask at the same time when `devices` are asked at the same time: as many as the
 // program may open, up to 512. Raises the number of files the program may open to the most the system allows.

@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# tests/CMakeLists.txt 0.0.2
+# tests/CMakeLists.txt 1.1.69
 
 # --- Version history ----------------------------------------------------
+# v1.1.69: Every test reads the program's files from the project's data folder
 # v0.0.2: Initial release, adapted from Chrono Rename
 
 # Every test: stopped after 20 seconds (G-27), and never a window on the screen.
@@ -26,7 +27,8 @@ function(chrono_ip_scanner_add_test name)
     add_test(NAME ${name} COMMAND ${name})
     set_tests_properties(${name} PROPERTIES
         TIMEOUT 20
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        # The program's own files from the project, as a first run reads them (default_data.h).
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;CHRONO_IP_SCANNER_DATA=${PROJECT_SOURCE_DIR}/data"
     )
 endfunction()
 

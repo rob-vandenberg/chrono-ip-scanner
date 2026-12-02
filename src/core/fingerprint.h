@@ -26,9 +26,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// fingerprint.h 1.1.68
+// fingerprint.h 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: A fingerprint has a service type: the language its conversation speaks
 // v1.1.68: No built-in fingerprints
 // v1.1.65: Default ports
 // v1.1.60: Initial release
@@ -57,10 +58,11 @@ struct FingerprintStep
 // succeeds, from the first to the last.
 struct Fingerprint
 {
-    QString key{}; // never changes, also when the fingerprint is renamed; a predefined one keeps its own
+    QString key{}; // never changes, also when the fingerprint is renamed
     QString name{};
     QList<FingerprintStep> steps{};
     QList<PortLine> ports{}; // the default ports a service of this fingerprint starts with; may be empty
+    QString type{};          // the service type its conversation speaks ("smtp", "https"); empty: Generic
 
     // Why the conversation cannot be held (no name, no check, a wrong step); empty when it can.
     QString problem() const;

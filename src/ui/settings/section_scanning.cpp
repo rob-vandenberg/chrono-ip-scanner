@@ -34,9 +34,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_scanning.cpp 1.1.68
+// section_scanning.cpp 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: Delete stored data: the services, profiles and fingerprints come back from the program's files
 // v1.1.68: Delete stored data no longer promises fingerprints back
 // v1.1.61: Delete stored data names the fingerprints
 // v1.0.59: Delete stored data also removes the column shares of Profiles, Services
@@ -175,7 +176,8 @@ void MiscSection::deleteStoredData()
     const auto answer = QMessageBox::question(
         this, tr("Delete stored data"),
         tr("Delete the favorites, the names and comments you gave devices, the ranges scanned, and your services, "
-           "profiles and fingerprints? The predefined services and profiles come back. This cannot be undone."),
+           "profiles and fingerprints? The predefined services, profiles and fingerprints come back from the program's "
+           "files. This cannot be undone."),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (answer != QMessageBox::Yes) {
         return;
@@ -183,7 +185,6 @@ void MiscSection::deleteStoredData()
     for (const char* group : {"favorites", "devices", "scan"}) {
         m_settings.remove(QLatin1String(group));
     }
-    m_settings.remove(QStringLiteral("custom-services"));
     m_settings.remove(QStringLiteral("scan-setup"));
     m_settings.remove(scan_settings::columnShares);
     emit storedDataDeleted();

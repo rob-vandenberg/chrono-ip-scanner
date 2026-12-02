@@ -18,18 +18,36 @@
 #pragma once
 
 #include "device.h"
-#include "service_catalog.h"
 
 #include <QList>
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// service_type.h 1.0.34
+// service_type.h 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: ServiceProtocol and ServiceAsk moved here from service_catalog.h, which is gone
 // v1.0.34: Initial release
 
 namespace chrono_ip_scanner {
+
+// Which protocol a service is asked on.
+enum class ServiceProtocol { Tcp, Udp, TcpAndUdp };
+
+// How a service is asked whether it is there (REQUIREMENTS.md, B6.7).
+enum class ServiceAsk {
+    Connect,  // a TCP connection that is taken
+    Greeting, // a TCP connection, and the first line the server sends (SSH, SMTP, POP3, IMAP, FTP)
+    Http,     // a HEAD request; the "Server" header
+    Https,    // the same, encrypted
+    Dns,      // a query for the root's name servers
+    Ntp,      // a time request
+    Snmp,     // the system description, with the community "public"
+    Mdns,     // a query for the services the device announces
+    Upnp,     // an SSDP search; the "Server" header
+    Empty,    // an empty datagram (the person's own UDP services): shown only when it answers
+    Fingerprint, // a TCP connection that holds a fingerprint's conversation to the end (B10.6)
+};
 
 // The language a service speaks (REQUIREMENTS.md, B10.4): it decides how the service is asked, on whatever port,
 // and which tool opens it. Generic only checks whether something answers.

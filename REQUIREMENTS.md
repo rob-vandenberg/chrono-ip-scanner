@@ -333,10 +333,15 @@ The miscellaneous toolbar, from left to right:
 7. A device row with more to show has an arrow; opened, it shows one row per service found (the services chosen in
    profile, B10.3 and B10.4) and one row per shared folder and printer. A
    service row reads the service's name and port, then what the server tells about itself where it tells something:
-   "SMTP (25), ESMTP Postfix", "HTTP (80), Apache/2", "Home Assistant (8123)". A port that a service of a
-   fingerprint (B10.6) recognized shows that service's row instead of its HTTP or HTTPS row: "Nextcloud (443)"; when
-   its conversation asked for a web page (GET) it has the web icon and Tools, opening as HTTPS or HTTP the way the
-   port was talked to. For a service of a range of ports,
+   "SMTP (25), ESMTP Postfix", "HTTP (80), Apache/2", "Home Assistant (8123)". The row of a service of a
+   fingerprint (B10.6) reads the service type, the port, then the fingerprint when its conversation recognized it,
+   then what the server tells about itself (the owner, 2 December 2026): "SMTP (25) Exim", "SMTPS (465) Exim",
+   "HTTPS (443) Nextcloud, Apache". The type is the port's own type (465 is SMTPS); a port without one takes the
+   fingerprint's service type ("HTTPS (2222) DirectAdmin"); a conversation that asked for a web page (GET) reads
+   HTTPS or HTTP the way the port was talked to, with the web icon and Tools. The row appears as soon as the port is
+   found open; the fingerprint is added to that same row when the conversation succeeds; when it does not, the row
+   stays as it is: "SMTP (25)". Each ticked service has its own row: a person who ticks both SMTP and Exim gets two.
+   For a service of a range of ports,
    each port that answered has its own row. A port asked on TCP and UDP that answers on both is one row. The Details
    pane and printing show the same services.
 8. A double-click on a device opens it as Explore does (B7).
@@ -424,8 +429,7 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       in the upper right corner the (i) of 13. below and three dots, as large as each other, round: under the mouse a
       round backdrop a shade off the background (darker on light, lighter on dark), the "i" and the dots in its
       middle; while the pane is open an outline of a circle round the (i). The three dots hold Save profile...,
-      Load profile..., a line, Export services...,
-      Import services..., a line, Restore predefined services.... Then one list of ticks: the Windows resources
+      Load profile..., a line, Import services..., Export services.... Then one list of ticks: the Windows resources
       first, then the groups of B10.4 with their services, then the services outside any group, without a group
       row. A group's tick is ticked, empty, or "–" when some of its services are; a click on a group's name or
       arrow only opens or closes it. The tick boxes are clearly visible in the light and the dark theme, whatever
@@ -461,7 +465,7 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
          Search works together with it. A tick taken off while it is pushed in keeps its row until the list is
          shown again (the button, another profile, a search). It stays pushed in for every profile and is kept in
          the settings file; the first time it is out.
-      9. Below the list the services: New with a menu Service..., Group... and Predefined group, Edit... and
+      9. Below the list the services: New with a menu Service... and Group..., Edit... and
          Delete, for what is chosen (greyed on a Windows resource), then the Search field to the right edge; more
          room between these and Restore Defaults, OK and Cancel. A new service goes into the group of what is
          chosen.
@@ -492,32 +496,32 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       the profile's name, in the format of Export... (B10.4). Load profile... reads such a file (an Export... file
       too): its services and groups that are missing are added to Services (as Import... with Add), then its
       profiles; a profile of the same name is replaced only after "A profile named ... already exists. Replace
-      it?" with Replace and Cancel. All services is never loaded. A file that cannot be read loads nothing and says
+      it?" with Replace and Cancel. All services is loaded like any profile. A file that cannot be read loads nothing and says
       why. It counts after OK, as everything here.
-   4. Default is always there: it can be changed, not renamed or deleted. At the first start it ticks the reference
-      program's resources: Shared folders and printers, NetBIOS group, HTTP, HTTPS, FTP. Restore Defaults puts
-      these ticks back, and nothing else (the owner, Q94).
-   5. All services is always there and asks every service of B10.4: only its Windows resources can be changed.
+   4. Default is always there: it can be changed, not renamed or deleted. The program's file ticks in it the
+      reference program's resources: Shared folders and printers, NetBIOS group, HTTP, HTTPS, FTP.
+   5. All services is a profile like the others that starts with every service ticked (the owner, 2 December 2026):
+      its ticks can be changed, it can be renamed and deleted, and a service added later is not ticked in it by
+      itself. It keeps its place, last in the lists.
    6. Suggested, to change or delete: Web, Email, Remote access, Windows, Printers, Network devices, Quick (nothing
       but the alive check, the names and the MAC address).
-   7. The ticks of Settings > Resources, Services and Custom services of version 1.0.32 are carried over into
-      Default. A service deleted in B10.4 leaves every profile.
+   7. A service deleted in B10.4 leaves every profile.
+   8. The profiles, like the services, come from the program's file `data/services.json` (B10.4, item 8).
 4. **The services:** every service the profiles can tick, one list the person may change entirely, in Profiles,
-   Services (B10.3); the predefined services only start out in it.
+   Services (B10.3); the services of the program's file only start out in it.
    1. New service, Edit... and a double-click open the service's window, top to bottom (the owner, 2 December
       2026): Group ("(No group)" or a group; a new service gets the group of the chosen row), Name (the cursor
       starts here), the Service type, one or more lines of ports (`22, 25, 8876-8889`: 1 to 65535, a range from low
       to high, no empty part), each with its protocol (TCP, UDP or TCP+UDP), [+] for another line and [×] to
       remove one (small square buttons with a frame), and "In profiles:", every profile with a tick (All services
-      always ticked and greyed; a new service starts in no profile). Tab and Shift+Tab follow that order. Choosing a
+      too; a new service starts in no profile). Tab and Shift+Tab follow that order. Choosing a
       Service type fills its default ports (a built-in type its usual port, a fingerprint its default ports) while
       the lines are empty or hold only what the program filled in; ports the person typed are never replaced. OK stays greyed until the service is right; a wrong port shows a short hint. Cancel leaves the
       service as it was.
    2. Delete asks first, and says in how many profiles the service is ticked.
    3. New > Group... asks the name of a new group; Edit... on a group renames it. A group that still holds services
       is not deleted: "The group ... still holds N services. Move or delete them first."; an empty one is deleted
-      after asking. New > Predefined group offers the nine predefined groups: one that exists brings back its
-      predefined services that are missing, not the person's own.
+      after asking.
    4. The Service type is the language the service speaks, which decides how it is asked, on whatever port it
       stands: Generic (only whether something answers; on UDP an empty datagram, shown only when it answers), HTTP,
       HTTPS (the server's name), SMTP, Submission, POP3, IMAP, SSH, FTP (the server's greeting), SMTPS, POP3S, IMAPS,
@@ -529,17 +533,27 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       `chrono-ip-scanner-services.json`: `{"program": "Chrono IP Scanner", "format": 3, "groups", "services",
       "fingerprints", "profiles"}`, with the fingerprints (B10.6) the services use; Save profile... writes them too.
       Import services... and Load profile... add the file's fingerprints that the list does not have (the same key,
-      or the same name in any letter case, counts as had), and never remove or change the person's own, also when
-      the services are replaced. Files of format 2 are still read. Import services... asks "Add to your list, or replace your list?"; Add replaces a service of the same name
-      in the same group and a profile of the same name, and adds the rest. Files of version 1.0.32 are read too. A
-      file that cannot be read, or is not such a file, changes nothing and says why.
-   6. Restore predefined services... asks, then puts back the predefined services. Everything here counts after OK;
-      Cancel takes it back.
+      or the same name in any letter case, counts as had), and never remove or change the person's own. Import
+      services... adds only what the list does not have yet and overwrites nothing (the owner, 2 December 2026): a
+      group of the same key or name, a service of the same key (else of the same name in the same group) and a
+      profile of the same key or name stay as they are. Only files of format 3 are read; a file that cannot be read,
+      or is not such a file, changes nothing and says why.
+   6. Restore Defaults reads the program's services file again: its groups, services and profiles overwrite the ones
+      that are the same; the person's others stay. Everything here counts after OK; Cancel takes it back.
    7. Only alive devices are asked, as many ports at the same time as the Scanning speed (B10.2) leaves room for.
+   8. The program's own files (the owner, 2 December 2026; D-015): `data/services.json` (the groups, the services
+      and the profiles, in the format of Export services...) and `data/fingerprints.json` (B10.6), beside the
+      program, in the package at `/opt/chrono-ip-scanner/data/`. Nothing of them is in the code. They are imported
+      once, at the first start, when the settings file holds no services; again only by the person's action
+      (Restore Defaults, Import..., or Delete stored data, after which the next read is a first start). A person who
+      deleted a service or fingerprint gets it back by importing the same file. A new version of these files needs
+      no new code and keeps the version number; an earlier settings file is not changed by it. Without the files
+      the program starts with what it could read (without the services file: an empty Default) and keeps nothing,
+      so the next start reads them again. No settings or files of older versions are read.
 5. **Misc:** SSH, Telnet, FTP client and HTTP client, each a field with a "..." button to choose the program;
    Alternate background color in tables; NetBIOS names charset (a dropdown, US English at the first start); Delete
-   stored data, which, after a confirmation, removes the stored favorites, names, comments and ranges, and puts
-   back the predefined services and profiles.
+   stored data, which, after a confirmation, removes the stored favorites, names, comments and ranges, and the
+   services, profiles and fingerprints, which come back from the program's files (B10.4, item 8).
 6. **Fingerprints** (the owner, 2 December 2026; D-014): a fingerprint tells one program apart from every other by
    a conversation with the port, which must succeed from its first step to its last.
    1. The steps, one per line, each a command and its text: SEND (sends the text as one line; the line ending is
@@ -554,20 +568,20 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
    3. A conversation is held only on a TCP port that answered. The port is talked to encrypted (HTTPS, TLS) when it
       answers that way, else plain, whatever its number; any certificate is accepted; a redirect is not followed
       (the port it points to is asked itself). Each step waits at most as long as the scan waits for a service; the
-      first step that fails ends the conversation: not this program. A device's row appears when all its checks
-      are done.
+      first step that fails ends the conversation: not this program. The port's row appears as soon as the port is
+      found open; the fingerprint is added to it when the conversation succeeds (B6.7).
    4. A fingerprint needs a name and at least one ACCEPT or REJECT; a GET's page starts with "/".
-   5. The fingerprints are kept with the services. Restore predefined services... keeps the fingerprints.
+   5. The fingerprints are kept with the services. A fingerprint is a service with a conversation (the owner): it
+      has a service type, the language its conversation speaks (SMTP for Exim, HTTPS for Nextcloud).
    6. The section, between Profiles, Services and Misc: a line on what a fingerprint is, the (i) button, the three dots (their menu
-      inside the window) with "Export fingerprints..." (all of them, proposed as
-      `chrono-ip-scanner-fingerprints.json`: `{"program": "Chrono IP Scanner", "format": 3, "fingerprints"}`),
-      "Import fingerprints..." (such a file or a services file; one of the same key or name, in any letter case,
-      is replaced by the file's and keeps its services; the others are added; a file that cannot be read changes
-      nothing and says why), a grid of the fingerprints (Name, Ports, Protocol, Steps; sorted by a
+      inside the window) with "Import fingerprints..." (such a file or a services file; only the fingerprints the
+      list does not have, by key or by name in any letter case, are added, nothing is overwritten; a file that
+      cannot be read changes nothing and says why) and "Export fingerprints..." (all of them, proposed as
+      `chrono-ip-scanner-fingerprints.json`: `{"program": "Chrono IP Scanner", "format": 3, "fingerprints"}`), a grid of the fingerprints (Name, Ports, Protocol, Steps; sorted by a
       click on a heading; the columns keep their shares) with an info pane right of it as in Profiles, Services (open
-      the first time, then as left; it shows the chosen fingerprint as text: name, default ports, conversation, the
-      services that use it), and New..., Edit... and Delete below it. A double-click edits.
-   7. The fingerprint's window: Name, Default ports (lines of ports with their protocol, [+] and [×], as a
+      the first time, then as left; it shows the chosen fingerprint as text: name, service type, default ports,
+      conversation, the services that use it), and New..., Edit... and Delete below it. A double-click edits.
+   7. The fingerprint's window: Name, Service type (the language of the conversation), Default ports (lines of ports with their protocol, [+] and [×], as a
       service's; they fill a service's ports when it takes this fingerprint; exported and imported with it), a short
       line on how a conversation is read, and the conversation, one step
       per line: the command, its text (WAIT a number of seconds, AND and OR none), and buttons to move the step up
@@ -575,13 +589,16 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       when it can be held and its name is not taken (upper and lower case alike), and otherwise says why.
    8. Delete of a fingerprint that a service's Service type names is refused, with a message naming those
       services; otherwise it asks first. Everything here counts after OK; Cancel takes it back (the same list as
-      Profiles, Services). Delete stored data removes every fingerprint; Restore Defaults leaves them as they are.
+      Profiles, Services). Restore Defaults reads the program's fingerprints file again: its fingerprints overwrite
+      the ones of the same key or name; the person's others stay. Delete stored data removes every fingerprint; they
+      come back from the program's file.
    9. The service window's Service type lists the fingerprints after the types, by name; a service of a fingerprint
       that is gone shows "Missing fingerprint" and is not asked.
-   10. The program comes with no fingerprints (the owner, 2 December 2026): they come from a file (Import
-       fingerprints..., or a services file) or are made with New.... At the first start of 1.1.68, the fingerprints that
-       versions 1.1.60 to 1.1.67 came with are removed once, each only when the person did not change it and no
-       service uses it.
+   10. No fingerprint is in the code (the owner, 2 December 2026): they come from the program's file
+       `data/fingerprints.json` (B10.4, item 8), from a file the person imports, or are made with New.... The file
+       holds 20: Cockpit, cPanel, DirectAdmin, Emby, Exim (25, 465, 587), Grafana, Home Assistant, Immich, Jellyfin,
+       Nextcloud, Node-RED, ownCloud, Plex, Plesk, Portainer, Proxmox VE, Synology DSM, UniFi Network, Webmin and
+       WHM; the services file holds a service of each, in Control Panels, Home Servers and (Exim) Email.
 
 ## B11. Left out
 

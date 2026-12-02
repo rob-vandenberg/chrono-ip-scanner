@@ -52,9 +52,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_fingerprint_settings.cpp 1.1.68
+// test_fingerprint_settings.cpp 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: The services of the program's file; Import before Export
 // v1.1.68: No built-in fingerprints: the tests bring their own; no Restore predefined fingerprints...
 // v1.1.66: The grid and its pane; the fingerprint window's first size and remembered place; the licence text
 // v1.1.65: A fingerprint fills its default ports, never over typed ones; the tab order; square buttons
@@ -127,7 +128,7 @@ ServiceList withFingerprints()
         return Fingerprint{.key = QLatin1String(key), .name = QLatin1String(name), .steps = steps,
                            .ports = {{.ports = QLatin1String(ports), .protocol = ServiceProtocol::Tcp}}};
     };
-    ServiceList list = predefinedServiceList();
+    ServiceList list = defaultSetup().services;
     list.fingerprints = {ported("emby", "Emby", "8096, 8920", {{Command::Get, "/"}, {Command::Accept, "Emby"}}),
                          ported("directadmin", "DirectAdmin", "2222",
                                 {{Command::Get, "/CMD_API_LOGIN_TEST"}, {Command::Accept, "error"}, {Command::Accept, "text"}}),
@@ -150,6 +151,9 @@ private slots:
     void a_fingerprint_a_service_uses_is_not_deleted();
     void ok_keeps_the_fingerprints_and_cancel_takes_them_back();
     void delete_stored_data_removes_the_own_fingerprints();
+    void restore_defaults_reads_the_fingerprints_file_and_keeps_the_own();
+    void the_fingerprint_window_has_a_service_type();
+    void the_profiles_menu_has_import_before_export_and_no_restore();
     void the_three_dots_menu_opens_inside_the_window_with_export_and_import();
     void choosing_a_fingerprint_fills_its_default_ports_but_never_over_typed_ones();
     void tab_goes_group_name_type_ports_then_the_profiles();
@@ -305,6 +309,52 @@ void TestFingerprintSettings::ok_keeps_the_fingerprints_and_cancel_takes_them_ba
     QVERIFY(readScanSetup(*m_settings).services.fingerprint(QStringLiteral("cloud")) != nullptr);
 }
 
+void TestFingerprintSettings::restore_defaults_reads_the_fingerprints_file_and_keeps_the_own()
+{
+    ScanSetup setup = readScanSetup(*m_settings);
+    for (Fingerprint& each : setup.services.fingerprints) {
+        if (each.key == QLatin1String("exim")) {
+            each.ports.clear();
+        }
+    }
+    setup.services.fingerprints.append(cloud());
+    writeScanSetup(*m_settings, setup);
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.section(settings_sections::fingerprints)->showDefaults();
+    const ServiceList services = ScanSetupDraft::shared(*m_settings)->services();
+    QCOMPARE(services.fingerprint(QStringLiteral("exim"))->ports.first().ports, QStringLiteral("25, 465, 587"));
+    QVERIFY(services.fingerprint(QStringLiteral("cloud")) != nullptr);
+    window.reject();
+}
+
+void TestFingerprintSettings::the_fingerprint_window_has_a_service_type()
+{
+    Fingerprint mail = cloud();
+    mail.type = QStringLiteral("smtp");
+    FingerprintWindow window(mail, {});
+    auto* type = window.findChild<QComboBox*>(QStringLiteral("type"));
+    QCOMPARE(type->currentText(), QStringLiteral("SMTP"));
+    choose(type, QStringLiteral("HTTPS"));
+    QCOMPARE(window.fingerprint().type, QStringLiteral("https"));
+}
+
+void TestFingerprintSettings::the_profiles_menu_has_import_before_export_and_no_restore()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    QStringList items;
+    for (QMenu* menu : window.section(settings_sections::profiles)->findChildren<QMenu*>()) {
+        for (QAction* each : menu->actions()) {
+            if (!each->isSeparator()) {
+                items.append(each->text());
+            }
+        }
+    }
+    QVERIFY(items.indexOf(QStringLiteral("Import services...")) >= 0);
+    QVERIFY(items.indexOf(QStringLiteral("Import services...")) < items.indexOf(QStringLiteral("Export services...")));
+    QVERIFY(!items.contains(QStringLiteral("Restore predefined services...")));
+    QVERIFY(!items.contains(QStringLiteral("Predefined group")));
+}
+
 void TestFingerprintSettings::delete_stored_data_removes_the_own_fingerprints()
 {
     ScanSetup setup = readScanSetup(*m_settings);
@@ -344,7 +394,7 @@ void TestFingerprintSettings::the_three_dots_menu_opens_inside_the_window_with_e
             items.append(action->text());
         }
     }
-    QCOMPARE(items, QStringList({"Export fingerprints...", "Import fingerprints..."}));
+    QCOMPARE(items, QStringList({"Import fingerprints...", "Export fingerprints..."}));
     int right = 0;
     int windowRight = 0;
     QTimer::singleShot(100, dots->menu(), [&] {
@@ -385,7 +435,7 @@ void TestFingerprintSettings::choosing_a_fingerprint_fills_its_default_ports_but
 
 void TestFingerprintSettings::tab_goes_group_name_type_ports_then_the_profiles()
 {
-    ServiceWindow window({}, predefinedServiceList(), {});
+    ServiceWindow window({}, defaultSetup().services, {});
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     // Two lines of ports, made after the window opened.
@@ -407,7 +457,7 @@ void TestFingerprintSettings::tab_goes_group_name_type_ports_then_the_profiles()
 
 void TestFingerprintSettings::the_line_buttons_are_square_and_framed()
 {
-    ServiceWindow window({}, predefinedServiceList(), {});
+    ServiceWindow window({}, defaultSetup().services, {});
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     auto* add = window.findChild<QToolButton*>(QStringLiteral("add-line"));
@@ -509,7 +559,7 @@ void TestFingerprintSettings::the_windows_keep_the_spacing_standard()
     };
     NameDialog name(QStringLiteral("New group"), QStringLiteral("Name of the new group:"), {});
     check(&name);
-    ServiceWindow service({}, predefinedServiceList(), {});
+    ServiceWindow service({}, defaultSetup().services, {});
     check(&service);
     FingerprintWindow fingerprint(cloud(), {});
     check(&fingerprint);

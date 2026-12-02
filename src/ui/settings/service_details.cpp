@@ -24,9 +24,10 @@
 #include <QPalette>
 
 // --- Version ------------------------------------------------------------
-// service_details.cpp 1.1.61
+// service_details.cpp 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: All services a profile like the others
 // v1.1.61: A fingerprint's name as Service type
 // v1.1.60: The line of a fingerprint
 // v1.0.50: Initial release
@@ -99,7 +100,7 @@ QString ofService(const ServiceEntry& service, const ServiceList& list, const QL
     text += heading(tr("In profiles"));
     QStringList ticking;
     for (const ScanProfile& profile : sortedProfiles(profiles)) {
-        if (profile.isAllServices() || profile.services.contains(service.key)) {
+        if (profile.services.contains(service.key)) {
             ticking.append(QStringLiteral("<a href=\"profile:%1\">%2</a>")
                                .arg(profile.key.toHtmlEscaped(), profile.name.toHtmlEscaped()));
         }

@@ -68,9 +68,11 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.1.67
+// section_profiles.cpp 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: Restore Defaults reads the program's services file; All services a profile like the others; Import
+//          before Export; no Restore predefined services, no Predefined group
 // v1.1.67: The columns start at the owner's shares, not as wide as their values
 // v1.1.66: The name window is our own NameDialog
 // v1.1.64: The Profile box 200 pixels wide (the owner)
@@ -319,14 +321,12 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     moreMenu->addAction(tr("Save profile..."), this, &ProfilesSection::askSaveProfile);
     moreMenu->addAction(tr("Load profile..."), this, &ProfilesSection::askLoadProfile);
     moreMenu->addSeparator();
-    // With more than one service chosen, only those (the owner, 2 December 2026).
+    // Import first, then Export (the owner); with more than one service chosen, Export only those.
+    moreMenu->addAction(tr("Import services..."), m_actions, &ServiceActions::importServices);
     moreMenu->addAction(tr("Export services..."), this, [this] {
         const QStringList chosen = chosenServices();
         m_actions->exportServices(chosen.size() > 1 ? chosen : QStringList());
     });
-    moreMenu->addAction(tr("Import services..."), m_actions, &ServiceActions::importServices);
-    moreMenu->addSeparator();
-    moreMenu->addAction(tr("Restore predefined services..."), m_actions, &ServiceActions::restorePredefined);
     // Qt's own menu button, which also takes the hover look away when the menu closes; the menu moves itself as it
     // appears, its right edge on the button's right edge, so it stays inside the window (the owner).
     m_moreMenu = moreMenu;
@@ -430,8 +430,6 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     auto* newMenu = new QMenu(m_newButton);
     newMenu->addAction(tr("Service..."), this, [this] { m_actions->newService(chosenGroup()); });
     newMenu->addAction(tr("Group..."), m_actions, &ServiceActions::newGroup);
-    QMenu* predefined = newMenu->addMenu(tr("Predefined group"));
-    connect(predefined, &QMenu::aboutToShow, this, [this, predefined] { m_actions->fillPredefinedGroups(predefined); });
     m_newButton->setMenu(newMenu);
     auto* serviceButtons = new QHBoxLayout;
     serviceButtons->addWidget(m_newButton);
@@ -764,16 +762,12 @@ void ProfilesSection::apply()
 
 void ProfilesSection::showDefaults()
 {
-    QList<ScanProfile> profiles = m_draft->profiles();
-    for (ScanProfile& profile : profiles) {
-        if (profile.isDefault()) {
-            const QString name = profile.name;
-            profile = defaultProfile();
-            profile.name = name;
-        }
+    // The program's services file overwrites the groups, services and profiles it holds; the rest stays (B10.4).
+    if (const QString why = m_actions->restoreDefaults(); !why.isEmpty()) {
+        QMessageBox::warning(this, tr("Restore Defaults"), tr("Nothing was restored. %1").arg(why));
+        return;
     }
-    m_draft->setProfiles(profiles);
-    showProfile(defaultProfileKey);
+    showProfile(shownProfile());
 }
 
 bool ProfilesSection::hasChanges() const
@@ -827,7 +821,6 @@ void ProfilesSection::buildTree()
         showButtons();
         return;
     }
-    const bool all = profile->isAllServices();
     const auto tick = [](QTreeWidgetItem* item, bool on) { item->setCheckState(0, on ? Qt::Checked : Qt::Unchecked); };
     int rank = 0;
     // A group is one row across the whole list, on a grey band (shadeGroups).
@@ -850,7 +843,7 @@ void ProfilesSection::buildTree()
     };
     const auto addService = [&](QTreeWidgetItem* parent, const ServiceEntry& service) {
         QTreeWidgetItem* item = serviceItem(parent, service.key, columns(service, m_draft->services()),
-                                            all || profile->services.contains(service.key));
+                                            profile->services.contains(service.key));
         item->setData(portsColumn, portRole, service.lines.isEmpty() ? 0 : firstPort(service.lines.first().ports));
     };
     // The Windows resources first: they are no services and are always there.
@@ -880,14 +873,8 @@ void ProfilesSection::buildTree()
     shadeGroups();
     m_tree->setSortingEnabled(true);
     showRememberedGroups();
-    // All services ticks every service, always: nothing to change but the resources.
-    for (int at = 1; at < m_tree->topLevelItemCount() && all; ++at) {
-        m_tree->topLevelItem(at)->setDisabled(true);
-    }
-    m_note->setText(all ? tr("All services asks every service in Settings > Services. Only the Windows resources can "
-                             "be changed here.")
-                        : QString());
-    m_note->setVisible(all);
+    m_note->clear();
+    m_note->hide();
     m_building = false;
     search(m_search->text());
     if (!chosen.isEmpty()) {
@@ -930,9 +917,7 @@ void ProfilesSection::ticked()
                 }
             }
         }
-        if (!profile.isAllServices()) {
-            profile.services = services;
-        }
+        profile.services = services;
     }
     // The tree stays as it is: only what it shows is kept.
     const QSignalBlocker quiet(m_draft.get());
@@ -1243,7 +1228,7 @@ void ProfilesSection::changeEvent(QEvent* event)
 void ProfilesSection::showButtons()
 {
     const ScanProfile* profile = m_draft->setup().profile(shownProfile());
-    const bool fixed = profile == nullptr || profile->isDefault() || profile->isAllServices();
+    const bool fixed = profile == nullptr || profile->isDefault();
     m_renameProfile->setEnabled(!fixed);
     m_deleteProfile->setEnabled(!fixed);
     // Edit and Delete act on a service or a group, never on the Windows resources; Edit on one row only.
@@ -1618,13 +1603,6 @@ QString ProfilesSection::addProfile(const QString& name)
     }
     const ScanProfile* shown = m_draft->setup().profile(shownProfile());
     ScanProfile profile = shown != nullptr ? *shown : defaultProfile();
-    if (profile.isAllServices()) {
-        // A copy of All services ticks what it asks: every service there is now.
-        profile.services.clear();
-        for (const ServiceEntry& service : m_draft->services().services) {
-            profile.services.append(service.key);
-        }
-    }
     profile.key = newServiceKey();
     profile.name = name.trimmed();
     QList<ScanProfile> profiles = m_draft->profiles();
@@ -1642,7 +1620,7 @@ QString ProfilesSection::renameProfile(const QString& name)
     }
     QList<ScanProfile> profiles = m_draft->profiles();
     for (ScanProfile& profile : profiles) {
-        if (profile.key == key && !profile.isDefault() && !profile.isAllServices()) {
+        if (profile.key == key && !profile.isDefault()) {
             profile.name = name.trimmed();
         }
     }
@@ -1654,7 +1632,7 @@ QString ProfilesSection::renameProfile(const QString& name)
 void ProfilesSection::deleteProfile()
 {
     const ScanProfile* profile = m_draft->setup().profile(shownProfile());
-    if (profile == nullptr || profile->isDefault() || profile->isAllServices()) {
+    if (profile == nullptr || profile->isDefault()) {
         return;
     }
     if (QMessageBox::question(this, tr("Profiles"), tr("Delete the profile \"%1\"?").arg(profile->name),

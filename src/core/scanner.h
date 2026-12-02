@@ -29,9 +29,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// scanner.h 1.0.40
+// scanner.h 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: found: what a device has shown so far
 // v1.0.40: Comments point at the renumbered requirement sections
 // v1.0.38: estimatedSeconds: how long a scan can take at most
 // v1.0.32: The services of Settings > Services and Custom services
@@ -94,6 +95,8 @@ public:
 
 signals:
     void probed(const chrono_ip_scanner::ProbeResult& result);
+    // What a device has shown so far, while its fingerprints' conversations still run; probed follows.
+    void found(const chrono_ip_scanner::ProbeResult& result);
     void progress(int done, int total);
     void finished();
 

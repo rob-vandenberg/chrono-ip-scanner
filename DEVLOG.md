@@ -498,3 +498,20 @@ REQUIREMENTS.md B10.5 and B10.6 items 5, 6, 8 and 10; D-014. The 19 fingerprints
 scratchpad/fingerprints-all.json, accepted by Import fingerprints.... Tests: test_fingerprint (one new, three
 removed), test_fingerprint_settings with fingerprints of their own. Reviewers: two rounds; fixed: the Delete stored
 data question still promised fingerprints back.
+
+## 2 December 2026: Services and fingerprints from JSON files (1.1.69)
+
+Changelist AE (with AD). The predefined services, groups and profiles left the code (service_catalog.cpp and .h
+deleted, the profiles out of scan_profiles.cpp) for data/services.json (57 services in 11 groups: the 37 of the
+catalogue, the 19 of Control Panels and Home Servers, Exim in Email; 9 profiles, All services ticking all 57); the
+20 fingerprints are in data/fingerprints.json, each with a service type (Exim SMTP on 25, 465, 587, the others
+HTTPS). default_data reads them beside the program (CMake copies and installs them; package-check.sh checks them).
+The first start imports both and keeps them only when both were read. Restore Defaults reads the open section's
+file and overwrites what it holds; Import only adds; services match by key before name (Web has two HTTP). All
+services is a profile like the others. A fingerprint's row reads its port's type (or the fingerprint's), the port
+and the fingerprint ("SMTP (25) Exim"), appears as soon as the port is open (Scanner::found) and keeps its plain
+form when the conversation fails. Import before Export in both menus; Restore predefined services... and New >
+Predefined group gone; no settings or files of older versions are read. REQUIREMENTS.md B6.7, B10.3 to B10.6;
+D-015. Tests: test_scan_profiles, test_service_list, test_fingerprint, test_services, test_service_settings,
+test_profile_settings, test_fingerprint_settings, test_scan. Reviewers: three rounds; fixed: nothing kept when a
+data file cannot be read.

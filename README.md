@@ -55,16 +55,19 @@ Settings > Options... has five sections:
    has its ports (`22, 25, 8876-8889`) on TCP, UDP or both, and a service type (SMTP, SSH, DNS, ...) that decides
    how it is asked, on any port. The list has the columns Name, Ports, Protocol and Service type, sorts by any of
    them, and takes services from one group to another by dragging. The (i) button opens a pane with the details of
-   the chosen row. The three dots save and load a profile, export and import the services, and restore the
-   predefined services. The Profile box beside the range box picks the profile for the next scan.
+   the chosen row. The three dots save and load a profile, and import and export the services; Restore Defaults
+   reads the program's own services file again. The Profile box beside the range box picks the profile for the next scan.
 4. **Fingerprints:** recognize a program by a conversation with its port, such as Nextcloud on port 443, which
    otherwise looks like any web server. A fingerprint is a list of steps: SEND a line, GET a web page, ACCEPT or
    REJECT a reply that holds a text, AND or OR to group those checks, and WAIT. Choose a fingerprint as a service's
-   service type: the device then shows "Nextcloud (443)" instead of "HTTPS (443)". Encrypted or plain, the program
-   finds out by itself. The program comes with no fingerprints: make them with New..., or import them from a file
-   with the three dots, which also export them. Each fingerprint has its default ports, which a new service of that type
-   starts with.
-5. **Misc:** the programs to use for SSH, Telnet, FTP and HTTP; alternate row colours; the character set of
+   service type: the device then shows "HTTPS (443) Nextcloud" as soon as the conversation succeeds, and
+   "SMTP (25) Exim" for a mail server. Encrypted or plain, the program finds out by itself. A fingerprint has the
+   service type its conversation speaks and its default ports, which a new service of that type starts with.
+5. **The program's own files:** the predefined services, groups and profiles are in `data/services.json`, and 20
+   fingerprints (Nextcloud, Immich, Plex, Emby, Home Assistant, DirectAdmin, Exim and others) in
+   `data/fingerprints.json`. The program reads them at its first start; Restore Defaults and the three dots' Import
+   read them again. Changing them changes no code.
+6. **Misc:** the programs to use for SSH, Telnet, FTP and HTTP; alternate row colours; the character set of
    NetBIOS names; and Delete stored data.
 
 ![Settings, General (light theme)](images/readme/settings-light.png)

@@ -16,7 +16,6 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "port_list.h"
-#include "service_catalog.h"
 #include "service_probe.h"
 #include "service_type.h"
 
@@ -32,9 +31,10 @@
 #include <thread>
 
 // --- Version ------------------------------------------------------------
-// test_services.cpp 1.0.36
+// test_services.cpp 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: No catalogue: its two tests are gone
 // v1.0.36: The tests of the 1.0.32 own services and ticks moved to test_scan_profiles and test_service_list
 // v1.0.34: Service types: asked on any port; proposed by the port
 // v1.0.32: Initial release
@@ -100,40 +100,6 @@ private slots:
             QCOMPARE(list.lowest(), quint16(0));
         }
         QVERIFY(readPortList(QStringLiteral("8889-8876")).error.contains(QStringLiteral("backwards")));
-    }
-
-    void the_catalogue_has_nine_groups_and_only_http_https_and_ftp_ticked()
-    {
-        QStringList groups;
-        QStringList ticked;
-        QStringList ids;
-        for (const ServiceGroup& group : serviceCatalog()) {
-            groups.append(group.name);
-            for (const CatalogService& service : group.services) {
-                QVERIFY(!ids.contains(service.id));
-                ids.append(service.id);
-                if (service.byDefault) {
-                    ticked.append(catalogCaption(service));
-                }
-            }
-        }
-        QCOMPARE(groups, QStringList({"Web", "Email", "Remote access", "File transfer", "Name and time", "Printing",
-                                      "Directory", "Databases", "Network devices"}));
-        QCOMPARE(ticked, QStringList({"HTTP (80)", "HTTPS (443)", "FTP (21)"}));
-        QCOMPARE(ids.size(), 37);
-    }
-
-    void the_captions_say_the_port_and_a_protocol_other_than_tcp()
-    {
-        QStringList captions;
-        for (const ServiceGroup& group : serviceCatalog()) {
-            if (group.name == QLatin1String("Name and time")) {
-                for (const CatalogService& service : group.services) {
-                    captions.append(catalogCaption(service));
-                }
-            }
-        }
-        QCOMPARE(captions, QStringList({"DNS (53, TCP and UDP)", "NTP (123, UDP)", "mDNS (5353, UDP)"}));
     }
 
     void the_greetings_lose_their_numbers()

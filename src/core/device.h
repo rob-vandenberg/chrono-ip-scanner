@@ -23,9 +23,10 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// device.h 1.0.32
+// device.h 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: A service row knows the fingerprint that recognized it
 // v1.0.32: A service has a name, a protocol and a known kind for the Tools
 // v0.0.5: Initial release
 
@@ -38,7 +39,7 @@ enum class DeviceStatus {
     Dead,    // it answered before, or is a favorite, and did not answer now
 };
 
-// A service a device offers, shown as a row under it (B6.7): "SMTP (25), ESMTP Postfix".
+// A service a device offers, shown as a row under it (B6.7): "SMTP (25), ESMTP Postfix"; "SMTP (25) Exim".
 struct DeviceService
 {
     // The services the Tools can open (B7.2); every other service is Other.
@@ -49,6 +50,7 @@ struct DeviceService
     quint16 port = 0; // the port that answered
     Protocol protocol = Protocol::Tcp;
     QString banner{}; // what the server tells about itself; may be empty
+    QString recognized{}; // the fingerprint its conversation recognized ("Exim"); empty when none (B10.6)
 };
 
 // A shared folder or printer of a device, shown as a row under it (B6.7).

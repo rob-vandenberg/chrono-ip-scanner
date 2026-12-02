@@ -25,9 +25,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// fingerprint.cpp 1.1.68
+// fingerprint.cpp 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: The service type in JSON
 // v1.1.68: No built-in fingerprints
 // v1.1.65: Default ports, also in JSON
 // v1.1.64: 19 predefined fingerprints; Nextcloud no longer takes ownCloud
@@ -180,6 +181,7 @@ QJsonArray fingerprintsToJson(const QList<Fingerprint>& fingerprints)
         }
         list.append(QJsonObject{{QStringLiteral("key"), fingerprint.key},
                                 {QStringLiteral("name"), fingerprint.name},
+                                {QStringLiteral("type"), fingerprint.type},
                                 {QStringLiteral("ports"), ports},
                                 {QStringLiteral("steps"), steps}});
     }
@@ -193,7 +195,9 @@ QList<Fingerprint> fingerprintsFromJson(const QJsonArray& json)
         const QJsonObject object = value.toObject();
         Fingerprint fingerprint{.key = object.value(QStringLiteral("key")).toString(),
                                 .name = object.value(QStringLiteral("name")).toString().trimmed(),
-                                .steps = {}};
+                                .steps = {},
+                                .ports = {},
+                                .type = object.value(QStringLiteral("type")).toString()};
         bool known = true;
         for (const QJsonValue& entry : object.value(QStringLiteral("steps")).toArray()) {
             const QJsonObject step = entry.toObject();
@@ -203,7 +207,7 @@ QList<Fingerprint> fingerprintsFromJson(const QJsonArray& json)
                 fingerprint.steps.append({.command = *command, .text = step.value(QStringLiteral("text")).toString()});
             }
         }
-        // Default ports came in 1.1.65; a line with a protocol not known, or ports that are not right, is left out.
+        // A line with a protocol not known, or ports that are not right, is left out.
         for (const QJsonValue& entry : object.value(QStringLiteral("ports")).toArray()) {
             const QJsonObject line = entry.toObject();
             const QString ports = line.value(QStringLiteral("ports")).toString().trimmed();

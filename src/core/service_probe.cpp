@@ -34,13 +34,15 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <functional>
 #include <optional>
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// service_probe.cpp 1.1.60
+// service_probe.cpp 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: A fingerprint's row shows its port's type as soon as the port is open, the fingerprint added when recognized
 // v1.1.60: Fingerprints: a port recognized by its conversation stands in for its HTTP or HTTPS row
 // v1.0.36: chosenServices is gone: the profiles choose (scan_profiles.h)
 // v1.0.34: requestsOf: a service asked by its service type on any port
@@ -162,9 +164,21 @@ void waitFor(const std::vector<Descriptor>& sockets, std::vector<bool> done, sho
     }
 }
 
-// The TCP ports of one batch: connects to all of them at once, then reads the greetings of those that have one.
+// The row of a fingerprint's port before its conversation: the port's own type names it ("SMTPS (465)"); a port
+// without one takes the fingerprint's type ("HTTPS (2222)").
+DeviceService fingerprintRow(const ServiceRequest& request)
+{
+    const ServiceType& own = typeForPort(request.port);
+    const ServiceType& shown = own.key != QLatin1String("generic") ? own : serviceType(request.fingerprint.type);
+    return {.name = shown.name, .kind = shown.kind, .port = request.port, .protocol = DeviceService::Protocol::Tcp,
+            .banner = {}, .recognized = {}};
+}
+
+// The TCP ports of one batch: connects to all of them at once, then reads the greetings of those that have one, then
+// holds the conversations of the fingerprints; `opened` is called when the open ports are known, before those.
 void askTcp(quint32 address, const QList<ServiceRequest>& requests, const std::vector<int>& batch, int milliseconds,
-            const std::atomic<bool>& stopped, std::vector<std::optional<DeviceService>>& found)
+            const std::atomic<bool>& stopped, std::vector<std::optional<DeviceService>>& found,
+            const std::function<void()>& opened)
 {
     std::vector<Descriptor> sockets(batch.size());
     std::vector<bool> connected(batch.size(), false);
@@ -193,6 +207,7 @@ void askTcp(quint32 address, const QList<ServiceRequest>& requests, const std::v
 
     std::vector<Descriptor> greeting(batch.size());
     std::vector<QByteArray> greetings(batch.size());
+    bool anyFingerprint = false;
     for (size_t at = 0; at < batch.size(); ++at) {
         if (!connected[at]) {
             continue;
@@ -209,16 +224,9 @@ void askTcp(quint32 address, const QList<ServiceRequest>& requests, const std::v
             sockets[at].close();
         }
         if (request.ask == ServiceAsk::Fingerprint) {
-            // Found only when the whole conversation succeeds; a web page opens the way it was talked to.
-            const std::optional<Recognition> recognized =
-                converse(address, request.port, request.fingerprint, milliseconds, stopped);
-            if (!recognized) {
-                continue;
-            }
-            service.kind = !recognized->web     ? DeviceService::Kind::Other
-                           : recognized->secure ? DeviceService::Kind::Https
-                                                : DeviceService::Kind::Http;
-            service.banner = recognized->banner;
+            // The port is open: its row shows now; the conversation, below, adds the fingerprint to it (B10.6).
+            service = fingerprintRow(request);
+            anyFingerprint = true;
         }
         if (request.ask == ServiceAsk::Http || request.ask == ServiceAsk::Https) {
             // The server's own name from its answer to a HEAD request, as before 1.0.32.
@@ -245,6 +253,46 @@ void askTcp(quint32 address, const QList<ServiceRequest>& requests, const std::v
             found[static_cast<size_t>(batch[at])]->banner = greetingText(greetings[at]);
         }
     }
+    if (!anyFingerprint) {
+        return;
+    }
+    if (opened) {
+        opened();
+    }
+    // The conversations, one port after the other: a port that holds one to the end gets the fingerprint's name on
+    // its row; one that does not keeps its plain row, "SMTP (25)" (the owner, 2 December 2026).
+    for (size_t at = 0; at < batch.size() && !stopped.load(); ++at) {
+        const ServiceRequest& request = requests.at(batch[at]);
+        std::optional<DeviceService>& row = found[static_cast<size_t>(batch[at])];
+        if (request.ask != ServiceAsk::Fingerprint || !row) {
+            continue;
+        }
+        const std::optional<Recognition> recognized =
+            converse(address, request.port, request.fingerprint, milliseconds, stopped);
+        if (!recognized) {
+            continue;
+        }
+        row->recognized = request.fingerprint.name;
+        row->banner = recognized->banner;
+        if (recognized->web) {
+            // A web page opens the way it was talked to.
+            const QString webKey = recognized->secure ? QStringLiteral("https") : QStringLiteral("http");
+            const ServiceType& web = serviceType(webKey);
+            row->name = web.name;
+            row->kind = web.kind;
+        }
+    }
+}
+
+QList<DeviceService> answered(const std::vector<std::optional<DeviceService>>& found)
+{
+    QList<DeviceService> services;
+    for (const std::optional<DeviceService>& each : found) {
+        if (each) {
+            services.append(*each);
+        }
+    }
+    return services;
 }
 
 QString bannerOf(ServiceAsk ask, const QByteArray& answer)
@@ -320,7 +368,7 @@ QList<ServiceRequest> requestsOf(const ServiceEntry& service, const QList<Finger
         if (found == fingerprints.cend()) {
             return requests;
         }
-        each.kind = DeviceService::Kind::Http;
+        each.kind = serviceType(found->type).kind;
         each.ask = ServiceAsk::Fingerprint;
         each.fingerprint = *found;
     }
@@ -335,7 +383,8 @@ QList<ServiceRequest> requestsOf(const ServiceEntry& service, const QList<Finger
 }
 
 QList<DeviceService> askServices(quint32 address, const QList<ServiceRequest>& requests, int milliseconds, int atOnce,
-                                 const std::atomic<bool>& stopped)
+                                 const std::atomic<bool>& stopped,
+                                 const std::function<void(const QList<DeviceService>&)>& opened)
 {
     std::vector<std::optional<DeviceService>> found(static_cast<size_t>(requests.size()));
     std::vector<int> tcp;
@@ -352,30 +401,18 @@ QList<DeviceService> askServices(quint32 address, const QList<ServiceRequest>& r
     for (size_t from = 0; from < tcp.size() && !stopped.load(); from += step) {
         const std::vector<int> batch(tcp.begin() + static_cast<long>(from),
                                      tcp.begin() + static_cast<long>(std::min(from + step, tcp.size())));
-        askTcp(address, requests, batch, milliseconds, stopped, found);
+        askTcp(address, requests, batch, milliseconds, stopped, found, [&found, &opened] {
+            if (opened) {
+                opened(answered(found));
+            }
+        });
     }
     for (size_t from = 0; from < udp.size() && !stopped.load(); from += step) {
         const std::vector<int> batch(udp.begin() + static_cast<long>(from),
                                      udp.begin() + static_cast<long>(std::min(from + step, udp.size())));
         askUdp(address, requests, batch, milliseconds, stopped, found);
     }
-    // A port a fingerprint recognized is that service: its plain HTTP or HTTPS row goes (the owner, 2 December 2026).
-    QList<quint16> recognized;
-    for (size_t at = 0; at < found.size(); ++at) {
-        if (found[at] && requests.at(static_cast<int>(at)).ask == ServiceAsk::Fingerprint
-            && found[at]->protocol == DeviceService::Protocol::Tcp) {
-            recognized.append(found[at]->port);
-        }
-    }
-    QList<DeviceService> services;
-    for (size_t at = 0; at < found.size(); ++at) {
-        const ServiceAsk ask = requests.at(static_cast<int>(at)).ask;
-        const bool webRow = ask == ServiceAsk::Http || ask == ServiceAsk::Https;
-        if (found[at] && !(webRow && recognized.contains(found[at]->port))) {
-            services.append(*found[at]);
-        }
-    }
-    return services;
+    return answered(found);
 }
 
 int portsAtOnce(int devices)

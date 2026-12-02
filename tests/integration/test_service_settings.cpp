@@ -53,9 +53,11 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.1.66
+// test_service_settings.cpp 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: The services of the program's file; Import adds only; Restore Defaults reads the file; no predefined
+//          group, no Restore predefined services, no 1.0.32 file
 // v1.1.66: The name window is NameDialog
 // v1.1.61: Fingerprints in the sidebar
 // v1.0.58: The Settings margins 12 pixels on all four sides
@@ -179,12 +181,12 @@ private slots:
     void the_layout_lines_up_and_the_closed_pane_opens_from_its_strip();
     void an_empty_ports_field_shows_no_red_line_a_wrong_port_does();
     void a_group_with_services_stays_and_an_empty_one_is_deleted_after_asking();
-    void groups_are_added_renamed_and_brought_back();
-    void export_and_import_with_add_and_replace();
-    void a_file_of_1_0_32_imports_and_a_broken_file_changes_nothing();
+    void groups_are_added_and_renamed();
+    void export_and_import_adds_only();
+    void an_old_or_broken_file_changes_nothing();
     void ok_keeps_and_cancel_takes_back();
-    void restore_predefined_asks_and_restore_defaults_leaves_the_services();
-    void delete_stored_data_puts_back_the_predefined_services();
+    void restore_defaults_overwrites_what_the_file_holds_and_keeps_the_rest();
+    void delete_stored_data_brings_back_the_programs_files();
 
 private:
     ProfilesSection* section(SettingsWindow& window) const;
@@ -233,14 +235,14 @@ void TestServiceSettings::the_section_is_profiles_services_and_services_is_gone(
 
 void TestServiceSettings::the_grid_shows_the_groups_then_the_services_outside_them()
 {
-    ServiceList list = predefinedServiceList();
+    ServiceList list = defaultSetup().services;
     list.services.append({.key = newServiceKey(), .name = QStringLiteral("Alpha"), .group = {},
                           .lines = {{.ports = QStringLiteral("7"), .protocol = ServiceProtocol::Udp}}, .type = {}});
     writeServiceList(*m_settings, list);
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
     QCOMPARE(topLevel(tree(window)),
-             QStringList({"Windows resources", "Databases", "Directory", "Email", "File transfer", "Name and time",
-                          "Network devices", "Printing", "Remote access", "Web", "Alpha"}));
+             QStringList({"Windows resources", "Control Panels", "Databases", "Directory", "Email", "File transfer",
+                          "Home Servers", "Name and time", "Network devices", "Printing", "Remote access", "Web", "Alpha"}));
     QCOMPARE(find(tree(window), QStringLiteral("Alpha"))->text(2), QStringLiteral("UDP"));
 }
 
@@ -418,11 +420,8 @@ void TestServiceSettings::a_group_with_services_stays_and_an_empty_one_is_delete
     QVERIFY(find(tree(window), QStringLiteral("Empty")) == nullptr);
 }
 
-void TestServiceSettings::groups_are_added_renamed_and_brought_back()
+void TestServiceSettings::groups_are_added_and_renamed()
 {
-    ServiceList list = predefinedServiceList();
-    list.services.removeIf([](const ServiceEntry& each) { return each.key == QLatin1String("pop3"); });
-    writeServiceList(*m_settings, list);
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
     nameNext(QStringLiteral("Smart home"));
     section(window)->serviceActions()->newGroup();
@@ -435,20 +434,11 @@ void TestServiceSettings::groups_are_added_renamed_and_brought_back()
     nameNext(QStringLiteral("web"));
     section(window)->serviceActions()->newGroup();
     QCOMPARE(tree(window)->findItems(QStringLiteral("web"), Qt::MatchFixedString).size(), 1);
-    // The predefined group Email brings back POP3.
-    QMenu menu;
-    section(window)->serviceActions()->fillPredefinedGroups(&menu);
-    for (QAction* each : menu.actions()) {
-        if (each->text() == QStringLiteral("Email (1 missing)")) {
-            each->trigger();
-        }
-    }
-    QVERIFY(find(tree(window), QStringLiteral("POP3")) != nullptr);
     window.accept();
-    QCOMPARE(readServiceList(*m_settings).groups.size(), 10);
+    QCOMPARE(readServiceList(*m_settings).groups.size(), 12);
 }
 
-void TestServiceSettings::export_and_import_with_add_and_replace()
+void TestServiceSettings::export_and_import_adds_only()
 {
     const QString exported = m_folder->filePath(QStringLiteral("chrono-ip-scanner-services.json"));
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
@@ -458,9 +448,9 @@ void TestServiceSettings::export_and_import_with_add_and_replace()
     QVERIFY(file.open(QIODevice::ReadOnly));
     const auto read = readScanSetupFile(file.readAll(), nullptr);
     QVERIFY(read.has_value());
-    QCOMPARE(read->services.services.size(), 37);
+    QCOMPARE(read->services.services.size(), 57);
     // Theirs: SMTP on another port, and a service of their own.
-    ServiceList theirs = predefinedServiceList();
+    ServiceList theirs = defaultSetup().services;
     theirs.services = {{.key = newServiceKey(), .name = QStringLiteral("smtp"), .group = QStringLiteral("email"),
                         .lines = {{.ports = QStringLiteral("2525"), .protocol = ServiceProtocol::Tcp}}, .type = QStringLiteral("smtp")},
                        {.key = newServiceKey(), .name = QStringLiteral("Robot"), .group = {},
@@ -470,17 +460,14 @@ void TestServiceSettings::export_and_import_with_add_and_replace()
     QVERIFY(out.open(QIODevice::WriteOnly));
     out.write(scanSetupFile(theirs, {}));
     out.close();
-    QCOMPARE(actions->importFrom(theirFile, ServiceActions::Import::Add), QString());
-    QCOMPARE(find(tree(window), QStringLiteral("smtp"))->text(1), QStringLiteral("2525"));
-    QVERIFY(find(tree(window), QStringLiteral("SMTP")) == nullptr);
+    // Only what is not there yet comes in: my SMTP stays on 25 (the owner, 2 December 2026).
+    QCOMPARE(actions->importFrom(theirFile), QString());
+    QCOMPARE(find(tree(window), QStringLiteral("SMTP"))->text(1), QStringLiteral("25"));
     QVERIFY(find(tree(window), QStringLiteral("Robot")) != nullptr);
     QVERIFY(find(tree(window), QStringLiteral("IMAP")) != nullptr);
-    QCOMPARE(actions->importFrom(theirFile, ServiceActions::Import::Replace), QString());
-    QVERIFY(find(tree(window), QStringLiteral("IMAP")) == nullptr);
-    QVERIFY(find(tree(window), QStringLiteral("Robot")) != nullptr);
 }
 
-void TestServiceSettings::a_file_of_1_0_32_imports_and_a_broken_file_changes_nothing()
+void TestServiceSettings::an_old_or_broken_file_changes_nothing()
 {
     const QString former = m_folder->filePath(QStringLiteral("former.json"));
     QFile file(former);
@@ -491,15 +478,14 @@ void TestServiceSettings::a_file_of_1_0_32_imports_and_a_broken_file_changes_not
     const QString broken = m_folder->filePath(QStringLiteral("broken.json"));
     QFile damaged(broken);
     QVERIFY(damaged.open(QIODevice::WriteOnly));
-    damaged.write("{\"program\": \"Chrono IP Scanner\", \"format\": 2, \"services\": [");
+    damaged.write("{\"program\": \"Chrono IP Scanner\", \"format\": 3, \"services\": [");
     damaged.close();
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
     ServiceActions* actions = section(window)->serviceActions();
-    QCOMPARE(actions->importFrom(former, ServiceActions::Import::Add), QString());
-    QCOMPARE(find(tree(window), QStringLiteral("Smart home"))->child(0)->text(0), QStringLiteral("NAS"));
     const int before = tree(window)->topLevelItemCount();
-    QVERIFY(!actions->importFrom(broken, ServiceActions::Import::Replace).isEmpty());
-    QVERIFY(!actions->importFrom(m_folder->filePath(QStringLiteral("missing.json")), ServiceActions::Import::Add).isEmpty());
+    QVERIFY(!actions->importFrom(former).isEmpty());
+    QVERIFY(!actions->importFrom(broken).isEmpty());
+    QVERIFY(!actions->importFrom(m_folder->filePath(QStringLiteral("missing.json"))).isEmpty());
     QCOMPARE(tree(window)->topLevelItemCount(), before);
 }
 
@@ -511,50 +497,57 @@ void TestServiceSettings::ok_keeps_and_cancel_takes_back()
         section(window)->serviceActions()->newGroup();
         window.reject();
     }
-    QCOMPARE(readServiceList(*m_settings).groups.size(), 9);
+    QCOMPARE(readServiceList(*m_settings).groups.size(), 11);
     {
         SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
         nameNext(QStringLiteral("Lab"));
         section(window)->serviceActions()->newGroup();
         window.accept();
     }
-    QCOMPARE(readServiceList(*m_settings).groups.size(), 10);
+    QCOMPARE(readServiceList(*m_settings).groups.size(), 12);
 }
 
-void TestServiceSettings::restore_predefined_asks_and_restore_defaults_leaves_the_services()
+void TestServiceSettings::restore_defaults_overwrites_what_the_file_holds_and_keeps_the_rest()
 {
-    ServiceList list = predefinedServiceList();
-    list.groups.clear();
-    list.services.clear();
+    ServiceList list = defaultSetup().services;
+    for (ServiceEntry& each : list.services) {
+        if (each.key == QLatin1String("smtp")) {
+            each.lines.first().ports = QStringLiteral("2525");
+        }
+    }
+    list.services.removeIf([](const ServiceEntry& each) { return each.key == QLatin1String("pop3"); });
+    list.services.append({.key = newServiceKey(), .name = QStringLiteral("Robot"), .group = {},
+                          .lines = {{.ports = QStringLiteral("8000"), .protocol = ServiceProtocol::Tcp}}, .type = {}});
     writeServiceList(*m_settings, list);
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-    // Restore Defaults is the profile's part only (the owner, Q94).
+    QCOMPARE(find(tree(window), QStringLiteral("SMTP"))->text(1), QStringLiteral("2525"));
+    // Restore Defaults reads the program's services file (the owner, 2 December 2026).
     section(window)->showDefaults();
-    QCOMPARE(tree(window)->topLevelItemCount(), 1);
-    answerNext(QStringLiteral("No"));
-    section(window)->serviceActions()->restorePredefined();
-    QCOMPARE(tree(window)->topLevelItemCount(), 1);
-    answerNext(QStringLiteral("Yes"));
-    section(window)->serviceActions()->restorePredefined();
-    QCOMPARE(tree(window)->topLevelItemCount(), 1 + 9);
+    QCOMPARE(find(tree(window), QStringLiteral("SMTP"))->text(1), QStringLiteral("25"));
+    QVERIFY(find(tree(window), QStringLiteral("POP3")) != nullptr);
+    QVERIFY(find(tree(window), QStringLiteral("Robot")) != nullptr);
+    window.reject();
+    QCOMPARE(readServiceList(*m_settings).service(QStringLiteral("smtp"))->lines.first().ports, QStringLiteral("2525"));
 }
 
-void TestServiceSettings::delete_stored_data_puts_back_the_predefined_services()
+void TestServiceSettings::delete_stored_data_brings_back_the_programs_files()
 {
-    ServiceList list = predefinedServiceList();
+    ServiceList list = defaultSetup().services;
+    const QString first = list.groups.first().key;
+    const qsizetype outside = list.servicesIn(first).size();
     list.groups.removeFirst();
     writeServiceList(*m_settings, list);
     MainWindow main(*m_settings, *m_appearance);
     SettingsWindow* window = main.showSettings();
-    // The four Web services stay, outside any group.
-    QCOMPARE(tree(*window)->topLevelItemCount(), 1 + 8 + 4);
+    // The services of the group stay, outside any group.
+    QCOMPARE(tree(*window)->topLevelItemCount(), 1 + 10 + outside);
     answerNext(QStringLiteral("Yes"));
     for (QPushButton* each : window->section(settings_sections::misc)->findChildren<QPushButton*>()) {
         if (each->text() == QStringLiteral("Delete stored data")) {
             each->click();
         }
     }
-    QCOMPARE(tree(*window)->topLevelItemCount(), 1 + 9);
+    QCOMPARE(tree(*window)->topLevelItemCount(), 1 + 11);
     window->reject();
 }
 
@@ -576,7 +569,8 @@ void TestServiceSettings::in_profiles_shows_the_ticks_and_ok_keeps_them()
         });
         section(window)->editChosen();
         QCOMPARE(seen, QList<Qt::CheckState>({Qt::Unchecked, Qt::Checked}));
-        QVERIFY(!allChangeable);
+        // All services is a profile like the others: its tick can be changed (the owner).
+        QVERIFY(allChangeable);
         // The list shows the tick at once.
         QCOMPARE(find(tree(window), QStringLiteral("SSH"))->checkState(0), Qt::Checked);
         // A new service starts in no profile.
@@ -642,7 +636,8 @@ void TestServiceSettings::several_rows_grey_edit_and_delete_asks_once()
     });
     section(window)->deleteChosen();
     QVERIFY(asked.contains(QStringLiteral("2 chosen services")));
-    QVERIFY(asked.contains(QStringLiteral("1 of them is ticked")));
+    // Both are ticked in All services, which starts with every service ticked.
+    QVERIFY(asked.contains(QStringLiteral("2 of them are ticked")));
     // A chosen row hidden by Search is no longer chosen.
     view->setCurrentItem(find(view, QStringLiteral("IMAP")));
     find(view, QStringLiteral("POP3"))->setSelected(true);
@@ -749,7 +744,7 @@ void TestServiceSettings::keys_in_the_list()
 
 void TestServiceSettings::search_finds_a_number_inside_a_port_range()
 {
-    ServiceList list = predefinedServiceList();
+    ServiceList list = defaultSetup().services;
     list.services.append({.key = newServiceKey(), .name = QStringLiteral("Media"), .group = {},
                           .lines = {{.ports = QStringLiteral("8876-8889"), .protocol = ServiceProtocol::Tcp}}, .type = {}});
     writeServiceList(*m_settings, list);

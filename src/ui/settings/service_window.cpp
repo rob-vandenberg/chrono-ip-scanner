@@ -27,9 +27,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_window.cpp 1.1.66
+// service_window.cpp 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: All services a profile like the others: its tick can be changed
 // v1.1.66: The spacing standard (12 around, 24 above the buttons)
 // v1.1.65: Tab from the ports to the profiles, OK and Cancel
 // v1.0.48: In profiles:, every profile with a tick
@@ -48,17 +49,16 @@ ServiceWindow::ServiceWindow(const ServiceEntry& service, const ServiceList& lis
     m_ok = buttons->button(QDialogButtonBox::Ok);
     auto* layout = new QVBoxLayout(this);
     layout->addWidget(m_editor);
-    // Every profile with a tick; All services asks every service: ticked, and nothing to change. A new service
-    // starts in no profile.
+    // Every profile with a tick, All services too (a profile like the others). A new service starts in no profile.
     layout->addWidget(new QLabel(tr("In profiles:")));
     m_profiles->setObjectName(QStringLiteral("profiles"));
     m_profiles->setSelectionMode(QAbstractItemView::NoSelection);
     for (const ScanProfile& profile : sortedProfiles(profiles)) {
         auto* item = new QListWidgetItem(profile.name, m_profiles);
         item->setData(Qt::UserRole, profile.key);
-        const bool on = profile.isAllServices() || (!service.key.isEmpty() && profile.services.contains(service.key));
+        const bool on = !service.key.isEmpty() && profile.services.contains(service.key);
         item->setCheckState(on ? Qt::Checked : Qt::Unchecked);
-        item->setFlags(profile.isAllServices() ? Qt::ItemIsUserCheckable : Qt::ItemIsEnabled | Qt::ItemIsUserCheckable);
+        item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsUserCheckable);
     }
     layout->addWidget(m_profiles, 1);
     layout->addWidget(buttons);

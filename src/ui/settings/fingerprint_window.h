@@ -24,12 +24,14 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// fingerprint_window.h 1.1.65
+// fingerprint_window.h 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: Service type
 // v1.1.65: Default ports; square buttons; the tab order
 // v1.1.61: Initial release
 
+class QComboBox;
 class QDialogButtonBox;
 class QLineEdit;
 class QVBoxLayout;
@@ -61,6 +63,7 @@ private:
     Fingerprint m_fingerprint;
     QStringList m_taken;
     QLineEdit* m_name;
+    QComboBox* m_type; // the service type its conversation speaks
     PortLinesEditor* m_ports;
     QDialogButtonBox* m_buttons = nullptr;
     QList<QWidget*> m_stepFields; // the steps' fields in the order Tab goes through them

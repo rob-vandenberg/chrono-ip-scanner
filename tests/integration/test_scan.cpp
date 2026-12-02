@@ -37,9 +37,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_scan.cpp 1.0.41
+// test_scan.cpp 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: Default of the program's file
 // v1.0.41: The label Profile: and All services last in the dropdown
 // v1.0.38: The Profile dropdown; a long scan asks first; the estimate
 // v0.0.6: Initial release
@@ -141,7 +142,8 @@ private slots:
     void the_estimate_grows_with_the_ports_and_the_addresses()
     {
         ScanOptions options{.highAccuracy = false, .parallel = 16};
-        options.services = requestsFor(defaultProfile(), predefinedServiceList());
+        const ScanSetup defaults = defaultSetup();
+    options.services = requestsFor(*defaults.profile(defaultProfileKey), defaults.services);
         QVERIFY(estimatedSeconds(1, options) < 60);
         QVERIFY(estimatedSeconds(254, options) < 5 * 60);
         ServiceList wide;

@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "settings/service_actions.h"
+#include "default_data.h"
 #include "name_dialog.h"
 #include "window_place.h"
 
@@ -35,9 +36,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_actions.cpp 1.1.68
+// service_actions.cpp 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: Import only adds; Restore Defaults reads the program's file and overwrites; no predefined group, no Restore predefined services
 // v1.1.68: No deleted built-in fingerprints to keep
 // v1.1.66: The name window is our own NameDialog
 // v1.1.62: Export and Import carry the fingerprints; Replace keeps the person's own
@@ -114,9 +116,6 @@ void ServiceActions::keepProfiles(const QString& service, const QStringList& tic
 {
     QList<ScanProfile> profiles = m_draft.profiles();
     for (ScanProfile& profile : profiles) {
-        if (profile.isAllServices()) {
-            continue;
-        }
         profile.services.removeAll(service);
         if (ticked.contains(profile.key)) {
             profile.services.append(service);
@@ -208,25 +207,6 @@ void ServiceActions::newGroup()
     emit choose(key);
 }
 
-void ServiceActions::fillPredefinedGroups(QMenu* menu)
-{
-    menu->clear();
-    const ServiceList& list = m_draft.services();
-    for (const ServiceGroup& group : serviceCatalog()) {
-        const int missing = missingPredefined(list, group.key);
-        QString text = group.name;
-        if (list.group(group.key) != nullptr && missing > 0) {
-            text = tr("%1 (%2 missing)").arg(group.name).arg(missing);
-        }
-        QAction* action = menu->addAction(text, this, [this, key = group.key] {
-            m_draft.setServices(withPredefinedGroup(m_draft.services(), key));
-            emit choose(key);
-        });
-        // A predefined group that is complete has nothing to add.
-        action->setEnabled(list.group(group.key) == nullptr || missing > 0);
-    }
-}
-
 void ServiceActions::renameGroup(const QString& key)
 {
     const ServiceGroupEntry* group = m_draft.services().group(key);
@@ -297,7 +277,7 @@ QString ServiceActions::exportTo(const QString& path, const QStringList& only)
     return {};
 }
 
-QString ServiceActions::importFrom(const QString& path, Import how)
+QString ServiceActions::importFrom(const QString& path)
 {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
@@ -308,34 +288,47 @@ QString ServiceActions::importFrom(const QString& path, Import how)
     if (!read) {
         return why;
     }
-    QHash<QString, QString> renamed;
-    // The file's fingerprints join; the person's own stay, also when the services are replaced (B10.4).
-    ServiceList mine = m_draft.services();
-    ServiceList theirs = read->services;
-    takeFingerprints(mine, theirs);
-    if (how == Import::Replace) {
-        theirs.fingerprints = mine.fingerprints;
-        m_draft.setServices(theirs);
-    } else {
-        m_draft.setServices(addServiceList(mine, theirs, &renamed));
+    join(*read, false);
+    const qsizetype count = read->services.services.size();
+    emit message((count == 1 ? tr("1 service read from the file.") : tr("%1 services read from the file.").arg(count))
+                 + QLatin1Char(' ') + tr("OK keeps it; Cancel takes it back."));
+    return {};
+}
+
+QString ServiceActions::restoreDefaults()
+{
+    QString why;
+    const std::optional<ScanSetupFile> read = defaultServices(&why);
+    if (!read) {
+        return why;
     }
+    join(*read, true);
+    return {};
+}
+
+void ServiceActions::join(const ScanSetupFile& read, bool overwrite)
+{
+    // Import adds only what is not there yet; Restore Defaults overwrites what the file holds; the rest stays
+    // (B10.4). The file's fingerprints join where mine lacks them.
+    QHash<QString, QString> renamed;
+    ServiceList mine = m_draft.services();
+    ServiceList theirs = read.services;
+    takeFingerprints(mine, theirs);
+    m_draft.setServices(overwrite ? overwriteServiceList(mine, theirs, &renamed) : addServiceList(mine, theirs, &renamed));
     // The file's profiles, ticking the services by the keys they have now.
-    if (!read->profiles.isEmpty()) {
-        QList<ScanProfile> theirs = profilesFromJson(read->profiles);
-        for (ScanProfile& profile : theirs) {
+    if (!read.profiles.isEmpty()) {
+        QList<ScanProfile> profiles = profilesFromJson(read.profiles);
+        for (ScanProfile& profile : profiles) {
             for (QString& service : profile.services) {
                 service = renamed.value(service, service);
             }
         }
         ScanSetup setup{.services = m_draft.services(),
-                        .profiles = how == Import::Replace ? theirs : addProfiles(m_draft.profiles(), theirs)};
+                        .profiles = overwrite ? addProfiles(m_draft.profiles(), profiles)
+                                              : addNewProfiles(m_draft.profiles(), profiles)};
         setup.forgetGoneServices();
         m_draft.setProfiles(setup.profiles);
     }
-    const qsizetype count = read->services.services.size();
-    emit message((count == 1 ? tr("1 service read from the file.") : tr("%1 services read from the file.").arg(count))
-                 + QLatin1Char(' ') + tr("OK keeps it; Cancel takes it back."));
-    return {};
 }
 
 void ServiceActions::exportServices(const QStringList& only)
@@ -357,34 +350,8 @@ void ServiceActions::importServices()
     if (path.isEmpty()) {
         return;
     }
-    QMessageBox ask(QMessageBox::Question, tr("Import services"), tr("Add to your list, or replace your list?"),
-                    QMessageBox::Cancel, m_parent);
-    ask.setInformativeText(tr("Add: a service of the same name in the same group replaces yours; the others are "
-                              "added. Replace: your list becomes the file's list."));
-    QPushButton* add = ask.addButton(tr("Add"), QMessageBox::AcceptRole);
-    QPushButton* replace = ask.addButton(tr("Replace"), QMessageBox::DestructiveRole);
-    ask.setDefaultButton(add);
-    ask.exec();
-    if (ask.clickedButton() != add && ask.clickedButton() != replace) {
-        return;
-    }
-    if (const QString why = importFrom(path, ask.clickedButton() == add ? Import::Add : Import::Replace); !why.isEmpty()) {
+    if (const QString why = importFrom(path); !why.isEmpty()) {
         QMessageBox::warning(m_parent, tr("Import services"), tr("Nothing was imported. %1").arg(why));
-    }
-}
-
-void ServiceActions::restorePredefined()
-{
-    const auto answer = QMessageBox::question(
-        m_parent, tr("Restore predefined services"),
-        tr("Put back the predefined services? Your own services and groups, and your changes to the predefined ones, "
-           "are lost. OK keeps this; Cancel takes it back."),
-        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-    if (answer == QMessageBox::Yes) {
-        // The fingerprints are not services: they stay as they are (Settings > Fingerprints).
-        ServiceList restored = predefinedServiceList();
-        restored.fingerprints = m_draft.services().fingerprints;
-        m_draft.setServices(restored);
     }
 }
 

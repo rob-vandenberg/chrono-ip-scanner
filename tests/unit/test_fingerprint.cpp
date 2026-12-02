@@ -34,9 +34,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_fingerprint.cpp 1.1.68
+// test_fingerprint.cpp 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: The service type; the row of a fingerprint's port, recognized or not; Import keeps what is there
 // v1.1.68: No built-in fingerprints; the ones 1.1.60 to 1.1.67 came with leave a stored list once
 // v1.1.65: Default ports in JSON and on every predefined fingerprint
 // v1.1.64: 19 fingerprints, Nextcloud and ownCloud apart, the fingerprints file
@@ -216,8 +217,9 @@ private slots:
 
     void fingerprints_go_into_json_and_come_back()
     {
-        const Fingerprint one = fingerprint({{Command::Send, "HELO"}, {Command::Or, {}}, {Command::Accept, "a"},
-                                             {Command::Reject, "b"}, {Command::Wait, "5"}, {Command::Get, "/x"}});
+        Fingerprint one = fingerprint({{Command::Send, "HELO"}, {Command::Or, {}}, {Command::Accept, "a"},
+                                       {Command::Reject, "b"}, {Command::Wait, "5"}, {Command::Get, "/x"}});
+        one.type = QStringLiteral("smtp");
         QCOMPARE(fingerprintsFromJson(fingerprintsToJson({one})), QList<Fingerprint>({one}));
         // Default ports, with their protocols.
         Fingerprint ported = one;
@@ -241,42 +243,12 @@ private slots:
 
     void the_service_list_keeps_its_fingerprints()
     {
-        ServiceList list = predefinedServiceList();
+        ServiceList list;
         list.fingerprints.append(fingerprint({{Command::Accept, "x"}}));
         const std::optional<ServiceList> back = serviceListFromJson(serviceListToJson(list), nullptr);
         QVERIFY(back.has_value());
         QCOMPARE(back->fingerprints, list.fingerprints);
         QVERIFY(back->fingerprint(QStringLiteral("test")) != nullptr);
-    }
-
-    void a_new_list_has_no_fingerprints_and_the_former_built_in_ones_leave_once()
-    {
-        QVERIFY(predefinedServiceList().fingerprints.isEmpty());
-        // Webmin as 1.1.65 to 1.1.67 came with it, unchanged; WHM the same but used by a service; cPanel changed.
-        const auto stored = [](const char* key, const char* name, const char* ports, const QList<FingerprintStep>& steps) {
-            Fingerprint each = fingerprint(steps);
-            each.key = QLatin1String(key);
-            each.name = QLatin1String(name);
-            each.ports = {{.ports = QLatin1String(ports), .protocol = ServiceProtocol::Tcp}};
-            return each;
-        };
-        ServiceList former;
-        former.fingerprints = {stored("webmin", "Webmin", "10000", {{Command::Get, "/"}, {Command::Accept, "Login to Webmin"}}),
-                               stored("whm", "WHM", "2087", {{Command::Get, "/"}, {Command::Accept, "<title>WHM Login</title>"}}),
-                               stored("cpanel", "My cPanel", "2083", {{Command::Get, "/"}, {Command::Accept, "cPanel"}})};
-        former.services.append({.key = "s", .name = "WHM", .group = {}, .lines = {{.ports = "2087"}},
-                                .type = fingerprintType(QStringLiteral("whm"))});
-        QJsonObject json = serviceListToJson(former);
-        QVERIFY(!json.contains(QStringLiteral("removed-fingerprints")));
-        // This version keeps them all: only a list of 1.1.60 to 1.1.67 says "removed-fingerprints".
-        QCOMPARE(serviceListFromJson(json, nullptr, false)->fingerprints.size(), 3);
-        json.insert(QStringLiteral("removed-fingerprints"), QJsonArray());
-        const std::optional<ServiceList> read = serviceListFromJson(json, nullptr, false);
-        QVERIFY(read->fingerprint(QStringLiteral("webmin")) == nullptr);
-        QVERIFY(read->fingerprint(QStringLiteral("whm")) != nullptr);
-        QVERIFY(read->fingerprint(QStringLiteral("cpanel")) != nullptr);
-        // A file to import keeps what it holds.
-        QCOMPARE(serviceListFromJson(json, nullptr, true)->fingerprints.size(), 3);
     }
 
     void nextcloud_and_owncloud_are_told_apart()
@@ -303,7 +275,7 @@ private slots:
         QVERIFY(!inspectionPasses(steps(QStringLiteral("owncloud")), nextcloud));
     }
 
-    void a_fingerprints_file_is_read_back_and_import_replaces_one_of_the_same_name()
+    void a_fingerprints_file_is_read_back_and_import_keeps_one_of_the_same_name()
     {
         Fingerprint mine = fingerprint({{Command::Accept, "old"}});
         mine.key = QStringLiteral("mine");
@@ -318,10 +290,10 @@ private slots:
         QVERIFY(read.has_value());
         ServiceList list;
         list.fingerprints = {mine};
-        QCOMPARE(addFingerprints(list, *read), 2);
+        QCOMPARE(addFingerprints(list, *read), 1);
         QCOMPARE(list.fingerprints.size(), 2);
-        // The same name: the file's conversation, under my key, so my services keep it.
-        QCOMPARE(list.fingerprint(QStringLiteral("mine"))->steps, theirs.steps);
+        // The same name: mine stays as it is; Import only adds (the owner, 2 December 2026).
+        QCOMPARE(list.fingerprint(QStringLiteral("mine"))->steps, mine.steps);
         QVERIFY(list.fingerprint(QStringLiteral("other")) != nullptr);
         // A services file is read too; anything else changes nothing and says why.
         ServiceList withOne;
@@ -365,10 +337,10 @@ private slots:
         takeFingerprints(empty, theirs);
         QCOMPARE(empty.fingerprints, QList<Fingerprint>({used}));
         QCOMPARE(theirs.services.first().type, fingerprintType(QStringLiteral("used")));
-        // A file of format 2, from before fingerprints, is still read.
+        // A file of format 2, from before fingerprints, is no longer read (the owner: no older versions).
         QByteArray former = exportFile(list, {});
         former.replace("\"format\": 3", "\"format\": 2");
-        QVERIFY(readScanSetupFile(former, nullptr).has_value());
+        QVERIFY(!readScanSetupFile(former, nullptr).has_value());
     }
 
     void a_conversation_with_greeting_send_and_reply_matches_its_server()
@@ -461,27 +433,45 @@ private slots:
                          stopped));
     }
 
-    void a_recognized_port_stands_in_for_its_http_row()
+    void a_fingerprints_port_shows_at_once_and_gets_its_name_when_recognized()
     {
         const ScriptServer server({}, webRules);
         const std::atomic<bool> stopped = false;
-        ServiceList list;
-        list.fingerprints = {
-            fingerprint({{Command::Get, "/status.php"}, {Command::Accept, "nextcloud"}})};
+        Fingerprint cloud = fingerprint({{Command::Get, "/status.php"}, {Command::Accept, "nextcloud"}});
+        cloud.type = QStringLiteral("https");
+        Fingerprint other = cloud;
+        other.key = QStringLiteral("other");
+        other.name = QStringLiteral("Other");
+        other.steps = {{Command::Get, "/status.php"}, {Command::Accept, "not in the answer"}};
+        const QList<Fingerprint> fingerprints{cloud, other};
         const QString ports = QString::number(server.port());
-        const ServiceEntry cloud{.key = "cloud", .name = "Nextcloud", .group = {}, .lines = {{.ports = ports}},
-                                 .type = fingerprintType(QStringLiteral("test"))};
-        const ServiceEntry web{.key = "web", .name = "HTTP", .group = {}, .lines = {{.ports = ports}},
-                               .type = QStringLiteral("http")};
-        const QList<ServiceRequest> requests = requestsOf(web, list.fingerprints) + requestsOf(cloud, list.fingerprints);
+        const ServiceEntry recognized{.key = "cloud", .name = "My cloud", .group = {}, .lines = {{.ports = ports}},
+                                      .type = fingerprintType(QStringLiteral("test"))};
+        const ServiceEntry unrecognized{.key = "other", .name = "Other", .group = {}, .lines = {{.ports = ports}},
+                                        .type = fingerprintType(QStringLiteral("other"))};
+        const QList<ServiceRequest> requests = requestsOf(recognized, fingerprints) + requestsOf(unrecognized, fingerprints);
         QCOMPARE(requests.size(), 2);
-        const QList<DeviceService> found = askServices(localhost, requests, wait, 1, stopped);
-        QCOMPARE(found.size(), 1);
-        QCOMPARE(found.first().name, QStringLiteral("Nextcloud"));
-        QCOMPARE(found.first().kind, DeviceService::Kind::Http);
+        QList<QList<DeviceService>> early;
+        const QList<DeviceService> found =
+            askServices(localhost, requests, wait, 1, stopped, [&early](const QList<DeviceService>& sofar) { early.append(sofar); });
+        // The row shows as soon as the port is open, before the conversation: the fingerprint's type names it. (One
+        // port at a time: the test server talks to one connection after the other.)
+        QCOMPARE(early.size(), 2);
+        QCOMPARE(early.first().size(), 1);
+        QCOMPARE(serviceHeading(early.first().first()), QStringLiteral("HTTPS (%1)").arg(ports));
+        // Recognized: the fingerprint is added to that row, the web type as the port answered (plain here).
+        QCOMPARE(found.size(), 2);
+        QCOMPARE(serviceHeading(found.at(0)), QStringLiteral("HTTP (%1) Test").arg(ports));
+        QCOMPARE(found.at(0).kind, DeviceService::Kind::Http);
+        // Not recognized: the plain row stays (the owner, 2 December 2026).
+        QCOMPARE(serviceHeading(found.at(1)), QStringLiteral("HTTPS (%1)").arg(ports));
+        QVERIFY(found.at(1).recognized.isEmpty());
+        // A port with a type of its own takes that type: 465 is SMTPS whatever the fingerprint speaks.
+        QCOMPARE(typeForPort(465).name, QStringLiteral("SMTPS"));
         // A fingerprint the list does not have asks nothing.
-        QVERIFY(requestsOf(cloud, {}).isEmpty());
+        QVERIFY(requestsOf(recognized, {}).isEmpty());
     }
+
 };
 
 QTEST_GUILESS_MAIN(TestFingerprint)

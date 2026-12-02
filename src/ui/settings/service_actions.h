@@ -21,9 +21,10 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// service_actions.h 1.0.52
+// service_actions.h 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: Import only adds; restoreDefaults; no predefined group, no Restore predefined services
 // v1.0.52: Requirement items written as "B10.3.1, item n"
 // v1.0.49: Several services deleted, moved and exported at once
 // v1.0.48: The profiles ticked in the service window
@@ -35,9 +36,10 @@ class QWidget;
 namespace chrono_ip_scanner {
 
 class ScanSetupDraft;
+struct ScanSetupFile;
 
 // What is done to the services list of Settings > Profiles, Services (REQUIREMENTS.md, B10.3): services and groups
-// added, changed and deleted, the list exported and imported, the predefined services put back. Each asks what it
+// added, changed and deleted, the list exported and imported, the program's services file read again. Each asks what it
 // must ask, in a window over the section, and changes only the draft: OK of the Settings window keeps it.
 class ServiceActions : public QObject
 {
@@ -54,19 +56,19 @@ public:
     // Into the group (empty: no group).
     void moveServices(const QStringList& keys, const QString& group);
     void newGroup();
-    // The predefined groups, each bringing back what the list misses of it.
-    void fillPredefinedGroups(QMenu* menu);
     void renameGroup(const QString& key);
     // Refused while the group holds services (the owner, 2 December 2026).
     void deleteGroup(const QString& key);
     // Only these services when given, else the whole list.
     void exportServices(const QStringList& only = {});
+    // Import services...: only what the list does not have yet is added (B10.4).
     void importServices();
-    void restorePredefined();
+    // Restore Defaults of Profiles, Services: the program's services file overwrites what it holds; why it could
+    // not, or empty.
+    QString restoreDefaults();
     // For the tests: no file window.
     QString exportTo(const QString& path, const QStringList& only = {});
-    enum class Import { Add, Replace };
-    QString importFrom(const QString& path, Import how);
+    QString importFrom(const QString& path);
 
 signals:
     // The row to show chosen after a change.
@@ -79,6 +81,8 @@ signals:
 private:
     // The service ticked in exactly these profiles.
     void keepProfiles(const QString& service, const QStringList& ticked);
+    // The file's groups, services, fingerprints and profiles into the draft: added, or overwriting what is the same.
+    void join(const ScanSetupFile& read, bool overwrite);
 
     ScanSetupDraft& m_draft;
     QWidget* m_parent;

@@ -19,6 +19,7 @@
 #include "window_spacing.h"
 
 #include "port_list.h"
+#include "service_type.h"
 #include "settings/program_scale.h"
 
 #include <QComboBox>
@@ -33,10 +34,13 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
+#include <algorithm>
+
 // --- Version ------------------------------------------------------------
-// fingerprint_window.cpp 1.1.66
+// fingerprint_window.cpp 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: Service type: the language the conversation speaks
 // v1.1.66: The spacing standard; steps off their frame, 6 apart; keeps its size and place (from its section)
 // v1.1.65: Default ports (as a service's lines); square buttons; Tab from the name through ports and steps
 // v1.1.61: Initial release
@@ -71,6 +75,7 @@ FingerprintWindow::FingerprintWindow(const Fingerprint& fingerprint, const QStri
     , m_fingerprint(fingerprint)
     , m_taken(takenNames)
     , m_name(new QLineEdit)
+    , m_type(new QComboBox)
     , m_ports(new PortLinesEditor)
     , m_steps(new QWidget)
     , m_lines(new QVBoxLayout(m_steps))
@@ -83,6 +88,13 @@ FingerprintWindow::FingerprintWindow(const Fingerprint& fingerprint, const QStri
     m_name->setText(m_fingerprint.name);
     connect(m_name, &QLineEdit::textEdited, this, [this](const QString& text) { m_fingerprint.name = text; });
     // The ports a service of this fingerprint starts with (the owner, 2 December 2026).
+    // The language the conversation speaks: SMTP for a mail server, HTTPS for a web page (the owner).
+    m_type->setObjectName(QStringLiteral("type"));
+    for (const ServiceType& type : serviceTypes()) {
+        m_type->addItem(type.name, type.key);
+    }
+    m_type->setCurrentIndex(std::max(m_type->findData(serviceType(m_fingerprint.type).key), 0));
+    connect(m_type, &QComboBox::activated, this, [this] { m_fingerprint.type = m_type->currentData().toString(); });
     m_ports->setLines(m_fingerprint.ports);
     const auto takePorts = [this] { m_fingerprint.ports = m_ports->lines(); };
     connect(m_ports, &PortLinesEditor::portsTyped, this, takePorts);
@@ -93,6 +105,7 @@ FingerprintWindow::FingerprintWindow(const Fingerprint& fingerprint, const QStri
     });
     auto* form = new QFormLayout;
     form->addRow(tr("Name:"), m_name);
+    form->addRow(tr("Service type:"), m_type);
     form->addRow(tr("Default ports:"), m_ports);
     auto* explanation = new QLabel(
         tr("The conversation with the port, from top to bottom; every step must succeed. ACCEPT and REJECT check the "
@@ -140,8 +153,8 @@ Fingerprint FingerprintWindow::fingerprint() const
 void FingerprintWindow::orderTabs()
 {
     // The steps and the lines of ports are made anew after a change, which puts them last for Tab: the name, the
-    // default ports, the steps from top to bottom, then OK and Cancel.
-    QList<QWidget*> order{m_name};
+    // service type, the default ports, the steps from top to bottom, then OK and Cancel.
+    QList<QWidget*> order{m_name, m_type};
     order += m_ports->fields();
     order += m_stepFields;
     if (m_buttons != nullptr) {

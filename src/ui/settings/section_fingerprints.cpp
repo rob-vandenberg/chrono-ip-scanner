@@ -25,6 +25,8 @@
 #include "settings/program_scale.h"
 #include "settings/round_button.h"
 #include "settings/scan_setup_draft.h"
+#include "default_data.h"
+#include "service_type.h"
 #include "settings/settings_section_registry.h"
 
 #include <QDir>
@@ -37,14 +39,18 @@
 #include <QHeaderView>
 #include <QSplitter>
 #include <QTreeWidget>
+
+#include <algorithm>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
 
 // --- Version ------------------------------------------------------------
-// section_fingerprints.cpp 1.1.68
+// section_fingerprints.cpp 1.1.69
 
 // --- Version history ----------------------------------------------------
+// v1.1.69: Restore Defaults reads the program's fingerprints file; Import only adds; Import before Export; the
+//          service type in the pane
 // v1.1.68: No Restore predefined fingerprints...; Restore Defaults and Delete keep no built-in ones
 // v1.1.66: A grid (Name, Ports, Protocol, Steps) with the info pane; the fingerprint window keeps its size and place; 520 by 560 at first and at least
 // v1.1.64: Export and Import fingerprints; the three dots' menu inside the window
@@ -125,10 +131,11 @@ FingerprintsSection::FingerprintsSection(const SettingsContext& context)
     m_new->setObjectName(QStringLiteral("new"));
     m_edit->setObjectName(QStringLiteral("edit"));
     m_remove->setObjectName(QStringLiteral("delete"));
-    QAction* exporting = m_moreMenu->addAction(tr("Export fingerprints..."), this, &FingerprintsSection::askExport);
-    exporting->setObjectName(QStringLiteral("export"));
+    // Import first, then Export (the owner).
     QAction* importing = m_moreMenu->addAction(tr("Import fingerprints..."), this, &FingerprintsSection::askImport);
     importing->setObjectName(QStringLiteral("import"));
+    QAction* exporting = m_moreMenu->addAction(tr("Export fingerprints..."), this, &FingerprintsSection::askExport);
+    exporting->setObjectName(QStringLiteral("export"));
     m_more->setMenu(m_moreMenu);
     // The menu moves itself as it appears, its right edge on the button's right edge, so it stays inside the window
     // (the owner; as in Profiles, Services).
@@ -184,7 +191,16 @@ void FingerprintsSection::apply()
 
 void FingerprintsSection::showDefaults()
 {
-    // The program comes with no fingerprints (B10.6): the person's own stay as they are.
+    // The program's fingerprints file overwrites the fingerprints it holds; the person's others stay (B10.6).
+    QString why;
+    const std::optional<QList<Fingerprint>> read = defaultFingerprints(&why);
+    if (!read) {
+        QMessageBox::warning(this, tr("Restore Defaults"), tr("Nothing was restored. %1").arg(why));
+        return;
+    }
+    ServiceList list = m_draft->services();
+    overwriteFingerprints(list, *read);
+    m_draft->setServices(list);
 }
 
 void FingerprintsSection::showList(const QString& chosenKey)
@@ -225,13 +241,16 @@ void FingerprintsSection::showButtons()
 
 void FingerprintsSection::showDetails()
 {
-    // The chosen fingerprint as text that only shows: its name, its default ports and its conversation.
+    // The chosen fingerprint as text that only shows: its name, its service type, its default ports and its
+    // conversation.
     const Fingerprint* fingerprint = m_draft->services().fingerprint(chosenKey());
     if (fingerprint == nullptr) {
         m_pane->text()->setText(tr("Choose a fingerprint to see its conversation."));
         return;
     }
     QString text = QStringLiteral("<b>%1</b>").arg(fingerprint->name.toHtmlEscaped());
+    text += QStringLiteral("<p style=\"margin-top:10px; margin-bottom:2px\"><b>%1</b></p>").arg(tr("Service type"));
+    text += serviceType(fingerprint->type).name.toHtmlEscaped() + QStringLiteral("<br>");
     text += QStringLiteral("<p style=\"margin-top:10px; margin-bottom:2px\"><b>%1</b></p>").arg(tr("Default ports"));
     for (const PortLine& line : fingerprint->ports) {
         text += QStringLiteral("%1 %2<br>").arg(line.ports.toHtmlEscaped(), protocolText(line.protocol));
@@ -398,15 +417,22 @@ void FingerprintsSection::askImport()
         QMessageBox::warning(this, tr("Import fingerprints"), tr("Nothing was imported. %1").arg(why));
         return;
     }
-    // One of the same name is replaced by the file's, as Import services does (the owner, 2 December 2026).
+    // Only what is not there yet is added; nothing is overwritten (the owner, 2 December 2026).
     ServiceList list = m_draft->services();
     const int added = addFingerprints(list, *read);
     m_draft->setServices(list);
     QString text = added == 1 ? tr("1 fingerprint imported.") : tr("%1 fingerprints imported.").arg(added);
     // One whose conversation cannot be held (a hand-edited file) is left out, and said so.
-    if (const qsizetype left = read->size() - added; left > 0) {
-        text += QLatin1Char(' ') + (left == 1 ? tr("1 was left out: its conversation cannot be held.")
-                                              : tr("%1 were left out: their conversation cannot be held.").arg(left));
+    const auto broken = std::count_if(read->cbegin(), read->cend(), [](const Fingerprint& each) {
+        return !each.problem().isEmpty();
+    });
+    if (const qsizetype there = read->size() - added - broken; there > 0) {
+        text += QLatin1Char(' ') + (there == 1 ? tr("1 was already there and stays as it is.")
+                                               : tr("%1 were already there and stay as they are.").arg(there));
+    }
+    if (broken > 0) {
+        text += QLatin1Char(' ') + (broken == 1 ? tr("1 was left out: its conversation cannot be held.")
+                                                : tr("%1 were left out: their conversation cannot be held.").arg(broken));
     }
     QMessageBox::information(this, tr("Import fingerprints"), text);
 }
