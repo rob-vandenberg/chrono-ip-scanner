@@ -68,9 +68,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.1.66
+// section_profiles.cpp 1.1.67
 
 // --- Version history ----------------------------------------------------
+// v1.1.67: The columns start at the owner's shares, not as wide as their values
 // v1.1.66: The name window is our own NameDialog
 // v1.1.64: The Profile box 200 pixels wide (the owner)
 // v1.1.61: A fingerprint's name in Service type
@@ -1124,36 +1125,11 @@ void ProfilesSection::fitColumns()
         m_columnsFitted = true;
         return;
     }
-    // Ports, Protocol and Service type as wide as their widest value, all of them, folded or not; Ports at most a
-    // third of the list; Name the rest.
-    const int margin = 2 * (style()->pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, m_tree) + 1);
-    const QFontMetrics metrics = m_tree->fontMetrics();
-    int widths[columnCount] = {};
-    for (int column = portsColumn; column < columnCount; ++column) {
-        widths[column] = m_tree->header()->sectionSizeHint(column);
-    }
-    for (QTreeWidgetItemIterator each(m_tree); *each != nullptr; ++each) {
-        if ((*each)->data(0, groupRole).toBool()) {
-            continue;
-        }
-        for (int column = portsColumn; column < columnCount; ++column) {
-            widths[column] = std::max(widths[column], metrics.horizontalAdvance((*each)->text(column)) + margin);
-        }
-    }
-    widths[portsColumn] = std::min(widths[portsColumn], room / 3);
-    // Name keeps at least a third of the list: the others give up what they have above their headers, the last
-    // one first.
-    const QHeaderView* header = m_tree->header();
-    int missing = std::max(room / 3, header->sectionSizeHint(nameColumn))
-                 - (room - widths[portsColumn] - widths[protocolColumn] - widths[typeColumn]);
-    for (int column = typeColumn; column > nameColumn && missing > 0; --column) {
-        const int give = std::min(missing, std::max(widths[column] - header->sectionSizeHint(column), 0));
-        widths[column] -= give;
-        missing -= give;
-    }
-    widths[nameColumn] = room - widths[portsColumn] - widths[protocolColumn] - widths[typeColumn];
-    setColumns(widths);
-    takeShares(widths); // not stored: only a drag is remembered
+    // The first time: the shares the owner measured in his own list (2 December 2026), Name with its two small
+    // cells 376, Ports 116, Protocol 94, Service type 149 pixels of 735.
+    constexpr double firstShares[columnCount] = {376.0 / 735, 116.0 / 735, 94.0 / 735, 149.0 / 735};
+    std::copy(std::begin(firstShares), std::end(firstShares), std::begin(m_shares));
+    showShares();
     m_columnsFitted = true;
 }
 

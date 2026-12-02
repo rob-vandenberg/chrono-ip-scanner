@@ -438,8 +438,8 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
          Ports sorts by the first port number; equal values by name, A to Z either way. The groups keep their
          order both ways, and so do the Windows resources, which are no services. Each time Settings opens, the
          list is sorted by Name, A to Z.
-      3. Ports, Protocol and Service type start as wide as their values, Ports at most a third of the list; Name
-         takes the rest. The columns always fill the list exactly, never with a horizontal scroll bar: dragging an
+      3. The columns start at the shares the owner measured in his own list (2 December 2026): Name 51.2%, Ports
+         15.8%, Protocol 12.8%, Service type 20.3% of the list's width. The columns always fill the list exactly, never with a horizontal scroll bar: dragging an
          edge changes the column left of it, and the columns right of it give or take the difference, the nearest
          first, none narrower than its header. Each column has a share of the list's width, together 100%: only
          the first fit and a drag of an edge set the shares, and a drag's shares are kept in the settings file

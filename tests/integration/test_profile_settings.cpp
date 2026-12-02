@@ -42,12 +42,14 @@
 #include <QtTest>
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_profile_settings.cpp 1.1.66
+// test_profile_settings.cpp 1.1.67
 
 // --- Version history ----------------------------------------------------
+// v1.1.67: The columns start at the owner's shares
 // v1.1.66: Window sizes above the Settings window's smallest size
 // v1.0.59: The columns keep their shares through a narrow window, and a drag is remembered
 // v1.0.47: Profiles, Services: the profile's menu, the service window, Delete below the grid
@@ -197,6 +199,7 @@ private slots:
     void a_search_opens_groups_only_while_it_lasts();
     void the_columns_always_fill_the_list_and_a_wider_column_narrows_the_next();
     void the_columns_keep_their_shares_through_a_narrow_window_and_a_drag_is_remembered();
+    void the_columns_start_at_the_owners_shares();
     void a_double_click_on_a_service_opens_its_window();
     void a_click_selects_the_whole_row();
     void the_grey_of_the_groups_follows_a_theme_switch();
@@ -731,6 +734,20 @@ void TestProfileSettings::the_columns_keep_their_shares_through_a_narrow_window_
     again.show();
     QVERIFY(QTest::qWaitForWindowExposed(&again));
     QTRY_COMPARE(widths(tree(again)), dragged);
+}
+
+void TestProfileSettings::the_columns_start_at_the_owners_shares()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.showSection(settings_sections::profiles);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTreeWidget* view = tree(window);
+    const int room = view->viewport()->width();
+    const double shares[] = {376.0 / 735, 116.0 / 735, 94.0 / 735};
+    for (int column = 0; column < 3; ++column) {
+        QVERIFY(std::abs(view->columnWidth(column) - shares[column] * room) <= 1.0);
+    }
 }
 
 void TestProfileSettings::a_double_click_on_a_service_opens_its_window()

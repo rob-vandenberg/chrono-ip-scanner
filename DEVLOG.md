@@ -479,3 +479,10 @@ conversation's steps off their frame. About's licence text flows in paragraphs. 
 (info_pane, as in Profiles, Services, open the first time) showing the fingerprint as text. Tests: test_fingerprint_settings
 (five new), test_settings_window and test_profile_settings adjusted to the new sizes. Reviewers: three rounds; fixed:
 numeric sorting, the title bar measured late, sizes kept at 100%, first and smallest sizes kept within the screen.
+
+## 2 December 2026: Profiles, Services columns start at fixed shares (1.1.67)
+
+Changelist AA. Measured from the owner's screenshot (header dividers at 8, 384, 500, 594, 743 pixels): Name 376, Ports
+116, Protocol 94, Service type 149 of 735. The columns now start at these shares instead of as wide as their values;
+dragged shares stay. REQUIREMENTS.md B10.3.1 item 3. Test: test_profile_settings (one new). No reviewers (one set of
+values).

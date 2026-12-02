@@ -39,3 +39,4 @@ says; the release script runs at the end, when the owner says.
 | X | 1.1.64 | 19 predefined fingerprints, Export and Import fingerprints, dropdowns open below, the Settings spacing standard, the Profile box 200 pixels | **done** |
 | Y | 1.1.65 | Default ports for fingerprints; the service window reordered (Group, Name, Service type, Ports), its tab order, square buttons | **done** |
 | Z | 1.1.66 | Section 2 of the application requirements in every window but the main one; the name window our own; the Fingerprints grid and info pane; window sizes with the title bar | **done** |
+| AA | 1.1.67 | The Profiles, Services columns start at the owner's measured shares | **done** |

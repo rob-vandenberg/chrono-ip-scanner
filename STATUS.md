@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.1.66.
+Version 1.1.67.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -43,3 +43,4 @@ above the buttons, 6 between; windows keep their size and place, dialog boxes ar
 window is our own; Settings > Fingerprints is a grid (Name, Ports, Protocol, Steps) with an info pane.
 The application requirements in Part A are the finished version of 30 November 2026; the Help menu and the About box
 follow them (D-005).
+From 1.1.67 the columns of Profiles, Services start at the shares the owner measured in his own list.
