@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "update_available_dialog.h"
+#include "window_spacing.h"
 
 #include "settings/program_scale.h"
 #include "updater.h"
@@ -30,9 +31,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// update_available_dialog.cpp 0.0.30
+// update_available_dialog.cpp 1.1.66
 
 // --- Version history ----------------------------------------------------
+// v1.1.66: The spacing standard (12 around, 24 above the buttons)
 // v0.0.30: Close after the install closes only the box (the owner, Q31)
 // v0.0.29: Initial release
 
@@ -109,6 +111,8 @@ UpdateAvailableDialog::UpdateAvailableDialog(Updater& updater, QWidget* parent)
     layout->addWidget(m_progress);
     layout->addWidget(m_problem);
     layout->addWidget(m_buttons);
+    // 12 pixels around, 24 above the buttons (APPLICATION-REQUIREMENTS.md, section 2.5).
+    applySpacingStandard(layout);
 
     connect(&m_updater, &Updater::stateChanged, this, &UpdateAvailableDialog::showState);
     connect(&m_updater, &Updater::progressChanged, this,

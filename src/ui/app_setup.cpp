@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "app_setup.h"
+#include "window_spacing.h"
 
 #include "version.h"
 
@@ -26,9 +27,10 @@
 #include <QSettings>
 
 // --- Version ------------------------------------------------------------
-// app_setup.cpp 0.0.21
+// app_setup.cpp 1.1.66
 
 // --- Version history ----------------------------------------------------
+// v1.1.66: Message boxes keep the spacing standard
 // v0.0.21: --reset: a start as if freshly installed
 // v0.0.2: Initial release, adapted from Chrono Rename
 
@@ -38,6 +40,8 @@ void setUpApplication()
 {
     QApplication::setOrganizationName(QStringLiteral("chrono-ip-scanner"));
     QApplication::setApplicationName(QStringLiteral("chrono-ip-scanner"));
+    // Qt's message boxes keep the spacing standard too (APPLICATION-REQUIREMENTS.md, section 2.5).
+    spaceMessageBoxes();
     QApplication::setApplicationVersion(programVersion());
     // Wayland finds the icon and the name through the start menu entry.
     QGuiApplication::setDesktopFileName(QStringLiteral("chrono-ip-scanner"));

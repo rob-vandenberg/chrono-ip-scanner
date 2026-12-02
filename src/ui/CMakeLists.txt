@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 1.1.65
+# src/ui/CMakeLists.txt 1.1.66
 
 # --- Version history ----------------------------------------------------
+# v1.1.66: window_spacing, name_dialog, window_place, info_pane
 # v1.1.65: port_lines_editor
 # v1.1.61: section_fingerprints and fingerprint_window
 # v1.0.57: expand_collapse_header
@@ -110,6 +111,14 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     settings/section_fingerprints.cpp
     settings/section_fingerprints.h
     settings/fingerprint_window.cpp
+    settings/info_pane.cpp
+    settings/info_pane.h
+    name_dialog.cpp
+    name_dialog.h
+    window_place.cpp
+    window_place.h
+    window_spacing.cpp
+    window_spacing.h
     settings/port_lines_editor.cpp
     settings/port_lines_editor.h
     settings/fingerprint_window.h

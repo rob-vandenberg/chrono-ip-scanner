@@ -45,9 +45,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_profile_settings.cpp 1.0.59
+// test_profile_settings.cpp 1.1.66
 
 // --- Version history ----------------------------------------------------
+// v1.1.66: Window sizes above the Settings window's smallest size
 // v1.0.59: The columns keep their shares through a narrow window, and a drag is remembered
 // v1.0.47: Profiles, Services: the profile's menu, the service window, Delete below the grid
 // v1.0.46: Hide unused
@@ -686,7 +687,7 @@ void TestProfileSettings::the_columns_always_fill_the_list_and_a_wider_column_na
 
 void TestProfileSettings::the_columns_keep_their_shares_through_a_narrow_window_and_a_drag_is_remembered()
 {
-    const QSize size(900, 560);
+    const QSize size(1000, 700); // above the Settings window's smallest size, 720 by 640
     const auto widths = [](QTreeWidget* view) {
         QList<int> each;
         for (int column = 0; column < view->columnCount(); ++column) {
@@ -698,15 +699,17 @@ void TestProfileSettings::the_columns_keep_their_shares_through_a_narrow_window_
     {
         SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
         window.showSection(settings_sections::profiles);
-        window.resize(size);
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
+        // After it shows: the window takes its first size as it shows.
+        window.resize(size);
+        QTest::qWait(50);
         QTreeWidget* view = tree(window);
         QTRY_COMPARE(view->columnWidth(0) + view->columnWidth(1) + view->columnWidth(2) + view->columnWidth(3),
                      view->viewport()->width());
         const QList<int> before = widths(view);
         // Narrower than the columns' least widths, then back (the owner's screenshot of 1.0.58): nothing lost.
-        window.resize(200, size.height());
+        window.resize(window.minimumWidth(), size.height());
         QTest::qWait(50);
         window.resize(size);
         QTRY_COMPARE(widths(view), before);

@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "share_properties.h"
+#include "window_spacing.h"
 
 #include "device_tools.h"
 
@@ -25,9 +26,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// share_properties.cpp 0.0.9
+// share_properties.cpp 1.1.66
 
 // --- Version history ----------------------------------------------------
+// v1.1.66: The spacing standard (12 around, 24 above the buttons)
 // v0.0.9: Initial release
 
 namespace chrono_ip_scanner {
@@ -52,6 +54,8 @@ ShareProperties::ShareProperties(const Device& device, const DeviceShare& share,
     auto* layout = new QVBoxLayout(this);
     layout->addLayout(form);
     layout->addWidget(buttons);
+    // 12 pixels around, 24 above the buttons (APPLICATION-REQUIREMENTS.md, section 2.5).
+    applySpacingStandard(layout);
 }
 
 } // namespace chrono_ip_scanner

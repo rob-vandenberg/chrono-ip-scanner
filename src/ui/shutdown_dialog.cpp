@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "shutdown_dialog.h"
+#include "window_spacing.h"
 
 #include "settings/program_scale.h"
 #include "settings/scaled_sizes.h"
@@ -31,9 +32,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// shutdown_dialog.cpp 0.0.10
+// shutdown_dialog.cpp 1.1.66
 
 // --- Version history ----------------------------------------------------
+// v1.1.66: The spacing standard (12 around, 24 above the buttons)
 // v0.0.10: Initial release
 
 namespace chrono_ip_scanner {
@@ -89,6 +91,8 @@ ShutdownDialog::ShutdownDialog(QWidget* parent)
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     layout->addWidget(buttons);
+    // 12 pixels around, 24 above the buttons (APPLICATION-REQUIREMENTS.md, section 2.5).
+    applySpacingStandard(layout);
 }
 
 ShutdownRequest ShutdownDialog::request(const QString& address) const

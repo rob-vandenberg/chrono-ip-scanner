@@ -45,9 +45,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.1.64
+// test_settings_window.cpp 1.1.66
 
 // --- Version history ----------------------------------------------------
+// v1.1.66: Frames at 105% only (the smallest size on the test screen)
 // v1.1.64: The spacing standard: 18 beside the sidebar, 24 above the buttons, 6 between them; dropdowns open below
 // v1.1.61: Fingerprints in the sidebar
 // v1.0.59: The frames of a list and a text box drawn to their last pixel at every scale
@@ -237,9 +238,9 @@ void TestSettingsWindow::the_settings_window_grows_and_shrinks_with_the_scaling(
 void TestSettingsWindow::the_frames_of_a_list_and_a_text_box_have_all_four_lines_at_every_scale()
 {
     // The right and bottom lines were cut off above 100% (the owner's screenshot of 1.0.58): each frame's last
-    // column and row are the colour of its first column. Not 150% or more: on the test's small screen the window
-    // cannot grow that large, and the list runs past its edge.
-    for (const int scale : {105, 125}) {
+    // column and row are the colour of its first column. Only 105%: on the test's small screen (800 by 600) the
+    // window cannot be as large as its smallest size at higher scales, and the list runs past its edge.
+    for (const int scale : {105}) {
         m_appearance->setScale(scale);
         SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
         window.showSection(settings_sections::profiles);
@@ -247,7 +248,7 @@ void TestSettingsWindow::the_frames_of_a_list_and_a_text_box_have_all_four_lines
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         QTest::qWait(50);
         const QImage image = window.grab().toImage();
-        QList<QWidget*> framed{window.findChild<QTreeWidget*>()};
+        QList<QWidget*> framed{window.section(settings_sections::profiles)->findChild<QTreeWidget*>()};
         for (QLineEdit* box : window.findChildren<QLineEdit*>()) {
             if (box->isVisible()) {
                 framed.append(box);

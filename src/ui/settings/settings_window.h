@@ -26,9 +26,10 @@ class QKeyEvent;
 class QShowEvent;
 
 // --- Version ------------------------------------------------------------
-// settings_window.h 1.0.51
+// settings_window.h 1.1.66
 
 // --- Version history ----------------------------------------------------
+// v1.1.66: First size and smallest size with the title bar included
 // v1.0.51: keyPressEvent: Enter never presses OK, Esc asks first when something was changed
 // v0.0.3: Initial release, adapted from Chrono Rename
 
@@ -70,6 +71,7 @@ private:
     void fitSidebar();
     void fitToScale();
     void resizeToScale();
+    void keepSmallest();
     QSize withinScreen(const QSize& size) const;
 
     const SettingsContext m_context;
@@ -81,6 +83,8 @@ private:
     QSizeF m_sizeAtFullScale; // the person's own, as it is at 100%
     QSize m_givenSize;        // the one given for a scale, which is not the person's
     bool m_fitting = false;
+    bool m_firstTime = false; // no size kept yet: the first size, the title bar included, at the first show
+    QSize m_frame;            // the title bar and frame around the window, once it shows
 };
 
 } // namespace chrono_ip_scanner

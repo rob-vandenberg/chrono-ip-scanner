@@ -27,9 +27,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// port_lines_editor.cpp 1.1.65
+// port_lines_editor.cpp 1.1.66
 
 // --- Version history ----------------------------------------------------
+// v1.1.66: Square buttons as tall as a field; 6 pixels between the fields and buttons
 // v1.1.65: Initial release, taken from the service window
 
 namespace chrono_ip_scanner {
@@ -37,7 +38,7 @@ namespace chrono_ip_scanner {
 namespace {
 
 constexpr ServiceProtocol protocols[] = {ServiceProtocol::Tcp, ServiceProtocol::Udp, ServiceProtocol::TcpAndUdp};
-constexpr int squareSide = 22; // pixels at 100%: the owner's screenshot of another program's shortcut settings
+constexpr int between = 6; // pixels at 100% between two buttons (APPLICATION-REQUIREMENTS.md, section 2.5)
 
 } // namespace
 
@@ -46,7 +47,11 @@ QToolButton* squareButton(const QString& sign, const QString& tip)
     auto* button = new QToolButton;
     button->setText(sign);
     button->setToolTip(tip);
-    whenScaled(button, [button] { button->setFixedSize(scaledSize(squareSide), scaledSize(squareSide)); });
+    // As tall as a field on its line, so every line is even (the owner, 2 December 2026); square.
+    whenScaled(button, [button] {
+        const int side = QLineEdit().sizeHint().height();
+        button->setFixedSize(side, side);
+    });
     return button;
 }
 
@@ -88,6 +93,8 @@ void PortLinesEditor::build(int focusLine)
     m_fields.clear();
     auto* grid = new QGridLayout(m_grid);
     grid->setContentsMargins(0, 0, 0, 0);
+    grid->setHorizontalSpacing(scaledSize(between));
+    grid->setVerticalSpacing(scaledSize(between));
     grid->setColumnStretch(0, 1);
     QWidget* focused = nullptr;
     for (int line = 0; line < m_lines.size(); ++line) {

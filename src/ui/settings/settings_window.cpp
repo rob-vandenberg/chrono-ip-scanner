@@ -18,6 +18,8 @@
 
 #include "settings/settings_window.h"
 
+#include "window_place.h"
+
 #include "fixed_dialog.h"
 #include "settings/appearance.h"
 #include "version.h"
@@ -47,9 +49,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.1.64
+// settings_window.cpp 1.1.66
 
 // --- Version history ----------------------------------------------------
+// v1.1.66: First 960 by 640, smallest 720 by 640, the title bar included
 // v1.1.64: 18 pixels between the sidebar and the section, 24 above the buttons, Restore Defaults at the left
 // v1.0.58: A margin of 12 pixels on all four sides; the button row has none of its own
 // v1.0.53: Room above the buttons; their right edge on the sections' right edge, as much room below
@@ -66,7 +69,9 @@ namespace {
 
 constexpr QLatin1StringView sizeKey("settings-window/size-at-full-scale");
 constexpr QLatin1StringView positionKey("settings-window/position");
-constexpr QSize firstSize(800, 580);
+// At 100%, the title bar included (the owner, 2 December 2026).
+constexpr QSize firstSize(960, 640);
+constexpr QSize smallestSize(720, 640);
 constexpr double largestPartOfScreen = 0.9;
 
 } // namespace
@@ -138,6 +143,7 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
 
     m_sidebar->setCurrentRow(0);
     fitSidebar();
+    m_firstTime = !context.settings.contains(sizeKey);
     m_sizeAtFullScale = context.settings.value(sizeKey, QSizeF(firstSize)).toSizeF();
     // A size the settings file lost or damaged gives the first size.
     if (m_sizeAtFullScale.isEmpty()) {
@@ -223,6 +229,36 @@ void SettingsWindow::done(int result)
 void SettingsWindow::showEvent(QShowEvent* event)
 {
     QDialog::showEvent(event);
+    // The title bar and frame are known now: the first size and the smallest size include them.
+    m_frame = frameAround(this);
+    keepSmallest();
+    if (m_firstTime) {
+        m_firstTime = false;
+        // Some desktops tell the title bar's size only once the window is on screen: measured and sized again then.
+        QMetaObject::invokeMethod(this, [this] {
+            const QSize frame = frameAround(this);
+            if (frame == m_frame) {
+                return;
+            }
+            m_frame = frame;
+            keepSmallest();
+            m_fitting = true;
+            resize(withinScreen(QSize(scaledSize(firstSize.width()), scaledSize(firstSize.height())) - m_frame));
+            m_sizeAtFullScale = QSizeF(size()) * 100.0 / m_context.appearance.scale();
+            m_fitting = false;
+            if (!m_context.settings.contains(positionKey)) {
+                centreOnMainWindow(this);
+            }
+        }, Qt::QueuedConnection);
+        m_fitting = true;
+        resize(withinScreen(QSize(scaledSize(firstSize.width()), scaledSize(firstSize.height())) - m_frame));
+        m_sizeAtFullScale = QSizeF(size()) * 100.0 / m_context.appearance.scale();
+        m_fitting = false;
+        // Still centred on the main window at its new size, unless it has a place of its own already.
+        if (!m_context.settings.contains(positionKey)) {
+            centreOnMainWindow(this);
+        }
+    }
     // The button box makes OK the default as it is shown, before this: taken back, Enter never presses OK.
     for (QPushButton* each : findChildren<QPushButton*>()) {
         each->setDefault(false);
@@ -283,6 +319,7 @@ void SettingsWindow::fitToScale()
     m_fitting = true;
     QMetaObject::invokeMethod(this, [this] {
         fitSidebar();
+        keepSmallest();
         resizeToScale();
         m_fitting = false;
     }, Qt::QueuedConnection);
@@ -294,6 +331,12 @@ void SettingsWindow::resizeToScale()
     m_givenSize = withinScreen((m_sizeAtFullScale * m_context.appearance.scale() / 100.0).toSize());
     layout()->activate();
     resize(m_givenSize);
+}
+
+void SettingsWindow::keepSmallest()
+{
+    // Never more than the screen holds, so that the window can always be made to fit and its buttons stay in reach.
+    setMinimumSize(withinScreen(QSize(scaledSize(smallestSize.width()), scaledSize(smallestSize.height())) - m_frame));
 }
 
 void SettingsWindow::resizeEvent(QResizeEvent* event)

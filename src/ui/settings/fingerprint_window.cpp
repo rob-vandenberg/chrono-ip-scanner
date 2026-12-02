@@ -16,8 +16,10 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "settings/fingerprint_window.h"
+#include "window_spacing.h"
 
 #include "port_list.h"
+#include "settings/program_scale.h"
 
 #include <QComboBox>
 #include <QDialogButtonBox>
@@ -32,9 +34,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// fingerprint_window.cpp 1.1.65
+// fingerprint_window.cpp 1.1.66
 
 // --- Version history ----------------------------------------------------
+// v1.1.66: The spacing standard; steps off their frame, 6 apart; keeps its size and place (from its section)
 // v1.1.65: Default ports (as a service's lines); square buttons; Tab from the name through ports and steps
 // v1.1.61: Initial release
 
@@ -47,6 +50,7 @@ using Command = FingerprintStep::Command;
 constexpr Command commands[] = {Command::Send, Command::Get, Command::Accept, Command::Reject,
                                 Command::And,  Command::Or,  Command::Wait};
 constexpr int indentLetters = 3; // a check of an AND or OR group stands this many letters in
+constexpr int stepRoom = 6;      // pixels at 100%: around the steps in their frame, and between steps and buttons
 
 bool isCheck(Command command)
 {
@@ -94,7 +98,12 @@ FingerprintWindow::FingerprintWindow(const Fingerprint& fingerprint, const QStri
         tr("The conversation with the port, from top to bottom; every step must succeed. ACCEPT and REJECT check the "
            "last reply, all of them unless an OR line comes first; SEND and GET start a new reply."));
     explanation->setWordWrap(true);
-    m_lines->setContentsMargins(0, 0, 0, 0);
+    // The steps stand off the conversation's frame, 6 pixels apart (the owner, 2 December 2026).
+    whenScaled(m_steps, [this] {
+        const int room = scaledSize(stepRoom);
+        m_lines->setContentsMargins(room, room, room, room);
+        m_lines->setSpacing(room);
+    });
     auto* area = new QScrollArea;
     area->setWidgetResizable(true);
     area->setWidget(m_steps);
@@ -107,6 +116,8 @@ FingerprintWindow::FingerprintWindow(const Fingerprint& fingerprint, const QStri
     layout->addWidget(explanation);
     layout->addWidget(area, 1);
     layout->addWidget(buttons);
+    // 12 pixels around, 24 above the buttons (APPLICATION-REQUIREMENTS.md, section 2.5).
+    applySpacingStandard(layout);
     connect(buttons, &QDialogButtonBox::accepted, this, &FingerprintWindow::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     resize(fontMetrics().averageCharWidth() * 80, sizeHint().height());
@@ -183,6 +194,7 @@ void FingerprintWindow::buildSteps(int focusLine)
                   || (grouped && step.command == Command::Wait);
         auto* line = new QWidget;
         auto* row = new QHBoxLayout(line);
+        row->setSpacing(scaledSize(stepRoom));
         row->setContentsMargins(grouped && isCheck(step.command) ? indent : 0, 0, 0, 0);
         auto* command = new QComboBox;
         command->setObjectName(QStringLiteral("command-%1").arg(at));

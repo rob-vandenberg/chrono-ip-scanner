@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "settings/section_profiles.h"
+#include "name_dialog.h"
 
 #include "expand_collapse_header.h"
 #include "port_list.h"
@@ -42,7 +43,6 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QHelpEvent>
-#include <QInputDialog>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QLabel>
@@ -68,9 +68,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.1.64
+// section_profiles.cpp 1.1.66
 
 // --- Version history ----------------------------------------------------
+// v1.1.66: The name window is our own NameDialog
 // v1.1.64: The Profile box 200 pixels wide (the owner)
 // v1.1.61: A fingerprint's name in Service type
 // v1.0.59: Each column keeps its share of the list at every width and scale; a drag sets and stores the shares
@@ -532,8 +533,7 @@ void ProfilesSection::showMoreLarge()
 void ProfilesSection::askNewProfile()
 {
     bool ok = false;
-    const QString name = QInputDialog::getText(this, tr("New profile"), tr("Name of the new profile:"),
-                                               QLineEdit::Normal, QString(), &ok);
+    const QString name = NameDialog::ask(this, tr("New profile"), tr("Name of the new profile:"), QString(), &ok);
     if (ok) {
         if (const QString why = addProfile(name); !why.isEmpty()) {
             QMessageBox::warning(this, tr("New profile"), why);
@@ -544,8 +544,7 @@ void ProfilesSection::askNewProfile()
 void ProfilesSection::askRenameProfile()
 {
     bool ok = false;
-    const QString name = QInputDialog::getText(this, tr("Rename profile"), tr("New name of the profile:"),
-                                               QLineEdit::Normal, m_choice->currentText(), &ok);
+    const QString name = NameDialog::ask(this, tr("Rename profile"), tr("New name of the profile:"), m_choice->currentText(), &ok);
     if (ok) {
         if (const QString why = renameProfile(name); !why.isEmpty()) {
             QMessageBox::warning(this, tr("Rename profile"), why);

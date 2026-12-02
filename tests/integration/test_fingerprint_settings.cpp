@@ -15,7 +15,10 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+#include "about_box.h"
 #include "app_setup.h"
+#include "name_dialog.h"
+#include "updater.h"
 #include "scan_profiles.h"
 #include "service_list.h"
 #include "settings/appearance.h"
@@ -28,9 +31,15 @@
 #include <QApplication>
 #include <QAction>
 #include <QComboBox>
+#include <QDialogButtonBox>
+#include <QLayout>
+#include <QFile>
 #include <QMenu>
 #include <QLineEdit>
-#include <QListWidget>
+#include <QHeaderView>
+#include <QLabel>
+#include <QPlainTextEdit>
+#include <QTreeWidget>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSettings>
@@ -43,9 +52,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_fingerprint_settings.cpp 1.1.65
+// test_fingerprint_settings.cpp 1.1.66
 
 // --- Version history ----------------------------------------------------
+// v1.1.66: The grid and its pane; the fingerprint window's first size and remembered place; the licence text
 // v1.1.65: A fingerprint fills its default ports, never over typed ones; the tab order; square buttons
 // v1.1.64: The three dots' menu inside the window, with Export and Import
 // v1.1.63: Next to the predefined fingerprints: its own names, rows chosen by name
@@ -88,9 +98,9 @@ void answerNext(const QString& button)
     });
 }
 
-void chooseRow(QListWidget* list, const QString& text)
+void chooseRow(QTreeWidget* list, const QString& text)
 {
-    const QList<QListWidgetItem*> found = list->findItems(text, Qt::MatchExactly);
+    const QList<QTreeWidgetItem*> found = list->findItems(text, Qt::MatchExactly, 0);
     QVERIFY(found.size() == 1);
     list->setCurrentItem(found.first());
 }
@@ -128,9 +138,13 @@ private slots:
     void choosing_a_fingerprint_fills_its_default_ports_but_never_over_typed_ones();
     void tab_goes_group_name_type_ports_then_the_profiles();
     void the_line_buttons_are_square_and_framed();
+    void the_grid_shows_ports_protocol_and_steps_and_the_pane_the_conversation();
+    void the_fingerprint_window_opens_at_520_by_560_and_keeps_its_place();
+    void the_about_box_licence_flows_in_paragraphs();
+    void the_windows_keep_the_spacing_standard();
 
 private:
-    QListWidget* list(SettingsWindow& window) const;
+    QTreeWidget* list(SettingsWindow& window) const;
     QPushButton* button(SettingsWindow& window, const QString& name) const;
 
     std::unique_ptr<QTemporaryDir> m_folder;
@@ -153,9 +167,9 @@ void TestFingerprintSettings::cleanup()
     m_folder.reset();
 }
 
-QListWidget* TestFingerprintSettings::list(SettingsWindow& window) const
+QTreeWidget* TestFingerprintSettings::list(SettingsWindow& window) const
 {
-    return window.section(settings_sections::fingerprints)->findChild<QListWidget*>(QStringLiteral("fingerprints"));
+    return window.section(settings_sections::fingerprints)->findChild<QTreeWidget*>(QStringLiteral("fingerprints"));
 }
 
 QPushButton* TestFingerprintSettings::button(SettingsWindow& window, const QString& name) const
@@ -169,7 +183,7 @@ void TestFingerprintSettings::a_new_fingerprint_is_listed_and_is_a_service_type(
     window.showSection(settings_sections::fingerprints);
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
-    const int before = list(window)->count();
+    const int before = list(window)->topLevelItemCount();
     inNext<FingerprintWindow>([](FingerprintWindow* editor) {
         QTest::keyClicks(editor->findChild<QLineEdit*>(QStringLiteral("name")), QStringLiteral("My cloud"));
         choose(editor->findChild<QComboBox*>(QStringLiteral("command-0")), QStringLiteral("GET"));
@@ -179,8 +193,8 @@ void TestFingerprintSettings::a_new_fingerprint_is_listed_and_is_a_service_type(
         editor->accept();
     });
     button(window, QStringLiteral("new"))->click();
-    QCOMPARE(list(window)->count(), before + 1);
-    QCOMPARE(list(window)->currentItem()->text(), QStringLiteral("My cloud"));
+    QCOMPARE(list(window)->topLevelItemCount(), before + 1);
+    QCOMPARE(list(window)->currentItem()->text(0), QStringLiteral("My cloud"));
     const ServiceList services = ScanSetupDraft::shared(*m_settings)->services();
     QCOMPARE(services.fingerprints.last().steps,
              QList<FingerprintStep>({{Command::Get, "/status.php"}, {Command::Accept, "Nextcloud"}}));
@@ -199,7 +213,7 @@ void TestFingerprintSettings::a_conversation_that_cannot_be_held_is_refused_with
     window.showSection(settings_sections::fingerprints);
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
-    const int before = list(window)->count();
+    const int before = list(window)->topLevelItemCount();
     bool stayed = false;
     inNext<FingerprintWindow>([&stayed](FingerprintWindow* editor) {
         QTest::keyClicks(editor->findChild<QLineEdit*>(QStringLiteral("name")), QStringLiteral("Greeter"));
@@ -213,7 +227,7 @@ void TestFingerprintSettings::a_conversation_that_cannot_be_held_is_refused_with
     });
     button(window, QStringLiteral("new"))->click();
     QVERIFY(stayed);
-    QCOMPARE(list(window)->count(), before);
+    QCOMPARE(list(window)->topLevelItemCount(), before);
     window.reject();
 }
 
@@ -233,11 +247,11 @@ void TestFingerprintSettings::a_fingerprint_a_service_uses_is_not_deleted()
     window.showSection(settings_sections::fingerprints);
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
-    const int before = list(window)->count();
+    const int before = list(window)->topLevelItemCount();
     chooseRow(list(window), QStringLiteral("My cloud"));
     answerNext(QStringLiteral("OK"));
     button(window, QStringLiteral("delete"))->click();
-    QCOMPARE(list(window)->count(), before);
+    QCOMPARE(list(window)->topLevelItemCount(), before);
     // Once no service uses it, it goes after asking.
     services = draft->services();
     services.services.removeIf([](const ServiceEntry& each) { return each.key == QLatin1String("my-cloud"); });
@@ -245,7 +259,7 @@ void TestFingerprintSettings::a_fingerprint_a_service_uses_is_not_deleted()
     chooseRow(list(window), QStringLiteral("My cloud"));
     answerNext(QStringLiteral("Yes"));
     button(window, QStringLiteral("delete"))->click();
-    QCOMPARE(list(window)->count(), before - 1);
+    QCOMPARE(list(window)->topLevelItemCount(), before - 1);
     window.reject();
 }
 
@@ -383,6 +397,100 @@ void TestFingerprintSettings::the_line_buttons_are_square_and_framed()
     auto* add = window.findChild<QToolButton*>(QStringLiteral("add-line"));
     QCOMPARE(add->width(), add->height());
     QVERIFY(!add->autoRaise());
+}
+
+void TestFingerprintSettings::the_grid_shows_ports_protocol_and_steps_and_the_pane_the_conversation()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.showSection(settings_sections::fingerprints);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTreeWidget* grid = list(window);
+    QCOMPARE(grid->headerItem()->text(1), QStringLiteral("Ports"));
+    const QList<QTreeWidgetItem*> found = grid->findItems(QStringLiteral("DirectAdmin"), Qt::MatchExactly, 0);
+    QCOMPARE(found.size(), 1);
+    QCOMPARE(found.first()->text(1), QStringLiteral("2222"));
+    QCOMPARE(found.first()->text(2), QStringLiteral("TCP"));
+    QCOMPARE(found.first()->text(3), QStringLiteral("3"));
+    // The pane is open the first time and shows the chosen fingerprint's conversation.
+    auto* info = window.section(settings_sections::fingerprints)->findChild<QToolButton*>(QStringLiteral("info"));
+    QVERIFY(info->isChecked());
+    grid->setCurrentItem(found.first());
+    const QString details = window.section(settings_sections::fingerprints)->findChild<QLabel*>(QStringLiteral("details"))->text();
+    QVERIFY(details.contains(QStringLiteral("/CMD_API_LOGIN_TEST")));
+    // Closed, it stays closed the next time.
+    info->click();
+    window.reject();
+    SettingsWindow again({.settings = *m_settings, .appearance = *m_appearance});
+    QVERIFY(!again.section(settings_sections::fingerprints)->findChild<QToolButton*>(QStringLiteral("info"))->isChecked());
+}
+
+void TestFingerprintSettings::the_fingerprint_window_opens_at_520_by_560_and_keeps_its_place()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.showSection(settings_sections::fingerprints);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    chooseRow(list(window), QStringLiteral("Grafana"));
+    QSize first;
+    QSize smallest;
+    inNext<FingerprintWindow>([&](FingerprintWindow* editor) {
+        first = editor->frameGeometry().size();
+        smallest = editor->minimumSize() + (editor->frameGeometry().size() - editor->size());
+        editor->resize(editor->width() + 40, editor->height() + 30);
+        editor->reject();
+    });
+    window.findChild<QPushButton*>(QStringLiteral("edit"))->click();
+    QCOMPARE(first, QSize(520, 560));
+    QCOMPARE(smallest, QSize(520, 560));
+    QSize again;
+    inNext<FingerprintWindow>([&](FingerprintWindow* editor) {
+        again = editor->frameGeometry().size();
+        editor->reject();
+    });
+    window.findChild<QPushButton*>(QStringLiteral("edit"))->click();
+    QCOMPARE(again, QSize(560, 590));
+    window.reject();
+}
+
+void TestFingerprintSettings::the_about_box_licence_flows_in_paragraphs()
+{
+    // The licence file breaks every line; in the About box each paragraph is one line, which wraps with the window.
+    QFile file(QStringLiteral(":/LICENSE"));
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QString original = QString::fromUtf8(file.readAll());
+    QVERIFY(original.contains(QStringLiteral("\n")));
+    Updater updater(*m_settings);
+    AboutBox about(*m_settings, updater);
+    const QString shown = about.findChild<QPlainTextEdit*>()->toPlainText();
+    for (const QString& paragraph : shown.split(QStringLiteral("\n\n"))) {
+        QVERIFY2(!paragraph.contains(QLatin1Char('\n')), qPrintable(paragraph.left(60)));
+    }
+}
+
+void TestFingerprintSettings::the_windows_keep_the_spacing_standard()
+{
+    // APPLICATION-REQUIREMENTS.md, section 2.5, at 100%: 12 pixels around, 24 above the buttons.
+    const auto check = [](QWidget* window) {
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QCOMPARE(window->layout()->contentsMargins(), QMargins(12, 12, 12, 12));
+        auto* buttons = window->findChild<QDialogButtonBox*>();
+        int lowest = -1;
+        for (QWidget* each : window->findChildren<QWidget*>(Qt::FindDirectChildrenOnly)) {
+            if (each != buttons && each->isVisible() && each->geometry().bottom() < buttons->geometry().top()) {
+                lowest = std::max(lowest, each->geometry().bottom());
+            }
+        }
+        QCOMPARE(buttons->geometry().top() - lowest - 1, 24);
+        window->hide();
+    };
+    NameDialog name(QStringLiteral("New group"), QStringLiteral("Name of the new group:"), {});
+    check(&name);
+    ServiceWindow service({}, predefinedServiceList(), {});
+    check(&service);
+    FingerprintWindow fingerprint(predefinedFingerprints().first(), {});
+    check(&fingerprint);
 }
 
 QTEST_MAIN(TestFingerprintSettings)

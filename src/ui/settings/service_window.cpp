@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "settings/service_window.h"
+#include "window_spacing.h"
 
 #include "settings/service_editor.h"
 
@@ -26,9 +27,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_window.cpp 1.1.65
+// service_window.cpp 1.1.66
 
 // --- Version history ----------------------------------------------------
+// v1.1.66: The spacing standard (12 around, 24 above the buttons)
 // v1.1.65: Tab from the ports to the profiles, OK and Cancel
 // v1.0.48: In profiles:, every profile with a tick
 // v1.0.47: Initial release
@@ -60,6 +62,8 @@ ServiceWindow::ServiceWindow(const ServiceEntry& service, const ServiceList& lis
     }
     layout->addWidget(m_profiles, 1);
     layout->addWidget(buttons);
+    // 12 pixels around, 24 above the buttons (APPLICATION-REQUIREMENTS.md, section 2.5).
+    applySpacingStandard(layout);
     m_editor->showService(service, list);
     // Tab goes from the last line of ports to the profiles, then to OK and Cancel.
     m_editor->setTabAfter(m_profiles);

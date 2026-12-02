@@ -462,3 +462,20 @@ filled. Tab follows the order, also after + and ×. The port lines are one share
 small square framed buttons, also for the fingerprint window's steps. Tests: test_fingerprint, test_fingerprint_settings
 (three new). Reviewers: three rounds; fixed: upgraded lists without default ports, wrong ports in files, filled
 ports kept after switching to Generic, cleared ports coming back, a chosen protocol replaced; round 3 nothing real.
+
+## 2 December 2026: Section 2 in every window, the Fingerprints grid (1.1.66)
+
+Changelist Z, after the owner found the fingerprint window breaking APPLICATION-REQUIREMENTS.md section 2 (I had
+applied 2.5 to the Settings window only). Measured before (100%): every window but Settings had 11 pixels at the
+edges and 6 or 7 above its buttons. Now window_spacing gives every window and dialog box but the main window 12
+around and 24 above the buttons (Qt's message boxes through an application-wide filter), 6 between buttons, all
+scaled; measured after at 100% and 200% in Settings, the service and fingerprint windows, About, Shut down, Share
+Properties, Update available, the name window and a message box. The name window is our own NameDialog. Windows keep
+their size (at 100%, so it scales) and place (window_place), the first time centred; the fingerprint window first
+and at least 520 by 560, Settings first 960 by 640 and at least 720 by 640, the title bar included (measured after
+showing, again once the desktop tells it), never larger than the screen. Square buttons as tall as the fields; the
+conversation's steps off their frame. About's licence text flows in paragraphs. Settings > Fingerprints: a grid
+(Name, Ports, Protocol, Steps; Ports and Steps sort by number; columns keep their shares) with an info pane
+(info_pane, as in Profiles, Services, open the first time) showing the fingerprint as text. Tests: test_fingerprint_settings
+(five new), test_settings_window and test_profile_settings adjusted to the new sizes. Reviewers: three rounds; fixed:
+numeric sorting, the title bar measured late, sizes kept at 100%, first and smallest sizes kept within the screen.

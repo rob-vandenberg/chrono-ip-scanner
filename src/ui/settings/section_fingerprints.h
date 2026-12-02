@@ -22,13 +22,15 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// section_fingerprints.h 1.1.64
+// section_fingerprints.h 1.1.66
 
 // --- Version history ----------------------------------------------------
+// v1.1.66: A grid (Name, Ports, Protocol, Steps) with the info pane, as in Profiles, Services
 // v1.1.64: Export and Import fingerprints; the menu inside the window
 // v1.1.61: Initial release
 
-class QListWidget;
+class QTreeWidget;
+class QTreeWidgetItem;
 class QMenu;
 class QPushButton;
 class QSettings;
@@ -36,6 +38,7 @@ class QToolButton;
 
 namespace chrono_ip_scanner {
 
+class InfoPane;
 class ScanSetupDraft;
 
 // Settings > Fingerprints (REQUIREMENTS.md, B10.6): the fingerprints, with New..., Edit... and Delete, and Restore
@@ -69,9 +72,15 @@ protected:
 
 private:
     QStringList namesBut(const QString& key) const;
+    QString chosenKey() const;
+    void showDetails();
+    void showShares();
 
     std::shared_ptr<ScanSetupDraft> m_draft;
-    QListWidget* m_list;
+    QTreeWidget* m_tree;
+    InfoPane* m_pane = nullptr;
+    double m_shares[4] = {0.46, 0.24, 0.16, 0.14}; // each column's part of the grid's width
+    bool m_sharing = false;
     QPushButton* m_new;
     QPushButton* m_edit;
     QPushButton* m_remove;

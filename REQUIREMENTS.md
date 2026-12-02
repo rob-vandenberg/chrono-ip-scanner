@@ -79,7 +79,13 @@ All chrono programs share a similar Settings window:
    APPLICATION-REQUIREMENTS.md, section 2.5, holds in it (the owner, 2 December 2026): 18 pixels between the sidebar
    and the section, 24 above the buttons, 6 between two buttons that belong together; Restore Defaults stands at
    the left, where the section starts, OK and Cancel at the right. Every dropdown of the program opens below its
-   box (unless the screen has no room there).
+   box (unless the screen has no room there). Section 2 of the application requirements (window or dialog box, a
+   window keeps its size and place and opens centred the first time, a dialog box is fixed and centred, the spacing
+   standard) holds in every window and dialog box except the main window, Qt's message boxes included; the name
+   window (New group, Rename group, New profile, Rename profile) is a dialog box of our own. Sizes at 100%, the title
+   bar included, scaled: Settings first 960 by 640, at least 720 by 640; the fingerprint window first 520 by 560, at
+   least 520 by 560 (the owner, 2 December 2026). The About box's licence text flows in paragraphs and wraps with the
+   window.
 
 ### 5.1 General section
 
@@ -553,14 +559,16 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
    4. A fingerprint needs a name and at least one ACCEPT or REJECT; a GET's page starts with "/".
    5. The fingerprints are kept with the services; a predefined fingerprint the person deleted does not come back by
       itself. Restore predefined services... keeps the fingerprints.
-   6. The section, between Profiles, Services and Misc: a line on what a fingerprint is, the three dots (their menu
+   6. The section, between Profiles, Services and Misc: a line on what a fingerprint is, the (i) button, the three dots (their menu
       inside the window) with "Export fingerprints..." (all of them, proposed as
       `chrono-ip-scanner-fingerprints.json`: `{"program": "Chrono IP Scanner", "format": 3, "fingerprints"}`),
       "Import fingerprints..." (such a file or a services file; one of the same key or name, in any letter case,
       is replaced by the file's and keeps its services; the others are added; a file that cannot be read changes
       nothing and says why) and "Restore predefined fingerprints..." (asks, puts back the predefined ones, keeps the
-      person's own; Restore Defaults does the same), the list of fingerprints by name, and New..., Edit... and Delete below it. A double-click
-      edits.
+      person's own; Restore Defaults does the same), a grid of the fingerprints (Name, Ports, Protocol, Steps; sorted by a
+      click on a heading; the columns keep their shares) with an info pane right of it as in Profiles, Services (open
+      the first time, then as left; it shows the chosen fingerprint as text: name, default ports, conversation, the
+      services that use it), and New..., Edit... and Delete below it. A double-click edits.
    7. The fingerprint's window: Name, Default ports (lines of ports with their protocol, [+] and [×], as a
       service's; they fill a service's ports when it takes this fingerprint; exported and imported with it), a short
       line on how a conversation is read, and the conversation, one step

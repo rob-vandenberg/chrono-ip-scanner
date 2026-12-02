@@ -16,6 +16,8 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "settings/service_actions.h"
+#include "name_dialog.h"
+#include "window_place.h"
 
 #include "settings/scan_setup_draft.h"
 #include "settings/service_window.h"
@@ -24,7 +26,6 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QHash>
-#include <QInputDialog>
 #include <QJsonArray>
 #include <QMenu>
 #include <QMessageBox>
@@ -34,9 +35,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_actions.cpp 1.1.62
+// service_actions.cpp 1.1.66
 
 // --- Version history ----------------------------------------------------
+// v1.1.66: The name window is our own NameDialog
 // v1.1.62: Export and Import carry the fingerprints; Replace keeps the person's own
 // v1.1.61: Restore predefined services keeps the fingerprints
 // v1.0.49: Several services deleted, moved and exported at once
@@ -70,6 +72,7 @@ void ServiceActions::newService(const QString& group)
 {
     ServiceWindow window({.key = {}, .name = {}, .group = group, .lines = {}, .type = QStringLiteral("generic")},
                          m_draft.services(), m_draft.profiles(), m_parent);
+    new WindowPlace(&window, m_draft.settings(), QStringLiteral("service-window/geometry"));
     if (window.exec() != QDialog::Accepted) {
         return;
     }
@@ -89,6 +92,8 @@ void ServiceActions::editService(const QString& key)
         return;
     }
     ServiceWindow window(*found, m_draft.services(), m_draft.profiles(), m_parent);
+    // Its size and place as it was left (APPLICATION-REQUIREMENTS.md, section 2.2).
+    new WindowPlace(&window, m_draft.settings(), QStringLiteral("service-window/geometry"));
     if (window.exec() != QDialog::Accepted) {
         return;
     }
@@ -187,8 +192,7 @@ void ServiceActions::moveServices(const QStringList& keys, const QString& group)
 void ServiceActions::newGroup()
 {
     bool ok = false;
-    const QString name = QInputDialog::getText(m_parent, tr("New group"), tr("Name of the new group:"),
-                                               QLineEdit::Normal, QString(), &ok).trimmed();
+    const QString name = NameDialog::ask(m_parent, tr("New group"), tr("Name of the new group:"), QString(), &ok).trimmed();
     if (!ok || name.isEmpty()) {
         return;
     }
@@ -229,8 +233,7 @@ void ServiceActions::renameGroup(const QString& key)
         return;
     }
     bool ok = false;
-    const QString name = QInputDialog::getText(m_parent, tr("Rename group"), tr("New name of the group:"),
-                                               QLineEdit::Normal, group->name, &ok).trimmed();
+    const QString name = NameDialog::ask(m_parent, tr("Rename group"), tr("New name of the group:"), group->name, &ok).trimmed();
     // A group needs a name: the old one stays.
     if (!ok || name.isEmpty()) {
         return;

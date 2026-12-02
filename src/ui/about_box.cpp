@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "about_box.h"
+#include "window_spacing.h"
 
 #include "app_setup.h"
 #include "fixed_dialog.h"
@@ -35,9 +36,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// about_box.cpp 0.0.29
+// about_box.cpp 1.1.66
 
 // --- Version history ----------------------------------------------------
+// v1.1.66: The spacing standard; the licence text flows in paragraphs
 // v0.0.29: Check for update uses the update of Part A section 11; its answers shown in the box
 // v0.0.22: Centred on the main window the first time
 // v0.0.12: Initial release
@@ -103,6 +105,8 @@ AboutBox::AboutBox(QSettings& settings, Updater& updater, QWidget* parent)
     layout->addLayout(top);
     layout->addWidget(m_licence, 1);
     layout->addLayout(buttons);
+    // 12 pixels around, 24 above the buttons (APPLICATION-REQUIREMENTS.md, section 2.5).
+    applySpacingStandard(layout);
     setScaledWindowSize(this, QSize(firstWidth, firstHeight));
     // Its size and place as it was left; the first time centred on the main window (Part A section 3).
     if (!restoreGeometry(m_settings.value(geometryKey).toByteArray())) {
@@ -114,8 +118,24 @@ QString AboutBox::licenceText() const
 {
     QFile file(QStringLiteral(":/LICENSE"));
     const QString text = file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
+    // The file breaks every line; each paragraph flows here, so it wraps with the window (the owner, 2 December 2026).
+    QStringList paragraphs;
+    QStringList lines;
+    for (const QString& line : text.split(QLatin1Char('\n'))) {
+        if (line.trimmed().isEmpty()) {
+            if (!lines.isEmpty()) {
+                paragraphs.append(lines.join(QLatin1Char(' ')));
+                lines.clear();
+            }
+            continue;
+        }
+        lines.append(line.trimmed());
+    }
+    if (!lines.isEmpty()) {
+        paragraphs.append(lines.join(QLatin1Char(' ')));
+    }
     return tr("Chrono IP Scanner %1: GNU Affero General Public License, version 3").arg(programVersion())
-           + QStringLiteral("\n\n") + text;
+           + QStringLiteral("\n\n") + paragraphs.join(QStringLiteral("\n\n"));
 }
 
 void AboutBox::done(int result)

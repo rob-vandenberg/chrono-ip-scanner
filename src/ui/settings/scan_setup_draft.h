@@ -24,9 +24,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// scan_setup_draft.h 1.0.37
+// scan_setup_draft.h 1.1.66
 
 // --- Version history ----------------------------------------------------
+// v1.1.66: settings()
 // v1.0.37: The profiles too
 // v1.0.35: Initial release
 
@@ -53,6 +54,8 @@ public:
     // Services gone from the list leave every profile too.
     void setServices(const ServiceList& services);
     const ScanSetup& setup() const { return m_setup; }
+    // The settings file the draft reads and saves.
+    QSettings& settings() const { return m_settings; }
     const QList<ScanProfile>& profiles() const { return m_setup.profiles; }
     void setProfiles(const QList<ScanProfile>& profiles);
 

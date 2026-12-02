@@ -17,6 +17,7 @@
 
 #include "app_setup.h"
 #include "main_window.h"
+#include "name_dialog.h"
 #include "service_list.h"
 #include "scan_profiles.h"
 #include "settings/appearance.h"
@@ -34,7 +35,6 @@
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QFile>
-#include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -53,9 +53,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.1.61
+// test_service_settings.cpp 1.1.66
 
 // --- Version history ----------------------------------------------------
+// v1.1.66: The name window is NameDialog
 // v1.1.61: Fingerprints in the sidebar
 // v1.0.58: The Settings margins 12 pixels on all four sides
 // v1.0.56: The round buttons 28 pixels, the dots centred
@@ -118,8 +119,8 @@ void inNext(std::function<void(Window*)> act)
 // Types a name in the next name window and presses OK.
 void nameNext(const QString& name)
 {
-    inNext<QInputDialog>([name](QInputDialog* window) {
-        window->setTextValue(name);
+    inNext<NameDialog>([name](NameDialog* window) {
+        window->findChild<QLineEdit*>(QStringLiteral("name"))->setText(name);
         window->accept();
     });
 }
