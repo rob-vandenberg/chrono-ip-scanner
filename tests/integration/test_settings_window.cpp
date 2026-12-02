@@ -33,6 +33,9 @@
 #include <QTimer>
 #include <QFile>
 #include <QFontInfo>
+#include <QIcon>
+#include <QScopeGuard>
+#include <QLabel>
 #include <QLayout>
 #include <QLineEdit>
 #include <QTreeWidget>
@@ -45,9 +48,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.1.66
+// test_settings_window.cpp 1.1.70
 
 // --- Version history ----------------------------------------------------
+// v1.1.70: Restore Defaults asks first and leaves no message; the icons follow the program's theme
 // v1.1.66: Frames at 105% only (the smallest size on the test screen)
 // v1.1.64: The spacing standard: 18 beside the sidebar, 24 above the buttons, 6 between them; dropdowns open below
 // v1.1.61: Fingerprints in the sidebar
@@ -91,6 +95,8 @@ private slots:
     void ok_keeps_performance_and_misc();
     void the_speed_sets_how_many_addresses_are_asked_at_once();
     void the_lists_follow_alternate_background_color();
+    void restore_defaults_asks_first_and_cancel_changes_nothing();
+    void the_icons_follow_the_programs_theme_not_the_desktops();
 
 private:
     void choose(SettingsWindow& window, const QString& theme) const;
@@ -439,6 +445,70 @@ void TestSettingsWindow::esc_closes_at_once_without_changes_and_asks_after_one()
     QVERIFY(!window.isVisible());
     SettingsWindow again({.settings = *m_settings, .appearance = *m_appearance});
     QCOMPARE(again.section(settings_sections::performance)->findChild<QCheckBox*>()->isChecked(), before);
+}
+
+void TestSettingsWindow::restore_defaults_asks_first_and_cancel_changes_nothing()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    choose(window, QStringLiteral("Dark"));
+    QPushButton* restore = nullptr;
+    for (QPushButton* each : window.findChildren<QPushButton*>()) {
+        restore = each->text() == QLatin1String("Restore Defaults") ? each : restore;
+    }
+    QVERIFY(restore != nullptr);
+    // The warning comes first, Cancel is what Enter chooses; it names the section and says everything is overwritten.
+    const auto answer = [](const QString& button, QString* asked) {
+        QTimer::singleShot(0, [button, asked] {
+            auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+            QVERIFY(box != nullptr);
+            *asked = box->text();
+            QCOMPARE(box->defaultButton(), box->button(QMessageBox::Cancel));
+            for (QAbstractButton* each : box->buttons()) {
+                if (each->text().remove(QLatin1Char('&')) == button) {
+                    each->click();
+                }
+            }
+        });
+    };
+    QString asked;
+    answer(QStringLiteral("Cancel"), &asked);
+    restore->click();
+    QCOMPARE(asked, QStringLiteral("Restore the defaults of General? Everything will be overwritten."));
+    QCOMPARE(m_appearance->theme(), Theme::Dark);
+    answer(QStringLiteral("Restore Defaults"), &asked);
+    restore->click();
+    QCOMPARE(m_appearance->theme(), Theme::System);
+    // No message afterwards (the owner, 2 December 2026).
+    for (const QLabel* label : window.findChildren<QLabel*>()) {
+        QVERIFY(!label->text().contains(QLatin1String("defaults are shown")));
+    }
+    window.reject();
+}
+
+void TestSettingsWindow::the_icons_follow_the_programs_theme_not_the_desktops()
+{
+    // Breeze Dark's icons are white: in the light theme they could not be seen (the owner, 2 December 2026).
+    // Off screen Qt looks in no icon folder of the system; a desktop's Qt does.
+    const QStringList before = QIcon::themeSearchPaths();
+    const auto putBack = qScopeGuard([&before] { QIcon::setThemeSearchPaths(before); });
+    QIcon::setThemeSearchPaths(before + QStringList{QStringLiteral("/usr/share/icons")});
+    const auto installed = [](const QString& name) {
+        for (const QString& folder : QIcon::themeSearchPaths()) {
+            if (QFile::exists(folder + QLatin1Char('/') + name + QStringLiteral("/index.theme"))) {
+                return true;
+            }
+        }
+        return false;
+    };
+    if (!installed(QStringLiteral("breeze")) || !installed(QStringLiteral("breeze-dark"))) {
+        QSKIP("Breeze is not installed here.");
+    }
+    m_appearance->setTheme(Theme::Light);
+    QCOMPARE(QIcon::themeName(), QStringLiteral("breeze"));
+    m_appearance->setTheme(Theme::Dark);
+    QCOMPARE(QIcon::themeName(), QStringLiteral("breeze-dark"));
 }
 
 QTEST_MAIN(TestSettingsWindow)

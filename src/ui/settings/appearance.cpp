@@ -23,15 +23,21 @@
 
 #include <QApplication>
 #include <QColor>
+#include <QDir>
+#include <QFile>
+#include <QIcon>
 #include <QPalette>
 #include <QSettings>
 #include <QStyleFactory>
 #include <QStyleHints>
 
+#include <algorithm>
+
 // --- Version ------------------------------------------------------------
-// appearance.cpp 0.0.3
+// appearance.cpp 1.1.70
 
 // --- Version history ----------------------------------------------------
+// v1.1.70: The icons follow the program's theme: Breeze in the light one, Breeze Dark in the dark one
 // v0.0.3: Initial release, adapted from Chrono Rename
 
 namespace chrono_ip_scanner {
@@ -50,6 +56,24 @@ QVariant keptValue(const QSettings& settings, QLatin1StringView name, const QVar
     return settings.value(appearanceGroup + name, byDefault);
 }
 constexpr int standardScale = 100;
+
+bool iconThemeInstalled(const QString& name)
+{
+    const QStringList folders = QIcon::themeSearchPaths();
+    return std::any_of(folders.cbegin(), folders.cend(), [&name](const QString& folder) {
+        return QFile::exists(QDir(folder).filePath(name + QStringLiteral("/index.theme")));
+    });
+}
+
+// The desktop's icons are drawn for the desktop's theme: Breeze Dark's are white, and could not be seen in the
+// program's light theme (the owner, 2 December 2026). The program's theme chooses; the desktop's icons only when
+// Breeze is not installed.
+void showIcons(bool dark)
+{
+    static const QString desktop = QIcon::themeName();
+    const QString wanted = dark ? QStringLiteral("breeze-dark") : QStringLiteral("breeze");
+    QIcon::setThemeName(iconThemeInstalled(wanted) ? wanted : desktop);
+}
 
 } // namespace
 
@@ -89,6 +113,7 @@ void Appearance::showTheme()
     const bool dark = isDark(m_theme);
     const QPalette palette = dark ? darkPalette() : lightPalette();
     QApplication::setPalette(palette);
+    showIcons(dark);
     // Every menu and every dropdown list: #35383B in the dark theme (the owner, 29 November 2026); the light theme's
     // own colours otherwise, which also undoes the dark ones after a switch.
     QPalette menus = palette;

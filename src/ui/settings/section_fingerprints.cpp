@@ -46,9 +46,10 @@
 #include <QPushButton>
 
 // --- Version ------------------------------------------------------------
-// section_fingerprints.cpp 1.1.69
+// section_fingerprints.cpp 1.1.70
 
 // --- Version history ----------------------------------------------------
+// v1.1.70: Import fingerprints... opens in the person's folder of the program's files
 // v1.1.69: Restore Defaults reads the program's fingerprints file; Import only adds; Import before Export; the
 //          service type in the pane
 // v1.1.68: No Restore predefined fingerprints...; Restore Defaults and Delete keep no built-in ones
@@ -400,7 +401,7 @@ void FingerprintsSection::askExport()
 
 void FingerprintsSection::askImport()
 {
-    const QString path = QFileDialog::getOpenFileName(this, tr("Import fingerprints"), QDir::homePath(),
+    const QString path = QFileDialog::getOpenFileName(this, tr("Import fingerprints"), importFolder(),
                                                       tr("JSON files (*.json)"));
     if (path.isEmpty()) {
         return;

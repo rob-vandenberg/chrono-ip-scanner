@@ -559,10 +559,10 @@
             "user": false
         },
         {
-            "date": false,
+            "date": true,
             "key": "all-services",
             "name": "All services",
-            "netbios-group": false,
+            "netbios-group": true,
             "services": [
                 "http",
                 "https",
@@ -622,8 +622,8 @@
                 "synology-dsm",
                 "exim"
             ],
-            "shares": false,
-            "user": false
+            "shares": true,
+            "user": true
         },
         {
             "date": false,

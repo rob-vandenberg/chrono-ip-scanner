@@ -25,9 +25,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// default_data.h 1.1.69
+// default_data.h 1.1.70
 
 // --- Version history ----------------------------------------------------
+// v1.1.70: The program's files copied to the person's Documents folder
 // v1.1.69: Initial release
 
 namespace chrono_ip_scanner {
@@ -42,5 +43,14 @@ QString defaultDataFolder();
 std::optional<ScanSetupFile> defaultServices(QString* why = nullptr);
 // The fingerprints file; nothing when it cannot be read, and `why` says why.
 std::optional<QList<Fingerprint>> defaultFingerprints(QString* why = nullptr);
+
+// The person's own folder for the program's files, where Import services... and Import fingerprints... open:
+// "chrono-ip-scanner" in the Documents folder (whatever the desktop calls it), or the folder
+// CHRONO_IP_SCANNER_DOCUMENTS names (the tests).
+QString personalDataFolder();
+// The first run copies the program's two files there (the owner, 2 December 2026); a file already there is kept.
+void copyDefaultFiles();
+// Where Import services... and Import fingerprints... open: that folder, or the home folder when it is not there.
+QString importFolder();
 
 } // namespace chrono_ip_scanner

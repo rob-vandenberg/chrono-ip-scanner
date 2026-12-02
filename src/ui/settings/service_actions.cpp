@@ -36,9 +36,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_actions.cpp 1.1.69
+// service_actions.cpp 1.1.70
 
 // --- Version history ----------------------------------------------------
+// v1.1.70: Import services... opens in the person's folder of the program's files
 // v1.1.69: Import only adds; Restore Defaults reads the program's file and overwrites; no predefined group, no Restore predefined services
 // v1.1.68: No deleted built-in fingerprints to keep
 // v1.1.66: The name window is our own NameDialog
@@ -345,7 +346,7 @@ void ServiceActions::exportServices(const QStringList& only)
 
 void ServiceActions::importServices()
 {
-    const QString path = QFileDialog::getOpenFileName(m_parent, tr("Import services"), QDir::homePath(),
+    const QString path = QFileDialog::getOpenFileName(m_parent, tr("Import services"), importFolder(),
                                                       tr("JSON files (*.json)"));
     if (path.isEmpty()) {
         return;

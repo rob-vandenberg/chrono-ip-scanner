@@ -46,9 +46,11 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_profile_settings.cpp 1.1.69
+// test_profile_settings.cpp 1.1.70
 
 // --- Version history ----------------------------------------------------
+// v1.1.70: A click on a group only chooses it; Space ticks all or none; Select and Deselect; the Windows resources
+//          as any group; All services ticks the Windows resources
 // v1.1.69: The profiles of the program's file; All services a profile like the others; Restore Defaults reads the file
 // v1.1.67: The columns start at the owner's shares
 // v1.1.66: Window sizes above the Settings window's smallest size
@@ -207,6 +209,9 @@ private slots:
     void hide_unused_hides_the_services_without_a_tick_and_the_groups_left_empty();
     void hide_unused_works_with_the_search_and_stays_for_other_profiles_and_the_next_time();
     void a_tick_taken_off_while_hidden_keeps_its_row_until_the_list_is_shown_again();
+    void a_click_on_a_group_only_chooses_it();
+    void space_ticks_all_chosen_rows_when_one_is_not_ticked_and_else_none();
+    void select_and_deselect_tick_the_chosen_rows_and_the_rows_of_a_chosen_group();
 
 private:
     ProfilesSection* section(SettingsWindow& window) const;
@@ -333,13 +338,16 @@ void TestProfileSettings::all_services_starts_with_every_service_and_changes_lik
 {
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
     section(window)->showProfile(allServicesProfileKey);
-    QCOMPARE(ticked(tree(window)).size(), defaultSetup().services.services.size());
+    // Every service and the four Windows resources.
+    QCOMPARE(ticked(tree(window)).size(), defaultSetup().services.services.size() + 4);
     QVERIFY(!find(tree(window), QStringLiteral("Email"))->isDisabled());
     find(tree(window), QStringLiteral("Email"))->setCheckState(0, Qt::Unchecked);
     find(tree(window), QStringLiteral("Date, time, time zone"))->setCheckState(0, Qt::Checked);
     window.accept();
     const ScanProfile all = *readScanSetup(*m_settings).profile(allServicesProfileKey);
     QVERIFY(all.date);
+    // The program's file ticks the Windows resources too (the owner, 2 December 2026).
+    QVERIFY(all.shares && all.netbiosGroup && all.user);
     QVERIFY(!all.services.contains(QStringLiteral("smtp")));
     QVERIFY(all.services.contains(QStringLiteral("http")));
 }
@@ -889,6 +897,79 @@ void TestProfileSettings::a_tick_taken_off_while_hidden_keeps_its_row_until_the_
     eye->click();
     eye->click();
     QVERIFY(find(view, QStringLiteral("FTP (21)"))->isHidden());
+}
+
+void TestProfileSettings::a_click_on_a_group_only_chooses_it()
+{
+    // The arrow before it and the Left and Right keys open and close it (the owner, 2 December 2026).
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.showSection(settings_sections::profiles);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTreeWidget* view = tree(window);
+    QTreeWidgetItem* web = find(view, QStringLiteral("Web"));
+    QVERIFY(web->isExpanded());
+    view->scrollToItem(web);
+    const QPoint name(view->header()->sectionViewportPosition(0) + view->header()->sectionSize(0) / 2,
+                      view->visualItemRect(web).center().y());
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, {}, name);
+    QVERIFY(web->isExpanded());
+    QCOMPARE(view->selectedItems(), QList<QTreeWidgetItem*>({web}));
+    view->setFocus();
+    QTest::keyClick(view, Qt::Key_Left);
+    QVERIFY(!web->isExpanded());
+    QTest::keyClick(view, Qt::Key_Right);
+    QVERIFY(web->isExpanded());
+}
+
+void TestProfileSettings::space_ticks_all_chosen_rows_when_one_is_not_ticked_and_else_none()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.showSection(settings_sections::profiles);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTreeWidget* view = tree(window);
+    view->setFocus();
+    // The owner's case: every row chosen, the current one a ticked Windows resource.
+    QTreeWidgetItem* shares = find(view, QStringLiteral("Shared folders and printers"));
+    QCOMPARE(shares->checkState(0), Qt::Checked);
+    view->setCurrentItem(shares);
+    view->selectAll();
+    int rows = 0;
+    for (QTreeWidgetItem* item : view->findItems(QStringLiteral("*"), Qt::MatchWildcard | Qt::MatchRecursive)) {
+        rows += item->childCount() == 0 ? 1 : 0;
+    }
+    QTest::keyClick(view, Qt::Key_Space);
+    QCOMPARE(ticked(view).size(), rows);
+    QTest::keyClick(view, Qt::Key_Space);
+    QVERIFY(ticked(view).isEmpty());
+    window.accept();
+    const ScanProfile kept = *readScanSetup(*m_settings).profile(defaultProfileKey);
+    QVERIFY(kept.services.isEmpty() && !kept.shares && !kept.netbiosGroup && !kept.user && !kept.date);
+}
+
+void TestProfileSettings::select_and_deselect_tick_the_chosen_rows_and_the_rows_of_a_chosen_group()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    ProfilesSection* profiles = section(window);
+    QTreeWidget* view = tree(window);
+    // The Windows resources group stands for its four rows, as any group does.
+    find(view, QStringLiteral("Windows resources"))->setSelected(true);
+    find(view, QStringLiteral("MySQL (3306)"))->setSelected(true);
+    profiles->tickChosen(true);
+    for (const QString& row : {QStringLiteral("Shared folders and printers"), QStringLiteral("NetBIOS group"),
+                               QStringLiteral("Active user name"), QStringLiteral("Date, time, time zone"),
+                               QStringLiteral("MySQL (3306)")}) {
+        QCOMPARE(find(view, row)->checkState(0), Qt::Checked);
+    }
+    QCOMPARE(find(view, QStringLiteral("Windows resources"))->checkState(0), Qt::Checked);
+    QCOMPARE(find(view, QStringLiteral("Redis (6379)"))->checkState(0), Qt::Unchecked);
+    profiles->tickChosen(false);
+    QCOMPARE(find(view, QStringLiteral("Windows resources"))->checkState(0), Qt::Unchecked);
+    QCOMPARE(find(view, QStringLiteral("MySQL (3306)"))->checkState(0), Qt::Unchecked);
+    window.accept();
+    const ScanProfile kept = *readScanSetup(*m_settings).profile(defaultProfileKey);
+    QVERIFY(!kept.shares && !kept.netbiosGroup && !kept.services.contains(QStringLiteral("mysql")));
 }
 
 #include "test_profile_settings.moc"

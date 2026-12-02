@@ -515,3 +515,17 @@ Predefined group gone; no settings or files of older versions are read. REQUIREM
 D-015. Tests: test_scan_profiles, test_service_list, test_fingerprint, test_services, test_service_settings,
 test_profile_settings, test_fingerprint_settings, test_scan. Reviewers: three rounds; fixed: nothing kept when a
 data file cannot be read.
+
+## 2 December 2026: Ticking, Restore Defaults warning, files in Documents, icons (1.1.70)
+
+Changelist AF. Profiles, Services: a click on a group only chooses it (the arrow, Left and Right open and close
+it; m_tickChanged gone); tickableChosen and tickChosen give Space (two or more rows: all ticked when one is not,
+else none) and the right-click menu's Select and Deselect, the Windows resources as any group, a chosen group for
+its rows. Space did nothing when the current row was a ticked Windows resource: it took the opposite of that row
+and skipped the Windows resources. data/services.json: All services ticks the four Windows resources. The Settings
+window asks before Restore Defaults; its message after it (from 0.0.3, never asked for) is gone. The first start
+copies services.json and fingerprints.json to Documents/chrono-ip-scanner (a file there is kept); both Import
+windows open there. The icons were white on the light theme: the desktop's Breeze Dark draws them #fcfcfc, and the
+program's bundled Qt has no KDE recolouring; the program now sets Breeze or Breeze Dark with its own theme. Every
+window checked by eye in both themes on a Breeze Dark desktop (scratchpad/icon-check). Tests: test_profile_settings,
+test_service_settings, test_settings_window, test_scan_profiles; REQUIREMENTS.md 5 (item 4), 5.1, B10.3, B10.4.

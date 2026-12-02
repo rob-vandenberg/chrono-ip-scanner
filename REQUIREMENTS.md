@@ -86,6 +86,9 @@ All chrono programs share a similar Settings window:
    bar included, scaled: Settings first 960 by 640, at least 720 by 640; the fingerprint window first 520 by 560, at
    least 520 by 560 (the owner, 2 December 2026). The About box's licence text flows in paragraphs and wraps with the
    window.
+4. **Restore Defaults** first asks "Restore the defaults of <section>? Everything will be overwritten.", with Restore
+   Defaults and Cancel (Cancel is what Enter chooses); Cancel changes nothing. No message follows it (the owner,
+   2 December 2026).
 
 ### 5.1 General section
 
@@ -95,6 +98,11 @@ The first section of the Settings window is **General**. It holds at least these
 |---|---|---|---|
 | 1 | Language | The available translations | US English |
 | 2 | Theme | Dark, Light, Follow the system | Follow the system |
+
+Every icon on every button is visible in both themes, in every window and dialog box, Qt's file, print and message
+windows included, whatever theme the desktop has: the program uses the icon theme Breeze in its light theme and
+Breeze Dark in its dark theme, and the desktop's icons only when Breeze is not installed (the owner, 2 December
+2026).
 | 3 | UI Scaling | A slider from 50% to 200% that scales the entire UI (see section 7) | 100% |
 | 4 | Check for updates | Daily, Weekly, Monthly, Never (see section 11) | Daily |
 
@@ -431,8 +439,9 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       middle; while the pane is open an outline of a circle round the (i). The three dots hold Save profile...,
       Load profile..., a line, Import services..., Export services.... Then one list of ticks: the Windows resources
       first, then the groups of B10.4 with their services, then the services outside any group, without a group
-      row. A group's tick is ticked, empty, or "–" when some of its services are; a click on a group's name or
-      arrow only opens or closes it. The tick boxes are clearly visible in the light and the dark theme, whatever
+      row. A group's tick is ticked, empty, or "–" when some of its services are; a click on a group's name only
+      chooses it, its arrow and the Left and Right keys open and close it (the owner, 2 December 2026). The Windows
+      resources tick as any other group. The tick boxes are clearly visible in the light and the dark theme, whatever
       colours the desktop has.
       1. The list has columns under headers, as a mail program's list: Name (with the tick box), Ports (each
          line's ports, joined by ", "), Protocol (TCP, UDP or TCP+UDP; each line's when they differ) and Service
@@ -473,10 +482,12 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
           is greyed then; Delete asks once for all of them; Export services... writes only the chosen services
           when more than one is chosen. Dragging chosen services onto a group, or the right-click menu's "Move to
           group", moves them there; the dragged picture is 30% opaque so the group under it stays visible. The
-          right-click menu also has New, Edit and Delete.
+          right-click menu also has New, Edit and Delete, and Select and Deselect, which tick or untick every chosen
+          row, the Windows resources too; a chosen group stands for all its rows (the owner, 2 December 2026).
       11. Keys in the list: Ctrl+N a new service; Ctrl+Shift+N and Ctrl+G a new group; Enter edits (a group: its
-          name); Delete deletes after asking; Space ticks or unticks the chosen services, all to the opposite of the
-          current row's tick (a group: as 2. below).
+          name); Delete deletes after asking; Space with two or more chosen rows ticks them all when one of them is
+          not ticked, and else unticks them all, the Windows resources too and a chosen group's rows (the owner,
+          2 December 2026); Space on one row ticks or unticks it (a group: as 2. below).
       12. Search also finds every service whose ports or ranges hold a typed number: "8880" finds 8876-8889. What
           it shows is always services.
       13. An (i) button in the upper right corner opens and closes a pane right of the list, on a handle that drags
@@ -500,7 +511,7 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       why. It counts after OK, as everything here.
    4. Default is always there: it can be changed, not renamed or deleted. The program's file ticks in it the
       reference program's resources: Shared folders and printers, NetBIOS group, HTTP, HTTPS, FTP.
-   5. All services is a profile like the others that starts with every service ticked (the owner, 2 December 2026):
+   5. All services is a profile like the others that starts with every service and every Windows resource ticked (the owner, 2 December 2026):
       its ticks can be changed, it can be renamed and deleted, and a service added later is not ticked in it by
       itself. It keeps its place, last in the lists.
    6. Suggested, to change or delete: Web, Email, Remote access, Windows, Printers, Network devices, Quick (nothing
@@ -549,7 +560,10 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       deleted a service or fingerprint gets it back by importing the same file. A new version of these files needs
       no new code and keeps the version number; an earlier settings file is not changed by it. Without the files
       the program starts with what it could read (without the services file: an empty Default) and keeps nothing,
-      so the next start reads them again. No settings or files of older versions are read.
+      so the next start reads them again. No settings or files of older versions are read. The first start also
+      copies both files to the folder `chrono-ip-scanner` in the person's Documents folder (whatever the desktop
+      calls it), where a person looks; a file already there is kept. Import services... and Import fingerprints...
+      open in that folder (the owner, 2 December 2026).
 5. **Misc:** SSH, Telnet, FTP client and HTTP client, each a field with a "..." button to choose the program;
    Alternate background color in tables; NetBIOS names charset (a dropdown, US English at the first start); Delete
    stored data, which, after a confirmation, removes the stored favorites, names, comments and ranges, and the

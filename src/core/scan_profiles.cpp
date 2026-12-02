@@ -28,9 +28,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// scan_profiles.cpp 1.1.69
+// scan_profiles.cpp 1.1.70
 
 // --- Version history ----------------------------------------------------
+// v1.1.70: The first run also copies the program's files to the person's Documents folder
 // v1.1.69: The first run reads the program's files; All services is a profile like the others; nothing of older
 //          versions is read
 // v1.1.68: A list of 1.1.60 to 1.1.67 is written again without the fingerprints those versions came with
@@ -124,6 +125,7 @@ ScanSetup readScanSetup(QSettings& settings)
         const ScanSetup setup = defaultSetup(&read);
         if (read) {
             writeScanSetup(settings, setup);
+            copyDefaultFiles();
         }
         return setup;
     }

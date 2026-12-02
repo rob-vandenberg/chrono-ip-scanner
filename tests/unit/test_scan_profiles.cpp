@@ -17,8 +17,11 @@
 
 #include "scan_profiles.h"
 
+#include "default_data.h"
+
 #include <QDir>
 #include <QFile>
+#include <QScopeGuard>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTest>
@@ -26,9 +29,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// test_scan_profiles.cpp 1.1.69
+// test_scan_profiles.cpp 1.1.70
 
 // --- Version history ----------------------------------------------------
+// v1.1.70: The first run copies the program's files to the person's folder, where Import opens
 // v1.1.69: The profiles of the program's file; the first run; All services a profile like the others
 // v1.0.41: All services last; the profile file of Save profile and Load profile
 // v1.0.36: Initial release
@@ -124,6 +128,34 @@ private slots:
         readScanSetup(third);
         qputenv("CHRONO_IP_SCANNER_DATA", data);
         QVERIFY(!holdsServiceList(third));
+    }
+
+    void the_first_run_copies_the_programs_files_to_the_persons_folder()
+    {
+        // The owner, 2 December 2026: the files where a person looks, Documents/chrono-ip-scanner.
+        QTemporaryDir documents;
+        const QByteArray before = qgetenv("CHRONO_IP_SCANNER_DOCUMENTS");
+        const auto putBack = qScopeGuard([&before] { qputenv("CHRONO_IP_SCANNER_DOCUMENTS", before); });
+        const QString mine = documents.filePath(QStringLiteral("chrono-ip-scanner"));
+        qputenv("CHRONO_IP_SCANNER_DOCUMENTS", mine.toUtf8());
+        QCOMPARE(importFolder(), QDir::homePath());
+        // A file of the person's own there is kept.
+        QVERIFY(QDir().mkpath(mine));
+        QFile own(QDir(mine).filePath(QStringLiteral("services.json")));
+        QVERIFY(own.open(QIODevice::WriteOnly));
+        own.write("mine");
+        own.close();
+        QSettings settings(documents.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
+        readScanSetup(settings);
+        QCOMPARE(importFolder(), mine);
+        QVERIFY(own.open(QIODevice::ReadOnly));
+        QCOMPARE(own.readAll(), QByteArray("mine"));
+        QFile copy(QDir(mine).filePath(QStringLiteral("fingerprints.json")));
+        QVERIFY(copy.open(QIODevice::ReadOnly));
+        QFile original(QDir(defaultDataFolder()).filePath(QStringLiteral("fingerprints.json")));
+        QVERIFY(original.open(QIODevice::ReadOnly));
+        QCOMPARE(copy.readAll(), original.readAll());
+        QVERIFY(copy.permissions() & QFile::WriteOwner);
     }
 
     void the_chosen_profile_falls_back_to_default()

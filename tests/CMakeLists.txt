@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# tests/CMakeLists.txt 1.1.69
+# tests/CMakeLists.txt 1.1.70
 
 # --- Version history ----------------------------------------------------
+# v1.1.70: The first run's copy of the program's files goes to the build folder
 # v1.1.69: Every test reads the program's files from the project's data folder
 # v0.0.2: Initial release, adapted from Chrono Rename
 
@@ -28,7 +29,8 @@ function(chrono_ip_scanner_add_test name)
     set_tests_properties(${name} PROPERTIES
         TIMEOUT 20
         # The program's own files from the project, as a first run reads them (default_data.h).
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;CHRONO_IP_SCANNER_DATA=${PROJECT_SOURCE_DIR}/data"
+        # The first run's copy for the person lands in the build folder, never in the real Documents folder.
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;CHRONO_IP_SCANNER_DATA=${PROJECT_SOURCE_DIR}/data;CHRONO_IP_SCANNER_DOCUMENTS=${CMAKE_CURRENT_BINARY_DIR}/documents"
     )
 endfunction()
 

@@ -53,9 +53,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.1.69
+// test_service_settings.cpp 1.1.70
 
 // --- Version history ----------------------------------------------------
+// v1.1.70: Space ticks all chosen services when one of them is not
 // v1.1.69: The services of the program's file; Import adds only; Restore Defaults reads the file; no predefined
 //          group, no Restore predefined services, no 1.0.32 file
 // v1.1.66: The name window is NameDialog
@@ -701,7 +702,7 @@ void TestServiceSettings::keys_in_the_list()
     QVERIFY(QTest::qWaitForWindowActive(&window));
     QTreeWidget* view = tree(window);
     view->setFocus();
-    // Space: both chosen services to the opposite of the current row's tick.
+    // Space: both chosen services ticked, as one of them is not.
     view->setCurrentItem(find(view, QStringLiteral("MySQL")));
     find(view, QStringLiteral("Redis"))->setSelected(true);
     QTest::keyClick(view, Qt::Key_Space);

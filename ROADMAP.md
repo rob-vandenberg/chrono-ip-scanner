@@ -42,3 +42,4 @@ says; the release script runs at the end, when the owner says.
 | AA | 1.1.67 | The Profiles, Services columns start at the owner's measured shares | **done** |
 | AB | 1.1.68 | No built-in fingerprints: they come from a file or are made by hand; the former built-in ones leave the list once | **done** |
 | AE | 1.1.69 | Services, profiles and fingerprints in JSON files beside the program; Import only adds, Restore Defaults per section; All services editable; fingerprints with a service type, rows as found; Import before Export | **done** |
+| AF | 1.1.70 | A click on a group only chooses it; Space, Select and Deselect tick all or none, the Windows resources as any group; All services ticks the Windows resources; Restore Defaults asks first, no message; the JSON files in Documents; icons follow the program's theme | **done** |

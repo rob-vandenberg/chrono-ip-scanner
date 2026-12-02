@@ -36,7 +36,6 @@
 #include <QMessageBox>
 #include <QGuiApplication>
 #include <QHBoxLayout>
-#include <QLabel>
 #include <QListWidget>
 #include <QPushButton>
 #include <QStyle>
@@ -49,9 +48,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.1.66
+// settings_window.cpp 1.1.70
 
 // --- Version history ----------------------------------------------------
+// v1.1.70: Restore Defaults asks first; no message after it
 // v1.1.66: First 960 by 640, smallest 720 by 640, the title bar included
 // v1.1.64: 18 pixels between the sidebar and the section, 24 above the buttons, Restore Defaults at the left
 // v1.0.58: A margin of 12 pixels on all four sides; the button row has none of its own
@@ -81,7 +81,6 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
     , m_context(context)
     , m_sidebar(new QListWidget)
     , m_pages(new QStackedWidget)
-    , m_message(new QLabel)
 {
     setWindowTitle(tr("Chrono IP Scanner %1 - Settings").arg(programVersion()));
     for (const SettingsSectionEntry& entry : SettingsSectionRegistry::instance().entries()) {
@@ -99,8 +98,6 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
     }
     m_sidebar->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
     m_sidebar->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    m_message->setTextFormat(Qt::PlainText);
-    m_message->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     auto* restore = new QPushButton(tr("Restore Defaults"));
@@ -110,7 +107,7 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
     // The buttons stand under the section: Restore Defaults where its content starts, OK and Cancel where it ends.
     auto* bottom = new QHBoxLayout;
     bottom->addWidget(restore);
-    bottom->addWidget(m_message, 1);
+    bottom->addStretch(1);
     bottom->addWidget(buttons);
     auto* layout = new QGridLayout(this);
     setScaledMargins(layout, QMargins(12, 12, 12, 12));
@@ -131,10 +128,7 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
         each->setAutoDefault(false);
         each->setDefault(false);
     }
-    connect(m_sidebar, &QListWidget::currentRowChanged, this, [this](int row) {
-        m_pages->setCurrentIndex(row);
-        m_message->clear();
-    });
+    connect(m_sidebar, &QListWidget::currentRowChanged, m_pages, &QStackedWidget::setCurrentIndex);
     connect(buttons, &QDialogButtonBox::accepted, this, &SettingsWindow::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &SettingsWindow::reject);
     connect(restore, &QPushButton::clicked, this, &SettingsWindow::restoreDefaults);
@@ -179,8 +173,16 @@ SettingsSection* SettingsWindow::section(const QString& id) const
 
 void SettingsWindow::restoreDefaults()
 {
-    m_sections.at(m_sidebar->currentRow())->showDefaults();
-    m_message->setText(tr("%1: the defaults are shown. OK keeps them.").arg(m_sidebar->currentItem()->text()));
+    // Asked first, before anything changes (the owner, 2 December 2026); Cancel is what Enter and Esc choose.
+    QMessageBox ask(QMessageBox::Warning, windowTitle(),
+                    tr("Restore the defaults of %1? Everything will be overwritten.").arg(m_sidebar->currentItem()->text()),
+                    QMessageBox::Cancel, this);
+    QPushButton* restore = ask.addButton(tr("Restore Defaults"), QMessageBox::AcceptRole);
+    ask.setDefaultButton(QMessageBox::Cancel);
+    ask.exec();
+    if (ask.clickedButton() == restore) {
+        m_sections.at(m_sidebar->currentRow())->showDefaults();
+    }
 }
 
 void SettingsWindow::accept()

@@ -20,11 +20,13 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QStandardPaths>
 
 // --- Version ------------------------------------------------------------
-// default_data.cpp 1.1.69
+// default_data.cpp 1.1.70
 
 // --- Version history ----------------------------------------------------
+// v1.1.70: personalDataFolder and copyDefaultFiles
 // v1.1.69: Initial release
 
 namespace chrono_ip_scanner {
@@ -62,6 +64,38 @@ std::optional<QList<Fingerprint>> defaultFingerprints(QString* why)
 {
     const std::optional<QByteArray> bytes = readData(QStringLiteral("fingerprints.json"), why);
     return bytes ? readFingerprintFile(*bytes, why) : std::nullopt;
+}
+
+QString personalDataFolder()
+{
+    const QString named = qEnvironmentVariable("CHRONO_IP_SCANNER_DOCUMENTS");
+    if (!named.isEmpty()) {
+        return named;
+    }
+    return QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation))
+        .filePath(QStringLiteral("chrono-ip-scanner"));
+}
+
+void copyDefaultFiles()
+{
+    // Nothing is lost when it fails (a full disk, no Documents folder): the files are still beside the program.
+    const QDir target(personalDataFolder());
+    if (!QDir().mkpath(target.path())) {
+        return;
+    }
+    for (const QString& name : {QStringLiteral("services.json"), QStringLiteral("fingerprints.json")}) {
+        const QString copy = target.filePath(name);
+        if (!QFile::exists(copy) && QFile::copy(QDir(defaultDataFolder()).filePath(name), copy)) {
+            // The package installs it read-only for others; the person's copy is the person's to change.
+            QFile::setPermissions(copy, QFile::permissions(copy) | QFile::WriteOwner);
+        }
+    }
+}
+
+QString importFolder()
+{
+    const QString folder = personalDataFolder();
+    return QDir(folder).exists() ? folder : QDir::homePath();
 }
 
 } // namespace chrono_ip_scanner

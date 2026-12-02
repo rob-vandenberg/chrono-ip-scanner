@@ -27,9 +27,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.h 1.0.59
+// section_profiles.h 1.1.70
 
 // --- Version history ----------------------------------------------------
+// v1.1.70: tickChosen and tickableChosen; no m_tickChanged
 // v1.0.59: Each column keeps its share of the list, remembered once dragged
 // v1.0.58: The strip in the window's margin: show and hide place it, the page it scrolls in
 // v1.0.53: The closed pane's strip
@@ -87,6 +88,8 @@ public:
     void deleteProfile();
     // A click on a group's tick box: On, Off, and back to the ticks it had if it had some.
     void tickGroup(QTreeWidgetItem* group);
+    // Select and Deselect: every chosen row ticked or not, a chosen group's rows too.
+    void tickChosen(bool on);
     // Save profile... and Load profile...; they return why not, or nothing. Load asks before it replaces a profile
     // of the same name.
     QString saveProfileTo(const QString& path);
@@ -116,6 +119,8 @@ private:
     void chooseRow(const QString& key, bool reveal);
     // The chosen services, not their groups or the Windows resources.
     QStringList chosenServices() const;
+    // The chosen rows that have a tick, the rows of a chosen group in its place, the Windows resources too.
+    QList<QTreeWidgetItem*> tickableChosen() const;
     void showRowMenu(const QPoint& at);
     QString groupAt(const QPoint& at) const;
     bool keyPressed(QKeyEvent* key);
@@ -184,7 +189,6 @@ private:
     double m_shares[4] = {};      // each column's part of the list, together 1; all 0 before the first fit
     bool m_searching = false;     // groups opened or closed by the program, not the person
     QSet<QString> m_closedGroups; // remembered in the settings file
-    bool m_tickChanged = false; // the click that is ending changed a tick
     QString m_cycleGroup;       // the group whose own ticks are kept while it is clicked round
     QHash<QString, Qt::CheckState> m_cycleTicks;
 };

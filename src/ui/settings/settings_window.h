@@ -26,14 +26,14 @@ class QKeyEvent;
 class QShowEvent;
 
 // --- Version ------------------------------------------------------------
-// settings_window.h 1.1.66
+// settings_window.h 1.1.70
 
 // --- Version history ----------------------------------------------------
+// v1.1.70: No message label
 // v1.1.66: First size and smallest size with the title bar included
 // v1.0.51: keyPressEvent: Enter never presses OK, Esc asks first when something was changed
 // v0.0.3: Initial release, adapted from Chrono Rename
 
-class QLabel;
 class QListWidget;
 class QScrollArea;
 class QStackedWidget;
@@ -77,7 +77,6 @@ private:
     const SettingsContext m_context;
     QListWidget* m_sidebar;
     QStackedWidget* m_pages;
-    QLabel* m_message;
     QStringList m_ids;
     QList<SettingsSection*> m_sections;
     QSizeF m_sizeAtFullScale; // the person's own, as it is at 100%

@@ -68,9 +68,11 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.1.69
+// section_profiles.cpp 1.1.70
 
 // --- Version history ----------------------------------------------------
+// v1.1.70: A click on a group only chooses it; Select and Deselect; Space ticks all or none of the chosen rows; the
+//          Windows resources tick as any other group
 // v1.1.69: Restore Defaults reads the program's services file; All services a profile like the others; Import
 //          before Export; no Restore predefined services, no Predefined group
 // v1.1.67: The columns start at the owner's shares, not as wide as their values
@@ -612,19 +614,11 @@ void ProfilesSection::connectList()
         fitColumns();
     });
     connect(m_tree, &QTreeWidget::itemChanged, this, [this] {
-        m_tickChanged = true;
         if (!m_building) {
             // The tick into the profile first, then the pane, whose "In profiles" reads the profiles.
             ticked();
             showDetails();
         }
-    });
-    // A click on a group's name opens or closes it; a click on its tick only ticks.
-    connect(m_tree, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem* item) {
-        if (item->childCount() > 0 && !m_tickChanged) {
-            item->setExpanded(!item->isExpanded());
-        }
-        m_tickChanged = false;
     });
     m_tree->viewport()->installEventFilter(this);
     // The three dots' menu moves itself inside the window as it appears.
@@ -682,9 +676,6 @@ bool ProfilesSection::eventFilter(QObject* watched, QEvent* event)
     if (event->type() != QEvent::MouseButtonPress) {
         return SettingsSection::eventFilter(watched, event);
     }
-    if (watched == m_tree->viewport()) {
-        m_tickChanged = false;
-    }
     // A press anywhere but on the group whose ticks are kept forgets them: a press on any part of the program comes
     // here while they are kept. The window gets every press first; the widget pressed is what counts.
     if (!m_cycleGroup.isEmpty() && qobject_cast<QWidget*>(watched) != nullptr) {
@@ -730,7 +721,6 @@ void ProfilesSection::tickGroup(QTreeWidgetItem* group)
                                    : next);
     }
     m_building = false;
-    m_tickChanged = true;
     ticked();
 }
 
@@ -1370,7 +1360,50 @@ void ProfilesSection::showRowMenu(const QPoint& at)
     }
     move->addSeparator();
     move->addAction(tr("(No group)"), this, [this, services] { m_actions->moveServices(services, {}); });
+    const bool tickable = !tickableChosen().isEmpty();
+    menu.addSeparator();
+    menu.addAction(tr("Select"), this, [this] { tickChosen(true); })->setEnabled(tickable);
+    menu.addAction(tr("Deselect"), this, [this] { tickChosen(false); })->setEnabled(tickable);
     menu.exec(m_tree->viewport()->mapToGlobal(at));
+}
+
+QList<QTreeWidgetItem*> ProfilesSection::tickableChosen() const
+{
+    // A chosen group stands for all its rows; the Windows resources are rows as any other (the owner, 2 December
+    // 2026). Only the rows the list shows: a search or Hide unused keeps the others as they are.
+    QList<QTreeWidgetItem*> rows;
+    const auto take = [&rows](QTreeWidgetItem* item) {
+        if (!item->isHidden() && (item->flags() & Qt::ItemIsUserCheckable) && (item->flags() & Qt::ItemIsEnabled)
+            && !rows.contains(item)) {
+            rows.append(item);
+        }
+    };
+    for (QTreeWidgetItem* item : m_tree->selectedItems()) {
+        if (item->childCount() > 0) {
+            for (int at = 0; at < item->childCount(); ++at) {
+                take(item->child(at));
+            }
+        } else {
+            take(item);
+        }
+    }
+    return rows;
+}
+
+void ProfilesSection::tickChosen(bool on)
+{
+    const QList<QTreeWidgetItem*> rows = tickableChosen();
+    if (rows.isEmpty()) {
+        return;
+    }
+    forgetCycle();
+    m_building = true;
+    for (QTreeWidgetItem* item : rows) {
+        item->setCheckState(0, on ? Qt::Checked : Qt::Unchecked);
+    }
+    m_building = false;
+    ticked();
+    showDetails();
 }
 
 QString ProfilesSection::groupAt(const QPoint& at) const
@@ -1398,19 +1431,19 @@ bool ProfilesSection::keyPressed(QKeyEvent* key)
         deleteChosen();
         return true;
     case Qt::Key_Space: {
-        // Every chosen service to the opposite of the current row's tick, so none ends up mixed; a group keeps its
-        // round of three steps (B10.3.2).
-        QTreeWidgetItem* current = m_tree->currentItem();
-        const QStringList services = chosenServices();
-        if (current == nullptr || current->data(0, groupRole).toBool() || services.size() < 2) {
+        // Two or more rows chosen: all ticked when one of them is not, else none (the owner, 2 December 2026). One
+        // row keeps its own Space: a group its round of three steps (B10.3.2), a service its tick.
+        if (m_tree->selectedItems().size() < 2) {
             return false;
         }
-        const Qt::CheckState next = current->checkState(0) == Qt::Checked ? Qt::Unchecked : Qt::Checked;
-        for (QTreeWidgetItem* item : m_tree->selectedItems()) {
-            if (services.contains(item->data(0, keyRole).toString()) && (item->flags() & Qt::ItemIsEnabled)) {
-                item->setCheckState(0, next);
-            }
+        const QList<QTreeWidgetItem*> rows = tickableChosen();
+        if (rows.isEmpty()) {
+            return false;
         }
+        const bool all = std::all_of(rows.cbegin(), rows.cend(), [](const QTreeWidgetItem* item) {
+            return item->checkState(0) == Qt::Checked;
+        });
+        tickChosen(!all);
         return true;
     }
     default:
