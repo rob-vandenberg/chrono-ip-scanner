@@ -26,9 +26,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_window.cpp 1.0.48
+// service_window.cpp 1.1.65
 
 // --- Version history ----------------------------------------------------
+// v1.1.65: Tab from the ports to the profiles, OK and Cancel
 // v1.0.48: In profiles:, every profile with a tick
 // v1.0.47: Initial release
 
@@ -60,6 +61,9 @@ ServiceWindow::ServiceWindow(const ServiceEntry& service, const ServiceList& lis
     layout->addWidget(m_profiles, 1);
     layout->addWidget(buttons);
     m_editor->showService(service, list);
+    // Tab goes from the last line of ports to the profiles, then to OK and Cancel.
+    m_editor->setTabAfter(m_profiles);
+    setTabOrder(m_profiles, m_ok);
     m_editor->focusName();
     connect(m_editor, &ServiceEditor::edited, this, &ServiceWindow::showOk);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);

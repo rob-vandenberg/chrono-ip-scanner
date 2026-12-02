@@ -18,16 +18,19 @@
 #pragma once
 
 #include "fingerprint.h"
+#include "settings/port_lines_editor.h"
 
 #include <QDialog>
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// fingerprint_window.h 1.1.61
+// fingerprint_window.h 1.1.65
 
 // --- Version history ----------------------------------------------------
+// v1.1.65: Default ports; square buttons; the tab order
 // v1.1.61: Initial release
 
+class QDialogButtonBox;
 class QLineEdit;
 class QVBoxLayout;
 
@@ -53,10 +56,14 @@ private:
     void removeStep(int at);
     void moveStep(int at, int by);
     void setCommand(int at, FingerprintStep::Command command);
+    void orderTabs();
 
     Fingerprint m_fingerprint;
     QStringList m_taken;
     QLineEdit* m_name;
+    PortLinesEditor* m_ports;
+    QDialogButtonBox* m_buttons = nullptr;
+    QList<QWidget*> m_stepFields; // the steps' fields in the order Tab goes through them
     QWidget* m_steps;
     QVBoxLayout* m_lines;
 };

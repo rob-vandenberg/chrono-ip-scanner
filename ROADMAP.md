@@ -37,3 +37,4 @@ says; the release script runs at the end, when the owner says.
 | P | 1.0.47 to 1.0.51 | Profiles, Services in one section (D-013), in five parts: P1 merged section, P2 In profiles: in the service window, P3 several rows, drag and drop, keys, P4 Search in port ranges and the info pane, P5 Enter and Esc in the Settings window | **done** |
 | W | 1.1.60 to 1.1.63 | Fingerprints (D-014), in parts: W1 fingerprints in the scan (1.1.60, **done**), W2 Settings > Fingerprints (1.1.61, **done**), W3 fingerprints in services files (1.1.62, **done**), W4 predefined fingerprints (1.1.63, **done**) | **done** |
 | X | 1.1.64 | 19 predefined fingerprints, Export and Import fingerprints, dropdowns open below, the Settings spacing standard, the Profile box 200 pixels | **done** |
+| Y | 1.1.65 | Default ports for fingerprints; the service window reordered (Group, Name, Service type, Ports), its tab order, square buttons | **done** |

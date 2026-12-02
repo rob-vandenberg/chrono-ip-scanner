@@ -18,6 +18,7 @@
 #pragma once
 
 #include "fingerprint.h"
+#include "port_line.h"
 #include "service_catalog.h"
 
 #include <QHash>
@@ -30,9 +31,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// service_list.h 1.1.64
+// service_list.h 1.1.65
 
 // --- Version history ----------------------------------------------------
+// v1.1.65: PortLine and the protocol words moved to port_line.h
 // v1.1.64: The fingerprints file: write, read, add
 // v1.1.62: Files of format 3 carry the fingerprints their services use; takeFingerprints
 // v1.1.61: typeName, servicesUsing, addPredefinedFingerprint
@@ -44,13 +46,6 @@
 class QSettings;
 
 namespace chrono_ip_scanner {
-
-// One line of ports of a service: "22, 25, 8876-8889" on TCP.
-struct PortLine
-{
-    QString ports{};
-    ServiceProtocol protocol = ServiceProtocol::Tcp;
-};
 
 // A group of Settings > Services (REQUIREMENTS.md, B10.4): a folder of services.
 struct ServiceGroupEntry
@@ -148,8 +143,6 @@ std::optional<ScanSetupFile> readScanSetupFile(const QByteArray& bytes, QString*
 ServiceList readServiceList(const QSettings& settings);
 void writeServiceList(QSettings& settings, const ServiceList& list);
 
-// "TCP", "UDP", "TCP+UDP".
-QString protocolText(ServiceProtocol protocol);
-std::optional<ServiceProtocol> protocolFromText(const QString& text);
+
 
 } // namespace chrono_ip_scanner

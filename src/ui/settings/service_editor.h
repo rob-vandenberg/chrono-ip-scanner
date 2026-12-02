@@ -18,27 +18,30 @@
 #pragma once
 
 #include "service_list.h"
+#include "settings/port_lines_editor.h"
 
+#include <QHash>
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// service_editor.h 1.1.61
+// service_editor.h 1.1.65
 
 // --- Version history ----------------------------------------------------
+// v1.1.65: Group, Name, Service type, Ports; a type fills its default ports; the tab order
 // v1.1.61: The fingerprints in Service type
 // v1.0.48: The fields of the service's window
 // v1.0.35: Initial release
 
 class QComboBox;
-class QGridLayout;
 class QLabel;
 class QLineEdit;
 
 namespace chrono_ip_scanner {
 
 // The fields of the service's window (REQUIREMENTS.md, B10.4.1), field by field:
-// Name, Group, its lines of ports each with a protocol, and its service type. Typing a usual port (25) proposes its
-// type (SMTP) until the person picks a type themselves.
+// Group, Name, the service type and its lines of ports each with a protocol. Choosing a type fills its default ports
+// while the person has typed none; typing a usual port (25) proposes a built-in type (SMTP) until the person picks a
+// type themselves.
 class ServiceEditor : public QWidget
 {
     Q_OBJECT
@@ -53,6 +56,8 @@ public:
     // The service as the fields hold it now.
     ServiceEntry service() const { return m_service; }
     void focusName();
+    // What Tab goes to after the last line of ports.
+    void setTabAfter(QWidget* next);
 
 signals:
     // The person changed a field.
@@ -62,6 +67,8 @@ private:
     void fillGroups(const ServiceList& list);
     void fillTypes(const ServiceList& list);
     void buildLines(int focusLine = -1);
+    void orderTabs();
+    void takeLines();
     void showProblem();
     void changed();
     void portsTyped();
@@ -73,9 +80,10 @@ private:
     QLineEdit* m_name;
     QComboBox* m_group;
     QComboBox* m_type;
-    QWidget* m_lines = nullptr;
-    QGridLayout* m_linesLayout = nullptr;
-    QWidget* m_linesHolder;
+    PortLinesEditor* m_ports;
+    QHash<QString, QList<PortLine>> m_defaultPorts; // per service type: the lines it fills in
+    QList<PortLine> m_filled;                       // the lines the program filled in, which a type may replace
+    QWidget* m_after = nullptr;
     QLabel* m_problem;
 };
 

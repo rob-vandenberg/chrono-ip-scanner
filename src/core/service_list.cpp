@@ -30,10 +30,11 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_list.cpp 1.1.64
+// service_list.cpp 1.1.65
 
 // --- Version history ----------------------------------------------------
 // v1.0.36: addServiceList says which keys of the file became keys of the list
+// v1.1.65: A stored predefined fingerprint without default ports takes them (lists from 1.1.64)
 // v1.1.64: The fingerprints file: write, read, add
 // v1.1.62: Files of format 3 with their fingerprints (2 is still read); takeFingerprints
 // v1.1.61: typeName, servicesUsing, addPredefinedFingerprint
@@ -399,9 +400,22 @@ std::optional<ServiceList> serviceListFromJson(const QJsonObject& json, QString*
     }
     // A predefined fingerprint the list does not have yet (a list from before it existed) joins it, unless the
     // person deleted it; a file to import holds only its own.
+    // Default ports came in 1.1.65: a predefined fingerprint stored before has no "ports" at all, and takes them; one
+    // whose ports the person emptied has an empty "ports", and keeps it empty.
+    QStringList storedWithoutPorts;
+    for (const QJsonValue& value : json.value(QStringLiteral("fingerprints")).toArray()) {
+        if (!value.toObject().contains(QStringLiteral("ports"))) {
+            storedWithoutPorts.append(value.toObject().value(QStringLiteral("key")).toString());
+        }
+    }
     for (const Fingerprint& predefined : strict ? QList<Fingerprint>() : predefinedFingerprints()) {
         if (list.fingerprint(predefined.key) == nullptr && !list.removedFingerprints.contains(predefined.key)) {
             addPredefinedFingerprint(list, predefined);
+        }
+        for (Fingerprint& stored : list.fingerprints) {
+            if (stored.key == predefined.key && storedWithoutPorts.contains(stored.key)) {
+                stored.ports = predefined.ports;
+            }
         }
     }
     return list;

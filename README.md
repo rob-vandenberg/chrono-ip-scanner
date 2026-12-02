@@ -63,7 +63,8 @@ Settings > Options... has five sections:
    service type: the device then shows "Nextcloud (443)" instead of "HTTPS (443)". Encrypted or plain, the program
    finds out by itself. Fingerprints for 19 programs come with the program, among them Nextcloud, ownCloud,
    Immich, Jellyfin, Emby, Plex, Home Assistant, Proxmox VE, DirectAdmin, cPanel, Plesk and Synology DSM; the three
-   dots export and import fingerprints.
+   dots export and import fingerprints. Each fingerprint has its default ports, which a new service of that type
+   starts with.
 5. **Misc:** the programs to use for SSH, Telnet, FTP and HTTP; alternate row colours; the character set of
    NetBIOS names; and Delete stored data.
 

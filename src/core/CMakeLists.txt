@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/core/CMakeLists.txt 1.1.60
+# src/core/CMakeLists.txt 1.1.65
 
 # --- Version history ----------------------------------------------------
+# v1.1.65: port_line.h
 # v1.1.60: Fingerprints and their conversations
 # v1.0.36: The scan profiles; the 1.0.32 own services are part of the services list
 # v1.0.34: Service types
@@ -66,6 +67,7 @@ qt_add_library(chrono_ip_scanner_core STATIC
     service_catalog.h
     service_list.cpp
     service_list.h
+    port_line.h
     fingerprint.cpp
     fingerprint.h
     conversation.cpp

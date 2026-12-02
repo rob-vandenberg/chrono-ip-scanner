@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include "port_line.h"
+
 #include <QJsonArray>
 #include <QList>
 #include <QString>
@@ -24,9 +26,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// fingerprint.h 1.1.60
+// fingerprint.h 1.1.65
 
 // --- Version history ----------------------------------------------------
+// v1.1.65: Default ports
 // v1.1.60: Initial release
 
 namespace chrono_ip_scanner {
@@ -56,6 +59,7 @@ struct Fingerprint
     QString key{}; // never changes, also when the fingerprint is renamed; a predefined one keeps its own
     QString name{};
     QList<FingerprintStep> steps{};
+    QList<PortLine> ports{}; // the default ports a service of this fingerprint starts with; may be empty
 
     // Why the conversation cannot be held (no name, no check, a wrong step); empty when it can.
     QString problem() const;

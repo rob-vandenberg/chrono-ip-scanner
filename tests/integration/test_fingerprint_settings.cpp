@@ -43,9 +43,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_fingerprint_settings.cpp 1.1.64
+// test_fingerprint_settings.cpp 1.1.65
 
 // --- Version history ----------------------------------------------------
+// v1.1.65: A fingerprint fills its default ports, never over typed ones; the tab order; square buttons
 // v1.1.64: The three dots' menu inside the window, with Export and Import
 // v1.1.63: Next to the predefined fingerprints: its own names, rows chosen by name
 // v1.1.61: Initial release
@@ -124,6 +125,9 @@ private slots:
     void ok_keeps_the_fingerprints_and_cancel_takes_them_back();
     void delete_stored_data_removes_the_own_fingerprints();
     void the_three_dots_menu_opens_inside_the_window_with_export_and_import();
+    void choosing_a_fingerprint_fills_its_default_ports_but_never_over_typed_ones();
+    void tab_goes_group_name_type_ports_then_the_profiles();
+    void the_line_buttons_are_square_and_framed();
 
 private:
     QListWidget* list(SettingsWindow& window) const;
@@ -322,6 +326,63 @@ void TestFingerprintSettings::the_three_dots_menu_opens_inside_the_window_with_e
     QVERIFY(right > 0);
     QVERIFY(right <= windowRight);
     window.reject();
+}
+
+void TestFingerprintSettings::choosing_a_fingerprint_fills_its_default_ports_but_never_over_typed_ones()
+{
+    const ServiceList services = predefinedServiceList();
+    ServiceWindow window({}, services, {});
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto* type = window.findChild<QComboBox*>(QStringLiteral("type"));
+    choose(type, QStringLiteral("Emby"));
+    QCOMPARE(window.findChild<QLineEdit*>(QStringLiteral("ports-0"))->text(), QStringLiteral("8096, 8920"));
+    // Another fingerprint replaces what the program filled in.
+    choose(type, QStringLiteral("DirectAdmin"));
+    QCOMPARE(window.findChild<QLineEdit*>(QStringLiteral("ports-0"))->text(), QStringLiteral("2222"));
+    // A type without default ports takes back what the program filled in.
+    choose(type, QStringLiteral("Generic"));
+    QVERIFY(window.findChild<QLineEdit*>(QStringLiteral("ports-0"))->text().isEmpty());
+    choose(type, QStringLiteral("DirectAdmin"));
+    // What the person typed stays.
+    auto* ports = window.findChild<QLineEdit*>(QStringLiteral("ports-0"));
+    ports->clear();
+    QTest::keyClicks(ports, QStringLiteral("8443"));
+    choose(type, QStringLiteral("Plex"));
+    QCOMPARE(window.findChild<QLineEdit*>(QStringLiteral("ports-0"))->text(), QStringLiteral("8443"));
+    QCOMPARE(window.service().type, fingerprintType(QStringLiteral("plex")));
+}
+
+void TestFingerprintSettings::tab_goes_group_name_type_ports_then_the_profiles()
+{
+    ServiceWindow window({}, predefinedServiceList(), {});
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    // Two lines of ports, made after the window opened.
+    window.findChild<QToolButton*>(QStringLiteral("add-line"))->click();
+    QTest::qWait(20);
+    QStringList order;
+    QWidget* at = window.findChild<QComboBox*>(QStringLiteral("group"));
+    for (int step = 0; step < 9 && at != nullptr; ++step) {
+        order.append(at->objectName());
+        at = at->nextInFocusChain();
+        while (at != nullptr && !(at->focusPolicy() & Qt::TabFocus)) {
+            at = at->nextInFocusChain();
+        }
+    }
+    QCOMPARE(order, QStringList({"group", "name", "type", "ports-0", "protocol-0", "add-line", "ports-1", "protocol-1",
+                                 "remove-line-1"}));
+    QCOMPARE(at->objectName(), QStringLiteral("profiles"));
+}
+
+void TestFingerprintSettings::the_line_buttons_are_square_and_framed()
+{
+    ServiceWindow window({}, predefinedServiceList(), {});
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto* add = window.findChild<QToolButton*>(QStringLiteral("add-line"));
+    QCOMPARE(add->width(), add->height());
+    QVERIFY(!add->autoRaise());
 }
 
 QTEST_MAIN(TestFingerprintSettings)

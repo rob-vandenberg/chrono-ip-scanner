@@ -498,11 +498,14 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       Default. A service deleted in B10.4 leaves every profile.
 4. **The services:** every service the profiles can tick, one list the person may change entirely, in Profiles,
    Services (B10.3); the predefined services only start out in it.
-   1. New service, Edit... and a double-click open the service's window: Name, Group ("(No group)" or a group), one
-      or more lines of ports (`22, 25, 8876-8889`: 1 to 65535, a range from low to high, no empty part), each with
-      its protocol (TCP, UDP or TCP+UDP), [+] for another line and [×] to remove one, the Service type, and "In
-      profiles:", every profile with a tick (All services always ticked and greyed; a new service starts in no
-      profile). OK stays greyed until the service is right; a wrong port shows a short hint. Cancel leaves the
+   1. New service, Edit... and a double-click open the service's window, top to bottom (the owner, 2 December
+      2026): Group ("(No group)" or a group; a new service gets the group of the chosen row), Name (the cursor
+      starts here), the Service type, one or more lines of ports (`22, 25, 8876-8889`: 1 to 65535, a range from low
+      to high, no empty part), each with its protocol (TCP, UDP or TCP+UDP), [+] for another line and [×] to
+      remove one (small square buttons with a frame), and "In profiles:", every profile with a tick (All services
+      always ticked and greyed; a new service starts in no profile). Tab and Shift+Tab follow that order. Choosing a
+      Service type fills its default ports (a built-in type its usual port, a fingerprint its default ports) while
+      the lines are empty or hold only what the program filled in; ports the person typed are never replaced. OK stays greyed until the service is right; a wrong port shows a short hint. Cancel leaves the
       service as it was.
    2. Delete asks first, and says in how many profiles the service is ticked.
    3. New > Group... asks the name of a new group; Edit... on a group renames it. A group that still holds services
@@ -558,7 +561,9 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       nothing and says why) and "Restore predefined fingerprints..." (asks, puts back the predefined ones, keeps the
       person's own; Restore Defaults does the same), the list of fingerprints by name, and New..., Edit... and Delete below it. A double-click
       edits.
-   7. The fingerprint's window: Name, a short line on how a conversation is read, and the conversation, one step
+   7. The fingerprint's window: Name, Default ports (lines of ports with their protocol, [+] and [×], as a
+      service's; they fill a service's ports when it takes this fingerprint; exported and imported with it), a short
+      line on how a conversation is read, and the conversation, one step
       per line: the command, its text (WAIT a number of seconds, AND and OR none), and buttons to move the step up
       or down, add a step below it and remove it. The checks of an AND or OR group stand indented. OK keeps it only
       when it can be held and its name is not taken (upper and lower case alike), and otherwise says why.

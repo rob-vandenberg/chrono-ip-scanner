@@ -17,6 +17,8 @@
 
 #include "settings/fingerprint_window.h"
 
+#include "port_list.h"
+
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QFormLayout>
@@ -30,9 +32,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// fingerprint_window.cpp 1.1.61
+// fingerprint_window.cpp 1.1.65
 
 // --- Version history ----------------------------------------------------
+// v1.1.65: Default ports (as a service's lines); square buttons; Tab from the name through ports and steps
 // v1.1.61: Initial release
 
 namespace chrono_ip_scanner {
@@ -52,11 +55,8 @@ bool isCheck(Command command)
 
 QToolButton* lineButton(const QString& text, const QString& tip, const QString& name)
 {
-    auto* button = new QToolButton;
-    button->setText(text);
-    button->setToolTip(tip);
+    QToolButton* button = squareButton(text, tip);
     button->setObjectName(name);
-    button->setAutoRaise(true);
     return button;
 }
 
@@ -67,6 +67,7 @@ FingerprintWindow::FingerprintWindow(const Fingerprint& fingerprint, const QStri
     , m_fingerprint(fingerprint)
     , m_taken(takenNames)
     , m_name(new QLineEdit)
+    , m_ports(new PortLinesEditor)
     , m_steps(new QWidget)
     , m_lines(new QVBoxLayout(m_steps))
 {
@@ -77,8 +78,18 @@ FingerprintWindow::FingerprintWindow(const Fingerprint& fingerprint, const QStri
     m_name->setObjectName(QStringLiteral("name"));
     m_name->setText(m_fingerprint.name);
     connect(m_name, &QLineEdit::textEdited, this, [this](const QString& text) { m_fingerprint.name = text; });
+    // The ports a service of this fingerprint starts with (the owner, 2 December 2026).
+    m_ports->setLines(m_fingerprint.ports);
+    const auto takePorts = [this] { m_fingerprint.ports = m_ports->lines(); };
+    connect(m_ports, &PortLinesEditor::portsTyped, this, takePorts);
+    connect(m_ports, &PortLinesEditor::protocolPicked, this, takePorts);
+    connect(m_ports, &PortLinesEditor::linesChanged, this, [this, takePorts] {
+        takePorts();
+        orderTabs();
+    });
     auto* form = new QFormLayout;
     form->addRow(tr("Name:"), m_name);
+    form->addRow(tr("Default ports:"), m_ports);
     auto* explanation = new QLabel(
         tr("The conversation with the port, from top to bottom; every step must succeed. ACCEPT and REJECT check the "
            "last reply, all of them unless an OR line comes first; SEND and GET start a new reply."));
@@ -89,6 +100,7 @@ FingerprintWindow::FingerprintWindow(const Fingerprint& fingerprint, const QStri
     area->setWidget(m_steps);
     area->setMinimumHeight(fontMetrics().height() * 12);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    m_buttons = buttons;
     auto* layout = new QVBoxLayout(this);
     layout->addLayout(form);
     layout->addWidget(new QLabel(tr("Conversation:")));
@@ -106,13 +118,40 @@ Fingerprint FingerprintWindow::fingerprint() const
 {
     Fingerprint fingerprint = m_fingerprint;
     fingerprint.name = fingerprint.name.trimmed();
+    // An empty line of ports is no default port.
+    fingerprint.ports.removeIf([](const PortLine& line) { return line.ports.trimmed().isEmpty(); });
+    for (PortLine& line : fingerprint.ports) {
+        line.ports = line.ports.trimmed();
+    }
     return fingerprint;
+}
+
+void FingerprintWindow::orderTabs()
+{
+    // The steps and the lines of ports are made anew after a change, which puts them last for Tab: the name, the
+    // default ports, the steps from top to bottom, then OK and Cancel.
+    QList<QWidget*> order{m_name};
+    order += m_ports->fields();
+    order += m_stepFields;
+    if (m_buttons != nullptr) {
+        for (QAbstractButton* each : m_buttons->buttons()) {
+            order.append(each);
+        }
+    }
+    for (int at = 1; at < order.size(); ++at) {
+        setTabOrder(order.at(at - 1), order.at(at));
+    }
 }
 
 void FingerprintWindow::accept()
 {
     const Fingerprint shown = fingerprint();
     QString problem = shown.problem();
+    for (const PortLine& line : shown.ports) {
+        if (const PortList list = readPortList(line.ports); problem.isEmpty() && !list.isValid()) {
+            problem = tr("Default ports: %1").arg(list.error);
+        }
+    }
     if (problem.isEmpty() && std::any_of(m_taken.cbegin(), m_taken.cend(), [&shown](const QString& name) {
             return name.compare(shown.name, Qt::CaseInsensitive) == 0;
         })) {
@@ -135,6 +174,7 @@ void FingerprintWindow::buildSteps(int focusLine)
         }
         delete item;
     }
+    m_stepFields.clear();
     const int indent = fontMetrics().averageCharWidth() * indentLetters;
     bool grouped = false; // after an AND or OR line, until the next SEND or GET
     for (int at = 0; at < m_fingerprint.steps.size(); ++at) {
@@ -190,8 +230,13 @@ void FingerprintWindow::buildSteps(int focusLine)
         connect(down, &QToolButton::clicked, this, [this, at] { moveStep(at, 1); });
         connect(add, &QToolButton::clicked, this, [this, at] { addStep(at); });
         connect(remove, &QToolButton::clicked, this, [this, at] { removeStep(at); });
+        m_stepFields.append(command);
+        if (field != nullptr) {
+            m_stepFields.append(field);
+        }
         for (QToolButton* button : {up, down, add, remove}) {
             row->addWidget(button);
+            m_stepFields.append(button);
         }
         m_lines->addWidget(line);
         if (at == focusLine) {
@@ -199,6 +244,7 @@ void FingerprintWindow::buildSteps(int focusLine)
         }
     }
     m_lines->addStretch(1);
+    orderTabs();
 }
 
 void FingerprintWindow::addStep(int after)

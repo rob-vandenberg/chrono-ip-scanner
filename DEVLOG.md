@@ -449,3 +449,16 @@ above the buttons (was 23), Restore Defaults at the left under the section, 6 be
 pixels (was 122); measured at 100% and 200% in every section. README text and its two Settings pictures. Tests:
 test_fingerprint (two new), test_settings_window (two new; frames at 105% and 125%), test_fingerprint_settings (one
 new). Reviewers: one round, nothing real.
+
+## 2 December 2026: Default ports for fingerprints, the service window reordered (1.1.65)
+
+Changelist Y. A fingerprint has Default ports: lines of ports with their protocol, as a service has (the owner: "in
+a way a fingerprint is a service with a conversation"); the 19 predefined ones carry theirs (DirectAdmin 2222, Emby
+and Jellyfin 8096 and 8920, ...); files carry them, wrong ports in a file are left out, and a list stored by 1.1.64
+(no "ports" at all) gets them while one the person emptied stays empty. The service window reads Group, Name,
+Service type, Ports, In profiles; choosing a type fills its default ports while the lines are empty or hold only
+what the program filled in, keeps a protocol the person chose, and a type without default ports takes back what was
+filled. Tab follows the order, also after + and ×. The port lines are one shared editor (port_lines_editor) with
+small square framed buttons, also for the fingerprint window's steps. Tests: test_fingerprint, test_fingerprint_settings
+(three new). Reviewers: three rounds; fixed: upgraded lists without default ports, wrong ports in files, filled
+ports kept after switching to Generic, cleared ports coming back, a chosen protocol replaced; round 3 nothing real.

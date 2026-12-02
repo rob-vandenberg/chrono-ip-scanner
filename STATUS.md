@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.1.64.
+Version 1.1.65.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -36,5 +36,7 @@ Jellyfin, Nextcloud, Node-RED and Proxmox VE come with the program.
 From 1.1.64 19 fingerprints come with the program (Nextcloud and ownCloud, Jellyfin and Emby told apart), the
 Fingerprints section exports and imports them, every dropdown opens below its box, and the Settings window follows
 the spacing standard (18 pixels beside the sidebar, 24 above the buttons, Restore Defaults at the left).
+From 1.1.65 every fingerprint has default ports, which fill a new service's ports when it takes that type; the
+service window reads Group, Name, Service type, Ports, with Tab in that order and small square [+] and [×] buttons.
 The application requirements in Part A are the finished version of 30 November 2026; the Help menu and the About box
 follow them (D-005).

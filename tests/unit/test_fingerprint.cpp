@@ -34,9 +34,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_fingerprint.cpp 1.1.64
+// test_fingerprint.cpp 1.1.65
 
 // --- Version history ----------------------------------------------------
+// v1.1.65: Default ports in JSON and on every predefined fingerprint
 // v1.1.64: 19 fingerprints, Nextcloud and ownCloud apart, the fingerprints file
 // v1.1.63: The predefined fingerprints
 // v1.1.62: Files carry the fingerprints their services use
@@ -217,6 +218,36 @@ private slots:
         const Fingerprint one = fingerprint({{Command::Send, "HELO"}, {Command::Or, {}}, {Command::Accept, "a"},
                                              {Command::Reject, "b"}, {Command::Wait, "5"}, {Command::Get, "/x"}});
         QCOMPARE(fingerprintsFromJson(fingerprintsToJson({one})), QList<Fingerprint>({one}));
+        // Default ports, with their protocols.
+        Fingerprint ported = one;
+        ported.ports = {{.ports = "8096, 8920", .protocol = ServiceProtocol::Tcp}, {.ports = "7359", .protocol = ServiceProtocol::Udp}};
+        QCOMPARE(fingerprintsFromJson(fingerprintsToJson({ported})), QList<Fingerprint>({ported}));
+        for (const Fingerprint& each : predefinedFingerprints()) {
+            QVERIFY2(!each.ports.isEmpty() && !each.ports.first().ports.isEmpty(), qPrintable(each.name));
+        }
+        // Wrong ports in a file are left out.
+        QJsonArray bad = fingerprintsToJson({ported});
+        QJsonObject first = bad.at(0).toObject();
+        first.insert(QStringLiteral("ports"), QJsonArray{QJsonObject{{"ports", "70000"}, {"protocol", "TCP"}}});
+        bad.replace(0, first);
+        QVERIFY(fingerprintsFromJson(bad).first().ports.isEmpty());
+        // A predefined fingerprint stored by 1.1.64, without "ports", takes them; one the person emptied stays empty.
+        ServiceList stored = predefinedServiceList();
+        for (Fingerprint& each : stored.fingerprints) {
+            each.ports.clear();
+        }
+        QJsonObject storedJson = serviceListToJson(stored);
+        const std::optional<ServiceList> emptied = serviceListFromJson(storedJson, nullptr, false);
+        QVERIFY(emptied->fingerprint(QStringLiteral("directadmin"))->ports.isEmpty());
+        QJsonArray former = storedJson.value(QStringLiteral("fingerprints")).toArray();
+        for (qsizetype at = 0; at < former.size(); ++at) {
+            QJsonObject each = former.at(at).toObject();
+            each.remove(QStringLiteral("ports"));
+            former.replace(at, each);
+        }
+        storedJson.insert(QStringLiteral("fingerprints"), former);
+        const std::optional<ServiceList> upgraded = serviceListFromJson(storedJson, nullptr, false);
+        QCOMPARE(upgraded->fingerprint(QStringLiteral("directadmin"))->ports.first().ports, QStringLiteral("2222"));
         // A command this version does not know leaves the fingerprint out.
         QJsonArray json = fingerprintsToJson({one});
         QJsonObject object = json.at(0).toObject();

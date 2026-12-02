@@ -30,9 +30,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_editor.cpp 1.1.61
+// service_editor.cpp 1.1.65
 
 // --- Version history ----------------------------------------------------
+// v1.1.65: Group, Name, Service type, Ports; a type fills its default ports; the tab order; the port lines shared
 // v1.1.61: Service type lists the fingerprints after the types
 // v1.0.48: No red line for an empty Ports field: the window's OK waits
 // v1.0.35: Initial release
@@ -41,15 +42,9 @@ namespace chrono_ip_scanner {
 
 namespace {
 
-constexpr ServiceProtocol protocols[] = {ServiceProtocol::Tcp, ServiceProtocol::Udp, ServiceProtocol::TcpAndUdp};
-
-QToolButton* smallButton(const QString& text, const QString& tip)
+bool noPorts(const QList<PortLine>& lines)
 {
-    auto* button = new QToolButton;
-    button->setText(text);
-    button->setToolTip(tip);
-    button->setAutoRaise(true);
-    return button;
+    return std::all_of(lines.cbegin(), lines.cend(), [](const PortLine& line) { return line.ports.trimmed().isEmpty(); });
 }
 
 } // namespace
@@ -59,15 +54,13 @@ ServiceEditor::ServiceEditor(QWidget* parent)
     , m_name(new QLineEdit)
     , m_group(new QComboBox)
     , m_type(new QComboBox)
-    , m_linesHolder(new QWidget)
+    , m_ports(new PortLinesEditor)
     , m_problem(new QLabel)
 {
     m_name->setObjectName(QStringLiteral("name"));
     m_group->setObjectName(QStringLiteral("group"));
     m_type->setObjectName(QStringLiteral("type"));
     m_problem->setObjectName(QStringLiteral("problem"));
-    auto* holder = new QVBoxLayout(m_linesHolder);
-    holder->setContentsMargins(0, 0, 0, 0);
     m_type->setToolTip(tr("How the service is asked, on whatever port: Generic only checks whether something "
                           "answers"));
     m_problem->setWordWrap(true);
@@ -77,10 +70,11 @@ ServiceEditor::ServiceEditor(QWidget* parent)
 
     auto* form = new QFormLayout(this);
     form->setContentsMargins(0, 0, 0, 0);
-    form->addRow(tr("Name:"), m_name);
+    // Top to bottom as Tab goes (the owner, 2 December 2026): the type before the ports it fills.
     form->addRow(tr("Group:"), m_group);
-    form->addRow(tr("Ports:"), m_linesHolder);
+    form->addRow(tr("Name:"), m_name);
     form->addRow(tr("Service type:"), m_type);
+    form->addRow(tr("Ports:"), m_ports);
     form->addRow(QString(), m_problem);
 
     connect(m_name, &QLineEdit::textEdited, this, [this](const QString& text) {
@@ -96,6 +90,48 @@ ServiceEditor::ServiceEditor(QWidget* parent)
         setType(m_type->currentData().toString());
         changed();
     });
+    connect(m_ports, &PortLinesEditor::portsTyped, this, [this](int line) {
+        takeLines();
+        if (line == 0) {
+            portsTyped();
+        }
+        changed();
+    });
+    connect(m_ports, &PortLinesEditor::protocolPicked, this, [this](int line) {
+        takeLines();
+        m_protocolChosen = m_protocolChosen || line == 0;
+        changed();
+    });
+    connect(m_ports, &PortLinesEditor::linesChanged, this, [this] {
+        takeLines();
+        orderTabs();
+        changed();
+    });
+}
+
+void ServiceEditor::takeLines()
+{
+    m_service.lines = m_ports->lines();
+}
+
+void ServiceEditor::setTabAfter(QWidget* next)
+{
+    m_after = next;
+    orderTabs();
+}
+
+void ServiceEditor::orderTabs()
+{
+    // The lines are made anew after + and ×, which puts them last for Tab: Group, Name, Service type, each line's
+    // ports, protocol and button, then what follows the editor.
+    QList<QWidget*> order{m_group, m_name, m_type};
+    order += m_ports->fields();
+    if (m_after != nullptr) {
+        order.append(m_after);
+    }
+    for (int at = 1; at < order.size(); ++at) {
+        setTabOrder(order.at(at - 1), order.at(at));
+    }
 }
 
 void ServiceEditor::fillGroups(const ServiceList& list)
@@ -110,8 +146,12 @@ void ServiceEditor::fillGroups(const ServiceList& list)
 void ServiceEditor::fillTypes(const ServiceList& list)
 {
     m_type->clear();
+    m_defaultPorts.clear();
     for (const ServiceType& type : serviceTypes()) {
         m_type->addItem(type.name, type.key);
+        if (type.port != 0) {
+            m_defaultPorts.insert(type.key, {{.ports = QString::number(type.port), .protocol = type.protocol}});
+        }
     }
     // The fingerprints (B10.6) after the types, by name; a service of one the list lost keeps it, named so.
     QList<Fingerprint> fingerprints = list.fingerprints;
@@ -123,6 +163,9 @@ void ServiceEditor::fillTypes(const ServiceList& list)
     }
     for (const Fingerprint& fingerprint : fingerprints) {
         m_type->addItem(fingerprint.name, fingerprintType(fingerprint.key));
+        if (!noPorts(fingerprint.ports)) {
+            m_defaultPorts.insert(fingerprintType(fingerprint.key), fingerprint.ports);
+        }
     }
     if (!fingerprintOfType(m_service.type).isEmpty() && m_type->findData(m_service.type) < 0) {
         m_type->addItem(typeName(m_service.type, list), m_service.type);
@@ -132,6 +175,7 @@ void ServiceEditor::fillTypes(const ServiceList& list)
 void ServiceEditor::showService(const ServiceEntry& service, const ServiceList& list)
 {
     m_service = service;
+    m_filled.clear();
     if (m_service.lines.isEmpty()) {
         m_service.lines.append({.ports = {}, .protocol = ServiceProtocol::Tcp});
     }
@@ -152,6 +196,7 @@ void ServiceEditor::showService(const ServiceEntry& service, const ServiceList& 
 void ServiceEditor::showNothing(const ServiceList& list)
 {
     m_service = {};
+    m_filled.clear();
     fillGroups(list);
     fillTypes(list);
     m_name->clear();
@@ -202,11 +247,30 @@ void ServiceEditor::setType(const QString& key)
 {
     m_service.type = key;
     m_type->setCurrentIndex(std::max(m_type->findData(key), 0));
+    // The type's default ports, while the person has typed none: what the program filled in may be replaced, what
+    // the person typed never (the owner, 2 December 2026).
+    const QList<PortLine> defaults = m_defaultPorts.value(key);
+    if (!defaults.isEmpty() && (noPorts(m_service.lines) || m_service.lines == m_filled)) {
+        m_service.lines = defaults;
+        // A protocol the person chose for the first line stays theirs.
+        if (m_protocolChosen && !m_ports->lines().isEmpty()) {
+            m_service.lines.first().protocol = m_ports->lines().first().protocol;
+        }
+        m_filled = m_service.lines;
+        buildLines();
+        return;
+    }
+    // A type without default ports takes back what the program filled in for the type before.
+    if (defaults.isEmpty() && !m_filled.isEmpty() && m_service.lines == m_filled) {
+        m_service.lines = {PortLine{}};
+        m_filled.clear();
+        buildLines();
+    }
     const ServiceType& type = serviceType(key);
     // A type comes with its usual protocol, unless the person chose the protocol.
     if (type.port != 0 && !m_protocolChosen && !m_service.lines.isEmpty()) {
         m_service.lines.first().protocol = type.protocol;
-        buildLines();
+        m_ports->setProtocol(0, type.protocol);
     }
 }
 
@@ -226,77 +290,15 @@ void ServiceEditor::portsTyped()
         if (!m_protocolChosen && type.port != 0 && m_service.lines.first().protocol != type.protocol) {
             m_service.lines.first().protocol = type.protocol;
             // Only the protocol changes: the field being typed in keeps the cursor.
-            if (auto* box = m_lines->findChild<QComboBox*>(QStringLiteral("protocol-0"))) {
-                box->setCurrentIndex(static_cast<int>(type.protocol));
-            }
+            m_ports->setProtocol(0, type.protocol);
         }
     }
 }
 
 void ServiceEditor::buildLines(int focusLine)
 {
-    // Never built again from inside one of its own fields: [+] and [x] wait until their click is done.
-    delete m_lines;
-    m_lines = new QWidget;
-    m_linesLayout = new QGridLayout(m_lines);
-    m_linesLayout->setContentsMargins(0, 0, 0, 0);
-    m_linesLayout->setColumnStretch(0, 1);
-    QWidget* focused = nullptr;
-    for (int line = 0; line < m_service.lines.size(); ++line) {
-        auto* ports = new QLineEdit(m_service.lines.at(line).ports);
-        ports->setObjectName(QStringLiteral("ports-%1").arg(line));
-        ports->setPlaceholderText(QStringLiteral("22, 25, 8876-8889"));
-        connect(ports, &QLineEdit::textEdited, this, [this, line](const QString& text) {
-            m_service.lines[line].ports = text;
-            if (line == 0) {
-                portsTyped();
-            }
-            changed();
-        });
-        auto* protocol = new QComboBox;
-        protocol->setObjectName(QStringLiteral("protocol-%1").arg(line));
-        for (const ServiceProtocol each : protocols) {
-            protocol->addItem(protocolText(each));
-        }
-        protocol->setCurrentIndex(static_cast<int>(m_service.lines.at(line).protocol));
-        connect(protocol, &QComboBox::activated, this, [this, line](int index) {
-            m_service.lines[line].protocol = protocols[index];
-            if (line == 0) {
-                m_protocolChosen = true;
-            }
-            changed();
-        });
-        m_linesLayout->addWidget(ports, line, 0);
-        m_linesLayout->addWidget(protocol, line, 1);
-        if (line == 0) {
-            QToolButton* more = smallButton(QStringLiteral("+"), tr("Add a line of ports"));
-            connect(more, &QToolButton::clicked, this, [this] {
-                m_service.lines.append({.ports = {}, .protocol = ServiceProtocol::Tcp});
-                // After this click is done: the button is part of what is built again.
-                QTimer::singleShot(0, this, [this] { buildLines(static_cast<int>(m_service.lines.size()) - 1); });
-                changed();
-            });
-            m_linesLayout->addWidget(more, line, 2);
-        } else {
-            QToolButton* remove = smallButton(QStringLiteral("×"), tr("Remove this line of ports"));
-            connect(remove, &QToolButton::clicked, this, [this, line] {
-                m_service.lines.removeAt(line);
-                QTimer::singleShot(0, this, [this] { buildLines(); });
-                changed();
-            });
-            m_linesLayout->addWidget(remove, line, 3);
-        }
-        if (line == focusLine) {
-            focused = ports;
-        }
-    }
-    m_linesHolder->layout()->addWidget(m_lines);
-    if (isVisible()) {
-        m_lines->show();
-    }
-    if (focused != nullptr) {
-        focused->setFocus();
-    }
+    m_ports->setLines(m_service.lines, focusLine);
+    orderTabs();
 }
 
 } // namespace chrono_ip_scanner
