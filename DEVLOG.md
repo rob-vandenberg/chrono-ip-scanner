@@ -270,3 +270,11 @@ The service window got "In profiles:", every profile with a tick (All services t
 none); OK keeps the ticks with the service, and the list shows them at once. An empty Ports field no longer shows
 the red "Type one or more ports..." line: OK stays greyed until ports are typed; a wrong port still says what is
 wrong. Tests: test_service_settings, test_profile_settings, test_settings_window.
+
+## 2 December 2026: Profiles, Services, part 3 (1.0.49)
+
+Several rows are chosen at once (Ctrl and Shift, mouse and keyboard). Edit... is greyed then; Delete asks once for
+all the chosen services; Export services... writes only them, with their groups and without profiles, when more
+than one is chosen. Chosen services are dragged onto a group (the dragged picture 30% opaque, in service_drag.cpp)
+or moved with the right-click menu's "Move to group", which also has New, Edit and Delete. Keys: Ctrl+N, Ctrl+Shift+N
+and Ctrl+G, Enter, Delete and Space. Tests: test_service_settings, test_profile_settings, test_settings_window.

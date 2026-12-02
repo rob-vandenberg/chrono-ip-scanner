@@ -21,12 +21,14 @@
 #include "settings/program_scale.h"
 #include "settings/scan_setup_draft.h"
 #include "settings/service_actions.h"
+#include "settings/service_drag.h"
 #include "settings/settings_section_registry.h"
 #include "toolbar_icon.h"
 
 #include <QApplication>
 #include <QComboBox>
 #include <QDir>
+#include <QDrag>
 #include <QFile>
 #include <QFileDialog>
 #include <QEvent>
@@ -44,8 +46,10 @@
 #include <QPainter>
 #include <QPushButton>
 #include <QSaveFile>
+#include <QScrollBar>
 #include <QSet>
 #include <QSettings>
+#include <QShortcut>
 #include <QStyledItemDelegate>
 #include <QToolButton>
 #include <QToolTip>
@@ -56,9 +60,11 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.0.47
+// section_profiles.cpp 1.0.49
 
 // --- Version history ----------------------------------------------------
+// v1.0.49: Several rows chosen; Delete, Export and Move to group for them; drag and drop onto a group; the
+//          right-click menu; Ctrl+N, Ctrl+Shift+N, Ctrl+G, Enter, Delete and Space
 // v1.0.47: Profiles, Services: the profile's menu, the three dots, New, Edit and Delete of the services below
 //          the grid; what Settings > Services did comes from ServiceActions
 // v1.0.46: Hide unused: a button in a header cell of its own, pressed in while the unused services are hidden
@@ -398,7 +404,11 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     moreMenu->addAction(tr("Save profile..."), this, &ProfilesSection::askSaveProfile);
     moreMenu->addAction(tr("Load profile..."), this, &ProfilesSection::askLoadProfile);
     moreMenu->addSeparator();
-    moreMenu->addAction(tr("Export services..."), m_actions, &ServiceActions::exportServices);
+    // With more than one service chosen, only those (the owner, 2 December 2026).
+    moreMenu->addAction(tr("Export services..."), this, [this] {
+        const QStringList chosen = chosenServices();
+        m_actions->exportServices(chosen.size() > 1 ? chosen : QStringList());
+    });
     moreMenu->addAction(tr("Import services..."), m_actions, &ServiceActions::importServices);
     moreMenu->addSeparator();
     moreMenu->addAction(tr("Restore predefined services..."), m_actions, &ServiceActions::restorePredefined);
@@ -438,7 +448,14 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     m_tree->sortByColumn(nameColumn, Qt::AscendingOrder);
     m_tree->setExpandsOnDoubleClick(false);
     // A click chooses the whole row: every row is read as one (the owner, 1 December 2026).
-    m_tree->setSelectionMode(QAbstractItemView::SingleSelection);
+    // Several rows at once, with the mouse and the keyboard, as in a file manager (the owner, 2 December 2026); the
+    // view's own dragging only keeps a chosen set together on a press, the drag itself is the section's.
+    m_tree->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    m_tree->setDragEnabled(true);
+    m_tree->setAcceptDrops(true);
+    m_tree->setDragDropMode(QAbstractItemView::NoDragDrop);
+    m_tree->viewport()->setAcceptDrops(true);
+    m_tree->setContextMenuPolicy(Qt::CustomContextMenu);
     m_tree->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_tree->setAllColumnsShowFocus(true);
     auto* delegate = new SomeTickedDelegate(m_tree);
@@ -474,7 +491,39 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     connect(m_edit, &QPushButton::clicked, this, &ProfilesSection::editChosen);
     connect(m_remove, &QPushButton::clicked, this, &ProfilesSection::deleteChosen);
     connect(m_tree, &QTreeWidget::currentItemChanged, this, &ProfilesSection::showButtons);
+    connect(m_tree, &QTreeWidget::itemSelectionChanged, this, &ProfilesSection::showButtons);
+    connect(m_tree, &QWidget::customContextMenuRequested, this, &ProfilesSection::showRowMenu);
+    // Keys for the services, wherever the focus is in the section (the owner, 2 December 2026).
+    const auto shortcut = [this](const QKeySequence& keys, auto act) {
+        auto* each = new QShortcut(keys, this);
+        each->setContext(Qt::WidgetWithChildrenShortcut);
+        connect(each, &QShortcut::activated, this, act);
+    };
+    shortcut(QKeySequence(Qt::CTRL | Qt::Key_N), [this] { m_actions->newService(chosenGroup()); });
+    shortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_N), [this] { m_actions->newGroup(); });
+    shortcut(QKeySequence(Qt::CTRL | Qt::Key_G), [this] { m_actions->newGroup(); });
     connect(m_actions, &ServiceActions::choose, this, [this](const QString& key) { chooseRow(key, true); });
+    m_dragScrollTimer.setInterval(50);
+    connect(&m_dragScrollTimer, &QTimer::timeout, this, [this] {
+        if (m_dragScroll == 0) {
+            m_dragScrollTimer.stop();
+            return;
+        }
+        QScrollBar* bar = m_tree->verticalScrollBar();
+        bar->setValue(bar->value() + m_dragScroll * bar->singleStep());
+    });
+    connect(m_actions, &ServiceActions::chooseSeveral, this, [this](const QStringList& keys) {
+        if (keys.isEmpty()) {
+            return;
+        }
+        chooseRow(keys.first(), true);
+        for (QTreeWidgetItemIterator each(m_tree); *each != nullptr; ++each) {
+            if (keys.contains((*each)->data(0, keyRole).toString())) {
+                (*each)->setHidden(false);
+                (*each)->setSelected(true);
+            }
+        }
+    });
     connect(m_actions, &ServiceActions::message, this, [this](const QString& text) {
         m_message->setText(text);
         m_message->setVisible(!text.isEmpty());
@@ -559,7 +608,13 @@ void ProfilesSection::connectList()
     });
     // Only the person opens and closes groups for good; a search does it only while it lasts.
     connect(m_tree, &QTreeWidget::itemExpanded, this, [this](QTreeWidgetItem* item) { rememberGroup(item, true); });
-    connect(m_tree, &QTreeWidget::itemCollapsed, this, [this](QTreeWidgetItem* item) { rememberGroup(item, false); });
+    connect(m_tree, &QTreeWidget::itemCollapsed, this, [this](QTreeWidgetItem* item) {
+        // What is folded away is no longer chosen: Delete and Export act only on what the person sees.
+        for (int child = 0; child < item->childCount(); ++child) {
+            item->child(child)->setSelected(false);
+        }
+        rememberGroup(item, false);
+    });
     // The icon as large as the scale draws it; the columns start out as wide as their values again.
     whenScaled(this, [this] {
         const int side = style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, this);
@@ -590,6 +645,12 @@ void ProfilesSection::connectList()
 
 bool ProfilesSection::eventFilter(QObject* watched, QEvent* event)
 {
+    if (watched == m_tree && event->type() == QEvent::KeyPress && keyPressed(static_cast<QKeyEvent*>(event))) {
+        return true;
+    }
+    if (dragged(watched, event)) {
+        return true;
+    }
     // The columns as wide as their values once the list has its width; after that they keep their shares.
     if (watched == m_tree->viewport() && event->type() == QEvent::Resize) {
         if (m_columnsFitted) {
@@ -877,6 +938,9 @@ void ProfilesSection::search(const QString& text)
         QTreeWidgetItem* top = m_tree->topLevelItem(at);
         if (top->childCount() == 0) {
             top->setHidden((!wanted.isEmpty() && !matches(top)) || !used(top));
+            if (top->isHidden()) {
+                top->setSelected(false);
+            }
             continue;
         }
         const bool groupMatches = top->text(0).contains(wanted, Qt::CaseInsensitive);
@@ -885,9 +949,16 @@ void ProfilesSection::search(const QString& text)
             QTreeWidgetItem* item = top->child(child);
             const bool shown = (wanted.isEmpty() || groupMatches || matches(item)) && used(item);
             item->setHidden(!shown);
+            // A row out of sight is no longer chosen: Delete and Export act only on what the person sees.
+            if (!shown) {
+                item->setSelected(false);
+            }
             anyShown = anyShown || shown;
         }
         top->setHidden(!anyShown);
+        if (!anyShown) {
+            top->setSelected(false);
+        }
         if (!wanted.isEmpty()) {
             m_searching = true;
             top->setExpanded(anyShown);
@@ -1113,11 +1184,171 @@ void ProfilesSection::showButtons()
     const bool fixed = profile == nullptr || profile->isDefault() || profile->isAllServices();
     m_renameProfile->setEnabled(!fixed);
     m_deleteProfile->setEnabled(!fixed);
-    // Edit and Delete act on a service or a group, never on the Windows resources.
+    // Edit and Delete act on a service or a group, never on the Windows resources; Edit on one row only.
     const QString key = chosenKey();
     const bool onSomething = !key.isEmpty() && !key.startsWith(QLatin1Char('#'));
-    m_edit->setEnabled(onSomething);
-    m_remove->setEnabled(onSomething);
+    const bool several = m_tree->selectedItems().size() > 1;
+    m_edit->setEnabled(onSomething && !several);
+    m_remove->setEnabled(several ? !chosenServices().isEmpty() : onSomething);
+}
+
+QStringList ProfilesSection::chosenServices() const
+{
+    QStringList keys;
+    for (const QTreeWidgetItem* item : m_tree->selectedItems()) {
+        const QString key = item->data(0, keyRole).toString();
+        if (!item->data(0, groupRole).toBool() && !key.isEmpty() && !key.startsWith(QLatin1Char('#'))) {
+            keys.append(key);
+        }
+    }
+    return keys;
+}
+
+void ProfilesSection::showRowMenu(const QPoint& at)
+{
+    QMenu menu(this);
+    QMenu* fresh = menu.addMenu(tr("New"));
+    fresh->addAction(tr("Service..."), this, [this] { m_actions->newService(chosenGroup()); });
+    fresh->addAction(tr("Group..."), m_actions, &ServiceActions::newGroup);
+    menu.addAction(tr("Edit..."), this, &ProfilesSection::editChosen)->setEnabled(m_edit->isEnabled());
+    menu.addAction(tr("Delete"), this, &ProfilesSection::deleteChosen)->setEnabled(m_remove->isEnabled());
+    const QStringList services = chosenServices();
+    QMenu* move = menu.addMenu(tr("Move to group"));
+    move->setEnabled(!services.isEmpty());
+    for (const ServiceGroupEntry& group : m_draft->services().sortedGroups()) {
+        // "R&D" stays "R&D", not a shortcut letter.
+        move->addAction(QString(group.name).replace(QLatin1Char('&'), QStringLiteral("&&")), this,
+                        [this, services, key = group.key] { m_actions->moveServices(services, key); });
+    }
+    move->addSeparator();
+    move->addAction(tr("(No group)"), this, [this, services] { m_actions->moveServices(services, {}); });
+    menu.exec(m_tree->viewport()->mapToGlobal(at));
+}
+
+QString ProfilesSection::groupAt(const QPoint& at) const
+{
+    // A drop on a group's row, or on one of its services, goes into that group; never into the Windows resources.
+    const QTreeWidgetItem* item = m_tree->itemAt(at);
+    if (item != nullptr && item->parent() != nullptr) {
+        item = item->parent();
+    }
+    if (item == nullptr || !item->data(0, groupRole).toBool()) {
+        return {};
+    }
+    const QString key = item->data(0, keyRole).toString();
+    return key.startsWith(QLatin1Char('#')) ? QString() : key;
+}
+
+bool ProfilesSection::keyPressed(QKeyEvent* key)
+{
+    switch (key->key()) {
+    case Qt::Key_Return:
+    case Qt::Key_Enter:
+        editChosen();
+        return true;
+    case Qt::Key_Delete:
+        deleteChosen();
+        return true;
+    case Qt::Key_Space: {
+        // Every chosen service to the opposite of the current row's tick, so none ends up mixed; a group keeps its
+        // round of three steps (B10.3.2).
+        QTreeWidgetItem* current = m_tree->currentItem();
+        const QStringList services = chosenServices();
+        if (current == nullptr || current->data(0, groupRole).toBool() || services.size() < 2) {
+            return false;
+        }
+        const Qt::CheckState next = current->checkState(0) == Qt::Checked ? Qt::Unchecked : Qt::Checked;
+        for (QTreeWidgetItem* item : m_tree->selectedItems()) {
+            if (services.contains(item->data(0, keyRole).toString()) && (item->flags() & Qt::ItemIsEnabled)) {
+                item->setCheckState(0, next);
+            }
+        }
+        return true;
+    }
+    default:
+        return false;
+    }
+}
+
+bool ProfilesSection::dragged(QObject* watched, QEvent* event)
+{
+    if (watched != m_tree->viewport()) {
+        return false;
+    }
+    switch (event->type()) {
+    case QEvent::MouseButtonPress: {
+        // A drag starts on any service, in one motion as in a file manager: the press chooses it if it was not.
+        auto* mouse = static_cast<QMouseEvent*>(event);
+        const QTreeWidgetItem* item = m_tree->itemAt(mouse->position().toPoint());
+        const bool onService = item != nullptr && !item->data(0, groupRole).toBool()
+                               && !item->data(0, keyRole).toString().startsWith(QLatin1Char('#'));
+        m_dragFrom = mouse->button() == Qt::LeftButton && onService ? mouse->position().toPoint() : QPoint(-1, -1);
+        return false;
+    }
+    case QEvent::MouseMove: {
+        auto* mouse = static_cast<QMouseEvent*>(event);
+        if (m_dragFrom.x() < 0 || !(mouse->buttons() & Qt::LeftButton)
+            || (mouse->position().toPoint() - m_dragFrom).manhattanLength() < QApplication::startDragDistance()) {
+            return m_dragFrom.x() >= 0 && (mouse->buttons() & Qt::LeftButton);
+        }
+        m_dragFrom = QPoint(-1, -1);
+        const QStringList services = chosenServices();
+        QList<QTreeWidgetItem*> rows;
+        for (QTreeWidgetItem* item : m_tree->selectedItems()) {
+            if (services.contains(item->data(0, keyRole).toString())) {
+                rows.append(item);
+            }
+        }
+        auto* drag = new QDrag(m_tree);
+        drag->setMimeData(service_drag::mimeData(services));
+        drag->setPixmap(service_drag::picture(m_tree, rows));
+        drag->exec(Qt::MoveAction);
+        return true;
+    }
+    case QEvent::DragEnter:
+    case QEvent::DragMove: {
+        auto* drag = static_cast<QDragMoveEvent*>(event);
+        // Near the top or the bottom edge the list scrolls, so a group out of sight is reached.
+        const int edge = m_tree->fontMetrics().height() * 3 / 2;
+        const int y = drag->position().toPoint().y();
+        m_dragScroll = y < edge ? -1 : (y > m_tree->viewport()->height() - edge ? 1 : 0);
+        if (m_dragScroll != 0 && !m_dragScrollTimer.isActive()) {
+            m_dragScrollTimer.start();
+        }
+        // A drag of services is always taken in, or the list would hear nothing more of it; whether it may drop is
+        // decided at each place.
+        const bool services = !service_drag::keys(drag->mimeData()).isEmpty();
+        const bool fits = services && !groupAt(drag->position().toPoint()).isEmpty();
+        if (event->type() == QEvent::DragEnter && services) {
+            drag->acceptProposedAction();
+        } else if (fits) {
+            drag->acceptProposedAction();
+        } else {
+            drag->ignore();
+        }
+        return true;
+    }
+    case QEvent::DragLeave:
+        m_dragScroll = 0;
+        return true;
+    case QEvent::Drop: {
+        m_dragScroll = 0;
+        auto* drop = static_cast<QDropEvent*>(event);
+        const QStringList keys = service_drag::keys(drop->mimeData());
+        const QString group = groupAt(drop->position().toPoint());
+        if (keys.isEmpty() || group.isEmpty()) {
+            drop->ignore();
+            return true;
+        }
+        drop->acceptProposedAction();
+        // After the drop is over: the list is built again.
+        QMetaObject::invokeMethod(this, [this, keys, group] { m_actions->moveServices(keys, group); },
+                                  Qt::QueuedConnection);
+        return true;
+    }
+    default:
+        return false;
+    }
 }
 
 QString ProfilesSection::chosenKey() const
@@ -1148,6 +1379,9 @@ QString ProfilesSection::chosenGroup() const
 
 void ProfilesSection::editChosen()
 {
+    if (m_tree->selectedItems().size() > 1) {
+        return;
+    }
     const QString key = chosenKey();
     if (key.isEmpty() || key.startsWith(QLatin1Char('#'))) {
         return;
@@ -1161,6 +1395,10 @@ void ProfilesSection::editChosen()
 
 void ProfilesSection::deleteChosen()
 {
+    if (m_tree->selectedItems().size() > 1) {
+        m_actions->deleteServices(chosenServices());
+        return;
+    }
     const QString key = chosenKey();
     if (key.isEmpty() || key.startsWith(QLatin1Char('#'))) {
         return;

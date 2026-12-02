@@ -22,6 +22,7 @@
 #include "settings/appearance.h"
 #include "settings/section_profiles.h"
 #include "settings/service_actions.h"
+#include "settings/service_drag.h"
 #include "settings/service_window.h"
 #include "settings/settings_section_registry.h"
 #include "settings/settings_window.h"
@@ -48,9 +49,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.0.48
+// test_service_settings.cpp 1.0.49
 
 // --- Version history ----------------------------------------------------
+// v1.0.49: Several rows, Move to group, Export of a choice, the dragged picture, keys
 // v1.0.48: In profiles: in the service window; no red line for empty ports
 // v1.0.47: The services in Profiles, Services: the service window, groups, Export, Import and the predefined list
 // v1.0.41: The profiles a service is ticked in
@@ -156,6 +158,10 @@ private slots:
     void a_new_service_and_group_show_also_while_hide_unused_is_pushed_in();
     void a_service_is_deleted_after_asking();
     void in_profiles_shows_the_ticks_and_ok_keeps_them();
+    void several_rows_grey_edit_and_delete_asks_once();
+    void chosen_services_move_to_a_group_and_export_alone();
+    void the_dragged_picture_is_30_percent_opaque();
+    void keys_in_the_list();
     void an_empty_ports_field_shows_no_red_line_a_wrong_port_does();
     void a_group_with_services_stays_and_an_empty_one_is_deleted_after_asking();
     void groups_are_added_renamed_and_brought_back();
@@ -598,6 +604,132 @@ void TestServiceSettings::an_empty_ports_field_shows_no_red_line_a_wrong_port_do
     });
     section(window)->serviceActions()->newService({});
     QCOMPARE(shown, QList<bool>({false, false, true, true}));
+}
+
+void TestServiceSettings::several_rows_grey_edit_and_delete_asks_once()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    QTreeWidget* view = tree(window);
+    view->setCurrentItem(find(view, QStringLiteral("MySQL")));
+    find(view, QStringLiteral("Redis"))->setSelected(true);
+    find(view, QStringLiteral("Redis"))->setCheckState(0, Qt::Checked);
+    QPushButton* edit = nullptr;
+    for (QPushButton* each : section(window)->findChildren<QPushButton*>()) {
+        if (each->text() == QStringLiteral("Edit...")) {
+            edit = each;
+        }
+    }
+    QVERIFY(!edit->isEnabled());
+    QString asked;
+    inNext<QMessageBox>([&asked](QMessageBox* box) {
+        asked = box->text();
+        box->button(QMessageBox::Yes)->click();
+    });
+    section(window)->deleteChosen();
+    QVERIFY(asked.contains(QStringLiteral("2 chosen services")));
+    QVERIFY(asked.contains(QStringLiteral("1 of them is ticked")));
+    // A chosen row hidden by Search is no longer chosen.
+    view->setCurrentItem(find(view, QStringLiteral("IMAP")));
+    find(view, QStringLiteral("POP3"))->setSelected(true);
+    section(window)->findChild<QLineEdit*>()->setText(QStringLiteral("imap"));
+    QVERIFY(!find(view, QStringLiteral("POP3"))->isSelected());
+    // So is a chosen row in a group that is closed.
+    section(window)->findChild<QLineEdit*>()->clear();
+    view->setCurrentItem(find(view, QStringLiteral("LDAP")));
+    find(view, QStringLiteral("Directory"))->setExpanded(false);
+    QVERIFY(!find(view, QStringLiteral("LDAP"))->isSelected());
+    QVERIFY(find(view, QStringLiteral("MySQL")) == nullptr);
+    QVERIFY(find(view, QStringLiteral("Redis")) == nullptr);
+}
+
+void TestServiceSettings::chosen_services_move_to_a_group_and_export_alone()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    ServiceActions* actions = section(window)->serviceActions();
+    actions->moveServices({QStringLiteral("mysql"), QStringLiteral("redis")}, QStringLiteral("web"));
+    QCOMPARE(find(tree(window), QStringLiteral("MySQL"))->parent()->text(0), QStringLiteral("Web"));
+    QCOMPARE(find(tree(window), QStringLiteral("Redis"))->parent()->text(0), QStringLiteral("Web"));
+    // Both stay chosen.
+    QCOMPARE(tree(window)->selectedItems().size(), 2);
+    const QString path = m_folder->filePath(QStringLiteral("two.json"));
+    QCOMPARE(actions->exportTo(path, {QStringLiteral("mysql"), QStringLiteral("ssh")}), QString());
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const auto read = readScanSetupFile(file.readAll(), nullptr);
+    QVERIFY(read.has_value());
+    QCOMPARE(read->services.services.size(), 2);
+    QCOMPARE(read->services.groups.size(), 2);
+    QVERIFY(read->profiles.isEmpty());
+}
+
+void TestServiceSettings::the_dragged_picture_is_30_percent_opaque()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.showSection(settings_sections::profiles);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTreeWidgetItem* mysql = find(tree(window), QStringLiteral("MySQL"));
+    const QImage picture = service_drag::picture(tree(window), {mysql}).toImage();
+    QVERIFY(!picture.isNull());
+    // The list's background drawn at 30%: no point more opaque than that.
+    int most = 0;
+    for (int y = 0; y < picture.height(); ++y) {
+        for (int x = 0; x < picture.width(); ++x) {
+            most = std::max(most, qAlpha(picture.pixel(x, y)));
+        }
+    }
+    QVERIFY(most > 60 && most < 95);
+}
+
+void TestServiceSettings::keys_in_the_list()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.showSection(settings_sections::profiles);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    window.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    QTreeWidget* view = tree(window);
+    view->setFocus();
+    // Space: both chosen services to the opposite of the current row's tick.
+    view->setCurrentItem(find(view, QStringLiteral("MySQL")));
+    find(view, QStringLiteral("Redis"))->setSelected(true);
+    QTest::keyClick(view, Qt::Key_Space);
+    QCOMPARE(find(view, QStringLiteral("MySQL"))->checkState(0), Qt::Checked);
+    QCOMPARE(find(view, QStringLiteral("Redis"))->checkState(0), Qt::Checked);
+    // Enter: the service's window; the Settings window stays.
+    view->setCurrentItem(find(view, QStringLiteral("SSH")));
+    QString opened;
+    inNext<ServiceWindow>([&opened](ServiceWindow* edit) {
+        opened = fieldOf(edit, QStringLiteral("name"))->text();
+        edit->reject();
+    });
+    QTest::keyClick(view, Qt::Key_Return);
+    QCOMPARE(opened, QStringLiteral("SSH"));
+    QVERIFY(window.isVisible());
+    // Delete: asks first.
+    answerNext(QStringLiteral("No"));
+    QTest::keyClick(view, Qt::Key_Delete);
+    QVERIFY(find(view, QStringLiteral("SSH")) != nullptr);
+    // Ctrl+N: a new service; Ctrl+G: a new group.
+    bool newService = false;
+    inNext<ServiceWindow>([&newService](ServiceWindow* edit) {
+        newService = edit->windowTitle() == QStringLiteral("New service");
+        edit->reject();
+    });
+    // The test platform gives the window no focus back after a window over it closed, as a desktop does: given here.
+    window.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    view->setFocus();
+    // Through the window, as a real key press, so the section's shortcut hears it.
+    QTest::keyClick(window.windowHandle(), Qt::Key_N, Qt::ControlModifier);
+    QVERIFY(newService);
+    window.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    view->setFocus();
+    nameNext(QStringLiteral("Lab"));
+    QTest::keyClick(window.windowHandle(), Qt::Key_G, Qt::ControlModifier);
+    QVERIFY(find(view, QStringLiteral("Lab")) != nullptr);
 }
 
 QTEST_MAIN(TestServiceSettings)

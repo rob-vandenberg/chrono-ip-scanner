@@ -25,6 +25,7 @@
 #include <QFileDialog>
 #include <QHash>
 #include <QInputDialog>
+#include <QJsonArray>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
@@ -33,9 +34,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_actions.cpp 1.0.48
+// service_actions.cpp 1.0.49
 
 // --- Version history ----------------------------------------------------
+// v1.0.49: Several services deleted, moved and exported at once
 // v1.0.48: The profiles ticked in the service window are kept with the service
 // v1.0.47: Initial release: what Settings > Services did, for the section Profiles, Services
 
@@ -136,6 +138,50 @@ void ServiceActions::deleteService(const QString& key)
     m_draft.setServices(list);
 }
 
+void ServiceActions::deleteServices(const QStringList& keys)
+{
+    if (keys.size() == 1) {
+        deleteService(keys.first());
+        return;
+    }
+    if (keys.isEmpty()) {
+        return;
+    }
+    // As for one service: the question says how many of them a profile ticks (B10.4.2).
+    const auto ticked = std::count_if(keys.cbegin(), keys.cend(),
+                                      [this](const QString& key) { return m_draft.setup().profilesUsing(key) > 0; });
+    QString text = tr("Delete the %1 chosen services?").arg(keys.size());
+    if (ticked > 0) {
+        text += QLatin1Char(' ') + (ticked == 1 ? tr("1 of them is ticked in a profile.")
+                                                : tr("%1 of them are ticked in profiles.").arg(ticked));
+    }
+    if (QMessageBox::question(m_parent, tr("Delete services"), text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+        != QMessageBox::Yes) {
+        return;
+    }
+    ServiceList list = m_draft.services();
+    list.services.removeIf([&keys](const ServiceEntry& each) { return keys.contains(each.key); });
+    m_draft.setServices(list);
+}
+
+void ServiceActions::moveServices(const QStringList& keys, const QString& group)
+{
+    ServiceList list = m_draft.services();
+    bool moved = false;
+    for (ServiceEntry& each : list.services) {
+        if (keys.contains(each.key) && each.group != group) {
+            each.group = group;
+            moved = true;
+        }
+    }
+    if (!moved) {
+        return;
+    }
+    m_draft.setServices(list);
+    // The moved services stay chosen together, for whatever comes next.
+    emit chooseSeveral(keys);
+}
+
 void ServiceActions::newGroup()
 {
     bool ok = false;
@@ -225,14 +271,22 @@ void ServiceActions::deleteGroup(const QString& key)
     m_draft.setServices(list);
 }
 
-QString ServiceActions::exportTo(const QString& path)
+QString ServiceActions::exportTo(const QString& path, const QStringList& only)
 {
+    // Only the chosen services: with their groups, without the profiles, which may tick others.
+    ServiceList list = m_draft.services();
+    if (!only.isEmpty()) {
+        list.services.removeIf([&only](const ServiceEntry& each) { return !only.contains(each.key); });
+        list.groups.removeIf([&list](const ServiceGroupEntry& group) { return list.servicesIn(group.key).isEmpty(); });
+    }
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly)
-        || file.write(scanSetupFile(m_draft.services(), profilesToJson(m_draft.profiles()))) < 0 || !file.commit()) {
+        || file.write(scanSetupFile(list, only.isEmpty() ? profilesToJson(m_draft.profiles()) : QJsonArray()))
+               < 0
+        || !file.commit()) {
         return tr("The file %1 could not be written: %2").arg(QDir::toNativeSeparators(path), file.errorString());
     }
-    const qsizetype exported = m_draft.services().services.size();
+    const qsizetype exported = list.services.size();
     emit message(exported == 1 ? tr("1 service exported.") : tr("%1 services exported.").arg(exported));
     return {};
 }
@@ -270,14 +324,14 @@ QString ServiceActions::importFrom(const QString& path, Import how)
     return {};
 }
 
-void ServiceActions::exportServices()
+void ServiceActions::exportServices(const QStringList& only)
 {
     const QString path = QFileDialog::getSaveFileName(m_parent, tr("Export services"),
                                                       QDir::home().filePath(proposedName), tr("JSON files (*.json)"));
     if (path.isEmpty()) {
         return;
     }
-    if (const QString why = exportTo(path); !why.isEmpty()) {
+    if (const QString why = exportTo(path, only); !why.isEmpty()) {
         QMessageBox::warning(m_parent, tr("Export services"), why);
     }
 }

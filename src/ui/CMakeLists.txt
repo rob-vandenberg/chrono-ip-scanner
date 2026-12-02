@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 1.0.47
+# src/ui/CMakeLists.txt 1.0.49
 
 # --- Version history ----------------------------------------------------
+# v1.0.49: service_drag
 # v1.0.47: service_actions and service_window; section_services gone into Profiles, Services
 # v1.0.46: The eye icon of Hide unused
 # v1.0.44: The Expand/Collapse button gets the double-arrow icon
@@ -101,6 +102,8 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     settings/scan_setup_draft.h
     settings/service_actions.cpp
     settings/service_actions.h
+    settings/service_drag.cpp
+    settings/service_drag.h
     settings/service_editor.cpp
     settings/service_editor.h
     settings/service_window.cpp

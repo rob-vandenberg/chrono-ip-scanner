@@ -20,14 +20,17 @@
 #include "settings/settings_section.h"
 
 #include <QHash>
+#include <QPoint>
 #include <QSet>
+#include <QTimer>
 
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.h 1.0.47
+// section_profiles.h 1.0.49
 
 // --- Version history ----------------------------------------------------
+// v1.0.49: Several rows, the right-click menu, keys, drag and drop
 // v1.0.47: Profiles, Services: the services' New, Edit and Delete; serviceOpened gone
 // v1.0.46: Hide unused in the header
 // v1.0.43: Expand/Collapse in the header, groups remembered, columns the list's width, serviceOpened
@@ -37,6 +40,7 @@
 
 class QAction;
 class QComboBox;
+class QKeyEvent;
 class QLabel;
 class QLineEdit;
 class QPushButton;
@@ -97,6 +101,12 @@ private:
     bool chosenIsGroup() const;
     QString chosenGroup() const;
     void chooseRow(const QString& key, bool reveal);
+    // The chosen services, not their groups or the Windows resources.
+    QStringList chosenServices() const;
+    void showRowMenu(const QPoint& at);
+    QString groupAt(const QPoint& at) const;
+    bool keyPressed(QKeyEvent* key);
+    bool dragged(QObject* watched, QEvent* event);
     void fillChoice(const QString& select);
     void buildTree();
     void ticked();
@@ -135,6 +145,9 @@ private:
     QLabel* m_note;
     QLabel* m_message; // after an export or an import
     ServiceActions* m_actions;
+    QPoint m_dragFrom{-1, -1}; // where a drag of chosen services may start
+    int m_dragScroll = 0;      // -1 up, 1 down, 0 still: a drag near an edge of the list
+    QTimer m_dragScrollTimer;
     bool m_building = false;
     bool m_columnsFitted = false;
     bool m_fitting = false;

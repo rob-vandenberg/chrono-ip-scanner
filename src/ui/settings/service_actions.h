@@ -21,9 +21,10 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// service_actions.h 1.0.48
+// service_actions.h 1.0.49
 
 // --- Version history ----------------------------------------------------
+// v1.0.49: Several services deleted, moved and exported at once
 // v1.0.48: The profiles ticked in the service window
 // v1.0.47: Initial release: what Settings > Services did, for the section Profiles, Services
 
@@ -47,23 +48,30 @@ public:
     void newService(const QString& group);
     void editService(const QString& key);
     void deleteService(const QString& key);
+    // Several at once: one question for all (B10.3.1, item 10).
+    void deleteServices(const QStringList& keys);
+    // Into the group (empty: no group).
+    void moveServices(const QStringList& keys, const QString& group);
     void newGroup();
     // The predefined groups, each bringing back what the list misses of it.
     void fillPredefinedGroups(QMenu* menu);
     void renameGroup(const QString& key);
     // Refused while the group holds services (the owner, 2 December 2026).
     void deleteGroup(const QString& key);
-    void exportServices();
+    // Only these services when given, else the whole list.
+    void exportServices(const QStringList& only = {});
     void importServices();
     void restorePredefined();
     // For the tests: no file window.
-    QString exportTo(const QString& path);
+    QString exportTo(const QString& path, const QStringList& only = {});
     enum class Import { Add, Replace };
     QString importFrom(const QString& path, Import how);
 
 signals:
     // The row to show chosen after a change.
     void choose(const QString& key);
+    // Several rows to show chosen, after a move.
+    void chooseSeveral(const QStringList& keys);
     // A line for the person, after an export or an import.
     void message(const QString& text);
 
