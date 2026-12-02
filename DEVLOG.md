@@ -303,3 +303,13 @@ test_scan_profiles.
 The push scan read requirement items written with four numbers joined by dots in four code comments as a private
 word (they look like a network address) and refused the push. They are written "B10.3.1, item 10" now; the scan is
 unchanged.
+
+## 2 December 2026: layout of Profiles, Services (1.0.53)
+
+Changelist Q. The top row was taller than its buttons (the large three dots) and stood below the sidebar's top: the
+dots are now as wide as the list's scroll bar and as tall as the dropdown. The room above Restore Defaults, OK and
+Cancel moved out of the section into the window, so the sidebar ends on the New row; the buttons end where the Search
+field ends, with as much room below them. Closed, the pane is hidden with its handle, so the list runs to the Search
+field's edge; a strip right of the list opens it by dragging, a tab with a small triangle by a click
+(pane_splitter.cpp). Open, the handle is 8 pixels to the mouse and drawn as a grey band with dots. The three dots'
+menu opens to the left, inside the window. Tests: test_service_settings, test_settings_window, test_profile_settings.

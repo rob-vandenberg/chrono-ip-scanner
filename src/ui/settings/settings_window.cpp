@@ -23,6 +23,10 @@
 #include "version.h"
 #include "settings/settings_section_registry.h"
 
+#include "settings/program_scale.h"
+
+#include "settings/scaled_sizes.h"
+
 #include <QAbstractButton>
 #include <QDialogButtonBox>
 #include <QEvent>
@@ -33,6 +37,7 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QPushButton>
+#include <QStyle>
 #include <QResizeEvent>
 #include <QScreen>
 #include <QScrollArea>
@@ -41,9 +46,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.0.51
+// settings_window.cpp 1.0.53
 
 // --- Version history ----------------------------------------------------
+// v1.0.53: Room above the buttons; their right edge on the sections' right edge, as much room below
 // v1.0.51: Enter never presses OK; Esc asks first when something was changed
 // v1.0.47: Profiles and Services are one section: no link between them any more
 // v1.0.43: A double-click on a service in Profiles shows it in Services
@@ -100,7 +106,14 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
     bottom->addWidget(buttons);
     auto* layout = new QVBoxLayout(this);
     layout->addLayout(middle, 1);
+    // Room between the sections and the buttons; the buttons' right edge on the sections' right edge (the Search
+    // field's in Profiles, Services), and as much room below them as on their right (the owner, 2 December 2026).
+    addScaledSpacing(layout, QFontMetrics(programFontAtFullSize()).height());
     layout->addLayout(bottom);
+    whenScaled(this, [this, bottom] {
+        const int inset = style()->pixelMetric(QStyle::PM_LayoutRightMargin, nullptr, this);
+        bottom->setContentsMargins(0, 0, inset, inset);
+    });
 
     // Enter never presses a button of the window by itself (keyPressEvent): none, in the sections either, is drawn as
     // the one Enter presses.

@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 1.0.50
+# src/ui/CMakeLists.txt 1.0.53
 
 # --- Version history ----------------------------------------------------
+# v1.0.53: pane_splitter
 # v1.0.50: service_details
 # v1.0.49: service_drag
 # v1.0.47: service_actions and service_window; section_services gone into Profiles, Services
@@ -87,6 +88,8 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     settings/appearance.h
     settings/exact_font.cpp
     settings/exact_font.h
+    settings/pane_splitter.cpp
+    settings/pane_splitter.h
     settings/program_scale.cpp
     settings/program_scale.h
     settings/scaled_sizes.cpp

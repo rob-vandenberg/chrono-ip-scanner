@@ -446,7 +446,10 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       12. Search also finds every service whose ports or ranges hold a typed number: "8880" finds 8876-8889. What
           it shows is always services.
       13. An (i) button in the upper right corner opens and closes a pane right of the list, on a handle that drags
-          it wider or narrower and closes it when dragged past its least width. It starts closed, fairly narrow; open
+          it wider or narrower (8 pixels wide to the mouse, drawn as a narrow grey band with dots) and closes it when
+          dragged past its least width. Closed, the pane leaves the list to the Search field's right edge; right of
+          the list a strip dragged to the left opens it, and a narrow tab with a small left-pointing triangle in its
+          middle opens it when clicked. It starts closed, fairly narrow; open
           or closed and its width are kept in the settings file. It only shows, never changes: for a service its
           name in bold with its group, every port line with its protocol, its type with one line on what it does,
           and "In profiles:", each profile a link that shows that profile with the service still chosen; for a

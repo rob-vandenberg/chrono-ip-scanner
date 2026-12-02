@@ -20,6 +20,7 @@
 #include "service_list.h"
 #include "scan_profiles.h"
 #include "settings/appearance.h"
+#include "settings/pane_splitter.h"
 #include "settings/section_profiles.h"
 #include "settings/service_actions.h"
 #include "settings/service_drag.h"
@@ -50,9 +51,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.0.50
+// test_service_settings.cpp 1.0.53
 
 // --- Version history ----------------------------------------------------
+// v1.0.53: The layout lines up; the closed pane's strip and tab; the three dots' menu inside the window
 // v1.0.50: Search in port ranges; the info pane
 // v1.0.49: Several rows, Move to group, Export of a choice, the dragged picture, keys
 // v1.0.48: In profiles: in the service window; no red line for empty ports
@@ -166,6 +168,7 @@ private slots:
     void keys_in_the_list();
     void search_finds_a_number_inside_a_port_range();
     void the_info_pane_shows_the_chosen_row_and_is_remembered();
+    void the_layout_lines_up_and_the_closed_pane_opens_from_its_strip();
     void an_empty_ports_field_shows_no_red_line_a_wrong_port_does();
     void a_group_with_services_stays_and_an_empty_one_is_deleted_after_asking();
     void groups_are_added_renamed_and_brought_back();
@@ -798,7 +801,80 @@ void TestServiceSettings::the_info_pane_shows_the_chosen_row_and_is_remembered()
         split->setSizes({split->width(), 0});
         emit split->splitterMoved(split->width(), 1);
         QVERIFY(!m_settings->value(QStringLiteral("profiles/details-open")).toBool());
+        // Let go: the strip comes back.
+        QTest::mouseRelease(split->handle(1), Qt::LeftButton);
+        QTRY_VERIFY(section(window)->findChild<ClosedPaneStrip*>()->isVisible());
     }
+}
+
+void TestServiceSettings::the_layout_lines_up_and_the_closed_pane_opens_from_its_strip()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.showSection(settings_sections::profiles);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    ProfilesSection* profiles = section(window);
+    const auto place = [&window](const QWidget* widget) {
+        return QRect(widget->mapTo(&window, QPoint(0, 0)), widget->size());
+    };
+    const auto button = [&window](const QString& text) {
+        for (QPushButton* each : window.findChildren<QPushButton*>()) {
+            if (each->text() == text && each->isVisible()) {
+                return each;
+            }
+        }
+        return static_cast<QPushButton*>(nullptr);
+    };
+    const QRect sidebar = place(window.findChild<QListWidget*>());
+    const QRect search = place(profiles->findChild<QLineEdit*>());
+    const QRect cancel = place(button(QStringLiteral("Cancel")));
+    // The sidebar from the Profile: button's top to the New button's bottom (the owner, 2 December 2026).
+    QVERIFY(std::abs(sidebar.top() - place(button(QStringLiteral("Profile:"))).top()) <= 1);
+    QVERIFY(std::abs(sidebar.bottom() - place(button(QStringLiteral("New"))).bottom()) <= 1);
+    // Cancel and the list end where Search ends; as much room below the buttons as on their right.
+    QVERIFY(std::abs(cancel.right() - search.right()) <= 1);
+    QVERIFY(std::abs((window.height() - cancel.bottom()) - (window.width() - cancel.right())) <= 1);
+    QVERIFY(std::abs(place(tree(window)).right() - search.right()) <= 1);
+    // Closed: the strip right of the list; a click on its tab opens the pane.
+    auto* strip = profiles->findChild<ClosedPaneStrip*>();
+    auto* split = profiles->findChild<QSplitter*>();
+    QVERIFY(strip->isVisible());
+    QTest::mouseClick(strip, Qt::LeftButton, {}, QPoint(1, strip->height() / 2));
+    QTRY_VERIFY(split->sizes().value(1) > 0);
+    QVERIFY(!strip->isVisible());
+    // Closed again with (i); dragged from the strip, it opens to where it is let go.
+    for (QToolButton* each : profiles->findChildren<QToolButton*>()) {
+        if (each->toolTip() == QStringLiteral("Details")) {
+            each->click();
+        }
+    }
+    QTRY_VERIFY(strip->isVisible());
+    QTest::mousePress(strip, Qt::LeftButton, {}, QPoint(2, 5));
+    QTest::mouseMove(strip, QPoint(-60, 5));
+    // While the mouse is held, the strip stays: a hidden widget would get no more of the mouse.
+    QVERIFY(strip->isVisible());
+    QTest::mouseMove(strip, QPoint(-180, 5));
+    QTest::mouseRelease(strip, Qt::LeftButton, {}, QPoint(-180, 5));
+    QVERIFY(std::abs(split->sizes().value(1) - 180) <= 12);
+    QVERIFY(!strip->isVisible());
+    QVERIFY(m_settings->value(QStringLiteral("profiles/details-open")).toBool());
+    // The three dots' menu stays inside the window.
+    QRect menu;
+    QTimer::singleShot(50, [&menu] {
+        for (QWidget* each : QApplication::topLevelWidgets()) {
+            if (auto* open = qobject_cast<QMenu*>(each); open != nullptr && open->isVisible()) {
+                menu = open->geometry();
+                open->close();
+            }
+        }
+    });
+    for (QToolButton* each : profiles->findChildren<QToolButton*>()) {
+        if (each->toolTip() == QStringLiteral("More")) {
+            each->click();
+        }
+    }
+    QVERIFY(!menu.isNull());
+    QVERIFY(menu.right() <= window.geometry().right());
 }
 
 QTEST_MAIN(TestServiceSettings)

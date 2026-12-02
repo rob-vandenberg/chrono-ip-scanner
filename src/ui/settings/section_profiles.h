@@ -27,9 +27,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.h 1.0.51
+// section_profiles.h 1.0.53
 
 // --- Version history ----------------------------------------------------
+// v1.0.53: The closed pane's strip
 // v1.0.51: hasChanges
 // v1.0.50: The info pane
 // v1.0.49: Several rows, the right-click menu, keys, drag and drop
@@ -44,6 +45,7 @@ class QAction;
 class QComboBox;
 class QKeyEvent;
 class QLabel;
+class QMenu;
 class QLineEdit;
 class QPushButton;
 class QSettings;
@@ -55,6 +57,7 @@ class QTreeWidgetItem;
 namespace chrono_ip_scanner {
 
 class ScanSetupDraft;
+class ClosedPaneStrip;
 class ServiceActions;
 
 // Settings > Profiles (REQUIREMENTS.md, B10.3): a profile is a set of ticks, the Windows resources and the services
@@ -116,6 +119,7 @@ private:
     void showDetails();
     void showPane(bool open);
     int paneWidth() const;
+    void placeStrip();
     void fillChoice(const QString& select);
     void buildTree();
     void ticked();
@@ -160,6 +164,9 @@ private:
     QToolButton* m_info = nullptr;
     QLabel* m_details = nullptr;
     QSplitter* m_split = nullptr;
+    QWidget* m_pane = nullptr;
+    ClosedPaneStrip* m_strip = nullptr;
+    QMenu* m_moreMenu = nullptr;
     bool m_paneShown = false; // opened or closed as it was left, once the list had its width
     bool m_building = false;
     bool m_columnsFitted = false;

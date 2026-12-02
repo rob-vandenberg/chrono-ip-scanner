@@ -20,6 +20,7 @@
 #include "port_list.h"
 #include "service_type.h"
 #include "settings/program_scale.h"
+#include "settings/pane_splitter.h"
 #include "settings/scan_setup_draft.h"
 #include "settings/service_actions.h"
 #include "settings/service_details.h"
@@ -64,9 +65,11 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.0.52
+// section_profiles.cpp 1.0.53
 
 // --- Version history ----------------------------------------------------
+// v1.0.53: Layout: the top row on the sidebar's top, the list to the Search field's edge, the closed pane's strip
+//          and tab, the three dots' menu inside the window
 // v1.0.52: Requirement items written as "B10.3.1, item n"
 // v1.0.51: hasChanges, for Esc in the Settings window
 // v1.0.50: Search finds a number inside port ranges; the info pane with (i)
@@ -421,13 +424,16 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     moreMenu->addAction(tr("Import services..."), m_actions, &ServiceActions::importServices);
     moreMenu->addSeparator();
     moreMenu->addAction(tr("Restore predefined services..."), m_actions, &ServiceActions::restorePredefined);
-    m_more->setMenu(moreMenu);
-    m_more->setPopupMode(QToolButton::InstantPopup);
+    // The menu opens to the left of the button's right edge, so it stays inside the window (the owner).
+    m_moreMenu = moreMenu;
+    connect(m_more, &QToolButton::clicked, this, [this] {
+        const QSize size = m_moreMenu->sizeHint();
+        m_moreMenu->exec(m_more->mapToGlobal(QPoint(m_more->width() - size.width(), m_more->height())));
+    });
     m_more->setAutoRaise(true);
     m_more->setText(QString(QChar(0x22EE))); // ⋮
     showMoreLarge();
     m_more->setToolTip(tr("More"));
-    m_more->setStyleSheet(QStringLiteral("QToolButton::menu-indicator { image: none; }"));
     auto* top = new QHBoxLayout;
     top->addWidget(m_profileButton);
     top->addWidget(m_choice);
@@ -488,13 +494,34 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     pane->setWidget(m_details);
     pane->setWidgetResizable(true);
     pane->setMinimumWidth(fontMetrics().averageCharWidth() * 14);
-    m_split = new QSplitter(Qt::Horizontal);
+    m_split = new PaneSplitter;
     m_split->addWidget(m_tree);
     m_split->addWidget(pane);
+    m_pane = pane;
+    // While the pane is closed: the strip right of the list, with its tab (the owner's mockup, 2 December 2026).
+    m_strip = new ClosedPaneStrip(this);
+    connect(m_strip, &ClosedPaneStrip::clicked, this, [this] { m_info->setChecked(true); });
+    connect(m_strip, &ClosedPaneStrip::dragged, this, [this](int globalX) {
+        const int right = m_split->mapToGlobal(QPoint(m_split->width(), 0)).x();
+        const int width = std::clamp(right - globalX, m_pane->minimumWidth(), m_split->width() / 2);
+        m_pane->show();
+        m_split->setSizes({m_split->width() - width, width});
+        if (!m_info->isChecked()) {
+            const QSignalBlocker quiet(m_info);
+            m_info->setChecked(true);
+        }
+        placeStrip();
+    });
+    connect(m_strip, &ClosedPaneStrip::dragEnded, this, [this] {
+        m_settings.setValue(detailsWidthKey, double(m_split->sizes().value(1)) / fontMetrics().height());
+        m_settings.setValue(detailsOpenKey, true);
+        placeStrip();
+    });
     m_split->setCollapsible(0, false);
     m_split->setStretchFactor(0, 1);
     m_split->setStretchFactor(1, 0);
     m_split->installEventFilter(this);
+    m_split->handle(1)->installEventFilter(this);
     rows()->addWidget(m_split, 1);
     // Below the grid what is done to the services: New asks whether a service or a group.
     auto* newMenu = new QMenu(m_newButton);
@@ -517,8 +544,6 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     m_message->setWordWrap(true);
     m_message->hide();
     rows()->addWidget(m_message);
-    // More room between these rows and Restore Defaults, OK and Cancel (the owner, 2 December 2026).
-    rows()->addSpacing(fontMetrics().height());
     fillHeight();
 
     connect(m_choice, &QComboBox::activated, this, [this] { showProfile(m_choice->currentData().toString()); });
@@ -538,6 +563,8 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
             m_info->setChecked(width > 0);
             m_settings.setValue(detailsOpenKey, width > 0);
         }
+        // Dragged shut: the pane and its handle go out of the way when the mouse is let go (closeDraggedPane); a
+        // hidden handle would get no more of the mouse.
     });
     // A profile in the pane shows that profile, the service still chosen.
     connect(m_details, &QLabel::linkActivated, this, [this](const QString& link) {
@@ -586,11 +613,14 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
 
 void ProfilesSection::showMoreLarge()
 {
-    // The three dots large and bold, so they are seen alone in their corner (the owner's mockup).
+    // The three dots large and bold, so they are seen alone in their corner (the owner's mockup); as wide as the
+    // list's scroll bar, right above it, and no taller than the dropdown, so the top row stays on the sidebar's top.
     QFont large = font();
     large.setPointSizeF(large.pointSizeF() * 1.6);
     large.setBold(true);
     m_more->setFont(large);
+    m_more->setFixedSize(style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, m_tree) + 2 * m_tree->frameWidth(),
+                         m_choice->sizeHint().height());
 }
 
 void ProfilesSection::askNewProfile()
@@ -704,6 +734,16 @@ bool ProfilesSection::eventFilter(QObject* watched, QEvent* event)
     if (watched == m_split && event->type() == QEvent::Resize && !m_paneShown && m_split->width() > 0) {
         m_paneShown = true;
         showPane(m_info->isChecked());
+    }
+    if (watched == m_split && (event->type() == QEvent::Resize || event->type() == QEvent::Move)) {
+        placeStrip();
+    }
+    // The handle let go with the pane dragged shut: the pane and its handle out of the way, the strip in their place.
+    if (watched == m_split->handle(1) && event->type() == QEvent::MouseButtonRelease && m_split->sizes().value(1) == 0) {
+        QMetaObject::invokeMethod(this, [this] {
+            m_pane->hide();
+            placeStrip();
+        }, Qt::QueuedConnection);
     }
     if (watched == m_tree && event->type() == QEvent::KeyPress && keyPressed(static_cast<QKeyEvent*>(event))) {
         return true;
@@ -1318,10 +1358,26 @@ int ProfilesSection::paneWidth() const
 
 void ProfilesSection::showPane(bool open)
 {
-    const int total = m_split->width();
-    const int width = std::min(paneWidth(), total / 2);
-    m_split->setSizes({open ? total - width : total, open ? width : 0});
+    // Closed, the pane is hidden with its handle, so the list runs to the Search field's right edge.
+    m_pane->setVisible(open);
+    if (open) {
+        const int total = m_split->width();
+        const int width = std::min(paneWidth(), total / 2);
+        m_split->setSizes({total - width, width});
+    }
     m_settings.setValue(detailsOpenKey, open);
+    placeStrip();
+}
+
+void ProfilesSection::placeStrip()
+{
+    // In the margin right of the list, as tall as the list; only while the pane is closed.
+    // A drag from the strip keeps it until the mouse is let go: a hidden widget gets no more of the mouse.
+    const bool closed = !m_pane->isVisible() || m_split->sizes().value(1) == 0 || m_strip->isDragging();
+    const QRect list = m_split->geometry();
+    m_strip->setGeometry(list.right() + 1, list.top(), scaledSize(8), list.height());
+    m_strip->setVisible(closed);
+    m_strip->raise();
 }
 
 QStringList ProfilesSection::chosenServices() const
