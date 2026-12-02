@@ -27,9 +27,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.h 1.0.50
+// section_profiles.h 1.0.51
 
 // --- Version history ----------------------------------------------------
+// v1.0.51: hasChanges
 // v1.0.50: The info pane
 // v1.0.49: Several rows, the right-click menu, keys, drag and drop
 // v1.0.47: Profiles, Services: the services' New, Edit and Delete; serviceOpened gone
@@ -68,6 +69,8 @@ public:
     void apply() override;
     // Default gets the reference program's ticks again.
     void showDefaults() override;
+    // The services and profiles differ from those stored; the search, the chosen rows and the pane are no settings.
+    bool hasChanges() const override;
 
     // The profile shown; for the tests too.
     void showProfile(const QString& key);

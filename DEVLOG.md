@@ -287,3 +287,13 @@ and as wide as it was left. It shows, never changes: a service's name, group, po
 it does, and the profiles that tick it as links that show that profile; a group's count of services and ticks; how
 many rows are chosen; or "Choose a service to see its details." Tests: test_service_settings, test_profile_settings,
 test_settings_window.
+
+## 2 December 2026: Profiles, Services, part 5 (1.0.51)
+
+Enter no longer presses OK anywhere in the Settings window, and no button is drawn as the one Enter presses (the
+button box made OK the default as it was shown: taken back in the window's show event). Enter on a button that has
+the focus presses it, as Space does. Esc closes the window at once when nothing was changed, and asks "Discard your
+changes?" when something was: every section's fields are remembered after loading and compared; Profiles,
+Services compares its services and profiles with those stored. Pictures at 100% and 200%, both themes, with the
+info pane open. Tests: test_settings_window, test_service_settings, test_profile_settings, test_main_window,
+test_scan_profiles.

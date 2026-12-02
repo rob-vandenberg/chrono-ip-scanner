@@ -22,10 +22,14 @@
 
 #include <QDialog>
 
+class QKeyEvent;
+class QShowEvent;
+
 // --- Version ------------------------------------------------------------
-// settings_window.h 0.0.3
+// settings_window.h 1.0.51
 
 // --- Version history ----------------------------------------------------
+// v1.0.51: keyPressEvent: Enter never presses OK, Esc asks first when something was changed
 // v0.0.3: Initial release, adapted from Chrono Rename
 
 class QLabel;
@@ -57,6 +61,9 @@ public:
 protected:
     void done(int result) override;
     void changeEvent(QEvent* event) override;
+    // Enter never presses OK; Esc asks first when something was changed (the owner, 2 December 2026).
+    void keyPressEvent(QKeyEvent* event) override;
+    void showEvent(QShowEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
 
 private:

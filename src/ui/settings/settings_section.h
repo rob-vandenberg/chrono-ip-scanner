@@ -18,14 +18,17 @@
 
 #pragma once
 
+#include <QHash>
+#include <QVariant>
 #include <QWidget>
 
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// settings_section.h 1.0.35
+// settings_section.h 1.0.51
 
 // --- Version history ----------------------------------------------------
+// v1.0.51: hasChanges, for Esc
 // v1.0.35: finishEditing and keepsOnCancel, for an edit not saved yet
 // v0.0.3: Initial release, adapted from Chrono Rename
 
@@ -66,6 +69,11 @@ public:
     virtual bool finishEditing() { return true; }
     // After finishEditing saved the edit on Cancel or closing, the window keeps every change, as OK does.
     virtual bool keepsOnCancel() const { return false; }
+    // Whether the person changed something since load(): every field compared with how it was then. A section
+    // whose fields are no settings says it itself.
+    virtual bool hasChanges() const;
+    // The fields as load() left them, for hasChanges().
+    void rememberFields();
 
 protected:
     // The rows stand under each other in it, with the room below them.
@@ -78,7 +86,10 @@ protected:
     void addIndented(QWidget* widget);
 
 private:
+    QHash<const QWidget*, QVariant> fieldValues() const;
+
     QVBoxLayout* m_rows;
+    QHash<const QWidget*, QVariant> m_loaded;
 };
 
 } // namespace chrono_ip_scanner

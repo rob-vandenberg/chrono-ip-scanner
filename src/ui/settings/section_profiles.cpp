@@ -64,9 +64,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.0.50
+// section_profiles.cpp 1.0.51
 
 // --- Version history ----------------------------------------------------
+// v1.0.51: hasChanges, for Esc in the Settings window
 // v1.0.50: Search finds a number inside port ranges; the info pane with (i)
 // v1.0.49: Several rows chosen; Delete, Export and Move to group for them; drag and drop onto a group; the
 //          right-click menu; Ctrl+N, Ctrl+Shift+N, Ctrl+G, Enter, Delete and Space
@@ -816,6 +817,14 @@ void ProfilesSection::showDefaults()
     }
     m_draft->setProfiles(profiles);
     showProfile(defaultProfileKey);
+}
+
+bool ProfilesSection::hasChanges() const
+{
+    const ScanSetup stored = readScanSetup(m_settings);
+    const ScanSetup shown = m_draft->setup();
+    return scanSetupFile(shown.services, profilesToJson(shown.profiles))
+           != scanSetupFile(stored.services, profilesToJson(stored.profiles));
 }
 
 QString ProfilesSection::shownProfile() const

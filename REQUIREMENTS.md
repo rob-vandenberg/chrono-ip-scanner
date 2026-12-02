@@ -385,7 +385,9 @@ row does the same. Then, on every service row, Copy address, which puts the addr
 
 ## B10. Settings window
 
-The chrono Settings window (Part A, section 5), opened by Settings > Options.... Its sections, in this order:
+The chrono Settings window (Part A, section 5), opened by Settings > Options.... Enter never presses OK in it: a lot
+is changed here, over a long time; no button is drawn as the one Enter presses. Esc closes it, and first asks
+"Discard your changes?" when something was changed (the owner, 2 December 2026). Its sections, in this order:
 
 1. **General** (Part A, section 5.1).
 2. **Performance:** High-accuracy scanning (lower speed) (ticked at the first start); Scanning speed, a slider from

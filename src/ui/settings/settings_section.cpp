@@ -21,18 +21,25 @@
 #include "settings/program_scale.h"
 #include "settings/scaled_sizes.h"
 
+#include <QAbstractButton>
+#include <QAbstractSlider>
+#include <QAbstractSpinBox>
+#include <QComboBox>
 #include <QEvent>
 #include <QFrame>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLineEdit>
+#include <QScrollBar>
 #include <QStyle>
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_section.cpp 1.0.41
+// settings_section.cpp 1.0.51
 
 // --- Version history ----------------------------------------------------
+// v1.0.51: hasChanges, for Esc
 // v1.0.41: The first row on the top line of the list of sections, the last on its bottom line
 // v0.0.3: Initial release, adapted from Chrono Rename
 
@@ -108,6 +115,42 @@ void SettingsSection::addIndented(QWidget* widget)
     addScaledSpacing(row, QFontMetrics(programFontAtFullSize()).height() * 3 / 2);
     row->addWidget(widget);
     m_rows->addLayout(row);
+}
+
+QHash<const QWidget*, QVariant> SettingsSection::fieldValues() const
+{
+    QHash<const QWidget*, QVariant> values;
+    for (const QLineEdit* field : findChildren<QLineEdit*>()) {
+        values.insert(field, field->text());
+    }
+    for (const QAbstractButton* button : findChildren<QAbstractButton*>()) {
+        if (button->isCheckable()) {
+            values.insert(button, button->isChecked());
+        }
+    }
+    for (const QComboBox* box : findChildren<QComboBox*>()) {
+        values.insert(box, box->currentIndex());
+    }
+    // Sliders and spin boxes; a scroll bar only shows where the view stands.
+    for (const QAbstractSlider* slider : findChildren<QAbstractSlider*>()) {
+        if (qobject_cast<const QScrollBar*>(slider) == nullptr) {
+            values.insert(slider, slider->value());
+        }
+    }
+    for (const QAbstractSpinBox* box : findChildren<QAbstractSpinBox*>()) {
+        values.insert(box, box->text());
+    }
+    return values;
+}
+
+void SettingsSection::rememberFields()
+{
+    m_loaded = fieldValues();
+}
+
+bool SettingsSection::hasChanges() const
+{
+    return fieldValues() != m_loaded;
 }
 
 } // namespace chrono_ip_scanner

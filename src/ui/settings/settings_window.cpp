@@ -23,8 +23,11 @@
 #include "version.h"
 #include "settings/settings_section_registry.h"
 
+#include <QAbstractButton>
 #include <QDialogButtonBox>
 #include <QEvent>
+#include <QKeyEvent>
+#include <QMessageBox>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -38,9 +41,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.0.47
+// settings_window.cpp 1.0.51
 
 // --- Version history ----------------------------------------------------
+// v1.0.51: Enter never presses OK; Esc asks first when something was changed
 // v1.0.47: Profiles and Services are one section: no link between them any more
 // v1.0.43: A double-click on a service in Profiles shows it in Services
 // v1.0.35: An edit not saved yet is asked about on OK, Cancel and closing
@@ -69,6 +73,7 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
     for (const SettingsSectionEntry& entry : SettingsSectionRegistry::instance().entries()) {
         SettingsSection* section = entry.create(context);
         section->load();
+        section->rememberFields();
         auto* area = new QScrollArea;
         area->setWidgetResizable(true);
         area->setFrameShape(QFrame::NoFrame);
@@ -85,8 +90,7 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     QPushButton* restore = buttons->addButton(tr("Restore Defaults"), QDialogButtonBox::ResetRole);
-    // Return never presses it.
-    restore->setAutoDefault(false);
+
 
     auto* middle = new QHBoxLayout;
     middle->addWidget(m_sidebar);
@@ -98,6 +102,12 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
     layout->addLayout(middle, 1);
     layout->addLayout(bottom);
 
+    // Enter never presses a button of the window by itself (keyPressEvent): none, in the sections either, is drawn as
+    // the one Enter presses.
+    for (QPushButton* each : findChildren<QPushButton*>()) {
+        each->setAutoDefault(false);
+        each->setDefault(false);
+    }
     connect(m_sidebar, &QListWidget::currentRowChanged, this, [this](int row) {
         m_pages->setCurrentIndex(row);
         m_message->clear();
@@ -190,6 +200,44 @@ void SettingsWindow::done(int result)
     m_context.settings.setValue(sizeKey, m_sizeAtFullScale);
     m_context.settings.setValue(positionKey, pos());
     QDialog::done(result);
+}
+
+void SettingsWindow::showEvent(QShowEvent* event)
+{
+    QDialog::showEvent(event);
+    // The button box makes OK the default as it is shown, before this: taken back, Enter never presses OK.
+    for (QPushButton* each : findChildren<QPushButton*>()) {
+        each->setDefault(false);
+    }
+}
+
+void SettingsWindow::keyPressEvent(QKeyEvent* event)
+{
+    // A lot can be changed here, over a long time: Enter never closes the window (the owner, 2 December 2026). On a
+    // push button that has the focus it presses that button; OK only when OK has the focus. A tick box or a round
+    // button is left alone, as Qt leaves it.
+    if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
+        if (auto* button = qobject_cast<QPushButton*>(focusWidget()); button != nullptr && button->isEnabled()) {
+            button->click();
+        }
+        event->accept();
+        return;
+    }
+    // Esc closes it, and asks first when something was changed.
+    if (event->key() == Qt::Key_Escape && event->modifiers() == Qt::NoModifier) {
+        event->accept();
+        const bool changed = std::any_of(m_sections.cbegin(), m_sections.cend(),
+                                         [](const SettingsSection* section) { return section->hasChanges(); });
+        if (changed
+            && QMessageBox::question(this, windowTitle(), tr("Discard your changes?"),
+                                     QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Cancel)
+                   != QMessageBox::Discard) {
+            return;
+        }
+        reject();
+        return;
+    }
+    QDialog::keyPressEvent(event);
 }
 
 void SettingsWindow::changeEvent(QEvent* event)

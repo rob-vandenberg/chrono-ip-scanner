@@ -28,6 +28,9 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QListWidget>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QTimer>
 #include <QFile>
 #include <QFontInfo>
 #include <QRadioButton>
@@ -39,9 +42,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.0.47
+// test_settings_window.cpp 1.0.51
 
 // --- Version history ----------------------------------------------------
+// v1.0.51: Enter never closes the window; Esc asks after a change
 // v1.0.47: Profiles, Services is one section
 // v1.0.37: Profiles replaces Resources; the resources are tested with the profiles
 // v1.0.35: Custom services is part of Services
@@ -60,6 +64,8 @@ private slots:
     void init();
     void cleanup();
     void it_opens_on_general_with_the_name_and_the_version();
+    void enter_never_closes_the_window();
+    void esc_closes_at_once_without_changes_and_asks_after_one();
     void the_slider_goes_from_50_to_200_in_steps_of_5_with_a_mark_every_25();
     void the_slider_scales_the_program_at_once();
     void cancel_puts_back_the_theme_and_the_scaling();
@@ -274,6 +280,65 @@ void TestSettingsWindow::the_lists_follow_alternate_background_color()
     }
     window->accept();
     QVERIFY(main.currentView()->alternatingRowColors());
+}
+
+void TestSettingsWindow::enter_never_closes_the_window()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    window.showSection(settings_sections::performance);
+    auto* accuracy = window.section(settings_sections::performance)->findChild<QCheckBox*>();
+    const bool ticked = accuracy->isChecked();
+    accuracy->setFocus();
+    QTest::keyClick(&window, Qt::Key_Return);
+    QTest::keyClick(&window, Qt::Key_Enter);
+    QVERIFY(window.isVisible());
+    // A tick box with the focus is left alone.
+    QCOMPARE(accuracy->isChecked(), ticked);
+    for (QPushButton* each : window.findChildren<QPushButton*>()) {
+        QVERIFY(!each->isDefault());
+    }
+}
+
+void TestSettingsWindow::esc_closes_at_once_without_changes_and_asks_after_one()
+{
+    {
+        SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QTest::keyClick(&window, Qt::Key_Escape);
+        QVERIFY(!window.isVisible());
+        QCOMPARE(window.result(), int(QDialog::Rejected));
+    }
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto* accuracy = window.section(settings_sections::performance)->findChild<QCheckBox*>();
+    const bool before = accuracy->isChecked();
+    accuracy->click();
+    const auto answer = [](QMessageBox::StandardButton choice, QString* asked) {
+        QTimer::singleShot(0, [choice, asked] {
+            for (QWidget* each : QApplication::topLevelWidgets()) {
+                if (auto* box = qobject_cast<QMessageBox*>(each); box != nullptr && box->isVisible()) {
+                    *asked = box->text();
+                    box->button(choice)->click();
+                }
+            }
+        });
+    };
+    QString asked;
+    answer(QMessageBox::Cancel, &asked);
+    QTest::keyClick(&window, Qt::Key_Escape);
+    QCOMPARE(asked, QStringLiteral("Discard your changes?"));
+    QVERIFY(window.isVisible());
+    asked.clear();
+    answer(QMessageBox::Discard, &asked);
+    QTest::keyClick(&window, Qt::Key_Escape);
+    QVERIFY(!asked.isEmpty());
+    QVERIFY(!window.isVisible());
+    SettingsWindow again({.settings = *m_settings, .appearance = *m_appearance});
+    QCOMPARE(again.section(settings_sections::performance)->findChild<QCheckBox*>()->isChecked(), before);
 }
 
 QTEST_MAIN(TestSettingsWindow)

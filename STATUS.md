@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.0.50.
+Version 1.0.51.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -19,6 +19,7 @@ P, built in parts): the profile's menu and the three dots above the list, New, E
 below it, a service changed in a window of its own, with "In profiles:" from 1.0.48; from 1.0.49 several rows
 are chosen at once, moved to a group by dragging or the right-click menu, and Ctrl+N, Ctrl+G, Enter, Delete and Space
 work in the list; from 1.0.50 Search finds a number inside
-port ranges, and an info pane opened with (i) shows the chosen service and the profiles that tick it.
+port ranges, and an info pane opened with (i) shows the chosen service and the profiles that tick it. From
+1.0.51 Enter never presses OK in the Settings window, and Esc asks first when something was changed.
 The application requirements in Part A are the finished version of 30 November 2026; the Help menu and the About box
 follow them (D-005).
