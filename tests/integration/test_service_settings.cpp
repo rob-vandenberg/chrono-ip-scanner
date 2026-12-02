@@ -53,9 +53,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.0.58
+// test_service_settings.cpp 1.1.61
 
 // --- Version history ----------------------------------------------------
+// v1.1.61: Fingerprints in the sidebar
 // v1.0.58: The Settings margins 12 pixels on all four sides
 // v1.0.56: The round buttons 28 pixels, the dots centred
 // v1.0.55: (i) and the three dots are round buttons
@@ -226,7 +227,7 @@ void TestServiceSettings::the_section_is_profiles_services_and_services_is_gone(
     for (int at = 0; at < sidebar->count(); ++at) {
         names.append(sidebar->item(at)->text());
     }
-    QCOMPARE(names, QStringList({"General", "Performance", "Profiles, Services", "Misc"}));
+    QCOMPARE(names, QStringList({"General", "Performance", "Profiles, Services", "Fingerprints", "Misc"}));
 }
 
 void TestServiceSettings::the_grid_shows_the_groups_then_the_services_outside_them()

@@ -68,9 +68,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.0.59
+// section_profiles.cpp 1.1.61
 
 // --- Version history ----------------------------------------------------
+// v1.1.61: A fingerprint's name in Service type
 // v1.0.59: Each column keeps its share of the list at every width and scale; a drag sets and stores the shares
 // v1.0.58: The closed pane's strip in the window's margin, following the list
 // v1.0.57: The header with Expand/Collapse and Hide unused is the shared ExpandCollapseHeader
@@ -220,7 +221,7 @@ int firstPort(const QString& ports)
 }
 
 // A service's ports and protocols, each line's in the order of its lines: one protocol when they are all the same.
-QStringList columns(const ServiceEntry& service)
+QStringList columns(const ServiceEntry& service, const ServiceList& list)
 {
     QStringList ports;
     QStringList protocols;
@@ -236,7 +237,7 @@ QStringList columns(const ServiceEntry& service)
         }
     }
     const QString separator = QStringLiteral(", ");
-    return {service.name, ports.join(separator), protocols.join(separator), serviceType(service.type).name};
+    return {service.name, ports.join(separator), protocols.join(separator), typeName(service.type, list)};
 }
 
 // A row of the list. A click on a header sorts the rows inside each group; the top rows keep their own order both
@@ -845,7 +846,7 @@ void ProfilesSection::buildTree()
         return item;
     };
     const auto addService = [&](QTreeWidgetItem* parent, const ServiceEntry& service) {
-        QTreeWidgetItem* item = serviceItem(parent, service.key, columns(service),
+        QTreeWidgetItem* item = serviceItem(parent, service.key, columns(service, m_draft->services()),
                                             all || profile->services.contains(service.key));
         item->setData(portsColumn, portRole, service.lines.isEmpty() ? 0 : firstPort(service.lines.first().ports));
     };

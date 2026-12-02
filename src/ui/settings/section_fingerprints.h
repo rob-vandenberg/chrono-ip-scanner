@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono IP Scanner, a program that finds the devices on a network.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#pragma once
+
+#include "settings/settings_section.h"
+
+#include <memory>
+
+// --- Version ------------------------------------------------------------
+// section_fingerprints.h 1.1.61
+
+// --- Version history ----------------------------------------------------
+// v1.1.61: Initial release
+
+class QListWidget;
+class QPushButton;
+class QSettings;
+class QToolButton;
+
+namespace chrono_ip_scanner {
+
+class ScanSetupDraft;
+
+// Settings > Fingerprints (REQUIREMENTS.md, B10.6): the fingerprints, with New..., Edit... and Delete, and Restore
+// predefined fingerprints... in the three dots. They are part of the services list, so OK and Cancel keep or take
+// back them with the services.
+class FingerprintsSection : public SettingsSection
+{
+    Q_OBJECT
+
+public:
+    explicit FingerprintsSection(const SettingsContext& context);
+
+    void load() override;
+    void apply() override;
+    void showDefaults() override;
+    // Counted by Profiles, Services, which holds the same list.
+    bool hasChanges() const override { return false; }
+
+private:
+    void showList(const QString& chosenKey = {});
+    void showButtons();
+    void askNew();
+    void askEdit();
+    void askDelete();
+    void askRestore();
+    QStringList namesBut(const QString& key) const;
+
+    std::shared_ptr<ScanSetupDraft> m_draft;
+    QListWidget* m_list;
+    QPushButton* m_new;
+    QPushButton* m_edit;
+    QPushButton* m_remove;
+    QToolButton* m_more;
+};
+
+} // namespace chrono_ip_scanner

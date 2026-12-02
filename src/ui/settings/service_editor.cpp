@@ -30,9 +30,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_editor.cpp 1.0.48
+// service_editor.cpp 1.1.61
 
 // --- Version history ----------------------------------------------------
+// v1.1.61: Service type lists the fingerprints after the types
 // v1.0.48: No red line for an empty Ports field: the window's OK waits
 // v1.0.35: Initial release
 
@@ -67,9 +68,6 @@ ServiceEditor::ServiceEditor(QWidget* parent)
     m_problem->setObjectName(QStringLiteral("problem"));
     auto* holder = new QVBoxLayout(m_linesHolder);
     holder->setContentsMargins(0, 0, 0, 0);
-    for (const ServiceType& type : serviceTypes()) {
-        m_type->addItem(type.name, type.key);
-    }
     m_type->setToolTip(tr("How the service is asked, on whatever port: Generic only checks whether something "
                           "answers"));
     m_problem->setWordWrap(true);
@@ -109,6 +107,28 @@ void ServiceEditor::fillGroups(const ServiceList& list)
     }
 }
 
+void ServiceEditor::fillTypes(const ServiceList& list)
+{
+    m_type->clear();
+    for (const ServiceType& type : serviceTypes()) {
+        m_type->addItem(type.name, type.key);
+    }
+    // The fingerprints (B10.6) after the types, by name; a service of one the list lost keeps it, named so.
+    QList<Fingerprint> fingerprints = list.fingerprints;
+    std::ranges::sort(fingerprints, [](const Fingerprint& one, const Fingerprint& other) {
+        return QString::compare(one.name, other.name, Qt::CaseInsensitive) < 0;
+    });
+    if (!fingerprints.isEmpty()) {
+        m_type->insertSeparator(m_type->count());
+    }
+    for (const Fingerprint& fingerprint : fingerprints) {
+        m_type->addItem(fingerprint.name, fingerprintType(fingerprint.key));
+    }
+    if (!fingerprintOfType(m_service.type).isEmpty() && m_type->findData(m_service.type) < 0) {
+        m_type->addItem(typeName(m_service.type, list), m_service.type);
+    }
+}
+
 void ServiceEditor::showService(const ServiceEntry& service, const ServiceList& list)
 {
     m_service = service;
@@ -118,9 +138,12 @@ void ServiceEditor::showService(const ServiceEntry& service, const ServiceList& 
     m_typeChosen = m_service.type != QLatin1String("generic");
     m_protocolChosen = !m_service.lines.first().ports.isEmpty();
     fillGroups(list);
+    fillTypes(list);
     m_group->setCurrentIndex(std::max(m_group->findData(m_service.group), 0));
     m_name->setText(m_service.name);
-    m_type->setCurrentIndex(std::max(m_type->findData(serviceType(m_service.type).key), 0));
+    const bool fingerprinted = !fingerprintOfType(m_service.type).isEmpty();
+    m_type->setCurrentIndex(
+        std::max(m_type->findData(fingerprinted ? m_service.type : serviceType(m_service.type).key), 0));
     setEnabled(true);
     buildLines();
     showProblem();
@@ -130,6 +153,7 @@ void ServiceEditor::showNothing(const ServiceList& list)
 {
     m_service = {};
     fillGroups(list);
+    fillTypes(list);
     m_name->clear();
     m_type->setCurrentIndex(0);
     m_service.lines = {{.ports = {}, .protocol = ServiceProtocol::Tcp}};

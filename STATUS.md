@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.1.60.
+Version 1.1.61.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -29,6 +29,7 @@ of lists and text boxes have all four lines at every scale, and the columns of P
 of the list at every window size; a dragged edge is remembered.
 From 1.1.60 a service can be recognized by a fingerprint, a conversation with the port (SEND, GET, ACCEPT, REJECT,
 AND, OR, WAIT) that must succeed to the end (D-014); a recognized port shows that service instead of HTTP or HTTPS.
-The Settings section for fingerprints and the predefined ones follow.
+From 1.1.61 Settings > Fingerprints lists them, with New..., Edit... (a window with the conversation, one step per
+line) and Delete, and the service window's Service type offers them. The predefined fingerprints follow.
 The application requirements in Part A are the finished version of 30 November 2026; the Help menu and the About box
 follow them (D-005).

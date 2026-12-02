@@ -34,9 +34,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_fingerprint.cpp 1.1.60
+// test_fingerprint.cpp 1.1.61
 
 // --- Version history ----------------------------------------------------
+// v1.1.61: A predefined fingerprint never takes a name already there
 // v1.1.60: Initial release
 
 using namespace chrono_ip_scanner;
@@ -233,6 +234,22 @@ private slots:
         QCOMPARE(back->fingerprints, list.fingerprints);
         QCOMPARE(back->removedFingerprints, QStringList({"gone"}));
         QVERIFY(back->fingerprint(QStringLiteral("test")) != nullptr);
+    }
+
+    void a_predefined_fingerprint_never_takes_a_name_already_there()
+    {
+        ServiceList list;
+        Fingerprint own = fingerprint({{Command::Accept, "x"}});
+        own.name = QStringLiteral("Nextcloud");
+        list.fingerprints.append(own);
+        Fingerprint predefined = fingerprint({{Command::Accept, "y"}});
+        predefined.key = QStringLiteral("nextcloud");
+        predefined.name = QStringLiteral("NEXTCLOUD");
+        addPredefinedFingerprint(list, predefined);
+        QCOMPARE(list.fingerprint(QStringLiteral("nextcloud"))->name, QStringLiteral("NEXTCLOUD (predefined)"));
+        // Restored again: it replaces itself and keeps its name.
+        addPredefinedFingerprint(list, predefined);
+        QCOMPARE(list.fingerprints.size(), 2);
     }
 
     void a_conversation_with_greeting_send_and_reply_matches_its_server()

@@ -18,6 +18,7 @@
 #include "service_list.h"
 
 #include "port_list.h"
+#include "service_type.h"
 
 #include <QCoreApplication>
 #include <QJsonArray>
@@ -29,10 +30,11 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_list.cpp 1.1.60
+// service_list.cpp 1.1.61
 
 // --- Version history ----------------------------------------------------
 // v1.0.36: addServiceList says which keys of the file became keys of the list
+// v1.1.61: typeName, servicesUsing, addPredefinedFingerprint
 // v1.1.60: The fingerprints: kept with the services; a predefined one the list misses comes back unless deleted
 // v1.0.35: The export file; Import with Add
 // v1.0.33: Initial release
@@ -211,6 +213,42 @@ QList<ServiceEntry> ServiceList::servicesIn(const QString& groupKey) const
     return in;
 }
 
+QString typeName(const QString& type, const ServiceList& list)
+{
+    const QString key = fingerprintOfType(type);
+    if (key.isEmpty()) {
+        return serviceType(type).name;
+    }
+    const Fingerprint* fingerprint = list.fingerprint(key);
+    return fingerprint != nullptr ? fingerprint->name : tr("Missing fingerprint");
+}
+
+void addPredefinedFingerprint(ServiceList& list, Fingerprint predefined)
+{
+    list.fingerprints.removeIf([&predefined](const Fingerprint& each) { return each.key == predefined.key; });
+    const auto taken = [&list](const QString& name) {
+        return std::any_of(list.fingerprints.cbegin(), list.fingerprints.cend(), [&name](const Fingerprint& each) {
+            return each.name.compare(name, Qt::CaseInsensitive) == 0;
+        });
+    };
+    if (taken(predefined.name)) {
+        predefined.name = tr("%1 (predefined)").arg(predefined.name);
+    }
+    list.fingerprints.append(predefined);
+}
+
+QStringList servicesUsing(const ServiceList& list, const QString& fingerprintKey)
+{
+    QStringList names;
+    for (const ServiceEntry& service : list.services) {
+        if (fingerprintOfType(service.type) == fingerprintKey) {
+            names.append(service.name);
+        }
+    }
+    names.sort(Qt::CaseInsensitive);
+    return names;
+}
+
 ServiceList predefinedServiceList()
 {
     ServiceList list;
@@ -360,7 +398,7 @@ std::optional<ServiceList> serviceListFromJson(const QJsonObject& json, QString*
     // person deleted it.
     for (const Fingerprint& predefined : predefinedFingerprints()) {
         if (list.fingerprint(predefined.key) == nullptr && !list.removedFingerprints.contains(predefined.key)) {
-            list.fingerprints.append(predefined);
+            addPredefinedFingerprint(list, predefined);
         }
     }
     return list;

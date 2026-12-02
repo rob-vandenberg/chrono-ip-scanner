@@ -522,7 +522,7 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
 5. **Misc:** SSH, Telnet, FTP client and HTTP client, each a field with a "..." button to choose the program;
    Alternate background color in tables; NetBIOS names charset (a dropdown, US English at the first start); Delete
    stored data, which, after a confirmation, removes the stored favorites, names, comments and ranges, and puts
-   back the predefined services and profiles.
+   back the predefined services, profiles and fingerprints.
 6. **Fingerprints** (the owner, 2 December 2026; D-014): a fingerprint tells one program apart from every other by
    a conversation with the port, which must succeed from its first step to its last.
    1. The steps, one per line, each a command and its text: SEND (sends the text as one line; the line ending is
@@ -541,7 +541,20 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       are done.
    4. A fingerprint needs a name and at least one ACCEPT or REJECT; a GET's page starts with "/".
    5. The fingerprints are kept with the services; a predefined fingerprint the person deleted does not come back by
-      itself.
+      itself. Restore predefined services... keeps the fingerprints.
+   6. The section, between Profiles, Services and Misc: a line on what a fingerprint is, the three dots with "Restore
+      predefined fingerprints..." (asks, puts back the predefined ones, keeps the person's own; Restore Defaults
+      does the same), the list of fingerprints by name, and New..., Edit... and Delete below it. A double-click
+      edits.
+   7. The fingerprint's window: Name, a short line on how a conversation is read, and the conversation, one step
+      per line: the command, its text (WAIT a number of seconds, AND and OR none), and buttons to move the step up
+      or down, add a step below it and remove it. The checks of an AND or OR group stand indented. OK keeps it only
+      when it can be held and its name is not taken (upper and lower case alike), and otherwise says why.
+   8. Delete of a fingerprint that a service's Service type names is refused, with a message naming those
+      services; otherwise it asks first. Everything here counts after OK; Cancel takes it back (the same list as
+      Profiles, Services). Delete stored data puts back the predefined fingerprints and removes the person's own.
+   9. The service window's Service type lists the fingerprints after the types, by name; a service of a fingerprint
+      that is gone shows "Missing fingerprint" and is not asked.
 
 ## B11. Left out
 

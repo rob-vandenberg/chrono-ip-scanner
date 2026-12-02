@@ -45,9 +45,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.0.59
+// test_settings_window.cpp 1.1.61
 
 // --- Version history ----------------------------------------------------
+// v1.1.61: Fingerprints in the sidebar
 // v1.0.59: The frames of a list and a text box drawn to their last pixel at every scale
 // v1.0.58: A margin of 12 pixels on all four sides
 // v1.0.51: Enter never closes the window; Esc asks after a change
@@ -81,7 +82,7 @@ private slots:
     void the_main_window_keeps_its_own_size_when_scaled();
     void the_settings_window_comes_back_at_its_place();
     void options_opens_one_settings_window();
-    void the_sections_are_general_performance_profiles_services_and_misc();
+    void the_sections_are_general_performance_profiles_services_fingerprints_and_misc();
     void high_accuracy_is_ticked_at_the_first_start();
     void ok_keeps_performance_and_misc();
     void the_speed_sets_how_many_addresses_are_asked_at_once();
@@ -295,7 +296,7 @@ void TestSettingsWindow::options_opens_one_settings_window()
     first->reject();
 }
 
-void TestSettingsWindow::the_sections_are_general_performance_profiles_services_and_misc()
+void TestSettingsWindow::the_sections_are_general_performance_profiles_services_fingerprints_and_misc()
 {
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
     auto* sidebar = window.findChild<QListWidget*>();
@@ -303,7 +304,7 @@ void TestSettingsWindow::the_sections_are_general_performance_profiles_services_
     for (int row = 0; row < sidebar->count(); ++row) {
         names.append(sidebar->item(row)->text());
     }
-    QCOMPARE(names, QStringList({"General", "Performance", "Profiles, Services", "Misc"}));
+    QCOMPARE(names, QStringList({"General", "Performance", "Profiles, Services", "Fingerprints", "Misc"}));
 }
 
 void TestSettingsWindow::high_accuracy_is_ticked_at_the_first_start()

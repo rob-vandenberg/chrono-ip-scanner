@@ -34,9 +34,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_actions.cpp 1.0.49
+// service_actions.cpp 1.1.61
 
 // --- Version history ----------------------------------------------------
+// v1.1.61: Restore predefined services keeps the fingerprints
 // v1.0.49: Several services deleted, moved and exported at once
 // v1.0.48: The profiles ticked in the service window are kept with the service
 // v1.0.47: Initial release: what Settings > Services did, for the section Profiles, Services
@@ -367,7 +368,11 @@ void ServiceActions::restorePredefined()
            "are lost. OK keeps this; Cancel takes it back."),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (answer == QMessageBox::Yes) {
-        m_draft.setServices(predefinedServiceList());
+        // The fingerprints are not services: they stay as they are (Settings > Fingerprints).
+        ServiceList restored = predefinedServiceList();
+        restored.fingerprints = m_draft.services().fingerprints;
+        restored.removedFingerprints = m_draft.services().removedFingerprints;
+        m_draft.setServices(restored);
     }
 }
 

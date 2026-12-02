@@ -30,9 +30,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// service_list.h 1.1.60
+// service_list.h 1.1.61
 
 // --- Version history ----------------------------------------------------
+// v1.1.61: typeName, servicesUsing, addPredefinedFingerprint
 // v1.1.60: The list holds the fingerprints too
 // v1.0.36: addServiceList says which keys of the file became keys of the list
 // v1.0.35: The export file; Import with Add
@@ -96,6 +97,13 @@ int missingPredefined(const ServiceList& list, const QString& groupKey);
 ServiceList withPredefinedGroup(ServiceList list, const QString& groupKey);
 // A key for a group or service of the person's own.
 QString newServiceKey();
+// A service type's name for people: a fingerprint's own name, "Missing fingerprint" when the list no longer has it.
+QString typeName(const QString& type, const ServiceList& list);
+// Adds a predefined fingerprint in place of the one with its key; when one of the person's own already has its name
+// (upper and lower case alike), it comes as "Name (predefined)", so no two share a name.
+void addPredefinedFingerprint(ServiceList& list, Fingerprint predefined);
+// The names of the services recognized by the fingerprint, sorted.
+QStringList servicesUsing(const ServiceList& list, const QString& fingerprintKey);
 
 // The list as JSON: {"groups": [{"key", "name"}], "services": [{"key", "name", "group", "type", "ports": [{"ports",
 // "protocol"}]}]}.

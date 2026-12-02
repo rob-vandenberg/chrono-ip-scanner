@@ -24,9 +24,10 @@
 #include <QList>
 
 // --- Version ------------------------------------------------------------
-// settings_section_registry.h 1.0.47
+// settings_section_registry.h 1.1.61
 
 // --- Version history ----------------------------------------------------
+// v1.1.61: Fingerprints
 // v1.0.47: Services is part of Profiles, Services
 // v1.0.37: Profiles replaces Resources
 // v1.0.35: Custom services is part of Services
@@ -40,6 +41,7 @@ namespace settings_sections {
 inline const QString general = QStringLiteral("general");
 inline const QString performance = QStringLiteral("performance");
 inline const QString profiles = QStringLiteral("profiles");
+inline const QString fingerprints = QStringLiteral("fingerprints");
 inline const QString misc = QStringLiteral("misc");
 } // namespace settings_sections
 

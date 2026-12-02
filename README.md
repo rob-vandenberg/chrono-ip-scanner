@@ -43,7 +43,7 @@ It runs on Linux, in a dark or a light theme, and scales from 50% to 200%.
 
 ## Settings
 
-Settings > Options... has four sections:
+Settings > Options... has five sections:
 
 1. **General:** language, theme (Light, Dark or Follow the system), UI scaling from 50% to 200%, and how often to
    check for updates (Daily, Weekly, Monthly or Never).
@@ -57,7 +57,12 @@ Settings > Options... has four sections:
    them, and takes services from one group to another by dragging. The (i) button opens a pane with the details of
    the chosen row. The three dots save and load a profile, export and import the services, and restore the
    predefined services. The Profile box beside the range box picks the profile for the next scan.
-4. **Misc:** the programs to use for SSH, Telnet, FTP and HTTP; alternate row colours; the character set of
+4. **Fingerprints:** recognize a program by a conversation with its port, such as Nextcloud on port 443, which
+   otherwise looks like any web server. A fingerprint is a list of steps: SEND a line, GET a web page, ACCEPT or
+   REJECT a reply that holds a text, AND or OR to group those checks, and WAIT. Choose a fingerprint as a service's
+   service type: the device then shows "Nextcloud (443)" instead of "HTTPS (443)". Encrypted or plain, the program
+   finds out by itself.
+5. **Misc:** the programs to use for SSH, Telnet, FTP and HTTP; alternate row colours; the character set of
    NetBIOS names; and Delete stored data.
 
 ![Settings, General (light theme)](images/readme/settings-light.png)

@@ -22,9 +22,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// service_editor.h 1.0.48
+// service_editor.h 1.1.61
 
 // --- Version history ----------------------------------------------------
+// v1.1.61: The fingerprints in Service type
 // v1.0.48: The fields of the service's window
 // v1.0.35: Initial release
 
@@ -59,6 +60,7 @@ signals:
 
 private:
     void fillGroups(const ServiceList& list);
+    void fillTypes(const ServiceList& list);
     void buildLines(int focusLine = -1);
     void showProblem();
     void changed();

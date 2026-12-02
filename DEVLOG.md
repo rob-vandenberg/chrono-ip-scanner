@@ -399,3 +399,17 @@ deleted. New: `src/core/fingerprint`, `src/core/conversation`, test_fingerprint 
 openssl's own server for the encrypted case). Reviewers: three rounds; round 1 found a greeting counted as the answer
 to the first SEND (now set aside), round 2 a non-web fingerprint shown as a web row (now a plain row); round 3
 nothing real.
+
+## 2 December 2026: Settings > Fingerprints (1.1.61)
+
+Changelist W, part 2. A section of its own between Profiles, Services and Misc: the fingerprints by name, New...,
+Edit... and Delete, and "Restore predefined fingerprints..." in the three dots (Restore Defaults does the same). The
+fingerprint window holds the name and the conversation, one step per line with its command, its text (a 1 to 60
+seconds box for WAIT) and up, down, add and remove; the checks of an AND or OR group stand indented; OK says why it
+refuses. The service window's Service type lists the fingerprints after the types; the services list and the info
+pane show the fingerprint's name. A fingerprint in use is not deleted; Restore predefined services keeps the
+fingerprints; Delete stored data names them. A predefined fingerprint whose name is taken comes back as "Name
+(predefined)". Tests: test_fingerprint_settings (new), test_fingerprint, test_settings_window, test_service_settings,
+test_profile_settings. Reviewers: four rounds; found and fixed: the Delete stored data question not naming
+fingerprints, step rows deleted during their own click, a duplicate name on restore, a WAIT's number kept as text;
+round 4 nothing real.

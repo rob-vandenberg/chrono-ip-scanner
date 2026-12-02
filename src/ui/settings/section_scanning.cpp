@@ -34,9 +34,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_scanning.cpp 1.0.59
+// section_scanning.cpp 1.1.61
 
 // --- Version history ----------------------------------------------------
+// v1.1.61: Delete stored data names the fingerprints
 // v1.0.59: Delete stored data also removes the column shares of Profiles, Services
 // v1.0.40: Comments point at the renumbered requirement sections
 // v1.0.37: Resources is gone: the profiles tick the Windows resources
@@ -172,8 +173,9 @@ void MiscSection::deleteStoredData()
     // A dialog box asks first: what goes cannot be brought back (B10.5).
     const auto answer = QMessageBox::question(
         this, tr("Delete stored data"),
-        tr("Delete the favorites, the names and comments you gave devices, the ranges scanned, and your services "
-           "and profiles? The predefined services and profiles come back. This cannot be undone."),
+        tr("Delete the favorites, the names and comments you gave devices, the ranges scanned, and your services, "
+           "profiles and fingerprints? The predefined services, profiles and fingerprints come back. This cannot be "
+           "undone."),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (answer != QMessageBox::Yes) {
         return;

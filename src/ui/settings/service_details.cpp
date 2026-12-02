@@ -24,9 +24,10 @@
 #include <QPalette>
 
 // --- Version ------------------------------------------------------------
-// service_details.cpp 1.1.60
+// service_details.cpp 1.1.61
 
 // --- Version history ----------------------------------------------------
+// v1.1.61: A fingerprint's name as Service type
 // v1.1.60: The line of a fingerprint
 // v1.0.50: Initial release
 
@@ -91,9 +92,10 @@ QString ofService(const ServiceEntry& service, const ServiceList& list, const QL
     for (const PortLine& line : service.lines) {
         text += QStringLiteral("%1 %2<br>").arg(line.ports.trimmed().toHtmlEscaped(), protocolText(line.protocol));
     }
-    const ServiceType& type = serviceType(service.type);
+    const ServiceAsk ask = fingerprintOfType(service.type).isEmpty() ? serviceType(service.type).ask
+                                                                      : ServiceAsk::Fingerprint;
     text += heading(tr("Service type"));
-    text += type.name.toHtmlEscaped() + QStringLiteral("<br>") + grey(askLine(type.ask), palette);
+    text += typeName(service.type, list).toHtmlEscaped() + QStringLiteral("<br>") + grey(askLine(ask), palette);
     text += heading(tr("In profiles"));
     QStringList ticking;
     for (const ScanProfile& profile : sortedProfiles(profiles)) {
