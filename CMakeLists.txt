@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.0.51 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.0.52 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.0.51
+# CMakeLists.txt 1.0.52
 
 # --- Version history ----------------------------------------------------
+# v1.0.52: Requirement items in comments written so the push scan reads no address in them
 # v1.0.51: Enter and Esc in the Settings window (changelist P, part 5)
 # v1.0.50: Search in port ranges and the info pane (changelist P, part 4)
 # v1.0.49: Several rows, drag and drop, the right-click menu and keys (changelist P, part 3)

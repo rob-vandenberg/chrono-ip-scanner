@@ -64,9 +64,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.0.51
+// section_profiles.cpp 1.0.52
 
 // --- Version history ----------------------------------------------------
+// v1.0.52: Requirement items written as "B10.3.1, item n"
 // v1.0.51: hasChanges, for Esc in the Settings window
 // v1.0.50: Search finds a number inside port ranges; the info pane with (i)
 // v1.0.49: Several rows chosen; Delete, Export and Move to group for them; drag and drop onto a group; the

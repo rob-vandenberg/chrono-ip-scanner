@@ -297,3 +297,9 @@ changes?" when something was: every section's fields are remembered after loadin
 Services compares its services and profiles with those stored. Pictures at 100% and 200%, both themes, with the
 info pane open. Tests: test_settings_window, test_service_settings, test_profile_settings, test_main_window,
 test_scan_profiles.
+
+## 2 December 2026: requirement items in comments (1.0.52)
+
+The push scan read requirement items written with four numbers joined by dots in four code comments as a private
+word (they look like a network address) and refused the push. They are written "B10.3.1, item 10" now; the scan is
+unchanged.

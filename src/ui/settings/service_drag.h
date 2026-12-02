@@ -22,9 +22,10 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// service_drag.h 1.0.49
+// service_drag.h 1.0.52
 
 // --- Version history ----------------------------------------------------
+// v1.0.52: Requirement items written as "B10.3.1, item n"
 // v1.0.49: Initial release
 
 class QMimeData;

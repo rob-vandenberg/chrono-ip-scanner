@@ -23,9 +23,10 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// service_details.h 1.0.50
+// service_details.h 1.0.52
 
 // --- Version history ----------------------------------------------------
+// v1.0.52: Requirement items written as "B10.3.1, item n"
 // v1.0.50: Initial release
 
 class QPalette;

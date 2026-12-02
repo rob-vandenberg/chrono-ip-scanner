@@ -21,9 +21,10 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// service_actions.h 1.0.49
+// service_actions.h 1.0.52
 
 // --- Version history ----------------------------------------------------
+// v1.0.52: Requirement items written as "B10.3.1, item n"
 // v1.0.49: Several services deleted, moved and exported at once
 // v1.0.48: The profiles ticked in the service window
 // v1.0.47: Initial release: what Settings > Services did, for the section Profiles, Services
