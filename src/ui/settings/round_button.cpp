@@ -18,13 +18,15 @@
 #include "settings/round_button.h"
 
 #include <QPainter>
+#include <QPainterPath>
 
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// round_button.cpp 1.0.55
+// round_button.cpp 1.0.56
 
 // --- Version history ----------------------------------------------------
+// v1.0.56: Text centred on what is seen
 // v1.0.55: Initial release
 
 namespace chrono_ip_scanner {
@@ -72,9 +74,12 @@ void RoundButton::paintEvent(QPaintEvent*)
         const QRect place(QPoint((width() - size.width()) / 2, (height() - size.height()) / 2), size);
         icon().paint(&painter, place, Qt::AlignCenter, isEnabled() ? QIcon::Normal : QIcon::Disabled);
     } else {
-        painter.setPen(palette().color(isEnabled() ? QPalette::Active : QPalette::Disabled, QPalette::ButtonText));
-        painter.setFont(font());
-        painter.drawText(rect(), Qt::AlignCenter, text());
+        // Centred on what is seen, not on the letter's box: the box of "⋮" stands off its dots.
+        QPainterPath shape;
+        shape.addText(0, 0, font(), text());
+        const QRectF ink = shape.boundingRect();
+        painter.translate(QRectF(rect()).center() - ink.center());
+        painter.fillPath(shape, palette().color(isEnabled() ? QPalette::Active : QPalette::Disabled, QPalette::ButtonText));
     }
 }
 

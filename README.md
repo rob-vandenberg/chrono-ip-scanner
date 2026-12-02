@@ -21,13 +21,14 @@ It runs on Linux, in a dark or a light theme, and scales from 50% to 200%.
 ## What it does
 
 1. **Scans any range:** single addresses, ranges and lists, such as `192.0.2.1-100, 192.0.2.200`. The IP button
-   fills in the subnet of your computer, the C button its class C subnet. Enter starts the scan; Pause and Stop
-   work while it runs.
+   fills in the subnet of your computer, the C button its class C subnet. The Profile box beside the range box
+   chooses what each device is asked. Enter starts the scan; Pause and Stop work while it runs.
 2. **Shows every device:** alive, dead (it answered before and does not now) or unknown, with its name (DNS or
    NetBIOS), IP address, manufacturer (from the MAC address, through a list carried with the program), MAC address
    and your own comment. NetBIOS group, active user and date can be shown too.
-3. **Shows what a device offers:** HTTP, HTTPS, FTP and RDP, each with what the server says about itself, and its
-   shared folders and printers. A double-click opens the shared folders in your file manager.
+3. **Shows what a device offers:** every service of the chosen profile that answers, such as HTTP, HTTPS, FTP, SSH,
+   SMTP or RDP, each with its port and what the server says about itself ("SMTP (25), ESMTP Postfix"), and its shared
+   folders and printers. A double-click opens the shared folders in your file manager, or the service itself.
 4. **Tools for each device:** Ping, Tracert, Telnet, SSH, HTTP, HTTPS, FTP, RDP and Wake-On-LAN; copy its name,
    address or shared folders; rename it or give it a comment, kept between scans.
 5. **Shut down or restart** a Windows computer, with a time-out and a message, and cancel a shutdown that is still
@@ -42,25 +43,30 @@ It runs on Linux, in a dark or a light theme, and scales from 50% to 200%.
 
 ## Settings
 
-Settings > Options... has five sections:
+Settings > Options... has four sections:
 
 1. **General:** language, theme (Light, Dark or Follow the system), UI scaling from 50% to 200%, and how often to
    check for updates (Daily, Weekly, Monthly or Never).
 2. **Performance:** high-accuracy scanning, and the scanning speed.
-3. **Profiles:** what to look for on each device, as named sets of ticks: shared folders and printers, NetBIOS
-   group, active user, date and time, and any of the services. Default, All services, and suggestions such as Web,
-   Email and Printers to start from. A profile is saved to a file and loaded on another computer with the services
-   it needs. The Profile box beside the range box picks the one for the next scan.
-4. **Services:** the services to look for, in groups you can change, rename or delete: 37 common ones to start
-   with, and your own. Each service has its ports (`22, 25, 8876-8889`) on TCP, UDP or both, and a service type
-   (SMTP, SSH, DNS, ...) that decides how it is asked, on any port, and the profiles it is ticked in. Exported to
-   and imported from a file.
-5. **Misc:** the programs to use for SSH, Telnet, FTP and HTTP; alternate row colours; the character set of
+3. **Profiles, Services:** what to look for on each device, in one list of ticks. A profile is a named set of
+   ticks: shared folders and printers, NetBIOS group, active user, date and time, and any of the services. Default,
+   All services, and suggestions such as Web, Email and Printers to start from; the Profile button makes, renames
+   and deletes them. Below come the services, in groups: 37 common ones to start with, and your own. Each service
+   has its ports (`22, 25, 8876-8889`) on TCP, UDP or both, and a service type (SMTP, SSH, DNS, ...) that decides
+   how it is asked, on any port. The list has the columns Name, Ports, Protocol and Service type, sorts by any of
+   them, and takes services from one group to another by dragging. The (i) button opens a pane with the details of
+   the chosen row. The three dots save and load a profile, export and import the services, and restore the
+   predefined services. The Profile box beside the range box picks the profile for the next scan.
+4. **Misc:** the programs to use for SSH, Telnet, FTP and HTTP; alternate row colours; the character set of
    NetBIOS names; and Delete stored data.
 
 ![Settings, General (light theme)](images/readme/settings-light.png)
 
 *Settings > General, light theme.*
+
+![Settings, Profiles, Services, with the details pane open (dark theme)](images/readme/profiles-services-dark.png)
+
+*Settings > Profiles, Services, dark theme, with the details pane open.*
 
 ## Installing
 
@@ -75,7 +81,7 @@ Download the package for your system from the
 Open the package with your software installer, or install it from a terminal, for example:
 
 ```bash
-sudo apt install ./chrono-ip-scanner_0.0.31_amd64.deb
+sudo apt install ./chrono-ip-scanner_1.0.56_amd64.deb
 ```
 
 The package brings everything the program itself needs. For some of its tools it uses programs of your system, which

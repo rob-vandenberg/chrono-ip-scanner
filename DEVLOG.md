@@ -328,3 +328,21 @@ Changelist R. (i) and the three dots are round buttons (round_button.cpp): nothi
 a round backdrop a shade darker than the background (lighter in the dark theme), deeper while pressed, with the
 "i" and the dots in its middle; while the info pane is open, an outline of a circle round the (i). The style sheet on
 the three dots is gone. Tests: test_service_settings, test_profile_settings, test_settings_window.
+
+## 2 December 2026: round buttons 28 pixels, dots centred (1.0.56)
+
+Changelist S. (i) and the three dots are 28 pixels at 100% (scaled), never taller than the dropdown. The dots were
+centred on the letter's box, which stands off the dots of "⋮"; they are now centred on what is seen. Tests:
+test_service_settings.
+
+## 2 December 2026: README brought up to date (1.0.56, documents only)
+
+The six README pictures retaken from the current program, with the same made-up devices: the Profile dropdown, the
+service rows with their ports, Settings with its four sections. The texts: the Profile box in "What it does", the
+services any profile asks, Settings > Profiles, Services as one section, the install example at 1.0.56. No code
+changed, no tests, no reviewers.
+
+## 2 December 2026: README picture of Settings > Profiles, Services (1.0.56, documents only)
+
+The owner's yes to Q96: a seventh README picture, `images/readme/profiles-services-dark.png`, the section in the dark
+theme at 1000 by 700 with HTTP chosen and the details pane open, below the Settings > General picture.

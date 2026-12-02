@@ -66,9 +66,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.0.55
+// section_profiles.cpp 1.0.56
 
 // --- Version history ----------------------------------------------------
+// v1.0.56: The round buttons 28 pixels
 // v1.0.55: (i) and the three dots as round buttons: a round backdrop under the mouse, an outline while on
 // v1.0.54: The three dots as large as (i); Qt's own menu button again, its menu moved inside the window
 // v1.0.53: Layout: the top row on the sidebar's top, the list to the Search field's edge, the closed pane's strip
@@ -622,8 +623,8 @@ void ProfilesSection::showMoreLarge()
     large.setPointSizeF(large.pointSizeF() * 1.6);
     large.setBold(true);
     m_more->setFont(large);
-    const QSize info = m_info->sizeHint();
-    const int side = std::min(std::max(info.width(), info.height()), m_choice->sizeHint().height());
+    // 28 pixels at 100% (the owner, 2 December 2026), never taller than the dropdown beside them.
+    const int side = std::min(scaledSize(28), m_choice->sizeHint().height());
     m_info->setFixedSize(side, side);
     m_more->setFixedSize(side, side);
 }

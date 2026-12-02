@@ -52,9 +52,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.0.55
+// test_service_settings.cpp 1.0.56
 
 // --- Version history ----------------------------------------------------
+// v1.0.56: The round buttons 28 pixels, the dots centred
 // v1.0.55: (i) and the three dots are round buttons
 // v1.0.54: The three dots as large as (i)
 // v1.0.53: The layout lines up; the closed pane's strip and tab; the three dots' menu inside the window
@@ -892,6 +893,20 @@ void TestServiceSettings::the_layout_lines_up_and_the_closed_pane_opens_from_its
     QVERIFY(qobject_cast<RoundButton*>(info) != nullptr);
     QVERIFY(qobject_cast<RoundButton*>(more) != nullptr);
     QCOMPARE(info->isChecked(), split->sizes().value(1) > 0);
+    // 28 pixels at 100%, no taller than the dropdown; the dots' visible middle on the circle's middle.
+    QCOMPARE(more->height(), std::min(28, profiles->findChild<QComboBox*>()->sizeHint().height()));
+    const QImage dots = more->grab().toImage();
+    QRect ink;
+    for (int y = 0; y < dots.height(); ++y) {
+        for (int x = 0; x < dots.width(); ++x) {
+            if (qGray(dots.pixel(x, y)) < 100) {
+                ink = ink.united(QRect(x, y, 1, 1));
+            }
+        }
+    }
+    QVERIFY(!ink.isEmpty());
+    QVERIFY(std::abs(ink.center().x() - dots.rect().center().x()) <= 1);
+    QVERIFY(std::abs(ink.center().y() - dots.rect().center().y()) <= 1);
 }
 
 QTEST_MAIN(TestServiceSettings)
