@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.1.67 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.1.68 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.1.67
+# CMakeLists.txt 1.1.68
 
 # --- Version history ----------------------------------------------------
+# v1.1.68: No built-in fingerprints; they come from a file (changelist AB)
 # v1.1.67: The Profiles, Services columns start at fixed shares (changelist AA)
 # v1.1.66: Section 2 of the application requirements in every window but the main one; Fingerprints grid and pane (changelist Z)
 # v1.1.65: Default ports for fingerprints; the service window reordered (changelist Y)

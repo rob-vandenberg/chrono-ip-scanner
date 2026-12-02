@@ -52,9 +52,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_fingerprint_settings.cpp 1.1.66
+// test_fingerprint_settings.cpp 1.1.68
 
 // --- Version history ----------------------------------------------------
+// v1.1.68: No built-in fingerprints: the tests bring their own; no Restore predefined fingerprints...
 // v1.1.66: The grid and its pane; the fingerprint window's first size and remembered place; the licence text
 // v1.1.65: A fingerprint fills its default ports, never over typed ones; the tab order; square buttons
 // v1.1.64: The three dots' menu inside the window, with Export and Import
@@ -117,6 +118,21 @@ Fingerprint cloud()
     return {.key = QStringLiteral("cloud"),
             .name = QStringLiteral("My cloud"),
             .steps = {{Command::Get, QStringLiteral("/status.php")}, {Command::Accept, QStringLiteral("Nextcloud")}}};
+}
+
+// The services with three fingerprints of the test's own, with default ports (the program comes with none).
+ServiceList withFingerprints()
+{
+    const auto ported = [](const char* key, const char* name, const char* ports, const QList<FingerprintStep>& steps) {
+        return Fingerprint{.key = QLatin1String(key), .name = QLatin1String(name), .steps = steps,
+                           .ports = {{.ports = QLatin1String(ports), .protocol = ServiceProtocol::Tcp}}};
+    };
+    ServiceList list = predefinedServiceList();
+    list.fingerprints = {ported("emby", "Emby", "8096, 8920", {{Command::Get, "/"}, {Command::Accept, "Emby"}}),
+                         ported("directadmin", "DirectAdmin", "2222",
+                                {{Command::Get, "/CMD_API_LOGIN_TEST"}, {Command::Accept, "error"}, {Command::Accept, "text"}}),
+                         ported("plex", "Plex", "32400", {{Command::Get, "/identity"}, {Command::Accept, "MediaContainer"}})};
+    return list;
 }
 
 } // namespace
@@ -328,7 +344,7 @@ void TestFingerprintSettings::the_three_dots_menu_opens_inside_the_window_with_e
             items.append(action->text());
         }
     }
-    QCOMPARE(items, QStringList({"Export fingerprints...", "Import fingerprints...", "Restore predefined fingerprints..."}));
+    QCOMPARE(items, QStringList({"Export fingerprints...", "Import fingerprints..."}));
     int right = 0;
     int windowRight = 0;
     QTimer::singleShot(100, dots->menu(), [&] {
@@ -344,7 +360,7 @@ void TestFingerprintSettings::the_three_dots_menu_opens_inside_the_window_with_e
 
 void TestFingerprintSettings::choosing_a_fingerprint_fills_its_default_ports_but_never_over_typed_ones()
 {
-    const ServiceList services = predefinedServiceList();
+    const ServiceList services = withFingerprints();
     ServiceWindow window({}, services, {});
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
@@ -401,6 +417,9 @@ void TestFingerprintSettings::the_line_buttons_are_square_and_framed()
 
 void TestFingerprintSettings::the_grid_shows_ports_protocol_and_steps_and_the_pane_the_conversation()
 {
+    ScanSetup setup = readScanSetup(*m_settings);
+    setup.services = withFingerprints();
+    writeScanSetup(*m_settings, setup);
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
     window.showSection(settings_sections::fingerprints);
     window.show();
@@ -427,11 +446,14 @@ void TestFingerprintSettings::the_grid_shows_ports_protocol_and_steps_and_the_pa
 
 void TestFingerprintSettings::the_fingerprint_window_opens_at_520_by_560_and_keeps_its_place()
 {
+    ScanSetup setup = readScanSetup(*m_settings);
+    setup.services.fingerprints.append(cloud());
+    writeScanSetup(*m_settings, setup);
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
     window.showSection(settings_sections::fingerprints);
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
-    chooseRow(list(window), QStringLiteral("Grafana"));
+    chooseRow(list(window), QStringLiteral("My cloud"));
     QSize first;
     QSize smallest;
     inNext<FingerprintWindow>([&](FingerprintWindow* editor) {
@@ -489,7 +511,7 @@ void TestFingerprintSettings::the_windows_keep_the_spacing_standard()
     check(&name);
     ServiceWindow service({}, predefinedServiceList(), {});
     check(&service);
-    FingerprintWindow fingerprint(predefinedFingerprints().first(), {});
+    FingerprintWindow fingerprint(cloud(), {});
     check(&fingerprint);
 }
 

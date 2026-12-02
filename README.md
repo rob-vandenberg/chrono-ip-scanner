@@ -61,9 +61,8 @@ Settings > Options... has five sections:
    otherwise looks like any web server. A fingerprint is a list of steps: SEND a line, GET a web page, ACCEPT or
    REJECT a reply that holds a text, AND or OR to group those checks, and WAIT. Choose a fingerprint as a service's
    service type: the device then shows "Nextcloud (443)" instead of "HTTPS (443)". Encrypted or plain, the program
-   finds out by itself. Fingerprints for 19 programs come with the program, among them Nextcloud, ownCloud,
-   Immich, Jellyfin, Emby, Plex, Home Assistant, Proxmox VE, DirectAdmin, cPanel, Plesk and Synology DSM; the three
-   dots export and import fingerprints. Each fingerprint has its default ports, which a new service of that type
+   finds out by itself. The program comes with no fingerprints: make them with New..., or import them from a file
+   with the three dots, which also export them. Each fingerprint has its default ports, which a new service of that type
    starts with.
 5. **Misc:** the programs to use for SSH, Telnet, FTP and HTTP; alternate row colours; the character set of
    NetBIOS names; and Delete stored data.

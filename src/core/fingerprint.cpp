@@ -25,9 +25,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// fingerprint.cpp 1.1.65
+// fingerprint.cpp 1.1.68
 
 // --- Version history ----------------------------------------------------
+// v1.1.68: No built-in fingerprints
 // v1.1.65: Default ports, also in JSON
 // v1.1.64: 19 predefined fingerprints; Nextcloud no longer takes ownCloud
 // v1.1.63: The predefined fingerprints, each from the program's own source or documentation
@@ -161,76 +162,6 @@ bool inspectionPasses(const QList<FingerprintStep>& block, const QString& reply)
         allMatched = allMatched && matched;
     }
     return groupPasses();
-}
-
-QList<Fingerprint> predefinedFingerprints()
-{
-    // Only pages that answer without a login, and texts in the raw answer (no script is run). Each from the
-    // program's own source code or documentation, a published detection rule (nuclei-templates, WhatWeb,
-    // Wappalyzer), or a real server's answer (2 December 2026). Upper and lower case do not count.
-    const auto get = [](const char* page) { return FingerprintStep{.command = Command::Get, .text = QLatin1String(page)}; };
-    const auto accept = [](const char* text) {
-        return FingerprintStep{.command = Command::Accept, .text = QLatin1String(text)};
-    };
-    const auto reject = [](const char* text) {
-        return FingerprintStep{.command = Command::Reject, .text = QLatin1String(text)};
-    };
-    const FingerprintStep anyOf{.command = Command::Or, .text = {}};
-    const auto fingerprint = [](const char* key, const char* name, QList<FingerprintStep> steps, const char* ports) {
-        return Fingerprint{.key = QLatin1String(key), .name = QLatin1String(name), .steps = std::move(steps),
-                           .ports = {{.ports = QLatin1String(ports), .protocol = ServiceProtocol::Tcp}}};
-    };
-    return {
-        // cockpit-project/cockpit, src/ws/cockpithandlers.c: /ping answers { "service": "cockpit" }.
-        fingerprint("cockpit", "Cockpit", {get("/ping"), accept("\"service\""), accept("cockpit")}, "9090"),
-        // nuclei-templates cpanel-login-detect; WHM has a title of its own.
-        fingerprint("cpanel", "cPanel", {get("/"), accept("<title>cPanel Login</title>")}, "2083"),
-        // A real server: DirectAdmin's own API answers without a login, whatever its skin.
-        fingerprint("directadmin", "DirectAdmin",
-                    {get("/CMD_API_LOGIN_TEST"), accept("error=1"), accept("text=Not+logged+in")}, "2222"),
-        // A real server (4.10): the public info has none of Jellyfin's fields; the web page names Emby's scripts.
-        fingerprint("emby", "Emby",
-                    {get("/System/Info/Public"), accept("\"ServerName\""), reject("\"StartupWizardCompleted\""),
-                     get("/web/index.html"), accept("emby-apiclient")}, "8096, 8920"),
-        // grafana.com, HTTP API "Health"; commit and version can be hidden.
-        fingerprint("grafana", "Grafana", {get("/api/health"), accept("\"database\"")}, "3000"),
-        // home-assistant/frontend, src/html/index.html.template: the title.
-        fingerprint("home-assistant", "Home Assistant", {get("/"), accept("<title>Home Assistant</title>")}, "8123"),
-        // Two real servers: the version answers without a login, and the start page names Immich.
-        fingerprint("immich", "Immich",
-                    {get("/api/server/version"), accept("\"major\""), accept("\"prerelease\""), get("/"),
-                     accept("Immich")}, "2283"),
-        // jellyfin/jellyfin, PublicSystemInfo.cs: fields Emby's answer does not have.
-        fingerprint("jellyfin", "Jellyfin",
-                    {get("/System/Info/Public"), accept("\"ProductName\""), accept("\"StartupWizardCompleted\"")}, "8096, 8920"),
-        // nextcloud/server, status.php: fields older versions have too; ownCloud answers the same page.
-        fingerprint("nextcloud", "Nextcloud",
-                    {get("/status.php"), accept("\"versionstring\""), accept("\"productname\""),
-                     reject("\"productname\":\"ownCloud\"")}, "80, 443"),
-        // node-red/node-red, editor-client templates/index.mst with the default title.
-        fingerprint("node-red", "Node-RED", {get("/"), accept("<title>Node-RED</title>")}, "1880"),
-        // A real server (10.15): status.php names the product, which Nextcloud's does not.
-        fingerprint("owncloud", "ownCloud", {get("/status.php"), accept("\"product\":\"ownCloud\"")}, "80, 443"),
-        // Plex forum and a security write-up (no Plex documentation): /identity needs no login.
-        fingerprint("plex", "Plex", {get("/identity"), accept("<MediaContainer"), accept("machineIdentifier")}, "32400"),
-        // nuclei-templates plesk-obsidian-login and plesk-onyx-login.
-        fingerprint("plesk", "Plesk",
-                    {get("/login_up.php"), anyOf, accept("Plesk Obsidian"), accept("plesk-build"), accept("plesk-root")}, "8443"),
-        // nuclei-templates portainer-panel.
-        fingerprint("portainer", "Portainer", {get("/"), anyOf, accept("<title>Portainer"), accept("ng-app=\"portainer")}, "9443, 9000"),
-        // proxmox/pve-manager, www/index.html.tpl: "<node> - Proxmox Virtual Environment".
-        fingerprint("proxmox-ve", "Proxmox VE", {get("/"), accept("Proxmox Virtual Environment")}, "8006"),
-        // WhatWeb synology-diskstation and Wappalyzer "Synology DiskStation".
-        fingerprint("synology-dsm", "Synology DSM",
-                    {get("/"), anyOf, accept("Synology DiskStation"), accept("syno-no-script"),
-                     accept("SYNO.SDS.Session")}, "5000, 5001"),
-        // nuclei-templates unifi-panel.
-        fingerprint("unifi-network", "UniFi Network", {get("/"), accept("<title>UniFi Network</title>")}, "8443"),
-        // nuclei-templates webmin-panel; webmin/webmin session_login.cgi (a host name may come first).
-        fingerprint("webmin", "Webmin", {get("/"), accept("Login to Webmin")}, "10000"),
-        // nuclei-templates whm-login-detect: the same server as cPanel, another title.
-        fingerprint("whm", "WHM", {get("/"), accept("<title>WHM Login</title>")}, "2087"),
-    };
 }
 
 QJsonArray fingerprintsToJson(const QList<Fingerprint>& fingerprints)

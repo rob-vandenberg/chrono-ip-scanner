@@ -539,7 +539,7 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
 5. **Misc:** SSH, Telnet, FTP client and HTTP client, each a field with a "..." button to choose the program;
    Alternate background color in tables; NetBIOS names charset (a dropdown, US English at the first start); Delete
    stored data, which, after a confirmation, removes the stored favorites, names, comments and ranges, and puts
-   back the predefined services, profiles and fingerprints.
+   back the predefined services and profiles.
 6. **Fingerprints** (the owner, 2 December 2026; D-014): a fingerprint tells one program apart from every other by
    a conversation with the port, which must succeed from its first step to its last.
    1. The steps, one per line, each a command and its text: SEND (sends the text as one line; the line ending is
@@ -557,15 +557,13 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       first step that fails ends the conversation: not this program. A device's row appears when all its checks
       are done.
    4. A fingerprint needs a name and at least one ACCEPT or REJECT; a GET's page starts with "/".
-   5. The fingerprints are kept with the services; a predefined fingerprint the person deleted does not come back by
-      itself. Restore predefined services... keeps the fingerprints.
+   5. The fingerprints are kept with the services. Restore predefined services... keeps the fingerprints.
    6. The section, between Profiles, Services and Misc: a line on what a fingerprint is, the (i) button, the three dots (their menu
       inside the window) with "Export fingerprints..." (all of them, proposed as
       `chrono-ip-scanner-fingerprints.json`: `{"program": "Chrono IP Scanner", "format": 3, "fingerprints"}`),
       "Import fingerprints..." (such a file or a services file; one of the same key or name, in any letter case,
       is replaced by the file's and keeps its services; the others are added; a file that cannot be read changes
-      nothing and says why) and "Restore predefined fingerprints..." (asks, puts back the predefined ones, keeps the
-      person's own; Restore Defaults does the same), a grid of the fingerprints (Name, Ports, Protocol, Steps; sorted by a
+      nothing and says why), a grid of the fingerprints (Name, Ports, Protocol, Steps; sorted by a
       click on a heading; the columns keep their shares) with an info pane right of it as in Profiles, Services (open
       the first time, then as left; it shows the chosen fingerprint as text: name, default ports, conversation, the
       services that use it), and New..., Edit... and Delete below it. A double-click edits.
@@ -577,14 +575,13 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       when it can be held and its name is not taken (upper and lower case alike), and otherwise says why.
    8. Delete of a fingerprint that a service's Service type names is refused, with a message naming those
       services; otherwise it asks first. Everything here counts after OK; Cancel takes it back (the same list as
-      Profiles, Services). Delete stored data puts back the predefined fingerprints and removes the person's own.
+      Profiles, Services). Delete stored data removes every fingerprint; Restore Defaults leaves them as they are.
    9. The service window's Service type lists the fingerprints after the types, by name; a service of a fingerprint
       that is gone shows "Missing fingerprint" and is not asked.
-   10. Predefined fingerprints, each from the program's own source code or documentation, a published detection
-       rule (nuclei-templates, WhatWeb, Wappalyzer) or a real server's answer, on pages that need no login:
-       Cockpit, cPanel, DirectAdmin, Emby, Grafana, Home Assistant, Immich, Jellyfin, Nextcloud, Node-RED, ownCloud,
-       Plex, Plesk, Portainer, Proxmox VE, Synology DSM, UniFi Network, Webmin and WHM. Jellyfin and Emby, and
-       Nextcloud and ownCloud, which answer the same pages, are told apart.
+   10. The program comes with no fingerprints (the owner, 2 December 2026): they come from a file (Import
+       fingerprints..., or a services file) or are made with New.... At the first start of 1.1.68, the fingerprints that
+       versions 1.1.60 to 1.1.67 came with are removed once, each only when the person did not change it and no
+       service uses it.
 
 ## B11. Left out
 

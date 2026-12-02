@@ -35,9 +35,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_actions.cpp 1.1.66
+// service_actions.cpp 1.1.68
 
 // --- Version history ----------------------------------------------------
+// v1.1.68: No deleted built-in fingerprints to keep
 // v1.1.66: The name window is our own NameDialog
 // v1.1.62: Export and Import carry the fingerprints; Replace keeps the person's own
 // v1.1.61: Restore predefined services keeps the fingerprints
@@ -314,7 +315,6 @@ QString ServiceActions::importFrom(const QString& path, Import how)
     takeFingerprints(mine, theirs);
     if (how == Import::Replace) {
         theirs.fingerprints = mine.fingerprints;
-        theirs.removedFingerprints = mine.removedFingerprints;
         m_draft.setServices(theirs);
     } else {
         m_draft.setServices(addServiceList(mine, theirs, &renamed));
@@ -384,7 +384,6 @@ void ServiceActions::restorePredefined()
         // The fingerprints are not services: they stay as they are (Settings > Fingerprints).
         ServiceList restored = predefinedServiceList();
         restored.fingerprints = m_draft.services().fingerprints;
-        restored.removedFingerprints = m_draft.services().removedFingerprints;
         m_draft.setServices(restored);
     }
 }

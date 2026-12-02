@@ -31,9 +31,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// service_list.h 1.1.65
+// service_list.h 1.1.68
 
 // --- Version history ----------------------------------------------------
+// v1.1.68: No built-in fingerprints: no removed ones kept, no addPredefinedFingerprint
 // v1.1.65: PortLine and the protocol words moved to port_line.h
 // v1.1.64: The fingerprints file: write, read, add
 // v1.1.62: Files of format 3 carry the fingerprints their services use; takeFingerprints
@@ -75,7 +76,6 @@ struct ServiceList
     QList<ServiceGroupEntry> groups{};
     QList<ServiceEntry> services{};
     QList<Fingerprint> fingerprints{};
-    QStringList removedFingerprints{}; // predefined fingerprints the person deleted: they stay away
 
     const Fingerprint* fingerprint(const QString& key) const;
 
@@ -96,9 +96,6 @@ ServiceList withPredefinedGroup(ServiceList list, const QString& groupKey);
 QString newServiceKey();
 // A service type's name for people: a fingerprint's own name, "Missing fingerprint" when the list no longer has it.
 QString typeName(const QString& type, const ServiceList& list);
-// Adds a predefined fingerprint in place of the one with its key; when one of the person's own already has its name
-// (upper and lower case alike), it comes as "Name (predefined)", so no two share a name.
-void addPredefinedFingerprint(ServiceList& list, Fingerprint predefined);
 // The names of the services recognized by the fingerprint, sorted.
 QStringList servicesUsing(const ServiceList& list, const QString& fingerprintKey);
 
@@ -115,7 +112,7 @@ std::optional<ServiceList> serviceListFromJson(const QJsonObject& json, QString*
 ServiceList addServiceList(ServiceList mine, const ServiceList& added, QHash<QString, QString>* renamed = nullptr);
 
 // The list with its profiles as one text: {"program": "Chrono IP Scanner", "format": 3, "groups", "services",
-// "fingerprints", "profiles"}; every fingerprint and the deleted predefined ones (to compare two lists).
+// "fingerprints", "profiles"}; every fingerprint (to compare two lists).
 QByteArray scanSetupFile(const ServiceList& list, const QJsonArray& profiles);
 // The file Export... and Save profile... write: as scanSetupFile, with only the fingerprints the services use.
 QByteArray exportFile(ServiceList list, const QJsonArray& profiles);
@@ -141,6 +138,9 @@ std::optional<ScanSetupFile> readScanSetupFile(const QByteArray& bytes, QString*
 // The list as the settings file keeps it. Before 1.0.33 there was none: then the predefined list, with the person's
 // own services of 1.0.32 added (into groups of their group's name).
 ServiceList readServiceList(const QSettings& settings);
+// Whether the settings file holds a list as 1.1.60 to 1.1.67 stored it, with the fingerprints those versions came
+// with: readServiceList leaves out the unchanged, unused ones, and the list is then written again without them.
+bool storedByFormerVersion(const QSettings& settings);
 void writeServiceList(QSettings& settings, const ServiceList& list);
 
 

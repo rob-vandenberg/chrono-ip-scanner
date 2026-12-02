@@ -22,9 +22,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// section_fingerprints.h 1.1.66
+// section_fingerprints.h 1.1.68
 
 // --- Version history ----------------------------------------------------
+// v1.1.68: No Restore predefined fingerprints...
 // v1.1.66: A grid (Name, Ports, Protocol, Steps) with the info pane, as in Profiles, Services
 // v1.1.64: Export and Import fingerprints; the menu inside the window
 // v1.1.61: Initial release
@@ -41,9 +42,9 @@ namespace chrono_ip_scanner {
 class InfoPane;
 class ScanSetupDraft;
 
-// Settings > Fingerprints (REQUIREMENTS.md, B10.6): the fingerprints, with New..., Edit... and Delete, and Restore
-// predefined fingerprints... in the three dots. They are part of the services list, so OK and Cancel keep or take
-// back them with the services.
+// Settings > Fingerprints (REQUIREMENTS.md, B10.6): the fingerprints, with New..., Edit... and Delete, and Export
+// fingerprints... and Import fingerprints... in the three dots. They are part of the services list, so OK and Cancel
+// keep or take back them with the services.
 class FingerprintsSection : public SettingsSection
 {
     Q_OBJECT
@@ -63,7 +64,6 @@ private:
     void askNew();
     void askEdit();
     void askDelete();
-    void askRestore();
     void askExport();
     void askImport();
 

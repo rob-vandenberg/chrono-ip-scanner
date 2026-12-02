@@ -34,9 +34,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_fingerprint.cpp 1.1.65
+// test_fingerprint.cpp 1.1.68
 
 // --- Version history ----------------------------------------------------
+// v1.1.68: No built-in fingerprints; the ones 1.1.60 to 1.1.67 came with leave a stored list once
 // v1.1.65: Default ports in JSON and on every predefined fingerprint
 // v1.1.64: 19 fingerprints, Nextcloud and ownCloud apart, the fingerprints file
 // v1.1.63: The predefined fingerprints
@@ -222,32 +223,12 @@ private slots:
         Fingerprint ported = one;
         ported.ports = {{.ports = "8096, 8920", .protocol = ServiceProtocol::Tcp}, {.ports = "7359", .protocol = ServiceProtocol::Udp}};
         QCOMPARE(fingerprintsFromJson(fingerprintsToJson({ported})), QList<Fingerprint>({ported}));
-        for (const Fingerprint& each : predefinedFingerprints()) {
-            QVERIFY2(!each.ports.isEmpty() && !each.ports.first().ports.isEmpty(), qPrintable(each.name));
-        }
         // Wrong ports in a file are left out.
         QJsonArray bad = fingerprintsToJson({ported});
         QJsonObject first = bad.at(0).toObject();
         first.insert(QStringLiteral("ports"), QJsonArray{QJsonObject{{"ports", "70000"}, {"protocol", "TCP"}}});
         bad.replace(0, first);
         QVERIFY(fingerprintsFromJson(bad).first().ports.isEmpty());
-        // A predefined fingerprint stored by 1.1.64, without "ports", takes them; one the person emptied stays empty.
-        ServiceList stored = predefinedServiceList();
-        for (Fingerprint& each : stored.fingerprints) {
-            each.ports.clear();
-        }
-        QJsonObject storedJson = serviceListToJson(stored);
-        const std::optional<ServiceList> emptied = serviceListFromJson(storedJson, nullptr, false);
-        QVERIFY(emptied->fingerprint(QStringLiteral("directadmin"))->ports.isEmpty());
-        QJsonArray former = storedJson.value(QStringLiteral("fingerprints")).toArray();
-        for (qsizetype at = 0; at < former.size(); ++at) {
-            QJsonObject each = former.at(at).toObject();
-            each.remove(QStringLiteral("ports"));
-            former.replace(at, each);
-        }
-        storedJson.insert(QStringLiteral("fingerprints"), former);
-        const std::optional<ServiceList> upgraded = serviceListFromJson(storedJson, nullptr, false);
-        QCOMPARE(upgraded->fingerprint(QStringLiteral("directadmin"))->ports.first().ports, QStringLiteral("2222"));
         // A command this version does not know leaves the fingerprint out.
         QJsonArray json = fingerprintsToJson({one});
         QJsonObject object = json.at(0).toObject();
@@ -258,46 +239,56 @@ private slots:
         QVERIFY(fingerprintOfType(QStringLiteral("https")).isEmpty());
     }
 
-    void the_service_list_keeps_its_fingerprints_and_the_ones_deleted()
+    void the_service_list_keeps_its_fingerprints()
     {
         ServiceList list = predefinedServiceList();
         list.fingerprints.append(fingerprint({{Command::Accept, "x"}}));
-        list.removedFingerprints.append(QStringLiteral("gone"));
         const std::optional<ServiceList> back = serviceListFromJson(serviceListToJson(list), nullptr);
         QVERIFY(back.has_value());
         QCOMPARE(back->fingerprints, list.fingerprints);
-        QCOMPARE(back->removedFingerprints, QStringList({"gone"}));
         QVERIFY(back->fingerprint(QStringLiteral("test")) != nullptr);
     }
 
-    void the_predefined_fingerprints_can_all_be_held_and_a_new_list_has_them()
+    void a_new_list_has_no_fingerprints_and_the_former_built_in_ones_leave_once()
     {
-        const QList<Fingerprint> predefined = predefinedFingerprints();
-        QCOMPARE(predefined.size(), 19);
-        QStringList keys;
-        for (const Fingerprint& each : predefined) {
-            QVERIFY2(each.problem().isEmpty(), qPrintable(each.name));
-            QVERIFY(!keys.contains(each.key));
-            keys.append(each.key);
-        }
-        QCOMPARE(predefinedServiceList().fingerprints, predefined);
-        // A list stored before they existed gets them, except one the person deleted.
-        ServiceList stored;
-        stored.removedFingerprints = {QStringLiteral("grafana")};
-        const std::optional<ServiceList> read = serviceListFromJson(serviceListToJson(stored) , nullptr, false);
-        QCOMPARE(read->fingerprints.size(), 18);
-        QVERIFY(read->fingerprint(QStringLiteral("grafana")) == nullptr);
+        QVERIFY(predefinedServiceList().fingerprints.isEmpty());
+        // Webmin as 1.1.65 to 1.1.67 came with it, unchanged; WHM the same but used by a service; cPanel changed.
+        const auto stored = [](const char* key, const char* name, const char* ports, const QList<FingerprintStep>& steps) {
+            Fingerprint each = fingerprint(steps);
+            each.key = QLatin1String(key);
+            each.name = QLatin1String(name);
+            each.ports = {{.ports = QLatin1String(ports), .protocol = ServiceProtocol::Tcp}};
+            return each;
+        };
+        ServiceList former;
+        former.fingerprints = {stored("webmin", "Webmin", "10000", {{Command::Get, "/"}, {Command::Accept, "Login to Webmin"}}),
+                               stored("whm", "WHM", "2087", {{Command::Get, "/"}, {Command::Accept, "<title>WHM Login</title>"}}),
+                               stored("cpanel", "My cPanel", "2083", {{Command::Get, "/"}, {Command::Accept, "cPanel"}})};
+        former.services.append({.key = "s", .name = "WHM", .group = {}, .lines = {{.ports = "2087"}},
+                                .type = fingerprintType(QStringLiteral("whm"))});
+        QJsonObject json = serviceListToJson(former);
+        QVERIFY(!json.contains(QStringLiteral("removed-fingerprints")));
+        // This version keeps them all: only a list of 1.1.60 to 1.1.67 says "removed-fingerprints".
+        QCOMPARE(serviceListFromJson(json, nullptr, false)->fingerprints.size(), 3);
+        json.insert(QStringLiteral("removed-fingerprints"), QJsonArray());
+        const std::optional<ServiceList> read = serviceListFromJson(json, nullptr, false);
+        QVERIFY(read->fingerprint(QStringLiteral("webmin")) == nullptr);
+        QVERIFY(read->fingerprint(QStringLiteral("whm")) != nullptr);
+        QVERIFY(read->fingerprint(QStringLiteral("cpanel")) != nullptr);
+        // A file to import keeps what it holds.
+        QCOMPARE(serviceListFromJson(json, nullptr, true)->fingerprints.size(), 3);
     }
 
     void nextcloud_and_owncloud_are_told_apart()
     {
+        // The checks after the GET of the two in scratchpad/fingerprints-all.json.
         const auto steps = [](const QString& key) {
-            for (const Fingerprint& each : predefinedFingerprints()) {
-                if (each.key == key) {
-                    return each.steps.mid(1); // the checks after the GET
-                }
+            if (key == QLatin1String("owncloud")) {
+                return QList<FingerprintStep>({{Command::Accept, R"("product":"ownCloud")"}});
             }
-            return QList<FingerprintStep>();
+            return QList<FingerprintStep>({{Command::Accept, R"("versionstring")"},
+                                           {Command::Accept, R"("productname")"},
+                                           {Command::Reject, R"("productname":"ownCloud")"}});
         };
         // A real ownCloud's /status.php (10.15), and a Nextcloud's as nextcloud/server's status.php writes it.
         const QString owncloud = QStringLiteral(
@@ -343,22 +334,6 @@ private slots:
         QVERIFY(!why.isEmpty());
     }
 
-    void a_predefined_fingerprint_never_takes_a_name_already_there()
-    {
-        ServiceList list;
-        Fingerprint own = fingerprint({{Command::Accept, "x"}});
-        own.name = QStringLiteral("Nextcloud");
-        list.fingerprints.append(own);
-        Fingerprint predefined = fingerprint({{Command::Accept, "y"}});
-        predefined.key = QStringLiteral("nextcloud");
-        predefined.name = QStringLiteral("NEXTCLOUD");
-        addPredefinedFingerprint(list, predefined);
-        QCOMPARE(list.fingerprint(QStringLiteral("nextcloud"))->name, QStringLiteral("NEXTCLOUD (predefined)"));
-        // Restored again: it replaces itself and keeps its name.
-        addPredefinedFingerprint(list, predefined);
-        QCOMPARE(list.fingerprints.size(), 2);
-    }
-
     void a_file_carries_the_fingerprints_its_services_use_and_import_adds_the_missing_ones()
     {
         ServiceList list;
@@ -369,13 +344,11 @@ private slots:
         unused.key = QStringLiteral("unused");
         unused.name = QStringLiteral("Unused");
         list.fingerprints = {used, unused};
-        list.removedFingerprints = {QStringLiteral("gone")};
         list.services.append({.key = "s", .name = "Service", .group = {}, .lines = {{.ports = "80"}},
                               .type = fingerprintType(QStringLiteral("used"))});
         const std::optional<ScanSetupFile> read = readScanSetupFile(exportFile(list, {}), nullptr);
         QVERIFY(read.has_value());
         QCOMPARE(read->services.fingerprints, QList<Fingerprint>({used}));
-        QVERIFY(read->services.removedFingerprints.isEmpty());
         // Mine has a fingerprint of the same name under another key: the file's service takes mine.
         ServiceList mine;
         Fingerprint same = used;

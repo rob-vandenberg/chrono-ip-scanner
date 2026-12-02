@@ -486,3 +486,15 @@ Changelist AA. Measured from the owner's screenshot (header dividers at 8, 384, 
 116, Protocol 94, Service type 149 of 735. The columns now start at these shares instead of as wide as their values;
 dragged shares stay. REQUIREMENTS.md B10.3.1 item 3. Test: test_profile_settings (one new). No reviewers (one set of
 values).
+
+## 2 December 2026: No built-in fingerprints (1.1.68)
+
+Changelist AB. The owner asked for a JSON file of fingerprints to import, not fingerprints built into the program.
+Removed: the 19 built-in fingerprints, Restore predefined fingerprints..., Restore Defaults and Delete stored data
+putting them back, the bookkeeping of deleted ones, the "(predefined)" renaming and the 1.1.65 port upgrade. A list
+stored by 1.1.60 to 1.1.67 (it holds "removed-fingerprints") loses, once, each former built-in fingerprint that is
+unchanged (SHA-256 of its stored JSON, with and without ports) and used by no service, and is written back.
+REQUIREMENTS.md B10.5 and B10.6 items 5, 6, 8 and 10; D-014. The 19 fingerprints are in the private
+scratchpad/fingerprints-all.json, accepted by Import fingerprints.... Tests: test_fingerprint (one new, three
+removed), test_fingerprint_settings with fingerprints of their own. Reviewers: two rounds; fixed: the Delete stored
+data question still promised fingerprints back.

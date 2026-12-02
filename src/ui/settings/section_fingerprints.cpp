@@ -42,9 +42,10 @@
 #include <QPushButton>
 
 // --- Version ------------------------------------------------------------
-// section_fingerprints.cpp 1.1.66
+// section_fingerprints.cpp 1.1.68
 
 // --- Version history ----------------------------------------------------
+// v1.1.68: No Restore predefined fingerprints...; Restore Defaults and Delete keep no built-in ones
 // v1.1.66: A grid (Name, Ports, Protocol, Steps) with the info pane; the fingerprint window keeps its size and place; 520 by 560 at first and at least
 // v1.1.64: Export and Import fingerprints; the three dots' menu inside the window
 // v1.1.61: Initial release
@@ -128,9 +129,6 @@ FingerprintsSection::FingerprintsSection(const SettingsContext& context)
     exporting->setObjectName(QStringLiteral("export"));
     QAction* importing = m_moreMenu->addAction(tr("Import fingerprints..."), this, &FingerprintsSection::askImport);
     importing->setObjectName(QStringLiteral("import"));
-    m_moreMenu->addSeparator();
-    QAction* restore = m_moreMenu->addAction(tr("Restore predefined fingerprints..."));
-    restore->setObjectName(QStringLiteral("restore"));
     m_more->setMenu(m_moreMenu);
     // The menu moves itself as it appears, its right edge on the button's right edge, so it stays inside the window
     // (the owner; as in Profiles, Services).
@@ -165,7 +163,6 @@ FingerprintsSection::FingerprintsSection(const SettingsContext& context)
     connect(m_new, &QPushButton::clicked, this, &FingerprintsSection::askNew);
     connect(m_edit, &QPushButton::clicked, this, &FingerprintsSection::askEdit);
     connect(m_remove, &QPushButton::clicked, this, &FingerprintsSection::askDelete);
-    connect(restore, &QAction::triggered, this, &FingerprintsSection::askRestore);
     connect(m_tree, &QTreeWidget::currentItemChanged, this, &FingerprintsSection::showButtons);
     connect(m_tree, &QTreeWidget::itemDoubleClicked, this, &FingerprintsSection::askEdit);
     connect(m_draft.get(), &ScanSetupDraft::servicesChanged, this, [this] {
@@ -187,13 +184,7 @@ void FingerprintsSection::apply()
 
 void FingerprintsSection::showDefaults()
 {
-    // The predefined fingerprints back, the person's own kept.
-    ServiceList list = m_draft->services();
-    list.removedFingerprints.clear();
-    for (const Fingerprint& predefined : predefinedFingerprints()) {
-        addPredefinedFingerprint(list, predefined);
-    }
-    m_draft->setServices(list);
+    // The program comes with no fingerprints (B10.6): the person's own stay as they are.
 }
 
 void FingerprintsSection::showList(const QString& chosenKey)
@@ -356,10 +347,6 @@ void FingerprintsSection::askDelete()
         return;
     }
     list.fingerprints.removeIf([&key](const Fingerprint& each) { return each.key == key; });
-    const QList<Fingerprint> predefined = predefinedFingerprints();
-    if (std::any_of(predefined.cbegin(), predefined.cend(), [&key](const Fingerprint& each) { return each.key == key; })) {
-        list.removedFingerprints.append(key);
-    }
     m_draft->setServices(list);
     showList();
 }
@@ -422,18 +409,6 @@ void FingerprintsSection::askImport()
                                               : tr("%1 were left out: their conversation cannot be held.").arg(left));
     }
     QMessageBox::information(this, tr("Import fingerprints"), text);
-}
-
-void FingerprintsSection::askRestore()
-{
-    const auto answer = QMessageBox::question(
-        this, tr("Restore predefined fingerprints"),
-        tr("Put back the predefined fingerprints? Your changes to them are lost; your own fingerprints stay. OK keeps "
-           "this; Cancel takes it back."),
-        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-    if (answer == QMessageBox::Yes) {
-        showDefaults();
-    }
 }
 
 } // namespace chrono_ip_scanner

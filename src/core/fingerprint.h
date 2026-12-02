@@ -26,9 +26,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// fingerprint.h 1.1.65
+// fingerprint.h 1.1.68
 
 // --- Version history ----------------------------------------------------
+// v1.1.68: No built-in fingerprints
 // v1.1.65: Default ports
 // v1.1.60: Initial release
 
@@ -79,9 +80,6 @@ QString fingerprintOfType(const QString& serviceType);
 // Whether the checks of one inspection block (ACCEPT, REJECT, AND and OR lines) all succeed on the reply: AND and OR
 // start a group, the block starts as AND, every group must succeed; upper and lower case do not count.
 bool inspectionPasses(const QList<FingerprintStep>& block, const QString& reply);
-
-// The fingerprints the program comes with.
-QList<Fingerprint> predefinedFingerprints();
 
 QJsonArray fingerprintsToJson(const QList<Fingerprint>& fingerprints);
 // Fingerprints without a key, without a name or with a command not known are left out.

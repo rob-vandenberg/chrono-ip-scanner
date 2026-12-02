@@ -40,3 +40,4 @@ says; the release script runs at the end, when the owner says.
 | Y | 1.1.65 | Default ports for fingerprints; the service window reordered (Group, Name, Service type, Ports), its tab order, square buttons | **done** |
 | Z | 1.1.66 | Section 2 of the application requirements in every window but the main one; the name window our own; the Fingerprints grid and info pane; window sizes with the title bar | **done** |
 | AA | 1.1.67 | The Profiles, Services columns start at the owner's measured shares | **done** |
+| AB | 1.1.68 | No built-in fingerprints: they come from a file or are made by hand; the former built-in ones leave the list once | **done** |

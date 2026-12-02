@@ -26,9 +26,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// scan_profiles.cpp 1.1.62
+// scan_profiles.cpp 1.1.68
 
 // --- Version history ----------------------------------------------------
+// v1.1.68: A list of 1.1.60 to 1.1.67 is written again without the fingerprints those versions came with
 // v1.1.62: A profile file carries the fingerprints of its services
 // v1.1.60: The requests know the list's fingerprints
 // v1.0.41: All services last; Save profile and Load profile
@@ -156,6 +157,9 @@ ScanSetup readScanSetup(QSettings& settings)
 {
     ScanSetup setup;
     setup.services = readServiceList(settings);
+    if (storedByFormerVersion(settings)) {
+        writeServiceList(settings, setup.services);
+    }
     const QByteArray stored = settings.value(profilesKey).toByteArray();
     if (settings.contains(servicesKey) && !stored.isEmpty()) {
         setup.profiles = profilesFromJson(QJsonDocument::fromJson(stored).array());
