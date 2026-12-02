@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.1.70 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.1.71 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.1.70
+# CMakeLists.txt 1.1.71
 
 # --- Version history ----------------------------------------------------
+# v1.1.71: Import gives a profile that is there the ticks it lacks
 # v1.1.70: Ticking all or none, Restore Defaults asks first, the program's files in Documents, icons follow the theme (changelist AF)
 # v1.1.69: Services, profiles and fingerprints from the program's JSON files; fingerprints with a service type (changelist AE)
 # v1.1.68: No built-in fingerprints; they come from a file (changelist AB)

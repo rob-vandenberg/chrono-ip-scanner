@@ -28,9 +28,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// scan_profiles.cpp 1.1.70
+// scan_profiles.cpp 1.1.71
 
 // --- Version history ----------------------------------------------------
+// v1.1.71: Import adds the file's ticks a profile of the same name does not have
 // v1.1.70: The first run also copies the program's files to the person's Documents folder
 // v1.1.69: The first run reads the program's files; All services is a profile like the others; nothing of older
 //          versions is read
@@ -239,12 +240,24 @@ QList<ScanProfile> addProfiles(QList<ScanProfile> mine, const QList<ScanProfile>
 QList<ScanProfile> addNewProfiles(QList<ScanProfile> mine, const QList<ScanProfile>& added)
 {
     for (const ScanProfile& profile : added) {
-        const bool there = std::any_of(mine.cbegin(), mine.cend(), [&profile](const ScanProfile& each) {
+        const auto same = std::find_if(mine.begin(), mine.end(), [&profile](const ScanProfile& each) {
             return each.key == profile.key || each.name.compare(profile.name, Qt::CaseInsensitive) == 0;
         });
-        if (!there) {
+        if (same == mine.end()) {
             mine.append(profile);
+            continue;
         }
+        // The profile is there: only the ticks it does not have are added, none is taken off (the owner, 2 December
+        // 2026). Deleted services come back ticked where the file ticks them.
+        for (const QString& service : profile.services) {
+            if (!same->services.contains(service)) {
+                same->services.append(service);
+            }
+        }
+        same->shares = same->shares || profile.shares;
+        same->netbiosGroup = same->netbiosGroup || profile.netbiosGroup;
+        same->user = same->user || profile.user;
+        same->date = same->date || profile.date;
     }
     return mine;
 }

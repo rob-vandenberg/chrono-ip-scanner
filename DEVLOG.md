@@ -529,3 +529,10 @@ windows open there. The icons were white on the light theme: the desktop's Breez
 program's bundled Qt has no KDE recolouring; the program now sets Breeze or Breeze Dark with its own theme. Every
 window checked by eye in both themes on a Breeze Dark desktop (scratchpad/icon-check). Tests: test_profile_settings,
 test_service_settings, test_settings_window, test_scan_profiles; REQUIREMENTS.md 5 (item 4), 5.1, B10.3, B10.4.
+
+## 2 December 2026: Import gives back the ticks (1.1.71)
+
+Bug: after deleting every service and importing services.json, All services ticked only the Windows resources:
+deleting took the services out of every profile, and Import skipped a profile that was already there.
+addNewProfiles now adds the file's ticks a profile of the same key or name lacks, and takes none off. Test:
+test_scan_profiles. REQUIREMENTS.md B10.4. No reviewers (the owner).

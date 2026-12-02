@@ -546,8 +546,9 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       Import services... and Load profile... add the file's fingerprints that the list does not have (the same key,
       or the same name in any letter case, counts as had), and never remove or change the person's own. Import
       services... adds only what the list does not have yet and overwrites nothing (the owner, 2 December 2026): a
-      group of the same key or name, a service of the same key (else of the same name in the same group) and a
-      profile of the same key or name stay as they are. Only files of format 3 are read; a file that cannot be read,
+      group of the same key or name and a service of the same key (else of the same name in the same group) stay as
+      they are; a profile of the same key or name keeps its ticks and gets the file's ticks it does not have, so
+      deleted services come back ticked (the owner, 2 December 2026). Only files of format 3 are read; a file that cannot be read,
       or is not such a file, changes nothing and says why.
    6. Restore Defaults reads the program's services file again: its groups, services and profiles overwrite the ones
       that are the same; the person's others stay. Everything here counts after OK; Cancel takes it back.

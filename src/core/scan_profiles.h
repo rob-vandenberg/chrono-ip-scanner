@@ -28,9 +28,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// scan_profiles.h 1.1.69
+// scan_profiles.h 1.1.71
 
 // --- Version history ----------------------------------------------------
+// v1.1.71: addNewProfiles adds the missing ticks to a profile that is there
 // v1.1.69: The first run reads the program's files (defaultSetup); All services a profile like the others
 // v1.0.41: All services last; Save profile and Load profile
 // v1.0.36: Initial release
@@ -100,7 +101,8 @@ QList<ScanProfile> profilesFromJson(const QJsonArray& json);
 // Load profile... and Restore Defaults: a profile of the same name (in any letter case) is replaced; the others are
 // added. Services the file names by keys the list does not have are left out.
 QList<ScanProfile> addProfiles(QList<ScanProfile> mine, const QList<ScanProfile>& added);
-// Import services...: only a profile whose key and name (in any letter case) are new is added; nothing is replaced.
+// Import services...: a profile whose key and name (in any letter case) are new is added; a profile that is there
+// gets the file's ticks it does not have. Nothing is replaced, no tick is taken off.
 QList<ScanProfile> addNewProfiles(QList<ScanProfile> mine, const QList<ScanProfile>& added);
 
 // Save profile...: the profile, the services it ticks and their groups, in the file

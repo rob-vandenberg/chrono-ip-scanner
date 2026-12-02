@@ -29,9 +29,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// test_scan_profiles.cpp 1.1.70
+// test_scan_profiles.cpp 1.1.71
 
 // --- Version history ----------------------------------------------------
+// v1.1.71: Import gives a profile that is there the ticks it lacks
 // v1.1.70: The first run copies the program's files to the person's folder, where Import opens
 // v1.1.69: The profiles of the program's file; the first run; All services a profile like the others
 // v1.0.41: All services last; the profile file of Save profile and Load profile
@@ -203,6 +204,18 @@ private slots:
             return each.key == QLatin1String("email");
         });
         QVERIFY(kept->services.size() > 1);
+        // The owner's case: every service deleted, then imported again: All services gets its ticks back, and a
+        // tick of the person's own stays.
+        QList<ScanProfile> emptied = mine;
+        for (ScanProfile& profile : emptied) {
+            profile.services = profile.key == allServicesProfileKey ? QStringList{"own"} : QStringList{};
+        }
+        const QList<ScanProfile> back = addNewProfiles(emptied, mine);
+        const auto all = std::find_if(back.cbegin(), back.cend(), [](const ScanProfile& each) {
+            return each.key == allServicesProfileKey;
+        });
+        QCOMPARE(all->services.size(), defaultSetup().services.services.size() + 1);
+        QVERIFY(all->services.contains(QStringLiteral("own")) && all->user && all->date);
     }
 
     void a_profile_file_carries_its_services_and_loads_them_where_they_are_missing()
