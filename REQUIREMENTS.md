@@ -397,7 +397,10 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
    Active user name; Date, time, time zone) and the services of B10.4.
    1. Above the list the profile: a button "Profile:" with a menu New... (a copy of the profile shown, under a new
       name), Rename... and Delete (after a question), in front of a short Profile dropdown (in the order of B5.7);
-      alone in the upper right corner three dots with Save profile..., Load profile..., a line, Export services...,
+      in the upper right corner the (i) of 13. below and three dots, as large as each other, round: under the mouse a
+      round backdrop a shade off the background (darker on light, lighter on dark), the "i" and the dots in its
+      middle; while the pane is open an outline of a circle round the (i). The three dots hold Save profile...,
+      Load profile..., a line, Export services...,
       Import services..., a line, Restore predefined services.... Then one list of ticks: the Windows resources
       first, then the groups of B10.4 with their services, then the services outside any group, without a group
       row. A group's tick is ticked, empty, or "–" when some of its services are; a click on a group's name or

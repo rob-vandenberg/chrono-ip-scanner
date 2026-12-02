@@ -21,6 +21,7 @@
 #include "service_type.h"
 #include "settings/program_scale.h"
 #include "settings/pane_splitter.h"
+#include "settings/round_button.h"
 #include "settings/scan_setup_draft.h"
 #include "settings/service_actions.h"
 #include "settings/service_details.h"
@@ -65,9 +66,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.0.54
+// section_profiles.cpp 1.0.55
 
 // --- Version history ----------------------------------------------------
+// v1.0.55: (i) and the three dots as round buttons: a round backdrop under the mouse, an outline while on
 // v1.0.54: The three dots as large as (i); Qt's own menu button again, its menu moved inside the window
 // v1.0.53: Layout: the top row on the sidebar's top, the list to the Search field's edge, the closed pane's strip
 //          and tab, the three dots' menu inside the window
@@ -393,7 +395,7 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     , m_settings(context.settings)
     , m_choice(new QComboBox)
     , m_profileButton(new QPushButton(tr("Profile:")))
-    , m_more(new QToolButton)
+    , m_more(new RoundButton)
     , m_search(new QLineEdit)
     , m_newButton(new QPushButton(tr("New")))
     , m_edit(new QPushButton(tr("Edit...")))
@@ -430,7 +432,6 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     m_moreMenu = moreMenu;
     m_more->setMenu(moreMenu);
     m_more->setPopupMode(QToolButton::InstantPopup);
-    m_more->setStyleSheet(QStringLiteral("QToolButton::menu-indicator { image: none; }"));
     m_more->setAutoRaise(true);
     m_more->setText(QString(QChar(0x22EE))); // ⋮
     m_more->setToolTip(tr("More"));
@@ -439,7 +440,7 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     top->addWidget(m_choice);
     top->addStretch(1);
     // The info pane right of the list (the owner, 2 December 2026): closed the first time, then as it was left.
-    m_info = new QToolButton;
+    m_info = new RoundButton;
     m_info->setCheckable(true);
     m_info->setAutoRaise(true);
     m_info->setToolTip(tr("Details"));

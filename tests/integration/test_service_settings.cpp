@@ -21,6 +21,7 @@
 #include "scan_profiles.h"
 #include "settings/appearance.h"
 #include "settings/pane_splitter.h"
+#include "settings/round_button.h"
 #include "settings/section_profiles.h"
 #include "settings/service_actions.h"
 #include "settings/service_drag.h"
@@ -51,9 +52,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.0.54
+// test_service_settings.cpp 1.0.55
 
 // --- Version history ----------------------------------------------------
+// v1.0.55: (i) and the three dots are round buttons
 // v1.0.54: The three dots as large as (i)
 // v1.0.53: The layout lines up; the closed pane's strip and tab; the three dots' menu inside the window
 // v1.0.50: Search in port ranges; the info pane
@@ -886,6 +888,10 @@ void TestServiceSettings::the_layout_lines_up_and_the_closed_pane_opens_from_its
     QCOMPARE(more->size(), info->size());
     QCOMPARE(more->width(), more->height());
     QVERIFY(!more->underMouse());
+    // Both round buttons; (i) is on while the pane is open (drawn as an outline).
+    QVERIFY(qobject_cast<RoundButton*>(info) != nullptr);
+    QVERIFY(qobject_cast<RoundButton*>(more) != nullptr);
+    QCOMPARE(info->isChecked(), split->sizes().value(1) > 0);
 }
 
 QTEST_MAIN(TestServiceSettings)

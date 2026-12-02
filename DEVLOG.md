@@ -321,3 +321,10 @@ click of my own left the button looking hovered after the menu closed (the butto
 the menu held it); the menu now moves itself as it appears, its right edge on the button's, inside the window. The
 open pane's handle shows only five dots, no grey band; it stays 8 pixels wide to the mouse. Tests:
 test_service_settings, test_profile_settings, test_settings_window.
+
+## 2 December 2026: round hover for (i) and the three dots (1.0.55)
+
+Changelist R. (i) and the three dots are round buttons (round_button.cpp): nothing until the mouse is on them, then
+a round backdrop a shade darker than the background (lighter in the dark theme), deeper while pressed, with the
+"i" and the dots in its middle; while the info pane is open, an outline of a circle round the (i). The style sheet on
+the three dots is gone. Tests: test_service_settings, test_profile_settings, test_settings_window.

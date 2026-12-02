@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 1.0.53
+# src/ui/CMakeLists.txt 1.0.55
 
 # --- Version history ----------------------------------------------------
+# v1.0.55: round_button
 # v1.0.53: pane_splitter
 # v1.0.50: service_details
 # v1.0.49: service_drag
@@ -92,6 +93,8 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     settings/pane_splitter.h
     settings/program_scale.cpp
     settings/program_scale.h
+    settings/round_button.cpp
+    settings/round_button.h
     settings/scaled_sizes.cpp
     settings/scaled_sizes.h
     settings/scaled_style.cpp
