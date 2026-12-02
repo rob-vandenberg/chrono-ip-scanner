@@ -17,10 +17,12 @@
 
 #include "settings/section_profiles.h"
 
+#include "port_list.h"
 #include "service_type.h"
 #include "settings/program_scale.h"
 #include "settings/scan_setup_draft.h"
 #include "settings/service_actions.h"
+#include "settings/service_details.h"
 #include "settings/service_drag.h"
 #include "settings/settings_section_registry.h"
 #include "toolbar_icon.h"
@@ -46,10 +48,12 @@
 #include <QPainter>
 #include <QPushButton>
 #include <QSaveFile>
+#include <QScrollArea>
 #include <QScrollBar>
 #include <QSet>
 #include <QSettings>
 #include <QShortcut>
+#include <QSplitter>
 #include <QStyledItemDelegate>
 #include <QToolButton>
 #include <QToolTip>
@@ -60,9 +64,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.0.49
+// section_profiles.cpp 1.0.50
 
 // --- Version history ----------------------------------------------------
+// v1.0.50: Search finds a number inside port ranges; the info pane with (i)
 // v1.0.49: Several rows chosen; Delete, Export and Move to group for them; drag and drop onto a group; the
 //          right-click menu; Ctrl+N, Ctrl+Shift+N, Ctrl+G, Enter, Delete and Space
 // v1.0.47: Profiles, Services: the profile's menu, the three dots, New, Edit and Delete of the services below
@@ -372,6 +377,8 @@ private:
 
 const QString closedGroupsKey = QStringLiteral("profiles/closed-groups");
 const QString hideUnusedKey = QStringLiteral("profiles/hide-unused");
+const QString detailsOpenKey = QStringLiteral("profiles/details-open");
+const QString detailsWidthKey = QStringLiteral("profiles/details-width"); // in lines of text, so it scales
 
 } // namespace
 
@@ -423,6 +430,13 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     top->addWidget(m_profileButton);
     top->addWidget(m_choice);
     top->addStretch(1);
+    // The info pane right of the list (the owner, 2 December 2026): closed the first time, then as it was left.
+    m_info = new QToolButton;
+    m_info->setCheckable(true);
+    m_info->setAutoRaise(true);
+    m_info->setToolTip(tr("Details"));
+    m_info->setChecked(m_settings.value(detailsOpenKey, false).toBool());
+    top->addWidget(m_info);
     top->addWidget(m_more);
     rows()->addLayout(top);
     // Columns under headers, as a mail program's list (the owner, 1 December 2026).
@@ -461,7 +475,25 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     auto* delegate = new SomeTickedDelegate(m_tree);
     delegate->groupTicked = [this](const QModelIndex& index) { tickGroup(m_tree->itemFromIndex(index)); };
     m_tree->setItemDelegate(delegate);
-    rows()->addWidget(m_tree, 1);
+    m_details = new QLabel;
+    m_details->setObjectName(QStringLiteral("details"));
+    m_details->setTextFormat(Qt::RichText);
+    m_details->setWordWrap(true);
+    m_details->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    m_details->setTextInteractionFlags(Qt::LinksAccessibleByMouse | Qt::LinksAccessibleByKeyboard);
+    m_details->setMargin(fontMetrics().averageCharWidth());
+    auto* pane = new QScrollArea;
+    pane->setWidget(m_details);
+    pane->setWidgetResizable(true);
+    pane->setMinimumWidth(fontMetrics().averageCharWidth() * 14);
+    m_split = new QSplitter(Qt::Horizontal);
+    m_split->addWidget(m_tree);
+    m_split->addWidget(pane);
+    m_split->setCollapsible(0, false);
+    m_split->setStretchFactor(0, 1);
+    m_split->setStretchFactor(1, 0);
+    m_split->installEventFilter(this);
+    rows()->addWidget(m_split, 1);
     // Below the grid what is done to the services: New asks whether a service or a group.
     auto* newMenu = new QMenu(m_newButton);
     newMenu->addAction(tr("Service..."), this, [this] { m_actions->newService(chosenGroup()); });
@@ -492,6 +524,25 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     connect(m_remove, &QPushButton::clicked, this, &ProfilesSection::deleteChosen);
     connect(m_tree, &QTreeWidget::currentItemChanged, this, &ProfilesSection::showButtons);
     connect(m_tree, &QTreeWidget::itemSelectionChanged, this, &ProfilesSection::showButtons);
+    connect(m_info, &QToolButton::toggled, this, &ProfilesSection::showPane);
+    // Dragged shut past its least width: closed, as the button says; dragged wider or narrower: kept.
+    connect(m_split, &QSplitter::splitterMoved, this, [this] {
+        const int width = m_split->sizes().value(1);
+        if (width > 0) {
+            m_settings.setValue(detailsWidthKey, double(width) / fontMetrics().height());
+        }
+        if (m_info->isChecked() != (width > 0)) {
+            const QSignalBlocker quiet(m_info);
+            m_info->setChecked(width > 0);
+            m_settings.setValue(detailsOpenKey, width > 0);
+        }
+    });
+    // A profile in the pane shows that profile, the service still chosen.
+    connect(m_details, &QLabel::linkActivated, this, [this](const QString& link) {
+        if (link.startsWith(QLatin1String("profile:"))) {
+            showProfile(link.mid(8));
+        }
+    });
     connect(m_tree, &QWidget::customContextMenuRequested, this, &ProfilesSection::showRowMenu);
     // Keys for the services, wherever the focus is in the section (the owner, 2 December 2026).
     const auto shortcut = [this](const QKeySequence& keys, auto act) {
@@ -627,7 +678,9 @@ void ProfilesSection::connectList()
     connect(m_tree, &QTreeWidget::itemChanged, this, [this] {
         m_tickChanged = true;
         if (!m_building) {
+            // The tick into the profile first, then the pane, whose "In profiles" reads the profiles.
             ticked();
+            showDetails();
         }
     });
     // A click on a group's name opens or closes it; a click on its tick only ticks.
@@ -645,6 +698,11 @@ void ProfilesSection::connectList()
 
 bool ProfilesSection::eventFilter(QObject* watched, QEvent* event)
 {
+    // The pane open or closed as it was left, once the list has its width.
+    if (watched == m_split && event->type() == QEvent::Resize && !m_paneShown && m_split->width() > 0) {
+        m_paneShown = true;
+        showPane(m_info->isChecked());
+    }
     if (watched == m_tree && event->type() == QEvent::KeyPress && keyPressed(static_cast<QKeyEvent*>(event))) {
         return true;
     }
@@ -919,14 +977,29 @@ void ProfilesSection::search(const QString& text)
 {
     forgetCycle();
     const QString wanted = text.trimmed();
-    // Every column counts: "3306" finds MySQL.
-    const auto matches = [&wanted](const QTreeWidgetItem* item) {
+    // Every column counts: "3306" finds MySQL; a number also finds the services whose ranges hold it: "8880" finds
+    // 8876-8889 (the owner, 2 December 2026).
+    bool isNumber = false;
+    const uint number = wanted.toUInt(&isNumber);
+    const ServiceList& services = m_draft->services();
+    const auto holds = [&services, number](const QTreeWidgetItem* item) {
+        const ServiceEntry* service = services.service(item->data(0, keyRole).toString());
+        for (const PortLine& line : service != nullptr ? service->lines : QList<PortLine>()) {
+            for (const PortRange& range : readPortList(line.ports).ranges) {
+                if (range.first <= number && number <= range.last) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    };
+    const auto matches = [&wanted, &holds, isNumber, number](const QTreeWidgetItem* item) {
         for (int column = 0; column < columnCount; ++column) {
             if (item->text(column).contains(wanted, Qt::CaseInsensitive)) {
                 return true;
             }
         }
-        return false;
+        return isNumber && number >= 1 && number <= 65535 && holds(item);
     };
     // Hide unused: only what has a tick. A tick taken off later keeps its row until the list is shown again, so a
     // slip of the mouse can be put right at once (the owner, Q78).
@@ -1070,6 +1143,7 @@ void ProfilesSection::shadeGroups()
 void ProfilesSection::showIcons()
 {
     m_toggle->setIcon(toolbarIcon(QStringLiteral("expand-collapse")));
+    m_info->setIcon(toolbarIcon(QStringLiteral("about")));
     m_hideUnused->setIcon(toolbarIcon(QStringLiteral("eye")));
 }
 
@@ -1190,6 +1264,54 @@ void ProfilesSection::showButtons()
     const bool several = m_tree->selectedItems().size() > 1;
     m_edit->setEnabled(onSomething && !several);
     m_remove->setEnabled(several ? !chosenServices().isEmpty() : onSomething);
+    showDetails();
+}
+
+void ProfilesSection::showDetails()
+{
+    const QPalette& colours = palette();
+    const QList<QTreeWidgetItem*> chosen = m_tree->selectedItems();
+    const QTreeWidgetItem* item = chosen.size() == 1 ? chosen.first() : nullptr;
+    if (chosen.size() > 1) {
+        m_details->setText(service_details::ofSeveral(int(chosen.size()), colours));
+        return;
+    }
+    if (item == nullptr) {
+        m_details->setText(service_details::ofNothing(colours));
+        return;
+    }
+    const QString key = item->data(0, keyRole).toString();
+    if (item->data(0, groupRole).toBool()) {
+        int ticked = 0;
+        for (int child = 0; child < item->childCount(); ++child) {
+            ticked += item->child(child)->checkState(0) == Qt::Checked ? 1 : 0;
+        }
+        m_details->setText(service_details::ofGroup(item->text(0), item->childCount(), ticked, colours));
+        return;
+    }
+    if (key.startsWith(QLatin1Char('#'))) {
+        m_details->setText(service_details::ofResource(item->text(0), colours));
+        return;
+    }
+    if (const ServiceEntry* service = m_draft->services().service(key)) {
+        m_details->setText(service_details::ofService(*service, m_draft->services(), m_draft->profiles(), colours));
+    }
+}
+
+int ProfilesSection::paneWidth() const
+{
+    // Fairly narrow, not cramped (the owner): first as wide as "Shared folders and printers" and a margin.
+    const double lines = m_settings.value(detailsWidthKey, 0.0).toDouble();
+    const int first = fontMetrics().horizontalAdvance(tr("Shared folders and printers")) + 4 * fontMetrics().averageCharWidth();
+    return lines > 0 ? qRound(lines * fontMetrics().height()) : first;
+}
+
+void ProfilesSection::showPane(bool open)
+{
+    const int total = m_split->width();
+    const int width = std::min(paneWidth(), total / 2);
+    m_split->setSizes({open ? total - width : total, open ? width : 0});
+    m_settings.setValue(detailsOpenKey, open);
 }
 
 QStringList ProfilesSection::chosenServices() const

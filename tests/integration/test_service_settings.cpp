@@ -39,6 +39,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSettings>
+#include <QSplitter>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QToolButton>
@@ -49,9 +50,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.0.49
+// test_service_settings.cpp 1.0.50
 
 // --- Version history ----------------------------------------------------
+// v1.0.50: Search in port ranges; the info pane
 // v1.0.49: Several rows, Move to group, Export of a choice, the dragged picture, keys
 // v1.0.48: In profiles: in the service window; no red line for empty ports
 // v1.0.47: The services in Profiles, Services: the service window, groups, Export, Import and the predefined list
@@ -162,6 +164,8 @@ private slots:
     void chosen_services_move_to_a_group_and_export_alone();
     void the_dragged_picture_is_30_percent_opaque();
     void keys_in_the_list();
+    void search_finds_a_number_inside_a_port_range();
+    void the_info_pane_shows_the_chosen_row_and_is_remembered();
     void an_empty_ports_field_shows_no_red_line_a_wrong_port_does();
     void a_group_with_services_stays_and_an_empty_one_is_deleted_after_asking();
     void groups_are_added_renamed_and_brought_back();
@@ -730,6 +734,71 @@ void TestServiceSettings::keys_in_the_list()
     nameNext(QStringLiteral("Lab"));
     QTest::keyClick(window.windowHandle(), Qt::Key_G, Qt::ControlModifier);
     QVERIFY(find(view, QStringLiteral("Lab")) != nullptr);
+}
+
+void TestServiceSettings::search_finds_a_number_inside_a_port_range()
+{
+    ServiceList list = predefinedServiceList();
+    list.services.append({.key = newServiceKey(), .name = QStringLiteral("Media"), .group = {},
+                          .lines = {{.ports = QStringLiteral("8876-8889"), .protocol = ServiceProtocol::Tcp}}, .type = {}});
+    writeServiceList(*m_settings, list);
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    auto* field = section(window)->findChild<QLineEdit*>();
+    field->setText(QStringLiteral("8880"));
+    QVERIFY(!find(tree(window), QStringLiteral("Media"))->isHidden());
+    field->setText(QStringLiteral("8890"));
+    QVERIFY(find(tree(window), QStringLiteral("Media"))->isHidden());
+}
+
+void TestServiceSettings::the_info_pane_shows_the_chosen_row_and_is_remembered()
+{
+    {
+        SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+        window.showSection(settings_sections::profiles);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto* split = section(window)->findChild<QSplitter*>();
+        QToolButton* info = nullptr;
+        for (QToolButton* each : section(window)->findChildren<QToolButton*>()) {
+            if (each->toolTip() == QStringLiteral("Details")) {
+                info = each;
+            }
+        }
+        // Closed the first time.
+        QCOMPARE(split->sizes().value(1), 0);
+        info->click();
+        QVERIFY(split->sizes().value(1) > 0);
+        auto* details = section(window)->findChild<QLabel*>(QStringLiteral("details"));
+        QVERIFY(details->text().contains(QStringLiteral("Choose a service")));
+        // Only this row, whatever keys an earlier test left pressed on the test platform.
+        tree(window)->setCurrentItem(find(tree(window), QStringLiteral("HTTP")), 0, QItemSelectionModel::ClearAndSelect);
+        QVERIFY(details->text().contains(QStringLiteral("<b>HTTP</b>")));
+        QVERIFY(details->text().contains(QStringLiteral("href=\"profile:web\"")));
+        // A tick in the shown profile shows in the pane at once.
+        QVERIFY(!details->text().contains(QStringLiteral("href=\"profile:quick\"")));
+        section(window)->showProfile(QStringLiteral("quick"));
+        find(tree(window), QStringLiteral("HTTP"))->setCheckState(0, Qt::Checked);
+        QVERIFY(details->text().contains(QStringLiteral("href=\"profile:quick\"")));
+        // A profile in the pane shows that profile, HTTP still chosen.
+        emit details->linkActivated(QStringLiteral("profile:web"));
+        QCOMPARE(section(window)->shownProfile(), QStringLiteral("web"));
+        QCOMPARE(tree(window)->currentItem()->text(0), QStringLiteral("HTTP"));
+        tree(window)->setCurrentItem(find(tree(window), QStringLiteral("Web")), 0, QItemSelectionModel::ClearAndSelect);
+        QVERIFY(details->text().contains(QStringLiteral("services,")));
+        window.accept();
+    }
+    {
+        // Open again next time; dragged shut, the button goes out.
+        SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+        window.showSection(settings_sections::profiles);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto* split = section(window)->findChild<QSplitter*>();
+        QTRY_VERIFY(split->sizes().value(1) > 0);
+        split->setSizes({split->width(), 0});
+        emit split->splitterMoved(split->width(), 1);
+        QVERIFY(!m_settings->value(QStringLiteral("profiles/details-open")).toBool());
+    }
 }
 
 QTEST_MAIN(TestServiceSettings)

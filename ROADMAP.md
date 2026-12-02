@@ -34,4 +34,4 @@ says; the release script runs at the end, when the owner says.
 | M | 1.0.44 | The Expand/Collapse button shows the double-arrow icon the owner asked for | **done** |
 | N | 1.0.45 | The Expand/Collapse button in a header cell of its own, with the dividing line before Name; its icon two plain triangles | **done** |
 | O | 1.0.46 | Hide unused in the Profiles list: an eye button in the header hides the services without a tick (D-012) | **done** |
-| P | 1.0.47 to 1.0.51 | Profiles, Services in one section (D-013), in five parts; P1 (1.0.47): the merged section; P2 (1.0.48): In profiles: in the service window; P3 (1.0.49): several rows, drag and drop, keys | in progress |
+| P | 1.0.47 to 1.0.51 | Profiles, Services in one section (D-013), in five parts; P1 (1.0.47): the merged section; P2 (1.0.48): In profiles: in the service window; P3 (1.0.49): several rows, drag and drop, keys; P4 (1.0.50): Search in port ranges, info pane | in progress |

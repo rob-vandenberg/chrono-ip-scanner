@@ -278,3 +278,12 @@ all the chosen services; Export services... writes only them, with their groups 
 than one is chosen. Chosen services are dragged onto a group (the dragged picture 30% opaque, in service_drag.cpp)
 or moved with the right-click menu's "Move to group", which also has New, Edit and Delete. Keys: Ctrl+N, Ctrl+Shift+N
 and Ctrl+G, Enter, Delete and Space. Tests: test_service_settings, test_profile_settings, test_settings_window.
+
+## 2 December 2026: Profiles, Services, part 4 (1.0.50)
+
+Search finds a typed number inside port ranges ("8880" finds 8876-8889). An (i) button opens an info pane right of
+the list, on a splitter that closes it when dragged past its least width; closed the first time, then open or closed
+and as wide as it was left. It shows, never changes: a service's name, group, port lines, type with one line on what
+it does, and the profiles that tick it as links that show that profile; a group's count of services and ticks; how
+many rows are chosen; or "Choose a service to see its details." Tests: test_service_settings, test_profile_settings,
+test_settings_window.

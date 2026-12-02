@@ -27,9 +27,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.h 1.0.49
+// section_profiles.h 1.0.50
 
 // --- Version history ----------------------------------------------------
+// v1.0.50: The info pane
 // v1.0.49: Several rows, the right-click menu, keys, drag and drop
 // v1.0.47: Profiles, Services: the services' New, Edit and Delete; serviceOpened gone
 // v1.0.46: Hide unused in the header
@@ -45,6 +46,7 @@ class QLabel;
 class QLineEdit;
 class QPushButton;
 class QSettings;
+class QSplitter;
 class QToolButton;
 class QTreeWidget;
 class QTreeWidgetItem;
@@ -107,6 +109,10 @@ private:
     QString groupAt(const QPoint& at) const;
     bool keyPressed(QKeyEvent* key);
     bool dragged(QObject* watched, QEvent* event);
+    // The info pane: what is chosen, shown, never changed.
+    void showDetails();
+    void showPane(bool open);
+    int paneWidth() const;
     void fillChoice(const QString& select);
     void buildTree();
     void ticked();
@@ -148,6 +154,10 @@ private:
     QPoint m_dragFrom{-1, -1}; // where a drag of chosen services may start
     int m_dragScroll = 0;      // -1 up, 1 down, 0 still: a drag near an edge of the list
     QTimer m_dragScrollTimer;
+    QToolButton* m_info = nullptr;
+    QLabel* m_details = nullptr;
+    QSplitter* m_split = nullptr;
+    bool m_paneShown = false; // opened or closed as it was left, once the list had its width
     bool m_building = false;
     bool m_columnsFitted = false;
     bool m_fitting = false;
