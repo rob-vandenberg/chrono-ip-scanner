@@ -15,3 +15,4 @@ One short file per decision: `decisions/D-nnn.md`.
 11. [D-011](decisions/D-011.md): the Profiles list, second round.
 12. [D-012](decisions/D-012.md): Hide unused in the Profiles list.
 13. [D-013](decisions/D-013.md): Profiles, Services in one section.
+14. [D-014](decisions/D-014.md): fingerprints, a service recognized by a conversation.

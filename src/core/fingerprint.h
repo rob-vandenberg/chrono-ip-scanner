@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono IP Scanner, a program that finds the devices on a network.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#pragma once
+
+#include <QJsonArray>
+#include <QList>
+#include <QString>
+
+#include <optional>
+
+// --- Version ------------------------------------------------------------
+// fingerprint.h 1.1.60
+
+// --- Version history ----------------------------------------------------
+// v1.1.60: Initial release
+
+namespace chrono_ip_scanner {
+
+// One step of a fingerprint's conversation (REQUIREMENTS.md, B10.6).
+struct FingerprintStep
+{
+    enum class Command {
+        Send,   // sends the text as one line; the line ending is added
+        Get,    // asks for a web page ("/status.php"); the program adds the rest of the request
+        Accept, // the last reply must contain the text (any text at all when it is empty)
+        Reject, // the last reply must not contain the text
+        And,    // starts a group of checks of which all must succeed
+        Or,     // starts a group of checks of which one must succeed
+        Wait,   // pauses the text's number of seconds, 1 to 60
+    };
+    Command command = Command::Send;
+    QString text{};
+
+    bool operator==(const FingerprintStep&) const = default;
+};
+
+// A conversation that tells a service apart from every other (REQUIREMENTS.md, B10.6): it matches when every step
+// succeeds, from the first to the last.
+struct Fingerprint
+{
+    QString key{}; // never changes, also when the fingerprint is renamed; a predefined one keeps its own
+    QString name{};
+    QList<FingerprintStep> steps{};
+
+    // Why the conversation cannot be held (no name, no check, a wrong step); empty when it can.
+    QString problem() const;
+    bool operator==(const Fingerprint&) const = default;
+};
+
+constexpr int longestWait = 60; // seconds
+
+// The command's word in the editor and in files: "SEND", "GET", "ACCEPT", "REJECT", "AND", "OR", "WAIT".
+QString commandWord(FingerprintStep::Command command);
+std::optional<FingerprintStep::Command> commandFromWord(const QString& word);
+
+// The service type of a service recognized by the fingerprint, and back; empty when the type is no fingerprint.
+QString fingerprintType(const QString& fingerprintKey);
+QString fingerprintOfType(const QString& serviceType);
+
+// Whether the checks of one inspection block (ACCEPT, REJECT, AND and OR lines) all succeed on the reply: AND and OR
+// start a group, the block starts as AND, every group must succeed; upper and lower case do not count.
+bool inspectionPasses(const QList<FingerprintStep>& block, const QString& reply);
+
+// The fingerprints the program comes with.
+QList<Fingerprint> predefinedFingerprints();
+
+QJsonArray fingerprintsToJson(const QList<Fingerprint>& fingerprints);
+// Fingerprints without a key, without a name or with a command not known are left out.
+QList<Fingerprint> fingerprintsFromJson(const QJsonArray& json);
+
+} // namespace chrono_ip_scanner

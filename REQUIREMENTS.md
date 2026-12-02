@@ -323,7 +323,10 @@ The miscellaneous toolbar, from left to right:
 7. A device row with more to show has an arrow; opened, it shows one row per service found (the services chosen in
    profile, B10.3 and B10.4) and one row per shared folder and printer. A
    service row reads the service's name and port, then what the server tells about itself where it tells something:
-   "SMTP (25), ESMTP Postfix", "HTTP (80), Apache/2", "Home Assistant (8123)". For a service of a range of ports,
+   "SMTP (25), ESMTP Postfix", "HTTP (80), Apache/2", "Home Assistant (8123)". A port that a service of a
+   fingerprint (B10.6) recognized shows that service's row instead of its HTTP or HTTPS row: "Nextcloud (443)"; when
+   its conversation asked for a web page (GET) it has the web icon and Tools, opening as HTTPS or HTTP the way the
+   port was talked to. For a service of a range of ports,
    each port that answered has its own row. A port asked on TCP and UDP that answers on both is one row. The Details
    pane and printing show the same services.
 8. A double-click on a device opens it as Explore does (B7).
@@ -504,7 +507,8 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
    4. The Service type is the language the service speaks, which decides how it is asked, on whatever port it
       stands: Generic (only whether something answers; on UDP an empty datagram, shown only when it answers), HTTP,
       HTTPS (the server's name), SMTP, Submission, POP3, IMAP, SSH, FTP (the server's greeting), SMTPS, POP3S, IMAPS,
-      Telnet, RDP, VNC, FTPS, and DNS, NTP, SNMP, mDNS, UPnP (a real question on UDP). Typing a usual port proposes
+      Telnet, RDP, VNC, FTPS, and DNS, NTP, SNMP, mDNS, UPnP (a real question on UDP), and every fingerprint of
+      B10.6 (the service is found only when its conversation succeeds on a TCP port). Typing a usual port proposes
       its type (25 gives SMTP) and its protocol, until the person picks a type. HTTP, HTTPS, FTP, SSH, Telnet and RDP
       open as Tools does, at the port that answered.
    5. Export services... writes the services, the groups and the profiles to a JSON file, proposed as
@@ -519,6 +523,25 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
    Alternate background color in tables; NetBIOS names charset (a dropdown, US English at the first start); Delete
    stored data, which, after a confirmation, removes the stored favorites, names, comments and ranges, and puts
    back the predefined services and profiles.
+6. **Fingerprints** (the owner, 2 December 2026; D-014): a fingerprint tells one program apart from every other by
+   a conversation with the port, which must succeed from its first step to its last.
+   1. The steps, one per line, each a command and its text: SEND (sends the text as one line; the line ending is
+      added), GET (asks for a web page, "/status.php"; the program adds the address, the port and the rest of the
+      request), ACCEPT (the last reply must contain the text; an empty text: the server must have said something),
+      REJECT (the last reply must not contain the text), AND and OR (no text), WAIT (a number of seconds, 1 to 60,
+      before the next step).
+   2. The ACCEPT and REJECT lines after a reply are its inspection block. An AND or OR line starts a new group in
+      it; in an AND group every check must succeed, in an OR group one; every group must succeed. The block starts
+      as AND; SEND and GET end it, so the next block starts as AND again. WAIT ends nothing: the checks after it read
+      the reply with what arrived during the wait. Upper and lower case do not count.
+   3. A conversation is held only on a TCP port that answered. The port is talked to encrypted (HTTPS, TLS) when it
+      answers that way, else plain, whatever its number; any certificate is accepted; a redirect is not followed
+      (the port it points to is asked itself). Each step waits at most as long as the scan waits for a service; the
+      first step that fails ends the conversation: not this program. A device's row appears when all its checks
+      are done.
+   4. A fingerprint needs a name and at least one ACCEPT or REJECT; a GET's page starts with "/".
+   5. The fingerprints are kept with the services; a predefined fingerprint the person deleted does not come back by
+      itself.
 
 ## B11. Left out
 

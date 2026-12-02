@@ -386,3 +386,16 @@ stored (`profiles/column-shares`, removed by Delete stored data). REQUIREMENTS.m
 test_settings_window (one new: frame lines at 105% and 150%; 200% does not fit the test's small screen),
 test_profile_settings (one new: shares through a narrow window, a drag remembered), test_main_window. Reviewers: one
 round, nothing real.
+
+## 2 December 2026: Fingerprints in the scan (1.1.60)
+
+Changelist W, part 1 (D-014; the owner raised the version to 1.1). A fingerprint is a conversation with a port:
+SEND, GET, ACCEPT, REJECT, AND, OR and WAIT; the ACCEPT and REJECT lines after a reply form its inspection block, with
+AND/OR groups and SEND or GET starting the next block as AND (REQUIREMENTS.md B10.6). A service whose Service type is
+a fingerprint is found only when its conversation succeeds on a TCP port that answered; the port is talked to
+encrypted when it answers that way, else plain. A recognized port stands in for its HTTP or HTTPS row; it is a web row
+only when the conversation used GET. Fingerprints are kept with the services, with the predefined ones the person
+deleted. New: `src/core/fingerprint`, `src/core/conversation`, test_fingerprint (a scripted test server, and
+openssl's own server for the encrypted case). Reviewers: three rounds; round 1 found a greeting counted as the answer
+to the first SEND (now set aside), round 2 a non-web fingerprint shown as a web row (now a plain row); round 3
+nothing real.

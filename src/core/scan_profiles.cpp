@@ -26,9 +26,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// scan_profiles.cpp 1.0.41
+// scan_profiles.cpp 1.1.60
 
 // --- Version history ----------------------------------------------------
+// v1.1.60: The requests know the list's fingerprints
 // v1.0.41: All services last; Save profile and Load profile
 // v1.0.36: Initial release
 
@@ -204,7 +205,7 @@ QList<ServiceRequest> requestsFor(const ScanProfile& profile, const ServiceList&
     QList<ServiceRequest> requests;
     for (const ServiceEntry& service : services.services) {
         if (profile.isAllServices() || profile.services.contains(service.key)) {
-            requests.append(requestsOf(service));
+            requests.append(requestsOf(service, services.fingerprints));
         }
     }
     return requests;

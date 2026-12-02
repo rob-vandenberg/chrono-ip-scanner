@@ -29,10 +29,11 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_list.cpp 1.0.36
+// service_list.cpp 1.1.60
 
 // --- Version history ----------------------------------------------------
 // v1.0.36: addServiceList says which keys of the file became keys of the list
+// v1.1.60: The fingerprints: kept with the services; a predefined one the list misses comes back unless deleted
 // v1.0.35: The export file; Import with Add
 // v1.0.33: Initial release
 
@@ -158,6 +159,13 @@ quint16 ServiceEntry::lowestPort() const
     return low;
 }
 
+const Fingerprint* ServiceList::fingerprint(const QString& key) const
+{
+    const auto found = std::find_if(fingerprints.cbegin(), fingerprints.cend(),
+                                    [&key](const Fingerprint& each) { return each.key == key; });
+    return found != fingerprints.cend() ? &*found : nullptr;
+}
+
 const ServiceGroupEntry* ServiceList::group(const QString& key) const
 {
     const auto found = std::find_if(groups.cbegin(), groups.cend(), [&key](const ServiceGroupEntry& each) {
@@ -212,6 +220,7 @@ ServiceList predefinedServiceList()
             list.services.append(entryOf(service, group.key));
         }
     }
+    list.fingerprints = predefinedFingerprints();
     return list;
 }
 
@@ -289,7 +298,10 @@ QJsonObject serviceListToJson(const ServiceList& list)
                                     {QStringLiteral("type"), service.type},
                                     {QStringLiteral("ports"), lines}});
     }
-    return {{QStringLiteral("groups"), groups}, {QStringLiteral("services"), services}};
+    return {{QStringLiteral("groups"), groups},
+            {QStringLiteral("services"), services},
+            {QStringLiteral("fingerprints"), fingerprintsToJson(list.fingerprints)},
+            {QStringLiteral("removed-fingerprints"), QJsonArray::fromStringList(list.removedFingerprints)}};
 }
 
 std::optional<ServiceList> serviceListFromJson(const QJsonObject& json, QString* why, bool strict)
@@ -339,6 +351,17 @@ std::optional<ServiceList> serviceListFromJson(const QJsonObject& json, QString*
             service.group.clear();
         }
         list.services.append(service);
+    }
+    list.fingerprints = fingerprintsFromJson(json.value(QStringLiteral("fingerprints")).toArray());
+    for (const QJsonValue& key : json.value(QStringLiteral("removed-fingerprints")).toArray()) {
+        list.removedFingerprints.append(key.toString());
+    }
+    // A predefined fingerprint the list does not have yet (a list from before it existed) joins it, unless the
+    // person deleted it.
+    for (const Fingerprint& predefined : predefinedFingerprints()) {
+        if (list.fingerprint(predefined.key) == nullptr && !list.removedFingerprints.contains(predefined.key)) {
+            list.fingerprints.append(predefined);
+        }
     }
     return list;
 }

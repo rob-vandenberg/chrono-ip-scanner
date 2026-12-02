@@ -24,9 +24,10 @@
 #include <QPalette>
 
 // --- Version ------------------------------------------------------------
-// service_details.cpp 1.0.50
+// service_details.cpp 1.1.60
 
 // --- Version history ----------------------------------------------------
+// v1.1.60: The line of a fingerprint
 // v1.0.50: Initial release
 
 namespace chrono_ip_scanner::service_details {
@@ -71,6 +72,8 @@ QString askLine(ServiceAsk ask)
         return tr("Asks which services the device announces.");
     case ServiceAsk::Empty:
         return tr("Sends an empty datagram; shown only when it answers.");
+    case ServiceAsk::Fingerprint:
+        return tr("Holds the fingerprint's conversation; shown only when every step succeeds.");
     }
     return {};
 }

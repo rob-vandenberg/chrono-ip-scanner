@@ -23,9 +23,10 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// service_catalog.h 1.0.33
+// service_catalog.h 1.1.60
 
 // --- Version history ----------------------------------------------------
+// v1.1.60: A service recognized by a fingerprint
 // v1.0.33: Every group has a key
 // v1.0.32: Initial release
 
@@ -48,6 +49,7 @@ enum class ServiceAsk {
     Mdns,     // a query for the services the device announces
     Upnp,     // an SSDP search; the "Server" header
     Empty,    // an empty datagram (the person's own UDP services): shown only when it answers
+    Fingerprint, // a TCP connection that holds a fingerprint's conversation to the end (B10.6)
 };
 
 // A service of the catalogue in Settings > Services (B10.4).

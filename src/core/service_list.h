@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include "fingerprint.h"
 #include "service_catalog.h"
 
 #include <QHash>
@@ -29,9 +30,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// service_list.h 1.0.36
+// service_list.h 1.1.60
 
 // --- Version history ----------------------------------------------------
+// v1.1.60: The list holds the fingerprints too
 // v1.0.36: addServiceList says which keys of the file became keys of the list
 // v1.0.35: The export file; Import with Add
 // v1.0.33: Initial release
@@ -74,6 +76,10 @@ struct ServiceList
 {
     QList<ServiceGroupEntry> groups{};
     QList<ServiceEntry> services{};
+    QList<Fingerprint> fingerprints{};
+    QStringList removedFingerprints{}; // predefined fingerprints the person deleted: they stay away
+
+    const Fingerprint* fingerprint(const QString& key) const;
 
     const ServiceGroupEntry* group(const QString& key) const;
     const ServiceEntry* service(const QString& key) const;

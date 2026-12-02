@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# tests/unit/CMakeLists.txt 1.0.36
+# tests/unit/CMakeLists.txt 1.1.60
 
 # --- Version history ----------------------------------------------------
+# v1.1.60: test_fingerprint
 # v1.0.36: test_scan_profiles
 # v1.0.33: test_service_list
 # v1.0.32: test_services
@@ -68,3 +69,8 @@ qt_add_executable(test_scan_profiles test_scan_profiles.cpp)
 target_link_libraries(test_scan_profiles PRIVATE chrono_ip_scanner_core Qt6::Test)
 chrono_ip_scanner_strict_warnings(test_scan_profiles)
 chrono_ip_scanner_add_test(test_scan_profiles)
+
+qt_add_executable(test_fingerprint test_fingerprint.cpp)
+target_link_libraries(test_fingerprint PRIVATE chrono_ip_scanner_core Qt6::Test)
+chrono_ip_scanner_strict_warnings(test_fingerprint)
+chrono_ip_scanner_add_test(test_fingerprint)

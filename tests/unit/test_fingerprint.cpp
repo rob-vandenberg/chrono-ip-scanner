@@ -1,0 +1,352 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono IP Scanner, a program that finds the devices on a network.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#include "conversation.h"
+#include "fingerprint.h"
+#include "service_list.h"
+#include "service_probe.h"
+
+#include <QHostAddress>
+#include <QJsonArray>
+#include <QProcess>
+#include <QSslSocket>
+#include <QTcpServer>
+#include <QTemporaryDir>
+#include <QTest>
+#include <QThread>
+
+#include <atomic>
+#include <functional>
+#include <memory>
+
+// --- Version ------------------------------------------------------------
+// test_fingerprint.cpp 1.1.60
+
+// --- Version history ----------------------------------------------------
+// v1.1.60: Initial release
+
+using namespace chrono_ip_scanner;
+
+namespace {
+
+using Command = FingerprintStep::Command;
+constexpr int wait = 2000;
+const quint32 localhost = QHostAddress(QHostAddress::LocalHost).toIPv4Address();
+
+Fingerprint fingerprint(const QList<FingerprintStep>& steps)
+{
+    return {.key = QStringLiteral("test"), .name = QStringLiteral("Test"), .steps = steps};
+}
+
+// What the test server answers: when what it received holds `heard`, it sends `answer` after `delay`, and closes
+// the connection when `close` is set.
+struct Rule
+{
+    QByteArray heard;
+    QByteArray answer;
+    bool close = false;
+    int delay = 0;
+};
+
+// Keeps the descriptor of each new connection, for a socket made on the server's own thread.
+class HandleServer : public QTcpServer
+{
+public:
+    QList<qintptr> handles;
+
+protected:
+    void incomingConnection(qintptr handle) override { handles.append(handle); }
+};
+
+// A plain server on a thread of its own that talks by rules, one connection after the other.
+class ScriptServer
+{
+public:
+    ScriptServer(QByteArray greeting, QList<Rule> rules)
+        : m_greeting(std::move(greeting))
+        , m_rules(std::move(rules))
+    {
+        std::atomic<bool> listening = false;
+        m_thread.reset(QThread::create([this, &listening] {
+            HandleServer server;
+            server.listen(QHostAddress::LocalHost, 0);
+            m_port = server.serverPort();
+            listening = true;
+            while (!m_done.load()) {
+                if (!server.waitForNewConnection(100) || server.handles.isEmpty()) {
+                    continue;
+                }
+                QTcpSocket socket;
+                socket.setSocketDescriptor(server.handles.takeFirst());
+                talk(socket);
+            }
+        }));
+        m_thread->start();
+        while (!listening.load()) {
+            QThread::msleep(5);
+        }
+    }
+
+    ~ScriptServer()
+    {
+        m_done = true;
+        m_thread->wait();
+    }
+
+    quint16 port() const { return m_port; }
+
+private:
+    void talk(QTcpSocket& socket)
+    {
+        socket.write(m_greeting);
+        socket.flush();
+        QByteArray heard;
+        QList<Rule> waiting = m_rules;
+        while (!m_done.load() && socket.state() == QAbstractSocket::ConnectedState) {
+            if (!socket.waitForReadyRead(100)) {
+                continue;
+            }
+            heard.append(socket.readAll());
+            bool known = false;
+            for (qsizetype at = 0; at < waiting.size(); ++at) {
+                if (!heard.contains(waiting.at(at).heard)) {
+                    continue;
+                }
+                const Rule rule = waiting.takeAt(at);
+                known = true;
+                QThread::msleep(static_cast<unsigned long>(rule.delay));
+                socket.write(rule.answer);
+                socket.flush();
+                socket.waitForBytesWritten(wait);
+                if (rule.close) {
+                    socket.disconnectFromHost();
+                    return;
+                }
+                break;
+            }
+            // What it does not understand (an encrypted start on a plain port) ends the connection, as servers do.
+            if (!known && heard.startsWith('\x16')) {
+                socket.write("HTTP/1.0 400 Bad Request\r\n\r\n");
+                socket.waitForBytesWritten(wait);
+                socket.disconnectFromHost();
+                return;
+            }
+        }
+    }
+
+    QByteArray m_greeting;
+    QList<Rule> m_rules;
+    std::atomic<bool> m_done = false;
+    std::atomic<quint16> m_port = 0;
+    std::unique_ptr<QThread> m_thread;
+};
+
+const QList<Rule> webRules = {
+    {.heard = "GET /status.php", .answer = "HTTP/1.1 200 OK\r\nServer: testweb\r\nConnection: close\r\n\r\n"
+                                           "{\"installed\":true,\"productname\":\"Nextcloud\"}",
+     .close = true},
+    {.heard = "GET /", .answer = "HTTP/1.1 404 Not Found\r\nServer: testweb\r\n\r\n", .close = true},
+    {.heard = "HEAD /", .answer = "HTTP/1.0 200 OK\r\nServer: testweb\r\n\r\n", .close = true},
+};
+
+const QList<Rule> mailRules = {
+    {.heard = "EHLO", .answer = "250-test.example\r\n250 SIZE 1000\r\n"},
+};
+
+} // namespace
+
+class TestFingerprint : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void the_checks_of_a_reply_are_and_by_default_and_or_after_an_or_line()
+    {
+        const QString reply = QStringLiteral("220 Good day, how are you");
+        // AND: both in the reply; upper and lower case do not count.
+        QVERIFY(inspectionPasses({{Command::Accept, "GOOD DAY"}, {Command::Accept, "how are"}}, reply));
+        QVERIFY(!inspectionPasses({{Command::Accept, "good day"}, {Command::Accept, "goodbye"}}, reply));
+        // OR: one is enough.
+        QVERIFY(inspectionPasses({{Command::Or, {}}, {Command::Accept, "goodbye"}, {Command::Accept, "good day"}}, reply));
+        QVERIFY(!inspectionPasses({{Command::Or, {}}, {Command::Accept, "goodbye"}, {Command::Accept, "hello"}}, reply));
+        // (good day or hello) and not goodbye; then not "how".
+        const QList<FingerprintStep> mixed = {{Command::Or, {}},      {Command::Accept, "hello"},
+                                              {Command::Accept, "good day"}, {Command::And, {}},
+                                              {Command::Reject, "goodbye"}};
+        QVERIFY(inspectionPasses(mixed, reply));
+        QVERIFY(!inspectionPasses(mixed + QList<FingerprintStep>{{Command::Reject, "HOW"}}, reply));
+        // An empty ACCEPT asks that the server said something.
+        QVERIFY(inspectionPasses({{Command::Accept, {}}}, reply));
+        QVERIFY(!inspectionPasses({{Command::Accept, {}}}, QString()));
+    }
+
+    void a_conversation_that_cannot_be_held_says_why()
+    {
+        QVERIFY(fingerprint({{Command::Get, "/"}, {Command::Accept, "x"}}).problem().isEmpty());
+        QVERIFY(!fingerprint({{Command::Send, "HELO"}}).problem().isEmpty()); // no check
+        QVERIFY(!fingerprint({{Command::Get, "status.php"}, {Command::Accept, "x"}}).problem().isEmpty());
+        QVERIFY(!fingerprint({{Command::Wait, "61"}, {Command::Accept, "x"}}).problem().isEmpty());
+        QVERIFY(!fingerprint({{Command::Wait, "soon"}, {Command::Accept, "x"}}).problem().isEmpty());
+        QVERIFY(fingerprint({{Command::Wait, "60"}, {Command::Accept, "x"}}).problem().isEmpty());
+        QVERIFY(!fingerprint({{Command::Reject, {}}}).problem().isEmpty());
+        Fingerprint nameless = fingerprint({{Command::Accept, "x"}});
+        nameless.name = QStringLiteral(" ");
+        QVERIFY(!nameless.problem().isEmpty());
+    }
+
+    void fingerprints_go_into_json_and_come_back()
+    {
+        const Fingerprint one = fingerprint({{Command::Send, "HELO"}, {Command::Or, {}}, {Command::Accept, "a"},
+                                             {Command::Reject, "b"}, {Command::Wait, "5"}, {Command::Get, "/x"}});
+        QCOMPARE(fingerprintsFromJson(fingerprintsToJson({one})), QList<Fingerprint>({one}));
+        // A command this version does not know leaves the fingerprint out.
+        QJsonArray json = fingerprintsToJson({one});
+        QJsonObject object = json.at(0).toObject();
+        object.insert(QStringLiteral("steps"), QJsonArray{QJsonObject{{"command", "POST"}, {"text", "/"}}});
+        json.replace(0, object);
+        QVERIFY(fingerprintsFromJson(json).isEmpty());
+        QCOMPARE(fingerprintOfType(fingerprintType(QStringLiteral("nextcloud"))), QStringLiteral("nextcloud"));
+        QVERIFY(fingerprintOfType(QStringLiteral("https")).isEmpty());
+    }
+
+    void the_service_list_keeps_its_fingerprints_and_the_ones_deleted()
+    {
+        ServiceList list = predefinedServiceList();
+        list.fingerprints.append(fingerprint({{Command::Accept, "x"}}));
+        list.removedFingerprints.append(QStringLiteral("gone"));
+        const std::optional<ServiceList> back = serviceListFromJson(serviceListToJson(list), nullptr);
+        QVERIFY(back.has_value());
+        QCOMPARE(back->fingerprints, list.fingerprints);
+        QCOMPARE(back->removedFingerprints, QStringList({"gone"}));
+        QVERIFY(back->fingerprint(QStringLiteral("test")) != nullptr);
+    }
+
+    void a_conversation_with_greeting_send_and_reply_matches_its_server()
+    {
+        const ScriptServer server("220 mail.test ESMTP Testmail\r\n", mailRules);
+        const std::atomic<bool> stopped = false;
+        const auto talk = [&](const QList<FingerprintStep>& steps) {
+            return converse(localhost, server.port(), fingerprint(steps), wait, stopped);
+        };
+        const std::optional<Recognition> mail =
+            talk({{Command::Accept, "220"}, {Command::Send, "EHLO scanner"}, {Command::Accept, "250"}});
+        QVERIFY(mail.has_value());
+        QVERIFY(!mail->secure);
+        QVERIFY(!mail->web);
+        // A step that fails ends it: the greeting holds "ESMTP".
+        QVERIFY(!talk({{Command::Reject, "esmtp"}, {Command::Send, "EHLO scanner"}, {Command::Accept, "250"}}));
+        QVERIFY(!talk({{Command::Accept, "220"}, {Command::Send, "EHLO scanner"}, {Command::Accept, "554"}}));
+        QVERIFY(talk({{Command::Or, {}}, {Command::Accept, "proftpd"}, {Command::Accept, "testmail"}}));
+        // A first SEND's reply is its answer, not the greeting before it.
+        QVERIFY(talk({{Command::Send, "EHLO scanner"}, {Command::Accept, "250"}, {Command::Reject, "testmail"}}));
+    }
+
+    void get_asks_for_a_page_and_the_reply_is_its_answer()
+    {
+        const ScriptServer server({}, webRules);
+        const std::atomic<bool> stopped = false;
+        const std::optional<Recognition> cloud = converse(
+            localhost, server.port(), fingerprint({{Command::Get, "/status.php"}, {Command::Accept, "nextcloud"}}),
+            wait, stopped);
+        QVERIFY(cloud.has_value());
+        QVERIFY(!cloud->secure);
+        QVERIFY(cloud->web);
+        QCOMPARE(cloud->banner, QStringLiteral("testweb"));
+        QVERIFY(!converse(localhost, server.port(),
+                          fingerprint({{Command::Get, "/other.php"}, {Command::Accept, "nextcloud"}}), wait, stopped));
+    }
+
+    void an_encrypted_port_is_talked_to_encrypted()
+    {
+        if (QProcess::execute(QStringLiteral("openssl"), {QStringLiteral("version")}) != 0) {
+            QSKIP("openssl is needed to make the test's certificate");
+        }
+        QTemporaryDir folder;
+        const QString certificate = folder.filePath(QStringLiteral("cert.pem"));
+        const QString key = folder.filePath(QStringLiteral("key.pem"));
+        QCOMPARE(QProcess::execute(QStringLiteral("openssl"),
+                                   {"req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key, "-out",
+                                    certificate, "-days", "1", "-subj", "/CN=localhost"}),
+                 0);
+        // A real encrypted web server: openssl's, serving the folder's files.
+        QFile page(folder.filePath(QStringLiteral("status.php")));
+        QVERIFY(page.open(QIODevice::WriteOnly));
+        page.write("{\"installed\":true,\"productname\":\"Nextcloud\"}");
+        page.close();
+        QTcpServer free;
+        free.listen(QHostAddress::LocalHost, 0);
+        const quint16 port = free.serverPort();
+        free.close();
+        QProcess server;
+        server.setWorkingDirectory(folder.path());
+        server.start(QStringLiteral("openssl"), {"s_server", "-accept", QString::number(port), "-cert", certificate,
+                                                 "-key", key, "-WWW", "-quiet"});
+        QVERIFY(server.waitForStarted());
+        QTRY_VERIFY_WITH_TIMEOUT(QTcpSocket::staticMetaObject.className() != nullptr && [port] {
+            QTcpSocket knock;
+            knock.connectToHost(QHostAddress::LocalHost, port);
+            return knock.waitForConnected(100);
+        }(), 5000);
+        const std::atomic<bool> stopped = false;
+        const std::optional<Recognition> cloud = converse(
+            localhost, port, fingerprint({{Command::Get, "/status.php"}, {Command::Accept, "nextcloud"}}), wait,
+            stopped);
+        server.kill();
+        server.waitForFinished();
+        QVERIFY(cloud.has_value());
+        QVERIFY(cloud->secure);
+    }
+
+    void wait_lets_a_late_reply_arrive_before_it_is_checked()
+    {
+        // The server says its second line 1.2 seconds after the first; each check has a server of its own.
+        const QList<Rule> late = {{.heard = "NOOP", .answer = "250 late\r\n", .delay = 1200}};
+        const ScriptServer hurried("220 first\r\n", late);
+        const ScriptServer patient("220 first\r\n", late);
+        const std::atomic<bool> stopped = false;
+        QVERIFY(!converse(localhost, hurried.port(),
+                          fingerprint({{Command::Send, "NOOP"}, {Command::Accept, "late"}}), 300, stopped));
+        QVERIFY(converse(localhost, patient.port(),
+                         fingerprint({{Command::Send, "NOOP"}, {Command::Wait, "2"}, {Command::Accept, "late"}}), 300,
+                         stopped));
+    }
+
+    void a_recognized_port_stands_in_for_its_http_row()
+    {
+        const ScriptServer server({}, webRules);
+        const std::atomic<bool> stopped = false;
+        ServiceList list;
+        list.fingerprints = {
+            fingerprint({{Command::Get, "/status.php"}, {Command::Accept, "nextcloud"}})};
+        const QString ports = QString::number(server.port());
+        const ServiceEntry cloud{.key = "cloud", .name = "Nextcloud", .group = {}, .lines = {{.ports = ports}},
+                                 .type = fingerprintType(QStringLiteral("test"))};
+        const ServiceEntry web{.key = "web", .name = "HTTP", .group = {}, .lines = {{.ports = ports}},
+                               .type = QStringLiteral("http")};
+        const QList<ServiceRequest> requests = requestsOf(web, list.fingerprints) + requestsOf(cloud, list.fingerprints);
+        QCOMPARE(requests.size(), 2);
+        const QList<DeviceService> found = askServices(localhost, requests, wait, 1, stopped);
+        QCOMPARE(found.size(), 1);
+        QCOMPARE(found.first().name, QStringLiteral("Nextcloud"));
+        QCOMPARE(found.first().kind, DeviceService::Kind::Http);
+        // A fingerprint the list does not have asks nothing.
+        QVERIFY(requestsOf(cloud, {}).isEmpty());
+    }
+};
+
+QTEST_GUILESS_MAIN(TestFingerprint)
+#include "test_fingerprint.moc"

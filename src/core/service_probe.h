@@ -28,9 +28,10 @@
 #include <atomic>
 
 // --- Version ------------------------------------------------------------
-// service_probe.h 1.0.36
+// service_probe.h 1.1.60
 
 // --- Version history ----------------------------------------------------
+// v1.1.60: A request carries its fingerprint
 // v1.0.36: chosenServices is gone: the profiles choose (scan_profiles.h)
 // v1.0.34: The requests of one service of the services list, asked by its service type
 // v1.0.32: Initial release
@@ -47,11 +48,12 @@ struct ServiceRequest
     quint16 port = 0;
     ServiceProtocol protocol = ServiceProtocol::Tcp;
     ServiceAsk ask = ServiceAsk::Connect; // how it is asked on TCP; on UDP the catalogue's query, else Empty
+    Fingerprint fingerprint{}; // the conversation, when ask is Fingerprint
 };
 
 // One request per port of a service of Settings > Services (B10.4), each asked as its service type says, on
-// whatever port; nothing for a service that is not right.
-QList<ServiceRequest> requestsOf(const ServiceEntry& service);
+// whatever port; nothing for a service that is not right, or of a fingerprint that is not among `fingerprints`.
+QList<ServiceRequest> requestsOf(const ServiceEntry& service, const QList<Fingerprint>& fingerprints = {});
 
 // Asks the device for every requested service, at most `atOnce` ports at the same time, each waiting at most
 // `milliseconds`. Returns the services that answered, in the order of the requests; a port asked on TCP and UDP
