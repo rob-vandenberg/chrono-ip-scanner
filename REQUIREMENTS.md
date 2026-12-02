@@ -326,6 +326,13 @@ The miscellaneous toolbar, from left to right:
 8. A double-click on a device opens it as Explore does (B7).
 9. The Favorites tab is a second list with the same columns and menus, holding the devices added to it; it is kept
    between starts.
+10. A button in the header's corner, above the fold arrows, in a header cell of its own, with the icon of two
+    triangles (one up, one down) and the tooltip "Expand/Collapse", as in Settings > Profiles, Services (the owner,
+    2 December 2026). When a device row shown is closed, it opens every device row shown; else it closes them all.
+    Only the devices shown count (the Search box, Show alive, Show dead, Show unknown). It is greyed while no device
+    shown has an arrow. The Status header starts right of it; the Status column is as much wider as the cell. The
+    status icon stands centred under the word Status (the owner). The Results and the Favorites tab each have their
+    own.
 
 ## B7. Right-click menus
 

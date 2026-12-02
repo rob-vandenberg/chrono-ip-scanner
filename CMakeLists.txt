@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.0.56 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.0.57 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.0.56
+# CMakeLists.txt 1.0.57
 
 # --- Version history ----------------------------------------------------
+# v1.0.57: Expand/Collapse in the device lists' header (changelist T)
 # v1.0.56: Round buttons 28 pixels, dots centred (changelist S)
 # v1.0.55: Round hover for (i) and the three dots (changelist R)
 # v1.0.54: The three dots and the pane handle

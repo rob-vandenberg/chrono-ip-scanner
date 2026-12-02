@@ -346,3 +346,14 @@ changed, no tests, no reviewers.
 
 The owner's yes to Q96: a seventh README picture, `images/readme/profiles-services-dark.png`, the section in the dark
 theme at 1000 by 700 with HTTP chosen and the details pane open, below the Settings > General picture.
+
+## 2 December 2026: Expand/Collapse in the device lists' header (1.0.57)
+
+Changelist T. The Expand/Collapse button of Settings > Profiles, Services is now a shared header class
+(`src/ui/expand_collapse_header`), used by that section and by the Results and Favorites lists (B6, item 10): in the
+header's corner above the fold arrows, it opens every device row shown when one is closed, else closes them; greyed
+while no device shown has an arrow. The Status column is widened once by the cell; at the owner's wish the status
+icon is drawn centred under the word Status (measured within half a pixel at 100% and 200%). The version was raised
+only after the owner tested a build still called 1.0.56: a build handed out for testing carries its new version at
+once. Tests: test_main_window (two new), test_service_settings, test_profile_settings. Reviewers: one round, nothing
+real (two findings checked and found wrong: the icon is centred, and the widths and their mark are saved together).

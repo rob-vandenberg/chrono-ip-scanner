@@ -19,23 +19,31 @@
 
 #include "device_filter_model.h"
 #include "device_list_model.h"
+#include "expand_collapse_header.h"
 #include "fixed_places.h"
 #include "settings/program_scale.h"
 #include "settings/scaled_sizes.h"
+#include "toolbar_icon.h"
 
+#include <QApplication>
 #include <QCursor>
 #include <QDrag>
+#include <QEvent>
 #include <QHeaderView>
 #include <QMimeData>
 #include <QMenu>
 #include <QPainter>
 #include <QSettings>
+#include <QStyle>
 #include <QStyledItemDelegate>
+#include <QToolButton>
 
 // --- Version ------------------------------------------------------------
-// device_view.cpp 0.0.25
+// device_view.cpp 1.0.57
 
 // --- Version history ----------------------------------------------------
+// v1.0.57: The Expand/Collapse button in the header's corner; the Status column as much wider as its cell; the
+//          status icon centred under the word Status
 // v0.0.25: The dragged rows 30% opaque, as in the reference program
 // v0.0.21: The owner's first-start column widths
 // v0.0.20: Rows 24 pixels high; larger row icons (the owner)
@@ -56,6 +64,8 @@ constexpr int rowHeight = 24;
 // The row icons' box, in the program's pixels at 100%: the drawn monitor then stands about 16 pixels high, as the
 // reference program's icon does (the owner).
 constexpr int rowIconPixels = 21;
+// Set once the Status column was widened by the Expand/Collapse cell (1.0.57): kept widths from before lack it.
+const QString cellWidenedKey = QStringLiteral("/status-has-cell");
 
 // Every row as high as the owner's row height, never lower than its text needs; a row under a device drawn from the Name column on, so its text
 // stands under the device's name and may run across the other columns.
@@ -78,6 +88,24 @@ public:
     void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override
     {
         if (!index.parent().isValid()) {
+            if (index.column() == DeviceListModel::Status) {
+                // The status icon centred in its cell, under the word Status (B6, item 10).
+                // The cell as the style draws it, without the icon; then the icon in the middle of the cell.
+                QStyleOptionViewItem cell(option);
+                initStyleOption(&cell, index);
+                const QIcon icon = cell.icon;
+                cell.icon = QIcon();
+                cell.features &= ~QStyleOptionViewItem::HasDecoration;
+                const QWidget* widget = cell.widget;
+                QStyle* style = widget != nullptr ? widget->style() : QApplication::style();
+                style->drawControl(QStyle::CE_ItemViewItem, &cell, painter, widget);
+                const QRect place = QStyle::alignedRect(cell.direction, Qt::AlignCenter, cell.decorationSize, cell.rect);
+                const QIcon::Mode mode = !(cell.state & QStyle::State_Enabled) ? QIcon::Disabled
+                                         : (cell.state & QStyle::State_Selected) ? QIcon::Selected
+                                                                                 : QIcon::Normal;
+                icon.paint(painter, place, Qt::AlignCenter, mode);
+                return;
+            }
             QStyledItemDelegate::paint(painter, option, index);
             return;
         }
@@ -113,7 +141,13 @@ DeviceView::DeviceView(DeviceListModel& model, DeviceFilterModel& filter, QSetti
     setIconSize(QSize(scaledSize(rowIconPixels), scaledSize(rowIconPixels)));
     whenScaled(this, [this] { setIconSize(QSize(scaledSize(rowIconPixels), scaledSize(rowIconPixels))); });
 
-    QHeaderView* top = header();
+    // The Expand/Collapse button in the header's corner, above the fold arrows (B6, item 10).
+    auto* top = new ExpandCollapseHeader(this, false);
+    setHeader(top);
+    m_toggle = top->button();
+    m_toggle->setToolTip(tr("Expand/Collapse"));
+    m_toggle->setIcon(toolbarIcon(QStringLiteral("expand-collapse")));
+    connect(m_toggle, &QToolButton::clicked, this, &DeviceView::toggleRows);
     top->setSectionsMovable(false);
     top->setDefaultAlignment(Qt::AlignCenter);
     top->setStretchLastSection(false);
@@ -135,6 +169,21 @@ DeviceView::DeviceView(DeviceListModel& model, DeviceFilterModel& filter, QSetti
     }
     // Status is always shown.
     setColumnHidden(DeviceListModel::Status, false);
+    // The Status column as much wider as the button's cell, once, so its word keeps its room (B6, item 10).
+    if (!m_settings.value(m_group + cellWidenedKey, false).toBool()) {
+        top->resizeSection(DeviceListModel::Status, top->sectionSize(DeviceListModel::Status) + top->cellsWidth());
+    }
+    // The icon as large as the scale draws it.
+    whenScaled(this, [this] {
+        const int side = style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, this);
+        m_toggle->setIconSize({side, side});
+    });
+    for (const auto signal : {&QAbstractItemModel::rowsInserted, &QAbstractItemModel::rowsRemoved}) {
+        connect(&m_filter, signal, this, &DeviceView::showToggle);
+    }
+    connect(&m_filter, &QAbstractItemModel::modelReset, this, &DeviceView::showToggle);
+    connect(&m_filter, &QAbstractItemModel::layoutChanged, this, &DeviceView::showToggle);
+    showToggle();
 
     connect(&m_filter, &QAbstractItemModel::rowsInserted, this, &DeviceView::spanDetailRows);
     connect(&m_filter, &QAbstractItemModel::layoutChanged, this, [this] {
@@ -149,6 +198,42 @@ DeviceView::DeviceView(DeviceListModel& model, DeviceFilterModel& filter, QSetti
             spanDetailRows(device, 0, m_filter.rowCount(device) - 1);
         }
     });
+}
+
+void DeviceView::showToggle()
+{
+    bool anyArrow = false;
+    for (int row = 0; row < m_filter.rowCount() && !anyArrow; ++row) {
+        anyArrow = m_filter.rowCount(m_filter.index(row, 0)) > 0;
+    }
+    m_toggle->setEnabled(anyArrow);
+}
+
+void DeviceView::toggleRows()
+{
+    // Only the devices shown: what the search or the Show ticks hide stays as it is. One closed: all open; all open:
+    // all closed.
+    QList<QModelIndex> devices;
+    bool anyClosed = false;
+    for (int row = 0; row < m_filter.rowCount(); ++row) {
+        const QModelIndex device = m_filter.index(row, 0);
+        if (m_filter.rowCount(device) > 0) {
+            devices.append(device);
+            anyClosed = anyClosed || !isExpanded(device);
+        }
+    }
+    for (const QModelIndex& device : devices) {
+        setExpanded(device, anyClosed);
+    }
+}
+
+void DeviceView::changeEvent(QEvent* event)
+{
+    if (event->type() == QEvent::PaletteChange) {
+        // The theme changed: the icon follows it.
+        m_toggle->setIcon(toolbarIcon(QStringLiteral("expand-collapse")));
+    }
+    QTreeView::changeEvent(event);
 }
 
 void DeviceView::spanDetailRows(const QModelIndex& parent, int first, int last)
@@ -177,6 +262,7 @@ void DeviceView::setUserAndDateAvailable(bool available)
 void DeviceView::keepColumns()
 {
     m_settings.setValue(m_group + QStringLiteral("/columns"), header()->saveState());
+    m_settings.setValue(m_group + cellWidenedKey, true);
 }
 
 void DeviceView::showColumnMenu(const QPoint& at)

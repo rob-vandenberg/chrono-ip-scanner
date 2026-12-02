@@ -21,6 +21,7 @@
 #include "about_box.h"
 #include "device_list_model.h"
 #include "device_view.h"
+#include "expand_collapse_header.h"
 #include "fixed_places.h"
 #include "main_window.h"
 #include "range_box.h"
@@ -45,9 +46,11 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.0.32
+// test_main_window.cpp 1.0.57
 
 // --- Version history ----------------------------------------------------
+// v1.0.57: The Expand/Collapse button in the lists' header; Status as much wider as its cell; the status icon
+//          centred under its word
 // v1.0.32: A service row shows its name and port
 // v0.0.28: Yes, No and Close carry our own icons too
 // v0.0.27: The range box has the focus at the start
@@ -115,6 +118,8 @@ private slots:
     void results_can_be_dragged_onto_the_favorites_tab();
     void the_dragged_rows_are_30_percent_opaque();
     void the_range_box_has_the_focus_at_the_start();
+    void the_header_button_expands_and_collapses_the_devices_shown();
+    void the_status_icon_is_centred_under_its_word();
 
 private:
     std::unique_ptr<QTemporaryDir> m_folder;
@@ -343,9 +348,12 @@ void TestMainWindow::the_first_start_has_the_owners_size_and_column_widths()
                                                {DeviceListModel::Mac, 150},         {DeviceListModel::Comments, 200}};
     for (const int tab : {0, 1}) {
         m_window->tabs()->setCurrentIndex(tab);
-        QHeaderView* top = m_window->currentView()->header();
+        auto* top = qobject_cast<ExpandCollapseHeader*>(m_window->currentView()->header());
+        QVERIFY(top != nullptr);
         for (const auto& [column, width] : widths) {
-            QCOMPARE(top->sectionSize(column), scaledSize(width));
+            // Status as much wider as the Expand/Collapse cell (B6, item 10).
+            const int cell = column == DeviceListModel::Status ? top->cellsWidth() : 0;
+            QCOMPARE(top->sectionSize(column), scaledSize(width) + cell);
         }
     }
 }
@@ -494,6 +502,100 @@ void TestMainWindow::the_range_box_has_the_focus_at_the_start()
     m_window->show();
     QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
     QCOMPARE(m_window->focusWidget(), static_cast<QWidget*>(m_window->rangeBox()));
+}
+
+void TestMainWindow::the_header_button_expands_and_collapses_the_devices_shown()
+{
+    for (const int tab : {0, 1}) {
+        m_window->tabs()->setCurrentIndex(tab);
+        QToolButton* button = m_window->currentView()->expandCollapseButton();
+        QCOMPARE(button->toolTip(), QStringLiteral("Expand/Collapse"));
+        // Greyed with an empty list.
+        QVERIFY(!button->isEnabled());
+    }
+    m_window->tabs()->setCurrentIndex(0);
+    DeviceView* view = m_window->currentView();
+    QToolButton* button = view->expandCollapseButton();
+    // A device without an arrow does not count.
+    m_window->results().putDevice(device(QStringLiteral("192.0.2.5"), DeviceStatus::Alive, QStringLiteral("plain")));
+    QVERIFY(!button->isEnabled());
+    for (const QString& name : {QStringLiteral("printer"), QStringLiteral("laptop")}) {
+        Device one = device(name == QStringLiteral("printer") ? QStringLiteral("192.0.2.6") : QStringLiteral("192.0.2.7"),
+                            DeviceStatus::Alive, name);
+        one.services = {{.name = QStringLiteral("HTTP"), .kind = DeviceService::Kind::Http, .port = 80, .banner = {}}};
+        m_window->results().putDevice(one);
+    }
+    QVERIFY(button->isEnabled());
+    QAbstractItemModel* shown = view->model();
+    const auto opened = [&] {
+        QStringList names;
+        for (int row = 0; row < shown->rowCount(); ++row) {
+            const QModelIndex at = shown->index(row, 0);
+            if (view->isExpanded(at)) {
+                names.append(shown->index(row, DeviceListModel::Name).data().toString());
+            }
+        }
+        return names;
+    };
+    // One closed: all open; all open: all closed.
+    view->setExpanded(shown->index(1, 0), true);
+    button->click();
+    QCOMPARE(opened(), QStringList({QStringLiteral("printer"), QStringLiteral("laptop")}));
+    button->click();
+    QCOMPARE(opened(), QStringList());
+    // While a search is typed in, only the devices shown.
+    m_window->searchBox()->setText(QStringLiteral("LAP"));
+    QCOMPARE(shown->rowCount(), 1);
+    button->click();
+    m_window->searchBox()->clear();
+    QCOMPARE(opened(), QStringList({QStringLiteral("laptop")}));
+    // A search that shows no device with an arrow greys the button.
+    m_window->searchBox()->setText(QStringLiteral("plain"));
+    QVERIFY(!button->isEnabled());
+    m_window->searchBox()->clear();
+    QVERIFY(button->isEnabled());
+
+    // The Status column is widened once: kept widths from now on already hold the cell.
+    view->keepColumns();
+    const int status = view->header()->sectionSize(DeviceListModel::Status);
+    m_window.reset();
+    m_window = std::make_unique<MainWindow>(*m_settings, *m_appearance);
+    QCOMPARE(m_window->currentView()->header()->sectionSize(DeviceListModel::Status), status);
+}
+
+void TestMainWindow::the_status_icon_is_centred_under_its_word()
+{
+    m_window->results().putDevice(device(QStringLiteral("192.0.2.5"), DeviceStatus::Alive, QStringLiteral("plain")));
+    m_window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
+    DeviceView* view = m_window->currentView();
+    view->clearSelection();
+    view->setCurrentIndex({});
+    auto* top = qobject_cast<ExpandCollapseHeader*>(view->header());
+    QVERIFY(top != nullptr);
+    // The word Status is centred in the part of the section right of the button's cell.
+    const int left = top->sectionViewportPosition(DeviceListModel::Status) + top->cellsWidth();
+    const double wordMiddle = left + (top->sectionSize(DeviceListModel::Status) - top->cellsWidth()) / 2.0;
+    // The icon's drawn pixels: whatever differs from the cell's own background.
+    const QRect cell = view->visualRect(view->model()->index(0, DeviceListModel::Status));
+    const QImage picture = view->viewport()->grab().toImage();
+    const QColor background = picture.pixelColor(cell.right() - 1, cell.center().y());
+    int first = -1;
+    int last = -1;
+    for (int x = cell.left(); x <= cell.right(); ++x) {
+        for (int y = cell.top(); y <= cell.bottom(); ++y) {
+            const QColor here = picture.pixelColor(x, y);
+            if (std::abs(here.red() - background.red()) + std::abs(here.green() - background.green())
+                    + std::abs(here.blue() - background.blue()) > 60) {
+                first = first < 0 ? x : first;
+                last = x;
+                break;
+            }
+        }
+    }
+    QVERIFY(first >= 0);
+    QVERIFY2(std::abs((first + last) / 2.0 - wordMiddle) <= 1.0,
+             qPrintable(QStringLiteral("icon %1-%2, word middle %3").arg(first).arg(last).arg(wordMiddle)));
 }
 
 QTEST_MAIN(TestMainWindow)

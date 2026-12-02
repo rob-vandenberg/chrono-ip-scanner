@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 1.0.55
+# src/ui/CMakeLists.txt 1.0.57
 
 # --- Version history ----------------------------------------------------
+# v1.0.57: expand_collapse_header
 # v1.0.55: round_button
 # v1.0.53: pane_splitter
 # v1.0.50: service_details
@@ -58,6 +59,8 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     device_filter_model.h
     device_list_model.cpp
     device_list_model.h
+    expand_collapse_header.cpp
+    expand_collapse_header.h
     device_view.cpp
     device_tools.cpp
     device_tools.h

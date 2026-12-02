@@ -17,6 +17,7 @@
 
 #include "settings/section_profiles.h"
 
+#include "expand_collapse_header.h"
 #include "port_list.h"
 #include "service_type.h"
 #include "settings/program_scale.h"
@@ -66,9 +67,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.0.56
+// section_profiles.cpp 1.0.57
 
 // --- Version history ----------------------------------------------------
+// v1.0.57: The header with Expand/Collapse and Hide unused is the shared ExpandCollapseHeader
 // v1.0.56: The round buttons 28 pixels
 // v1.0.55: (i) and the three dots as round buttons: a round backdrop under the mouse, an outline while on
 // v1.0.54: The three dots as large as (i); Qt's own menu button again, its menu moved inside the window
@@ -274,116 +276,6 @@ public:
     }
 };
 
-// The list's header, with the Expand/Collapse button in its corner above the fold arrows (the owner, 1 December
-// 2026): the word Name starts right of it.
-class ProfileHeader : public QHeaderView
-{
-public:
-    explicit ProfileHeader(QTreeView* tree)
-        : QHeaderView(Qt::Horizontal, tree)
-        , m_tree(tree)
-        , m_button(new QToolButton(this))
-        , m_eye(new CellButton(this))
-    {
-        m_button->setAutoRaise(true);
-        m_button->setFocusPolicy(Qt::NoFocus);
-        m_eye->setCheckable(true);
-        m_eye->setFocusPolicy(Qt::NoFocus);
-        // Pushed in or out: the header draws its cell so (the owner's mockups, 1 December 2026).
-        connect(m_eye, &QToolButton::toggled, viewport(), [this] { viewport()->update(); });
-        // As the header a tree has of itself.
-        setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    }
-
-    QToolButton* button() const { return m_button; }
-    QToolButton* eye() const { return m_eye; }
-
-protected:
-    void resizeEvent(QResizeEvent* event) override
-    {
-        QHeaderView::resizeEvent(event);
-        const int cell = m_tree->indentation();
-        m_button->setGeometry(0, 0, cell, height());
-        m_eye->setGeometry(cell, 0, cell, height());
-    }
-
-    QSize sectionSizeFromContents(int logicalIndex) const override
-    {
-        QSize size = QHeaderView::sectionSizeFromContents(logicalIndex);
-        if (logicalIndex == 0) {
-            size.rwidth() += 2 * m_tree->indentation();
-        }
-        return size;
-    }
-
-    void paintSection(QPainter* painter, const QRect& rect, int logicalIndex) const override
-    {
-        if (logicalIndex != 0) {
-            QHeaderView::paintSection(painter, rect, logicalIndex);
-            return;
-        }
-        // Each button in a cell of its own, with the style's dividing lines, the eye's pressed in while it is on; the
-        // section's word and sort arrow right of them.
-        QStyleOptionHeader option;
-        initStyleOption(&option);
-        initStyleOptionForIndex(&option, logicalIndex);
-        option.rect = rect;
-        QStyleOptionHeader bare = option;
-        bare.text.clear();
-        bare.sortIndicator = QStyleOptionHeader::None;
-        // The button cells are never pressed with the Name section; only the eye's, by its own state.
-        QStyleOptionHeader corner = bare;
-        corner.state &= ~(QStyle::State_Sunken | QStyle::State_On | QStyle::State_MouseOver);
-        const int cell = qMin(m_tree->indentation(), rect.width() / 2);
-        corner.rect = QRect(rect.left(), rect.top(), cell, rect.height());
-        style()->drawControl(QStyle::CE_Header, &corner, painter, this);
-        QStyleOptionHeader eyeCell = corner;
-        eyeCell.rect = QRect(rect.left() + cell, rect.top(), cell, rect.height());
-        if (m_eye->isChecked()) {
-            eyeCell.state |= QStyle::State_Sunken | QStyle::State_On;
-        }
-        style()->drawControl(QStyle::CE_Header, &eyeCell, painter, this);
-        if (m_eye->isChecked()) {
-            // The style draws a pressed section as a released one: the cell darker inside its lines, as the owner's
-            // mockup shows it pushed in.
-            painter->fillRect(eyeCell.rect.adjusted(0, 0, -1, -1), palette().color(QPalette::Button).darker(125));
-        }
-        bare.rect = rect.adjusted(2 * cell, 0, 0, 0);
-        style()->drawControl(QStyle::CE_Header, &bare, painter, this);
-        QStyleOptionHeader shifted = option;
-        shifted.rect = rect.adjusted(2 * cell, 0, 0, 0);
-        QStyleOptionHeader label = shifted;
-        label.rect = style()->subElementRect(QStyle::SE_HeaderLabel, &shifted, this);
-        style()->drawControl(QStyle::CE_HeaderLabel, &label, painter, this);
-        if (option.sortIndicator != QStyleOptionHeader::None) {
-            QStyleOptionHeader arrow = shifted;
-            arrow.rect = style()->subElementRect(QStyle::SE_HeaderArrow, &shifted, this);
-            style()->drawPrimitive(QStyle::PE_IndicatorHeaderArrow, &arrow, painter, this);
-        }
-    }
-
-private:
-    // Only the icon: the header draws the cell, pressed in or out.
-    class CellButton : public QToolButton
-    {
-    public:
-        using QToolButton::QToolButton;
-
-    protected:
-        void paintEvent(QPaintEvent*) override
-        {
-            QPainter painter(this);
-            const QSize size = iconSize();
-            const QRect place(QPoint((width() - size.width()) / 2, (height() - size.height()) / 2), size);
-            icon().paint(&painter, place, Qt::AlignCenter, isEnabled() ? QIcon::Normal : QIcon::Disabled);
-        }
-    };
-
-    const QTreeView* m_tree;
-    QToolButton* m_button;
-    QToolButton* m_eye;
-};
-
 const QString closedGroupsKey = QStringLiteral("profiles/closed-groups");
 const QString hideUnusedKey = QStringLiteral("profiles/hide-unused");
 const QString detailsOpenKey = QStringLiteral("profiles/details-open");
@@ -451,13 +343,13 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     showMoreLarge();
     rows()->addLayout(top);
     // Columns under headers, as a mail program's list (the owner, 1 December 2026).
-    auto* header = new ProfileHeader(m_tree);
+    auto* header = new ExpandCollapseHeader(m_tree, true);
     m_tree->setHeader(header);
     m_toggle = header->button();
     m_toggle->setToolTip(tr("Expand/Collapse"));
     // Hide unused: the services without a tick out of sight while it is pushed in; kept for the next time (the
     // owner, 1 December 2026).
-    m_hideUnused = header->eye();
+    m_hideUnused = header->pushCell();
     m_hideUnused->setToolTip(tr("Hide unused"));
     m_hideUnused->setChecked(m_settings.value(hideUnusedKey, false).toBool());
     showIcons();
