@@ -34,9 +34,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_fingerprint.cpp 1.1.62
+// test_fingerprint.cpp 1.1.63
 
 // --- Version history ----------------------------------------------------
+// v1.1.63: The predefined fingerprints
 // v1.1.62: Files carry the fingerprints their services use
 // v1.1.61: A predefined fingerprint never takes a name already there
 // v1.1.60: Initial release
@@ -235,6 +236,25 @@ private slots:
         QCOMPARE(back->fingerprints, list.fingerprints);
         QCOMPARE(back->removedFingerprints, QStringList({"gone"}));
         QVERIFY(back->fingerprint(QStringLiteral("test")) != nullptr);
+    }
+
+    void the_predefined_fingerprints_can_all_be_held_and_a_new_list_has_them()
+    {
+        const QList<Fingerprint> predefined = predefinedFingerprints();
+        QCOMPARE(predefined.size(), 7);
+        QStringList keys;
+        for (const Fingerprint& each : predefined) {
+            QVERIFY2(each.problem().isEmpty(), qPrintable(each.name));
+            QVERIFY(!keys.contains(each.key));
+            keys.append(each.key);
+        }
+        QCOMPARE(predefinedServiceList().fingerprints, predefined);
+        // A list stored before they existed gets them, except one the person deleted.
+        ServiceList stored;
+        stored.removedFingerprints = {QStringLiteral("grafana")};
+        const std::optional<ServiceList> read = serviceListFromJson(serviceListToJson(stored) , nullptr, false);
+        QCOMPARE(read->fingerprints.size(), 6);
+        QVERIFY(read->fingerprint(QStringLiteral("grafana")) == nullptr);
     }
 
     void a_predefined_fingerprint_never_takes_a_name_already_there()

@@ -423,3 +423,14 @@ the person's. Replace keeps the person's own fingerprints. Format 2 files are st
 predefined fingerprints of its own accord. Tests: test_fingerprint (one new), test_services, test_scan_profiles,
 test_service_list, test_service_settings, test_profile_settings, test_fingerprint_settings. Reviewers: one round,
 nothing real.
+
+## 2 December 2026: The predefined fingerprints (1.1.63)
+
+Changelist W, part 4. From web research checked against each program's own source code or documentation: Cockpit
+(/ping), Grafana (/api/health), Home Assistant (/, its title), Jellyfin (/System/Info/Public, fields Emby lacks),
+Nextcloud (/status.php), Node-RED (/, its title) and Proxmox VE (/). Left out because no page and text could be
+confirmed from a primary source: DirectAdmin, cPanel, WHM, Plesk, Webmin, Portainer, UniFi Network, Plex, Emby,
+Immich, Synology DSM. "DirectAdmin" was taken off the private word list (the owner, Q27). A stored list gets the new
+fingerprints, except deleted ones. Tests: test_fingerprint (one new), test_fingerprint_settings (beside the
+predefined ones). Reviewers: two rounds; Nextcloud's check no longer needs a field older versions lack; then two
+one-value changes (Grafana needs only "database", Home Assistant its title).

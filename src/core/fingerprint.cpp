@@ -23,9 +23,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// fingerprint.cpp 1.1.60
+// fingerprint.cpp 1.1.63
 
 // --- Version history ----------------------------------------------------
+// v1.1.63: The predefined fingerprints, each from the program's own source or documentation
 // v1.1.60: Initial release
 
 namespace chrono_ip_scanner {
@@ -160,7 +161,35 @@ bool inspectionPasses(const QList<FingerprintStep>& block, const QString& reply)
 
 QList<Fingerprint> predefinedFingerprints()
 {
-    return {};
+    // Only pages that answer without a login, and texts the program's own source code or documentation puts there
+    // (2 December 2026). Upper and lower case do not count.
+    const auto get = [](const char* page) { return FingerprintStep{.command = Command::Get, .text = QLatin1String(page)}; };
+    const auto accept = [](const char* text) {
+        return FingerprintStep{.command = Command::Accept, .text = QLatin1String(text)};
+    };
+    return {
+        // cockpit-project/cockpit, src/ws/cockpithandlers.c: /ping answers { "service": "cockpit" }.
+        {.key = QStringLiteral("cockpit"), .name = QStringLiteral("Cockpit"),
+         .steps = {get("/ping"), accept("\"service\""), accept("cockpit")}},
+        // grafana.com, HTTP API "Health": {"commit": ..., "database": "ok", "version": ...}.
+        {.key = QStringLiteral("grafana"), .name = QStringLiteral("Grafana"),
+         .steps = {get("/api/health"), accept("\"database\"")}}, // commit and version can be hidden
+        // home-assistant/frontend, src/html/index.html.template: the title.
+        {.key = QStringLiteral("home-assistant"), .name = QStringLiteral("Home Assistant"),
+         .steps = {get("/"), accept("<title>Home Assistant</title>")}},
+        // jellyfin/jellyfin, PublicSystemInfo.cs: fields Emby's answer does not have.
+        {.key = QStringLiteral("jellyfin"), .name = QStringLiteral("Jellyfin"),
+         .steps = {get("/System/Info/Public"), accept("\"ProductName\""), accept("\"StartupWizardCompleted\"")}},
+        // nextcloud/server, status.php: fields older versions have too (extendedSupport came later).
+        {.key = QStringLiteral("nextcloud"), .name = QStringLiteral("Nextcloud"),
+         .steps = {get("/status.php"), accept("\"versionstring\""), accept("\"productname\"")}},
+        // node-red/node-red, editor-client templates/index.mst with the default title.
+        {.key = QStringLiteral("node-red"), .name = QStringLiteral("Node-RED"),
+         .steps = {get("/"), accept("<title>Node-RED</title>")}},
+        // proxmox/pve-manager, www/index.html.tpl: "<node> - Proxmox Virtual Environment".
+        {.key = QStringLiteral("proxmox-ve"), .name = QStringLiteral("Proxmox VE"),
+         .steps = {get("/"), accept("Proxmox Virtual Environment")}},
+    };
 }
 
 QJsonArray fingerprintsToJson(const QList<Fingerprint>& fingerprints)

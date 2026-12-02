@@ -41,9 +41,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_fingerprint_settings.cpp 1.1.61
+// test_fingerprint_settings.cpp 1.1.63
 
 // --- Version history ----------------------------------------------------
+// v1.1.63: Next to the predefined fingerprints: its own names, rows chosen by name
 // v1.1.61: Initial release
 
 using namespace chrono_ip_scanner;
@@ -83,6 +84,13 @@ void answerNext(const QString& button)
     });
 }
 
+void chooseRow(QListWidget* list, const QString& text)
+{
+    const QList<QListWidgetItem*> found = list->findItems(text, Qt::MatchExactly);
+    QVERIFY(found.size() == 1);
+    list->setCurrentItem(found.first());
+}
+
 void choose(QComboBox* box, const QString& text)
 {
     const int at = box->findText(text);
@@ -93,7 +101,7 @@ void choose(QComboBox* box, const QString& text)
 Fingerprint cloud()
 {
     return {.key = QStringLiteral("cloud"),
-            .name = QStringLiteral("Nextcloud"),
+            .name = QStringLiteral("My cloud"),
             .steps = {{Command::Get, QStringLiteral("/status.php")}, {Command::Accept, QStringLiteral("Nextcloud")}}};
 }
 
@@ -153,8 +161,9 @@ void TestFingerprintSettings::a_new_fingerprint_is_listed_and_is_a_service_type(
     window.showSection(settings_sections::fingerprints);
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
+    const int before = list(window)->count();
     inNext<FingerprintWindow>([](FingerprintWindow* editor) {
-        QTest::keyClicks(editor->findChild<QLineEdit*>(QStringLiteral("name")), QStringLiteral("Nextcloud"));
+        QTest::keyClicks(editor->findChild<QLineEdit*>(QStringLiteral("name")), QStringLiteral("My cloud"));
         choose(editor->findChild<QComboBox*>(QStringLiteral("command-0")), QStringLiteral("GET"));
         QTest::keyClicks(editor->findChild<QLineEdit*>(QStringLiteral("text-0")), QStringLiteral("/status.php"));
         editor->findChild<QToolButton*>(QStringLiteral("add-0"))->click();
@@ -162,16 +171,17 @@ void TestFingerprintSettings::a_new_fingerprint_is_listed_and_is_a_service_type(
         editor->accept();
     });
     button(window, QStringLiteral("new"))->click();
-    QCOMPARE(list(window)->count(), 1);
-    QCOMPARE(list(window)->item(0)->text(), QStringLiteral("Nextcloud"));
+    QCOMPARE(list(window)->count(), before + 1);
+    QCOMPARE(list(window)->currentItem()->text(), QStringLiteral("My cloud"));
     const ServiceList services = ScanSetupDraft::shared(*m_settings)->services();
-    QCOMPARE(services.fingerprints.first().steps,
+    QCOMPARE(services.fingerprints.last().steps,
              QList<FingerprintStep>({{Command::Get, "/status.php"}, {Command::Accept, "Nextcloud"}}));
     // The service window offers it as a Service type, after the types.
     ServiceWindow service({}, services, {});
     auto* type = service.findChild<QComboBox*>(QStringLiteral("type"));
-    QCOMPARE(type->itemText(type->count() - 1), QStringLiteral("Nextcloud"));
-    QCOMPARE(type->itemData(type->count() - 1).toString(), fingerprintType(services.fingerprints.first().key));
+    const int at = type->findText(QStringLiteral("My cloud"));
+    QVERIFY(at > type->findText(QStringLiteral("UPnP")));
+    QCOMPARE(type->itemData(at).toString(), fingerprintType(services.fingerprints.last().key));
     window.reject();
 }
 
@@ -181,6 +191,7 @@ void TestFingerprintSettings::a_conversation_that_cannot_be_held_is_refused_with
     window.showSection(settings_sections::fingerprints);
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
+    const int before = list(window)->count();
     bool stayed = false;
     inNext<FingerprintWindow>([&stayed](FingerprintWindow* editor) {
         QTest::keyClicks(editor->findChild<QLineEdit*>(QStringLiteral("name")), QStringLiteral("Greeter"));
@@ -194,7 +205,7 @@ void TestFingerprintSettings::a_conversation_that_cannot_be_held_is_refused_with
     });
     button(window, QStringLiteral("new"))->click();
     QVERIFY(stayed);
-    QCOMPARE(list(window)->count(), 0);
+    QCOMPARE(list(window)->count(), before);
     window.reject();
 }
 
@@ -214,18 +225,19 @@ void TestFingerprintSettings::a_fingerprint_a_service_uses_is_not_deleted()
     window.showSection(settings_sections::fingerprints);
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
-    list(window)->setCurrentRow(0);
+    const int before = list(window)->count();
+    chooseRow(list(window), QStringLiteral("My cloud"));
     answerNext(QStringLiteral("OK"));
     button(window, QStringLiteral("delete"))->click();
-    QCOMPARE(list(window)->count(), 1);
+    QCOMPARE(list(window)->count(), before);
     // Once no service uses it, it goes after asking.
     services = draft->services();
     services.services.removeIf([](const ServiceEntry& each) { return each.key == QLatin1String("my-cloud"); });
     draft->setServices(services);
-    list(window)->setCurrentRow(0);
+    chooseRow(list(window), QStringLiteral("My cloud"));
     answerNext(QStringLiteral("Yes"));
     button(window, QStringLiteral("delete"))->click();
-    QCOMPARE(list(window)->count(), 0);
+    QCOMPARE(list(window)->count(), before - 1);
     window.reject();
 }
 

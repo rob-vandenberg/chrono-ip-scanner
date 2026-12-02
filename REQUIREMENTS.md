@@ -558,6 +558,10 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       Profiles, Services). Delete stored data puts back the predefined fingerprints and removes the person's own.
    9. The service window's Service type lists the fingerprints after the types, by name; a service of a fingerprint
       that is gone shows "Missing fingerprint" and is not asked.
+   10. Predefined fingerprints (each from the program's own source code or documentation, pages that need no
+       login): Cockpit (/ping), Grafana (/api/health), Home Assistant (/), Jellyfin (/System/Info/Public, with fields
+       Emby does not have), Nextcloud (/status.php), Node-RED (/) and Proxmox VE (/). Others are added when a page
+       and text that identify them are confirmed.
 
 ## B11. Left out
 

@@ -61,7 +61,8 @@ Settings > Options... has five sections:
    otherwise looks like any web server. A fingerprint is a list of steps: SEND a line, GET a web page, ACCEPT or
    REJECT a reply that holds a text, AND or OR to group those checks, and WAIT. Choose a fingerprint as a service's
    service type: the device then shows "Nextcloud (443)" instead of "HTTPS (443)". Encrypted or plain, the program
-   finds out by itself.
+   finds out by itself. Fingerprints for Cockpit, Grafana, Home Assistant, Jellyfin, Nextcloud, Node-RED and
+   Proxmox VE come with the program.
 5. **Misc:** the programs to use for SSH, Telnet, FTP and HTTP; alternate row colours; the character set of
    NetBIOS names; and Delete stored data.
 

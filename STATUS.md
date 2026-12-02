@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.1.62.
+Version 1.1.63.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -31,6 +31,7 @@ From 1.1.60 a service can be recognized by a fingerprint, a conversation with th
 AND, OR, WAIT) that must succeed to the end (D-014); a recognized port shows that service instead of HTTP or HTTPS.
 From 1.1.61 Settings > Fingerprints lists them, with New..., Edit... (a window with the conversation, one step per
 line) and Delete, and the service window's Service type offers them. From 1.1.62 services and profile files (format
-3) carry the fingerprints their services use. The predefined fingerprints follow.
+3) carry the fingerprints their services use. From 1.1.63 fingerprints for Cockpit, Grafana, Home Assistant,
+Jellyfin, Nextcloud, Node-RED and Proxmox VE come with the program.
 The application requirements in Part A are the finished version of 30 November 2026; the Help menu and the About box
 follow them (D-005).
