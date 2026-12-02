@@ -20,9 +20,10 @@
 #include <QProxyStyle>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.h 0.0.3
+// scaled_style.h 1.1.64
 
 // --- Version history ----------------------------------------------------
+// v1.1.64: styleHint: a dropdown's list opens below it
 // v0.0.3: Initial release, adapted from Chrono Rename
 
 namespace chrono_ip_scanner {
@@ -39,6 +40,9 @@ class ScaledStyle : public QProxyStyle
 public:
     explicit ScaledStyle(QStyle* underneath);
 
+    // A dropdown's list opens below it, not over it around the chosen item (the owner, 2 December 2026).
+    int styleHint(StyleHint hint, const QStyleOption* option = nullptr, const QWidget* widget = nullptr,
+                  QStyleHintReturn* returnData = nullptr) const override;
     int pixelMetric(PixelMetric metric, const QStyleOption* option = nullptr,
                     const QWidget* widget = nullptr) const override;
     int layoutSpacing(QSizePolicy::ControlType first, QSizePolicy::ControlType second,

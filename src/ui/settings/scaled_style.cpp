@@ -32,9 +32,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 1.0.59
+// scaled_style.cpp 1.1.64
 
 // --- Version history ----------------------------------------------------
+// v1.1.64: Every dropdown opens below its box
 // v1.0.59: The frames of lists and text boxes drawn and placed at their real size
 // v1.0.41: Tick boxes outlined too when the program is light on a desktop that reports dark
 // v0.0.28: Our own Yes, No and Close icons too
@@ -523,6 +524,15 @@ QStyle::SubControl ScaledStyle::hitTestComplexControl(ComplexControl control, co
     }
     const AsAtFullSize asked(option, factor, widget);
     return QProxyStyle::hitTestComplexControl(control, option, (QPointF(position) / factor).toPoint(), widget);
+}
+
+int ScaledStyle::styleHint(StyleHint hint, const QStyleOption* option, const QWidget* widget,
+                           QStyleHintReturn* returnData) const
+{
+    if (hint == SH_ComboBox_Popup) {
+        return 0;
+    }
+    return QProxyStyle::styleHint(hint, option, widget, returnData);
 }
 
 void ScaledStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* option, QPainter* painter,

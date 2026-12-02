@@ -26,7 +26,9 @@
 #include "settings/settings_window.h"
 
 #include <QApplication>
+#include <QAction>
 #include <QComboBox>
+#include <QMenu>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMessageBox>
@@ -41,9 +43,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_fingerprint_settings.cpp 1.1.63
+// test_fingerprint_settings.cpp 1.1.64
 
 // --- Version history ----------------------------------------------------
+// v1.1.64: The three dots' menu inside the window, with Export and Import
 // v1.1.63: Next to the predefined fingerprints: its own names, rows chosen by name
 // v1.1.61: Initial release
 
@@ -120,6 +123,7 @@ private slots:
     void a_fingerprint_a_service_uses_is_not_deleted();
     void ok_keeps_the_fingerprints_and_cancel_takes_them_back();
     void delete_stored_data_removes_the_own_fingerprints();
+    void the_three_dots_menu_opens_inside_the_window_with_export_and_import();
 
 private:
     QListWidget* list(SettingsWindow& window) const;
@@ -286,6 +290,37 @@ void TestFingerprintSettings::delete_stored_data_removes_the_own_fingerprints()
     answerNext(QStringLiteral("Yes"));
     erase->click();
     QVERIFY(readScanSetup(*m_settings).services.fingerprint(QStringLiteral("cloud")) == nullptr);
+    window.reject();
+}
+
+void TestFingerprintSettings::the_three_dots_menu_opens_inside_the_window_with_export_and_import()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.showSection(settings_sections::fingerprints);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QToolButton* dots = nullptr;
+    for (QToolButton* each : window.section(settings_sections::fingerprints)->findChildren<QToolButton*>()) {
+        dots = each->menu() != nullptr ? each : dots;
+    }
+    QVERIFY(dots != nullptr);
+    QStringList items;
+    for (const QAction* action : dots->menu()->actions()) {
+        if (!action->isSeparator()) {
+            items.append(action->text());
+        }
+    }
+    QCOMPARE(items, QStringList({"Export fingerprints...", "Import fingerprints...", "Restore predefined fingerprints..."}));
+    int right = 0;
+    int windowRight = 0;
+    QTimer::singleShot(100, dots->menu(), [&] {
+        right = dots->menu()->geometry().right();
+        windowRight = window.geometry().right();
+        dots->menu()->close();
+    });
+    dots->showMenu();
+    QVERIFY(right > 0);
+    QVERIFY(right <= windowRight);
     window.reject();
 }
 

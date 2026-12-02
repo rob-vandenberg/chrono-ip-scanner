@@ -75,7 +75,11 @@ All chrono programs share a similar Settings window:
    bottom line.
 3. **Margin:** the window has a margin of 12 pixels (at 100% UI scaling, scaled with it) on all four sides: the
    sidebar starts 12 pixels from the left and top edges; the sections and the buttons end 12 pixels from the right
-   edge, and the buttons 12 pixels from the bottom edge (the owner, 2 December 2026).
+   edge, and the buttons 12 pixels from the bottom edge (the owner, 2 December 2026). The spacing standard of
+   APPLICATION-REQUIREMENTS.md, section 2.5, holds in it (the owner, 2 December 2026): 18 pixels between the sidebar
+   and the section, 24 above the buttons, 6 between two buttons that belong together; Restore Defaults stands at
+   the left, where the section starts, OK and Cancel at the right. Every dropdown of the program opens below its
+   box (unless the screen has no room there).
 
 ### 5.1 General section
 
@@ -409,7 +413,8 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
    A profile is a set of ticks under a name: the Windows resources (Shared folders and printers, NetBIOS group,
    Active user name; Date, time, time zone) and the services of B10.4.
    1. Above the list the profile: a button "Profile:" with a menu New... (a copy of the profile shown, under a new
-      name), Rename... and Delete (after a question), in front of a short Profile dropdown (in the order of B5.7);
+      name), Rename... and Delete (after a question), in front of the Profile dropdown, 200 pixels wide at 100% (the
+      owner, 2 December 2026; in the order of B5.7);
       in the upper right corner the (i) of 13. below and three dots, as large as each other, round: under the mouse a
       round backdrop a shade off the background (darker on light, lighter on dark), the "i" and the dots in its
       middle; while the pane is open an outline of a circle round the (i). The three dots hold Save profile...,
@@ -545,9 +550,13 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
    4. A fingerprint needs a name and at least one ACCEPT or REJECT; a GET's page starts with "/".
    5. The fingerprints are kept with the services; a predefined fingerprint the person deleted does not come back by
       itself. Restore predefined services... keeps the fingerprints.
-   6. The section, between Profiles, Services and Misc: a line on what a fingerprint is, the three dots with "Restore
-      predefined fingerprints..." (asks, puts back the predefined ones, keeps the person's own; Restore Defaults
-      does the same), the list of fingerprints by name, and New..., Edit... and Delete below it. A double-click
+   6. The section, between Profiles, Services and Misc: a line on what a fingerprint is, the three dots (their menu
+      inside the window) with "Export fingerprints..." (all of them, proposed as
+      `chrono-ip-scanner-fingerprints.json`: `{"program": "Chrono IP Scanner", "format": 3, "fingerprints"}`),
+      "Import fingerprints..." (such a file or a services file; one of the same key or name, in any letter case,
+      is replaced by the file's and keeps its services; the others are added; a file that cannot be read changes
+      nothing and says why) and "Restore predefined fingerprints..." (asks, puts back the predefined ones, keeps the
+      person's own; Restore Defaults does the same), the list of fingerprints by name, and New..., Edit... and Delete below it. A double-click
       edits.
    7. The fingerprint's window: Name, a short line on how a conversation is read, and the conversation, one step
       per line: the command, its text (WAIT a number of seconds, AND and OR none), and buttons to move the step up
@@ -558,10 +567,11 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       Profiles, Services). Delete stored data puts back the predefined fingerprints and removes the person's own.
    9. The service window's Service type lists the fingerprints after the types, by name; a service of a fingerprint
       that is gone shows "Missing fingerprint" and is not asked.
-   10. Predefined fingerprints (each from the program's own source code or documentation, pages that need no
-       login): Cockpit (/ping), Grafana (/api/health), Home Assistant (/), Jellyfin (/System/Info/Public, with fields
-       Emby does not have), Nextcloud (/status.php), Node-RED (/) and Proxmox VE (/). Others are added when a page
-       and text that identify them are confirmed.
+   10. Predefined fingerprints, each from the program's own source code or documentation, a published detection
+       rule (nuclei-templates, WhatWeb, Wappalyzer) or a real server's answer, on pages that need no login:
+       Cockpit, cPanel, DirectAdmin, Emby, Grafana, Home Assistant, Immich, Jellyfin, Nextcloud, Node-RED, ownCloud,
+       Plex, Plesk, Portainer, Proxmox VE, Synology DSM, UniFi Network, Webmin and WHM. Jellyfin and Emby, and
+       Nextcloud and ownCloud, which answer the same pages, are told apart.
 
 ## B11. Left out
 

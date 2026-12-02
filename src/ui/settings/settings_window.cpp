@@ -40,15 +40,17 @@
 #include <QStyle>
 #include <QResizeEvent>
 #include <QScreen>
+#include <QGridLayout>
 #include <QScrollArea>
 #include <QSettings>
 #include <QStackedWidget>
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.0.58
+// settings_window.cpp 1.1.64
 
 // --- Version history ----------------------------------------------------
+// v1.1.64: 18 pixels between the sidebar and the section, 24 above the buttons, Restore Defaults at the left
 // v1.0.58: A margin of 12 pixels on all four sides; the button row has none of its own
 // v1.0.53: Room above the buttons; their right edge on the sections' right edge, as much room below
 // v1.0.51: Enter never presses OK; Esc asks first when something was changed
@@ -96,23 +98,27 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
     m_message->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-    QPushButton* restore = buttons->addButton(tr("Restore Defaults"), QDialogButtonBox::ResetRole);
+    auto* restore = new QPushButton(tr("Restore Defaults"));
 
-
-    auto* middle = new QHBoxLayout;
-    middle->addWidget(m_sidebar);
-    middle->addWidget(m_pages, 1);
+    // The spacing standard (APPLICATION-REQUIREMENTS.md, section 2.5, and its picture): 12 pixels at 100% on all
+    // four sides, 18 between the sidebar and the section, 24 above the buttons, 6 between two buttons; all scaled.
+    // The buttons stand under the section: Restore Defaults where its content starts, OK and Cancel where it ends.
     auto* bottom = new QHBoxLayout;
+    bottom->addWidget(restore);
     bottom->addWidget(m_message, 1);
     bottom->addWidget(buttons);
-    auto* layout = new QVBoxLayout(this);
-    // 12 pixels on all four sides at 100%, scaled (Part A, section 5, item 3; the owner, 2 December 2026): the
-    // sections (with their scroll bar) and the buttons end on it, so their right edges are one.
+    auto* layout = new QGridLayout(this);
     setScaledMargins(layout, QMargins(12, 12, 12, 12));
-    layout->addLayout(middle, 1);
-    // Room between the sections and the buttons.
-    addScaledSpacing(layout, QFontMetrics(programFontAtFullSize()).height());
-    layout->addLayout(bottom);
+    whenScaled(layout, [layout, bottom] {
+        layout->setHorizontalSpacing(scaledSize(18));
+        layout->setVerticalSpacing(scaledSize(24));
+        bottom->setSpacing(scaledSize(6));
+    });
+    layout->addWidget(m_sidebar, 0, 0);
+    layout->addWidget(m_pages, 0, 1);
+    layout->addLayout(bottom, 1, 1);
+    layout->setRowStretch(0, 1);
+    layout->setColumnStretch(1, 1);
 
     // Enter never presses a button of the window by itself (keyPressEvent): none, in the sections either, is drawn as
     // the one Enter presses.

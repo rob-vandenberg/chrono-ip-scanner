@@ -24,7 +24,12 @@
 #include "settings/scan_setup_draft.h"
 #include "settings/settings_section_registry.h"
 
+#include <QDir>
+#include <QEvent>
+#include <QFile>
+#include <QFileDialog>
 #include <QHBoxLayout>
+#include <QSaveFile>
 #include <QLabel>
 #include <QListWidget>
 #include <QMenu>
@@ -32,9 +37,10 @@
 #include <QPushButton>
 
 // --- Version ------------------------------------------------------------
-// section_fingerprints.cpp 1.1.61
+// section_fingerprints.cpp 1.1.64
 
 // --- Version history ----------------------------------------------------
+// v1.1.64: Export and Import fingerprints; the three dots' menu inside the window
 // v1.1.61: Initial release
 
 namespace chrono_ip_scanner {
@@ -54,15 +60,23 @@ FingerprintsSection::FingerprintsSection(const SettingsContext& context)
     , m_edit(new QPushButton(tr("Edit...")))
     , m_remove(new QPushButton(tr("Delete")))
     , m_more(new RoundButton)
+    , m_moreMenu(new QMenu(m_more))
 {
     m_list->setObjectName(QStringLiteral("fingerprints"));
     m_new->setObjectName(QStringLiteral("new"));
     m_edit->setObjectName(QStringLiteral("edit"));
     m_remove->setObjectName(QStringLiteral("delete"));
-    auto* moreMenu = new QMenu(m_more);
-    QAction* restore = moreMenu->addAction(tr("Restore predefined fingerprints..."));
+    QAction* exporting = m_moreMenu->addAction(tr("Export fingerprints..."), this, &FingerprintsSection::askExport);
+    exporting->setObjectName(QStringLiteral("export"));
+    QAction* importing = m_moreMenu->addAction(tr("Import fingerprints..."), this, &FingerprintsSection::askImport);
+    importing->setObjectName(QStringLiteral("import"));
+    m_moreMenu->addSeparator();
+    QAction* restore = m_moreMenu->addAction(tr("Restore predefined fingerprints..."));
     restore->setObjectName(QStringLiteral("restore"));
-    m_more->setMenu(moreMenu);
+    m_more->setMenu(m_moreMenu);
+    // The menu moves itself as it appears, its right edge on the button's right edge, so it stays inside the window
+    // (the owner; as in Profiles, Services).
+    m_moreMenu->installEventFilter(this);
     m_more->setPopupMode(QToolButton::InstantPopup);
     m_more->setAutoRaise(true);
     m_more->setText(QString(QChar(0x22EE))); // ⋮
@@ -221,6 +235,63 @@ void FingerprintsSection::askDelete()
     }
     m_draft->setServices(list);
     showList();
+}
+
+bool FingerprintsSection::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == m_moreMenu && event->type() == QEvent::Show) {
+        const QPoint corner = m_more->mapToGlobal(QPoint(m_more->width(), 0));
+        m_moreMenu->move(corner.x() - m_moreMenu->width(), m_moreMenu->y());
+    }
+    return SettingsSection::eventFilter(watched, event);
+}
+
+void FingerprintsSection::askExport()
+{
+    const QString path = QFileDialog::getSaveFileName(
+        this, tr("Export fingerprints"), QDir::home().filePath(QStringLiteral("chrono-ip-scanner-fingerprints.json")),
+        tr("JSON files (*.json)"));
+    if (path.isEmpty()) {
+        return;
+    }
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(fingerprintFile(m_draft->services().fingerprints)) < 0
+        || !file.commit()) {
+        QMessageBox::warning(this, tr("Export fingerprints"),
+                             tr("The file %1 could not be written: %2").arg(QDir::toNativeSeparators(path), file.errorString()));
+    }
+}
+
+void FingerprintsSection::askImport()
+{
+    const QString path = QFileDialog::getOpenFileName(this, tr("Import fingerprints"), QDir::homePath(),
+                                                      tr("JSON files (*.json)"));
+    if (path.isEmpty()) {
+        return;
+    }
+    QFile file(path);
+    QString why;
+    std::optional<QList<Fingerprint>> read;
+    if (!file.open(QIODevice::ReadOnly)) {
+        why = tr("The file %1 could not be read: %2").arg(QDir::toNativeSeparators(path), file.errorString());
+    } else {
+        read = readFingerprintFile(file.readAll(), &why);
+    }
+    if (!read) {
+        QMessageBox::warning(this, tr("Import fingerprints"), tr("Nothing was imported. %1").arg(why));
+        return;
+    }
+    // One of the same name is replaced by the file's, as Import services does (the owner, 2 December 2026).
+    ServiceList list = m_draft->services();
+    const int added = addFingerprints(list, *read);
+    m_draft->setServices(list);
+    QString text = added == 1 ? tr("1 fingerprint imported.") : tr("%1 fingerprints imported.").arg(added);
+    // One whose conversation cannot be held (a hand-edited file) is left out, and said so.
+    if (const qsizetype left = read->size() - added; left > 0) {
+        text += QLatin1Char(' ') + (left == 1 ? tr("1 was left out: its conversation cannot be held.")
+                                              : tr("%1 were left out: their conversation cannot be held.").arg(left));
+    }
+    QMessageBox::information(this, tr("Import fingerprints"), text);
 }
 
 void FingerprintsSection::askRestore()

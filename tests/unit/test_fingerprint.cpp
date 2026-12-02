@@ -34,9 +34,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_fingerprint.cpp 1.1.63
+// test_fingerprint.cpp 1.1.64
 
 // --- Version history ----------------------------------------------------
+// v1.1.64: 19 fingerprints, Nextcloud and ownCloud apart, the fingerprints file
 // v1.1.63: The predefined fingerprints
 // v1.1.62: Files carry the fingerprints their services use
 // v1.1.61: A predefined fingerprint never takes a name already there
@@ -241,7 +242,7 @@ private slots:
     void the_predefined_fingerprints_can_all_be_held_and_a_new_list_has_them()
     {
         const QList<Fingerprint> predefined = predefinedFingerprints();
-        QCOMPARE(predefined.size(), 7);
+        QCOMPARE(predefined.size(), 19);
         QStringList keys;
         for (const Fingerprint& each : predefined) {
             QVERIFY2(each.problem().isEmpty(), qPrintable(each.name));
@@ -253,8 +254,62 @@ private slots:
         ServiceList stored;
         stored.removedFingerprints = {QStringLiteral("grafana")};
         const std::optional<ServiceList> read = serviceListFromJson(serviceListToJson(stored) , nullptr, false);
-        QCOMPARE(read->fingerprints.size(), 6);
+        QCOMPARE(read->fingerprints.size(), 18);
         QVERIFY(read->fingerprint(QStringLiteral("grafana")) == nullptr);
+    }
+
+    void nextcloud_and_owncloud_are_told_apart()
+    {
+        const auto steps = [](const QString& key) {
+            for (const Fingerprint& each : predefinedFingerprints()) {
+                if (each.key == key) {
+                    return each.steps.mid(1); // the checks after the GET
+                }
+            }
+            return QList<FingerprintStep>();
+        };
+        // A real ownCloud's /status.php (10.15), and a Nextcloud's as nextcloud/server's status.php writes it.
+        const QString owncloud = QStringLiteral(
+            R"({"installed":true,"maintenance":false,"needsDbUpgrade":false,"version":"10.15.3","versionstring":"10.15.3",)"
+            R"("edition":"Community","productname":"ownCloud","product":"ownCloud"})");
+        const QString nextcloud = QStringLiteral(
+            R"({"installed":true,"maintenance":false,"needsDbUpgrade":false,"version":"30.0.1","versionstring":"30.0.1",)"
+            R"("edition":"","productname":"Nextcloud","extendedSupport":false})");
+        QVERIFY(inspectionPasses(steps(QStringLiteral("owncloud")), owncloud));
+        QVERIFY(!inspectionPasses(steps(QStringLiteral("nextcloud")), owncloud));
+        QVERIFY(inspectionPasses(steps(QStringLiteral("nextcloud")), nextcloud));
+        QVERIFY(!inspectionPasses(steps(QStringLiteral("owncloud")), nextcloud));
+    }
+
+    void a_fingerprints_file_is_read_back_and_import_replaces_one_of_the_same_name()
+    {
+        Fingerprint mine = fingerprint({{Command::Accept, "old"}});
+        mine.key = QStringLiteral("mine");
+        mine.name = QStringLiteral("Example");
+        Fingerprint theirs = fingerprint({{Command::Accept, "new"}});
+        theirs.key = QStringLiteral("theirs");
+        theirs.name = QStringLiteral("EXAMPLE");
+        Fingerprint other = fingerprint({{Command::Accept, "x"}});
+        other.key = QStringLiteral("other");
+        other.name = QStringLiteral("Other");
+        const std::optional<QList<Fingerprint>> read = readFingerprintFile(fingerprintFile({theirs, other}), nullptr);
+        QVERIFY(read.has_value());
+        ServiceList list;
+        list.fingerprints = {mine};
+        QCOMPARE(addFingerprints(list, *read), 2);
+        QCOMPARE(list.fingerprints.size(), 2);
+        // The same name: the file's conversation, under my key, so my services keep it.
+        QCOMPARE(list.fingerprint(QStringLiteral("mine"))->steps, theirs.steps);
+        QVERIFY(list.fingerprint(QStringLiteral("other")) != nullptr);
+        // A services file is read too; anything else changes nothing and says why.
+        ServiceList withOne;
+        withOne.fingerprints = {other};
+        withOne.services.append({.key = "s", .name = "S", .group = {}, .lines = {{.ports = "80"}},
+                                 .type = fingerprintType(QStringLiteral("other"))});
+        QVERIFY(readFingerprintFile(exportFile(withOne, {}), nullptr).has_value());
+        QString why;
+        QVERIFY(!readFingerprintFile("not json", &why).has_value());
+        QVERIFY(!why.isEmpty());
     }
 
     void a_predefined_fingerprint_never_takes_a_name_already_there()

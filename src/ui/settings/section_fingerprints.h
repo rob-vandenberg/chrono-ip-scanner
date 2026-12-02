@@ -22,12 +22,14 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// section_fingerprints.h 1.1.61
+// section_fingerprints.h 1.1.64
 
 // --- Version history ----------------------------------------------------
+// v1.1.64: Export and Import fingerprints; the menu inside the window
 // v1.1.61: Initial release
 
 class QListWidget;
+class QMenu;
 class QPushButton;
 class QSettings;
 class QToolButton;
@@ -59,6 +61,13 @@ private:
     void askEdit();
     void askDelete();
     void askRestore();
+    void askExport();
+    void askImport();
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
+private:
     QStringList namesBut(const QString& key) const;
 
     std::shared_ptr<ScanSetupDraft> m_draft;
@@ -67,6 +76,7 @@ private:
     QPushButton* m_edit;
     QPushButton* m_remove;
     QToolButton* m_more;
+    QMenu* m_moreMenu;
 };
 
 } // namespace chrono_ip_scanner

@@ -30,9 +30,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// service_list.h 1.1.62
+// service_list.h 1.1.64
 
 // --- Version history ----------------------------------------------------
+// v1.1.64: The fingerprints file: write, read, add
 // v1.1.62: Files of format 3 carry the fingerprints their services use; takeFingerprints
 // v1.1.61: typeName, servicesUsing, addPredefinedFingerprint
 // v1.1.60: The list holds the fingerprints too
@@ -126,6 +127,13 @@ QByteArray exportFile(ServiceList list, const QJsonArray& profiles);
 // The file's fingerprints its services use join `mine` where it does not have them (by key, or by name in any letter
 // case); the file's services then name them as `mine` does. Nothing of `mine` is changed or removed.
 void takeFingerprints(ServiceList& mine, ServiceList& file);
+// The file Export fingerprints... writes: {"program": "Chrono IP Scanner", "format": 3, "fingerprints"}.
+QByteArray fingerprintFile(const QList<Fingerprint>& fingerprints);
+// The fingerprints of such a file, or of a services file; nothing when it is neither, and `why` says what is wrong.
+std::optional<QList<Fingerprint>> readFingerprintFile(const QByteArray& bytes, QString* why);
+// Import fingerprints...: one of the same key, or the same name in any letter case, is replaced by the file's
+// (keeping its own key, so the services that name it keep it); the others are added. How many came in.
+int addFingerprints(ServiceList& mine, const QList<Fingerprint>& theirs);
 struct ScanSetupFile
 {
     ServiceList services{};

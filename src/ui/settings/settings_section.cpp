@@ -36,9 +36,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_section.cpp 1.0.58
+// settings_section.cpp 1.1.64
 
 // --- Version history ----------------------------------------------------
+// v1.1.64: No left margin either: the window keeps 18 pixels between the sidebar and the section
 // v1.0.58: No right margin of its own: the window's margin ends the section
 // v1.0.51: hasChanges, for Esc
 // v1.0.41: The first row on the top line of the list of sections, the last on its bottom line
@@ -76,11 +77,9 @@ SettingsSection::SettingsSection(QWidget* parent)
 {
     auto* outer = new QVBoxLayout(this);
     // The first row on the top line of the list of sections, the last on its bottom line (the owner, 1 December
-    // 2026): no margin above or below; the style's on the left; none on the right, where the window's margin ends
-    // the section (Part A, section 5, item 3).
-    whenScaled(outer, [this, outer] {
-        outer->setContentsMargins(style()->pixelMetric(QStyle::PM_LayoutLeftMargin, nullptr, this), 0, 0, 0);
-    });
+    // 2026): no margin of its own on any side; the window keeps the room around it (APPLICATION-REQUIREMENTS.md,
+    // section 2.5).
+    outer->setContentsMargins(0, 0, 0, 0);
     m_rows = new QVBoxLayout;
     outer->addLayout(m_rows);
     outer->addStretch(1);

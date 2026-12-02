@@ -68,9 +68,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.1.61
+// section_profiles.cpp 1.1.64
 
 // --- Version history ----------------------------------------------------
+// v1.1.64: The Profile box 200 pixels wide (the owner)
 // v1.1.61: A fingerprint's name in Service type
 // v1.0.59: Each column keeps its share of the list at every width and scale; a drag sets and stores the shares
 // v1.0.58: The closed pane's strip in the window's margin, following the list
@@ -524,6 +525,8 @@ void ProfilesSection::showMoreLarge()
     const int side = std::min(scaledSize(28), m_choice->sizeHint().height());
     m_info->setFixedSize(side, side);
     m_more->setFixedSize(side, side);
+    // The Profile box 200 pixels wide at 100% (the owner, 2 December 2026).
+    m_choice->setFixedWidth(scaledSize(200));
 }
 
 void ProfilesSection::askNewProfile()

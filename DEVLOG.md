@@ -434,3 +434,18 @@ Immich, Synology DSM. "DirectAdmin" was taken off the private word list (the own
 fingerprints, except deleted ones. Tests: test_fingerprint (one new), test_fingerprint_settings (beside the
 predefined ones). Reviewers: two rounds; Nextcloud's check no longer needs a field older versions lack; then two
 one-value changes (Grafana needs only "database", Home Assistant its title).
+
+## 2 December 2026: More fingerprints, their import and export; the Settings spacing (1.1.64)
+
+Changelist X. Predefined fingerprints now 19: DirectAdmin, Immich, Emby and ownCloud found on the owner's own
+servers (each tested with the scanner's conversation against them; Immich behind a front server that hosts several
+sites is only seen on its own port, as a scanner asks by address), and cPanel, WHM, Plesk, Portainer, UniFi
+Network, Webmin and Synology DSM from published detection rules (nuclei-templates, WhatWeb, Wappalyzer), Plex from
+community sources. Nextcloud no longer takes ownCloud (REJECT its productname). Settings > Fingerprints: Export
+fingerprints... and Import fingerprints... (the same name replaces, keeping its services; an import says what it
+left out); its three dots' menu inside the window. Every dropdown opens below its box (SH_ComboBox_Popup off). The
+Settings window by APPLICATION-REQUIREMENTS.md section 2.5: 18 pixels between sidebar and section (was 17), 24
+above the buttons (was 23), Restore Defaults at the left under the section, 6 between buttons; the Profile box 200
+pixels (was 122); measured at 100% and 200% in every section. README text and its two Settings pictures. Tests:
+test_fingerprint (two new), test_settings_window (two new; frames at 105% and 125%), test_fingerprint_settings (one
+new). Reviewers: one round, nothing real.

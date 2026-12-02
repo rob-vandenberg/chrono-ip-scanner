@@ -45,9 +45,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.1.61
+// test_settings_window.cpp 1.1.64
 
 // --- Version history ----------------------------------------------------
+// v1.1.64: The spacing standard: 18 beside the sidebar, 24 above the buttons, 6 between them; dropdowns open below
 // v1.1.61: Fingerprints in the sidebar
 // v1.0.59: The frames of a list and a text box drawn to their last pixel at every scale
 // v1.0.58: A margin of 12 pixels on all four sides
@@ -71,6 +72,8 @@ private slots:
     void cleanup();
     void it_opens_on_general_with_the_name_and_the_version();
     void the_window_has_a_margin_of_12_pixels_on_every_side();
+    void the_spacing_standard_holds_beside_the_sidebar_and_around_the_buttons();
+    void a_dropdown_opens_below_its_box();
     void enter_never_closes_the_window();
     void esc_closes_at_once_without_changes_and_asks_after_one();
     void the_slider_goes_from_50_to_200_in_steps_of_5_with_a_mark_every_25();
@@ -234,9 +237,9 @@ void TestSettingsWindow::the_settings_window_grows_and_shrinks_with_the_scaling(
 void TestSettingsWindow::the_frames_of_a_list_and_a_text_box_have_all_four_lines_at_every_scale()
 {
     // The right and bottom lines were cut off above 100% (the owner's screenshot of 1.0.58): each frame's last
-    // column and row are the colour of its first column. Not 200%: on the test's small screen the window cannot
-    // grow that large, and the list runs past its edge.
-    for (const int scale : {105, 150}) {
+    // column and row are the colour of its first column. Not 150% or more: on the test's small screen the window
+    // cannot grow that large, and the list runs past its edge.
+    for (const int scale : {105, 125}) {
         m_appearance->setScale(scale);
         SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
         window.showSection(settings_sections::profiles);
@@ -344,6 +347,38 @@ void TestSettingsWindow::the_lists_follow_alternate_background_color()
     }
     window->accept();
     QVERIFY(main.currentView()->alternatingRowColors());
+}
+
+void TestSettingsWindow::the_spacing_standard_holds_beside_the_sidebar_and_around_the_buttons()
+{
+    // APPLICATION-REQUIREMENTS.md, section 2.5, at 100%.
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    const auto place = [&window](QWidget* widget) { return QRect(widget->mapTo(&window, QPoint(0, 0)), widget->size()); };
+    const QRect sidebar = place(window.findChild<QListWidget*>());
+    const QRect section = place(window.section(settings_sections::general));
+    QPushButton* restore = nullptr;
+    QPushButton* ok = nullptr;
+    QPushButton* cancel = nullptr;
+    for (QPushButton* each : window.findChildren<QPushButton*>()) {
+        const QString text = each->text().remove(QLatin1Char('&'));
+        restore = text == QLatin1String("Restore Defaults") ? each : restore;
+        ok = text == QLatin1String("OK") ? each : ok;
+        cancel = text == QLatin1String("Cancel") ? each : cancel;
+    }
+    QVERIFY(restore != nullptr && ok != nullptr && cancel != nullptr);
+    QCOMPARE(section.left() - sidebar.right() - 1, 18);
+    // Restore Defaults where the section starts, OK and Cancel at the right, 6 apart, 24 below the section.
+    QCOMPARE(place(restore).left(), section.left());
+    QCOMPARE(place(cancel).left() - place(ok).right() - 1, 6);
+    QCOMPARE(place(ok).top() - section.bottom() - 1, 24);
+}
+
+void TestSettingsWindow::a_dropdown_opens_below_its_box()
+{
+    // Not over the box around the chosen item, which put the list above it with the last item chosen (the owner).
+    QCOMPARE(QApplication::style()->styleHint(QStyle::SH_ComboBox_Popup), 0);
 }
 
 void TestSettingsWindow::enter_never_closes_the_window()

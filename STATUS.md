@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.1.63.
+Version 1.1.64.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -33,5 +33,8 @@ From 1.1.61 Settings > Fingerprints lists them, with New..., Edit... (a window w
 line) and Delete, and the service window's Service type offers them. From 1.1.62 services and profile files (format
 3) carry the fingerprints their services use. From 1.1.63 fingerprints for Cockpit, Grafana, Home Assistant,
 Jellyfin, Nextcloud, Node-RED and Proxmox VE come with the program.
+From 1.1.64 19 fingerprints come with the program (Nextcloud and ownCloud, Jellyfin and Emby told apart), the
+Fingerprints section exports and imports them, every dropdown opens below its box, and the Settings window follows
+the spacing standard (18 pixels beside the sidebar, 24 above the buttons, Restore Defaults at the left).
 The application requirements in Part A are the finished version of 30 November 2026; the Help menu and the About box
 follow them (D-005).

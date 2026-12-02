@@ -30,10 +30,11 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_list.cpp 1.1.62
+// service_list.cpp 1.1.64
 
 // --- Version history ----------------------------------------------------
 // v1.0.36: addServiceList says which keys of the file became keys of the list
+// v1.1.64: The fingerprints file: write, read, add
 // v1.1.62: Files of format 3 with their fingerprints (2 is still read); takeFingerprints
 // v1.1.61: typeName, servicesUsing, addPredefinedFingerprint
 // v1.1.60: The fingerprints: kept with the services; a predefined one the list misses comes back unless deleted
@@ -481,6 +482,63 @@ void takeFingerprints(ServiceList& mine, ServiceList& file)
             mine.removedFingerprints.removeAll(theirs->key);
         }
     }
+}
+
+QByteArray fingerprintFile(const QList<Fingerprint>& fingerprints)
+{
+    const QJsonObject file{{QStringLiteral("program"), programName},
+                           {QStringLiteral("format"), fileFormat},
+                           {QStringLiteral("fingerprints"), fingerprintsToJson(fingerprints)}};
+    return QJsonDocument(file).toJson(QJsonDocument::Indented);
+}
+
+std::optional<QList<Fingerprint>> readFingerprintFile(const QByteArray& bytes, QString* why)
+{
+    const auto fail = [why](const QString& reason) {
+        if (why != nullptr) {
+            *why = reason;
+        }
+        return std::nullopt;
+    };
+    QJsonParseError error{};
+    const QJsonDocument document = QJsonDocument::fromJson(bytes, &error);
+    if (error.error != QJsonParseError::NoError || !document.isObject()) {
+        return fail(tr("The file is not a list of fingerprints: it is not a JSON file, or it is damaged."));
+    }
+    const QJsonObject file = document.object();
+    if (file.value(QStringLiteral("program")).toString() != programName) {
+        return fail(tr("The file is not a list of fingerprints exported by Chrono IP Scanner."));
+    }
+    if (file.value(QStringLiteral("format")).toInt() > fileFormat) {
+        return fail(tr("The file was made by another version of Chrono IP Scanner, in a form this version cannot read."));
+    }
+    const QList<Fingerprint> fingerprints = fingerprintsFromJson(file.value(QStringLiteral("fingerprints")).toArray());
+    if (fingerprints.isEmpty()) {
+        return fail(tr("The file holds no fingerprints."));
+    }
+    return fingerprints;
+}
+
+int addFingerprints(ServiceList& mine, const QList<Fingerprint>& theirs)
+{
+    int added = 0;
+    for (Fingerprint fingerprint : theirs) {
+        if (!fingerprint.problem().isEmpty()) {
+            continue;
+        }
+        const auto same = std::find_if(mine.fingerprints.begin(), mine.fingerprints.end(), [&fingerprint](const Fingerprint& each) {
+            return each.key == fingerprint.key || each.name.compare(fingerprint.name, Qt::CaseInsensitive) == 0;
+        });
+        if (same != mine.fingerprints.end()) {
+            fingerprint.key = same->key;
+            *same = fingerprint;
+        } else {
+            mine.removedFingerprints.removeAll(fingerprint.key);
+            mine.fingerprints.append(fingerprint);
+        }
+        ++added;
+    }
+    return added;
 }
 
 QByteArray scanSetupFile(const ServiceList& list, const QJsonArray& profiles)
