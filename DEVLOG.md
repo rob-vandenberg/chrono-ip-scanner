@@ -357,3 +357,16 @@ icon is drawn centred under the word Status (measured within half a pixel at 100
 only after the owner tested a build still called 1.0.56: a build handed out for testing carries its new version at
 once. Tests: test_main_window (two new), test_service_settings, test_profile_settings. Reviewers: one round, nothing
 real (two findings checked and found wrong: the icon is centred, and the widths and their mark are saved together).
+
+## 2 December 2026: Settings margins the same on all sides (1.0.58)
+
+Changelist U, from the owner's mockup. The Settings window had 22 pixels on the right and at the bottom (the
+window's margin plus the section page's and the button row's own); now 12 pixels at 100% on all four sides, scaled
+(Part A section 5, item 3). The section pages and the button row have no margin of their own, so the sections (with
+their scroll bar) and the buttons end on one column. The closed pane's strip of Profiles, Services moved from the
+section into the window's margin: right of the page, following the list when shown, hidden, resized or scrolled.
+Measured at 100%: 12 on every side in both themes; at 200%: 24, the list's and Search box's frame line drawn one pixel
+inside its widget (25), as before. The README's two Settings pictures retaken. Tests: test_settings_window (one new),
+test_service_settings, test_profile_settings. Reviewers: three rounds; round 1 found the scroll bar against the
+window's edge (the margin was first kept inside the section), round 2 the strip over the page's scroll bar; both
+fixed; round 3 nothing real.

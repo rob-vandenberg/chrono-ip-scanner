@@ -67,9 +67,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.0.57
+// section_profiles.cpp 1.0.58
 
 // --- Version history ----------------------------------------------------
+// v1.0.58: The closed pane's strip in the window's margin, following the list
 // v1.0.57: The header with Expand/Collapse and Hide unused is the shared ExpandCollapseHeader
 // v1.0.56: The round buttons 28 pixels
 // v1.0.55: (i) and the three dots as round buttons: a round backdrop under the mouse, an outline while on
@@ -1275,13 +1276,50 @@ void ProfilesSection::showPane(bool open)
 
 void ProfilesSection::placeStrip()
 {
-    // In the margin right of the list, as tall as the list; only while the pane is closed.
-    // A drag from the strip keeps it until the mouse is let go: a hidden widget gets no more of the mouse.
+    // In the window's margin right of the list (Part A, section 5, item 3), as tall as the list's part in view; only
+    // while the pane is closed and this section is shown. A drag from the strip keeps it until the mouse is let go:
+    // a hidden widget gets no more of the mouse.
+    QWidget* host = window();
+    if (host == this) {
+        m_strip->hide();
+        return;
+    }
+    if (m_strip->parentWidget() != host) {
+        m_strip->setParent(host);
+        // The section scrolls inside its page when the window is too small for it: the strip follows the list.
+        for (QWidget* up = parentWidget(); up != nullptr; up = up->parentWidget()) {
+            if (auto* area = qobject_cast<QScrollArea*>(up)) {
+                m_area = area;
+                connect(area->verticalScrollBar(), &QScrollBar::valueChanged, this, &ProfilesSection::placeStrip);
+                break;
+            }
+        }
+    }
     const bool closed = !m_pane->isVisible() || m_split->sizes().value(1) == 0 || m_strip->isDragging();
-    const QRect list = m_split->geometry();
-    m_strip->setGeometry(list.right() + 1, list.top(), scaledSize(8), list.height());
-    m_strip->setVisible(closed);
+    const QRect list(m_split->mapTo(host, QPoint(0, 0)), m_split->size());
+    QRect strip(list.right() + 1, list.top(), scaledSize(8), list.height());
+    if (m_area != nullptr) {
+        // Right of the page, so never over its scroll bar when the section scrolls; without one, right of the list.
+        strip.moveLeft(m_area->mapTo(host, QPoint(m_area->width(), 0)).x());
+        const QRect view(m_area->viewport()->mapTo(host, QPoint(0, 0)), m_area->viewport()->size());
+        strip.setTop(std::max(strip.top(), view.top()));
+        strip.setBottom(std::min(strip.bottom(), view.bottom()));
+    }
+    m_strip->setGeometry(strip);
+    m_strip->setVisible(closed && isVisible() && strip.height() > 0);
     m_strip->raise();
+}
+
+void ProfilesSection::showEvent(QShowEvent* event)
+{
+    SettingsSection::showEvent(event);
+    placeStrip();
+}
+
+void ProfilesSection::hideEvent(QHideEvent* event)
+{
+    SettingsSection::hideEvent(event);
+    placeStrip();
 }
 
 QStringList ProfilesSection::chosenServices() const

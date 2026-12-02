@@ -27,9 +27,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.h 1.0.53
+// section_profiles.h 1.0.58
 
 // --- Version history ----------------------------------------------------
+// v1.0.58: The strip in the window's margin: show and hide place it, the page it scrolls in
 // v1.0.53: The closed pane's strip
 // v1.0.51: hasChanges
 // v1.0.50: The info pane
@@ -48,6 +49,7 @@ class QLabel;
 class QMenu;
 class QLineEdit;
 class QPushButton;
+class QScrollArea;
 class QSettings;
 class QSplitter;
 class QToolButton;
@@ -97,6 +99,8 @@ public:
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
     void changeEvent(QEvent* event) override;
+    void showEvent(QShowEvent* event) override;
+    void hideEvent(QHideEvent* event) override;
 
 private:
     void connectList();
@@ -154,6 +158,7 @@ private:
     QPushButton* m_remove;
     QTreeWidget* m_tree;
     QToolButton* m_toggle = nullptr;
+    QScrollArea* m_area = nullptr; // the page the section scrolls in, once it is in the window
     QToolButton* m_hideUnused = nullptr; // pushed in: the services without a tick are hidden
     QLabel* m_note;
     QLabel* m_message; // after an export or an import

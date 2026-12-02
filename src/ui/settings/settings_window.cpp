@@ -46,9 +46,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.0.53
+// settings_window.cpp 1.0.58
 
 // --- Version history ----------------------------------------------------
+// v1.0.58: A margin of 12 pixels on all four sides; the button row has none of its own
 // v1.0.53: Room above the buttons; their right edge on the sections' right edge, as much room below
 // v1.0.51: Enter never presses OK; Esc asks first when something was changed
 // v1.0.47: Profiles and Services are one section: no link between them any more
@@ -105,15 +106,13 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
     bottom->addWidget(m_message, 1);
     bottom->addWidget(buttons);
     auto* layout = new QVBoxLayout(this);
+    // 12 pixels on all four sides at 100%, scaled (Part A, section 5, item 3; the owner, 2 December 2026): the
+    // sections (with their scroll bar) and the buttons end on it, so their right edges are one.
+    setScaledMargins(layout, QMargins(12, 12, 12, 12));
     layout->addLayout(middle, 1);
-    // Room between the sections and the buttons; the buttons' right edge on the sections' right edge (the Search
-    // field's in Profiles, Services), and as much room below them as on their right (the owner, 2 December 2026).
+    // Room between the sections and the buttons.
     addScaledSpacing(layout, QFontMetrics(programFontAtFullSize()).height());
     layout->addLayout(bottom);
-    whenScaled(this, [this, bottom] {
-        const int inset = style()->pixelMetric(QStyle::PM_LayoutRightMargin, nullptr, this);
-        bottom->setContentsMargins(0, 0, inset, inset);
-    });
 
     // Enter never presses a button of the window by itself (keyPressEvent): none, in the sections either, is drawn as
     // the one Enter presses.

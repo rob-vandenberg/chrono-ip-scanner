@@ -33,6 +33,7 @@
 #include <QTimer>
 #include <QFile>
 #include <QFontInfo>
+#include <QLayout>
 #include <QRadioButton>
 #include <QSettings>
 #include <QSlider>
@@ -42,9 +43,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.0.51
+// test_settings_window.cpp 1.0.58
 
 // --- Version history ----------------------------------------------------
+// v1.0.58: A margin of 12 pixels on all four sides
 // v1.0.51: Enter never closes the window; Esc asks after a change
 // v1.0.47: Profiles, Services is one section
 // v1.0.37: Profiles replaces Resources; the resources are tested with the profiles
@@ -64,6 +66,7 @@ private slots:
     void init();
     void cleanup();
     void it_opens_on_general_with_the_name_and_the_version();
+    void the_window_has_a_margin_of_12_pixels_on_every_side();
     void enter_never_closes_the_window();
     void esc_closes_at_once_without_changes_and_asks_after_one();
     void the_slider_goes_from_50_to_200_in_steps_of_5_with_a_mark_every_25();
@@ -121,6 +124,33 @@ void TestSettingsWindow::it_opens_on_general_with_the_name_and_the_version()
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     QCOMPARE(window.windowTitle(), QStringLiteral("Chrono IP Scanner %1 - Settings").arg(programVersion()));
     QCOMPARE(window.currentSection(), settings_sections::general);
+}
+
+void TestSettingsWindow::the_window_has_a_margin_of_12_pixels_on_every_side()
+{
+    // Part A, section 5, item 3: 12 pixels at 100% around the sidebar, the section and the buttons.
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    const auto place = [&window](const QWidget* widget) {
+        return QRect(widget->mapTo(&window, QPoint(0, 0)), widget->size());
+    };
+    QPushButton* cancel = nullptr;
+    for (QPushButton* each : window.findChildren<QPushButton*>()) {
+        if (each->text() == QStringLiteral("Cancel")) {
+            cancel = each;
+        }
+    }
+    QVERIFY(cancel != nullptr);
+    const QRect sidebar = place(window.findChild<QListWidget*>());
+    QCOMPARE(sidebar.left(), scaledSize(12));
+    QCOMPARE(sidebar.top(), scaledSize(12));
+    QCOMPARE(window.width() - 1 - place(cancel).right(), scaledSize(12));
+    QCOMPARE(window.height() - 1 - place(cancel).bottom(), scaledSize(12));
+    // The General section's content ends where Cancel ends.
+    SettingsSection* general = window.section(settings_sections::general);
+    const int contentRight = place(general).right() - general->layout()->contentsMargins().right();
+    QCOMPARE(contentRight, place(cancel).right());
 }
 
 void TestSettingsWindow::the_slider_goes_from_50_to_200_in_steps_of_5_with_a_mark_every_25()

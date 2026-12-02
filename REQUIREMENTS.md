@@ -73,6 +73,9 @@ All chrono programs share a similar Settings window:
 1. **Left:** a sidebar with the sections.
 2. **Right:** the content of the selected section, starting on the top line of the sidebar and ending on its
    bottom line.
+3. **Margin:** the window has a margin of 12 pixels (at 100% UI scaling, scaled with it) on all four sides: the
+   sidebar starts 12 pixels from the left and top edges; the sections and the buttons end 12 pixels from the right
+   edge, and the buttons 12 pixels from the bottom edge (the owner, 2 December 2026).
 
 ### 5.1 General section
 
@@ -458,7 +461,7 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       13. An (i) button in the upper right corner opens and closes a pane right of the list, on a handle that drags
           it wider or narrower (8 pixels wide to the mouse at all times, drawn only as five dots in its middle) and closes it when
           dragged past its least width. Closed, the pane leaves the list to the Search field's right edge; right of
-          the list a strip dragged to the left opens it, and a narrow tab with a small left-pointing triangle in its
+          the list, in the window's margin, a strip dragged to the left opens it, and a narrow tab with a small left-pointing triangle in its
           middle opens it when clicked. It starts closed, fairly narrow; open
           or closed and its width are kept in the settings file. It only shows, never changes: for a service its
           name in bold with its group, every port line with its protocol, its type with one line on what it does,

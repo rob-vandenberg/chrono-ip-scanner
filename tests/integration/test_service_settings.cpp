@@ -21,6 +21,7 @@
 #include "scan_profiles.h"
 #include "settings/appearance.h"
 #include "settings/pane_splitter.h"
+#include "settings/program_scale.h"
 #include "settings/round_button.h"
 #include "settings/section_profiles.h"
 #include "settings/service_actions.h"
@@ -52,9 +53,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.0.56
+// test_service_settings.cpp 1.0.58
 
 // --- Version history ----------------------------------------------------
+// v1.0.58: The Settings margins 12 pixels on all four sides
 // v1.0.56: The round buttons 28 pixels, the dots centred
 // v1.0.55: (i) and the three dots are round buttons
 // v1.0.54: The three dots as large as (i)
@@ -807,7 +809,7 @@ void TestServiceSettings::the_info_pane_shows_the_chosen_row_and_is_remembered()
         QVERIFY(!m_settings->value(QStringLiteral("profiles/details-open")).toBool());
         // Let go: the strip comes back.
         QTest::mouseRelease(split->handle(1), Qt::LeftButton);
-        QTRY_VERIFY(section(window)->findChild<ClosedPaneStrip*>()->isVisible());
+        QTRY_VERIFY(window.findChild<ClosedPaneStrip*>()->isVisible());
     }
 }
 
@@ -835,13 +837,23 @@ void TestServiceSettings::the_layout_lines_up_and_the_closed_pane_opens_from_its
     // The sidebar from the Profile: button's top to the New button's bottom (the owner, 2 December 2026).
     QVERIFY(std::abs(sidebar.top() - place(button(QStringLiteral("Profile:"))).top()) <= 1);
     QVERIFY(std::abs(sidebar.bottom() - place(button(QStringLiteral("New"))).bottom()) <= 1);
-    // Cancel and the list end where Search ends; as much room below the buttons as on their right.
-    QVERIFY(std::abs(cancel.right() - search.right()) <= 1);
-    QVERIFY(std::abs((window.height() - cancel.bottom()) - (window.width() - cancel.right())) <= 1);
+    // Cancel and the list end where Search ends; a margin of 12 pixels at 100% on all four sides (Part A, section 5,
+    // item 3).
+    QCOMPARE(cancel.right(), search.right());
+    QCOMPARE(sidebar.left(), scaledSize(12));
+    QCOMPARE(sidebar.top(), scaledSize(12));
+    QCOMPARE(window.width() - 1 - cancel.right(), scaledSize(12));
+    QCOMPARE(window.height() - 1 - cancel.bottom(), scaledSize(12));
     QVERIFY(std::abs(place(tree(window)).right() - search.right()) <= 1);
     // Closed: the strip right of the list; a click on its tab opens the pane.
-    auto* strip = profiles->findChild<ClosedPaneStrip*>();
+    auto* strip = window.findChild<ClosedPaneStrip*>();
     auto* split = profiles->findChild<QSplitter*>();
+    QVERIFY(strip->isVisible());
+    // In the window's margin, right of the list; gone while another section is shown.
+    QCOMPARE(place(strip).left(), place(split).right() + 1);
+    window.showSection(settings_sections::general);
+    QVERIFY(!strip->isVisible());
+    window.showSection(settings_sections::profiles);
     QVERIFY(strip->isVisible());
     QTest::mouseClick(strip, Qt::LeftButton, {}, QPoint(1, strip->height() / 2));
     QTRY_VERIFY(split->sizes().value(1) > 0);
