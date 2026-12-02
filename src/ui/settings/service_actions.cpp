@@ -34,9 +34,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_actions.cpp 1.1.61
+// service_actions.cpp 1.1.62
 
 // --- Version history ----------------------------------------------------
+// v1.1.62: Export and Import carry the fingerprints; Replace keeps the person's own
 // v1.1.61: Restore predefined services keeps the fingerprints
 // v1.0.49: Several services deleted, moved and exported at once
 // v1.0.48: The profiles ticked in the service window are kept with the service
@@ -282,7 +283,7 @@ QString ServiceActions::exportTo(const QString& path, const QStringList& only)
     }
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly)
-        || file.write(scanSetupFile(list, only.isEmpty() ? profilesToJson(m_draft.profiles()) : QJsonArray()))
+        || file.write(exportFile(list, only.isEmpty() ? profilesToJson(m_draft.profiles()) : QJsonArray()))
                < 0
         || !file.commit()) {
         return tr("The file %1 could not be written: %2").arg(QDir::toNativeSeparators(path), file.errorString());
@@ -304,8 +305,17 @@ QString ServiceActions::importFrom(const QString& path, Import how)
         return why;
     }
     QHash<QString, QString> renamed;
-    m_draft.setServices(how == Import::Replace ? read->services
-                                               : addServiceList(m_draft.services(), read->services, &renamed));
+    // The file's fingerprints join; the person's own stay, also when the services are replaced (B10.4).
+    ServiceList mine = m_draft.services();
+    ServiceList theirs = read->services;
+    takeFingerprints(mine, theirs);
+    if (how == Import::Replace) {
+        theirs.fingerprints = mine.fingerprints;
+        theirs.removedFingerprints = mine.removedFingerprints;
+        m_draft.setServices(theirs);
+    } else {
+        m_draft.setServices(addServiceList(mine, theirs, &renamed));
+    }
     // The file's profiles, ticking the services by the keys they have now.
     if (!read->profiles.isEmpty()) {
         QList<ScanProfile> theirs = profilesFromJson(read->profiles);

@@ -413,3 +413,13 @@ fingerprints; Delete stored data names them. A predefined fingerprint whose name
 test_profile_settings. Reviewers: four rounds; found and fixed: the Delete stored data question not naming
 fingerprints, step rows deleted during their own click, a duplicate name on restore, a WAIT's number kept as text;
 round 4 nothing real.
+
+## 2 December 2026: Fingerprints in services files (1.1.62)
+
+Changelist W, part 3. Export services... and Save profile... write file format 3 with the fingerprints their
+services use (not the deleted predefined ones). Import services... and Load profile... add the file's fingerprints
+the list lacks; one with the same key or name (any letter case) counts as had, and the file's services then name
+the person's. Replace keeps the person's own fingerprints. Format 2 files are still read, and a file brings in no
+predefined fingerprints of its own accord. Tests: test_fingerprint (one new), test_services, test_scan_profiles,
+test_service_list, test_service_settings, test_profile_settings, test_fingerprint_settings. Reviewers: one round,
+nothing real.

@@ -30,10 +30,11 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_list.cpp 1.1.61
+// service_list.cpp 1.1.62
 
 // --- Version history ----------------------------------------------------
 // v1.0.36: addServiceList says which keys of the file became keys of the list
+// v1.1.62: Files of format 3 with their fingerprints (2 is still read); takeFingerprints
 // v1.1.61: typeName, servicesUsing, addPredefinedFingerprint
 // v1.1.60: The fingerprints: kept with the services; a predefined one the list misses comes back unless deleted
 // v1.0.35: The export file; Import with Add
@@ -46,7 +47,8 @@ namespace {
 const QString listKey = QStringLiteral("scan-setup/services");
 const QString formerListKey = QStringLiteral("custom-services/list"); // 1.0.32
 const QString programName = QStringLiteral("Chrono IP Scanner");
-constexpr int fileFormat = 2;
+constexpr int fileFormat = 3;
+constexpr int formerFileFormat = 2; // 1.0.35 to 1.1.61: no fingerprints
 
 QString tr(const char* text)
 {
@@ -395,8 +397,8 @@ std::optional<ServiceList> serviceListFromJson(const QJsonObject& json, QString*
         list.removedFingerprints.append(key.toString());
     }
     // A predefined fingerprint the list does not have yet (a list from before it existed) joins it, unless the
-    // person deleted it.
-    for (const Fingerprint& predefined : predefinedFingerprints()) {
+    // person deleted it; a file to import holds only its own.
+    for (const Fingerprint& predefined : strict ? QList<Fingerprint>() : predefinedFingerprints()) {
         if (list.fingerprint(predefined.key) == nullptr && !list.removedFingerprints.contains(predefined.key)) {
             addPredefinedFingerprint(list, predefined);
         }
@@ -455,6 +457,32 @@ ServiceList addServiceList(ServiceList mine, const ServiceList& added, QHash<QSt
     return mine;
 }
 
+QByteArray exportFile(ServiceList list, const QJsonArray& profiles)
+{
+    list.fingerprints.removeIf([&list](const Fingerprint& fingerprint) { return servicesUsing(list, fingerprint.key).isEmpty(); });
+    list.removedFingerprints.clear();
+    return scanSetupFile(list, profiles);
+}
+
+void takeFingerprints(ServiceList& mine, ServiceList& file)
+{
+    for (ServiceEntry& service : file.services) {
+        const Fingerprint* theirs = file.fingerprint(fingerprintOfType(service.type));
+        if (theirs == nullptr) {
+            continue;
+        }
+        const auto same = std::find_if(mine.fingerprints.cbegin(), mine.fingerprints.cend(), [theirs](const Fingerprint& each) {
+            return each.key == theirs->key || each.name.compare(theirs->name, Qt::CaseInsensitive) == 0;
+        });
+        if (same != mine.fingerprints.cend()) {
+            service.type = fingerprintType(same->key);
+        } else {
+            mine.fingerprints.append(*theirs);
+            mine.removedFingerprints.removeAll(theirs->key);
+        }
+    }
+}
+
 QByteArray scanSetupFile(const ServiceList& list, const QJsonArray& profiles)
 {
     QJsonObject file = serviceListToJson(list);
@@ -493,7 +521,7 @@ std::optional<ScanSetupFile> readScanSetupFile(const QByteArray& bytes, QString*
         }
         return read;
     }
-    if (format != fileFormat) {
+    if (format != fileFormat && format != formerFileFormat) {
         return fail(tr("The file was made by another version of Chrono IP Scanner, in a form this version cannot read."));
     }
     QString reason;

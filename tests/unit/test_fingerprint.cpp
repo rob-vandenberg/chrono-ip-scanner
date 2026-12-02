@@ -34,9 +34,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_fingerprint.cpp 1.1.61
+// test_fingerprint.cpp 1.1.62
 
 // --- Version history ----------------------------------------------------
+// v1.1.62: Files carry the fingerprints their services use
 // v1.1.61: A predefined fingerprint never takes a name already there
 // v1.1.60: Initial release
 
@@ -250,6 +251,45 @@ private slots:
         // Restored again: it replaces itself and keeps its name.
         addPredefinedFingerprint(list, predefined);
         QCOMPARE(list.fingerprints.size(), 2);
+    }
+
+    void a_file_carries_the_fingerprints_its_services_use_and_import_adds_the_missing_ones()
+    {
+        ServiceList list;
+        Fingerprint used = fingerprint({{Command::Accept, "x"}});
+        used.key = QStringLiteral("used");
+        used.name = QStringLiteral("Used");
+        Fingerprint unused = used;
+        unused.key = QStringLiteral("unused");
+        unused.name = QStringLiteral("Unused");
+        list.fingerprints = {used, unused};
+        list.removedFingerprints = {QStringLiteral("gone")};
+        list.services.append({.key = "s", .name = "Service", .group = {}, .lines = {{.ports = "80"}},
+                              .type = fingerprintType(QStringLiteral("used"))});
+        const std::optional<ScanSetupFile> read = readScanSetupFile(exportFile(list, {}), nullptr);
+        QVERIFY(read.has_value());
+        QCOMPARE(read->services.fingerprints, QList<Fingerprint>({used}));
+        QVERIFY(read->services.removedFingerprints.isEmpty());
+        // Mine has a fingerprint of the same name under another key: the file's service takes mine.
+        ServiceList mine;
+        Fingerprint same = used;
+        same.key = QStringLiteral("mine");
+        same.name = QStringLiteral("USED");
+        mine.fingerprints = {same};
+        ServiceList theirs = read->services;
+        takeFingerprints(mine, theirs);
+        QCOMPARE(mine.fingerprints.size(), 1);
+        QCOMPARE(theirs.services.first().type, fingerprintType(QStringLiteral("mine")));
+        // Mine without it: it joins, and the service keeps naming it.
+        ServiceList empty;
+        theirs = read->services;
+        takeFingerprints(empty, theirs);
+        QCOMPARE(empty.fingerprints, QList<Fingerprint>({used}));
+        QCOMPARE(theirs.services.first().type, fingerprintType(QStringLiteral("used")));
+        // A file of format 2, from before fingerprints, is still read.
+        QByteArray former = exportFile(list, {});
+        former.replace("\"format\": 3", "\"format\": 2");
+        QVERIFY(readScanSetupFile(former, nullptr).has_value());
     }
 
     void a_conversation_with_greeting_send_and_reply_matches_its_server()

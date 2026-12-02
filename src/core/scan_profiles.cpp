@@ -26,9 +26,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// scan_profiles.cpp 1.1.60
+// scan_profiles.cpp 1.1.62
 
 // --- Version history ----------------------------------------------------
+// v1.1.62: A profile file carries the fingerprints of its services
 // v1.1.60: The requests know the list's fingerprints
 // v1.0.41: All services last; Save profile and Load profile
 // v1.0.36: Initial release
@@ -293,7 +294,8 @@ QByteArray profileFile(const ScanProfile& profile, const ServiceList& services)
             ticked.groups.append(*group);
         }
     }
-    return scanSetupFile(ticked, profilesToJson({profile}));
+    ticked.fingerprints = services.fingerprints;
+    return exportFile(ticked, profilesToJson({profile}));
 }
 
 std::optional<ProfileFile> readProfileFile(const QByteArray& bytes, QString* why)
@@ -325,7 +327,9 @@ std::optional<ProfileFile> readProfileFile(const QByteArray& bytes, QString* why
 ScanSetup loadProfiles(ScanSetup mine, const ProfileFile& file, QString* firstKey)
 {
     QHash<QString, QString> renamed;
-    mine.services = addServiceList(mine.services, file.services, &renamed);
+    ServiceList theirs = file.services;
+    takeFingerprints(mine.services, theirs);
+    mine.services = addServiceList(mine.services, theirs, &renamed);
     QList<ScanProfile> added;
     for (ScanProfile profile : file.profiles) {
         for (QString& service : profile.services) {

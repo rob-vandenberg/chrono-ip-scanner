@@ -512,8 +512,11 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       its type (25 gives SMTP) and its protocol, until the person picks a type. HTTP, HTTPS, FTP, SSH, Telnet and RDP
       open as Tools does, at the port that answered.
    5. Export services... writes the services, the groups and the profiles to a JSON file, proposed as
-      `chrono-ip-scanner-services.json`: `{"program": "Chrono IP Scanner", "format": 2, "groups", "services",
-      "profiles"}`. Import services... asks "Add to your list, or replace your list?"; Add replaces a service of the same name
+      `chrono-ip-scanner-services.json`: `{"program": "Chrono IP Scanner", "format": 3, "groups", "services",
+      "fingerprints", "profiles"}`, with the fingerprints (B10.6) the services use; Save profile... writes them too.
+      Import services... and Load profile... add the file's fingerprints that the list does not have (the same key,
+      or the same name in any letter case, counts as had), and never remove or change the person's own, also when
+      the services are replaced. Files of format 2 are still read. Import services... asks "Add to your list, or replace your list?"; Add replaces a service of the same name
       in the same group and a profile of the same name, and adds the rest. Files of version 1.0.32 are read too. A
       file that cannot be read, or is not such a file, changes nothing and says why.
    6. Restore predefined services... asks, then puts back the predefined services. Everything here counts after OK;

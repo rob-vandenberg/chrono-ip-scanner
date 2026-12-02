@@ -30,9 +30,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// service_list.h 1.1.61
+// service_list.h 1.1.62
 
 // --- Version history ----------------------------------------------------
+// v1.1.62: Files of format 3 carry the fingerprints their services use; takeFingerprints
 // v1.1.61: typeName, servicesUsing, addPredefinedFingerprint
 // v1.1.60: The list holds the fingerprints too
 // v1.0.36: addServiceList says which keys of the file became keys of the list
@@ -117,8 +118,14 @@ std::optional<ServiceList> serviceListFromJson(const QJsonObject& json, QString*
 // file's keys that are now another key of the list, so that the file's profiles keep their ticks.
 ServiceList addServiceList(ServiceList mine, const ServiceList& added, QHash<QString, QString>* renamed = nullptr);
 
-// The file Export... writes: {"program": "Chrono IP Scanner", "format": 2, "groups", "services", "profiles"}.
+// The list with its profiles as one text: {"program": "Chrono IP Scanner", "format": 3, "groups", "services",
+// "fingerprints", "profiles"}; every fingerprint and the deleted predefined ones (to compare two lists).
 QByteArray scanSetupFile(const ServiceList& list, const QJsonArray& profiles);
+// The file Export... and Save profile... write: as scanSetupFile, with only the fingerprints the services use.
+QByteArray exportFile(ServiceList list, const QJsonArray& profiles);
+// The file's fingerprints its services use join `mine` where it does not have them (by key, or by name in any letter
+// case); the file's services then name them as `mine` does. Nothing of `mine` is changed or removed.
+void takeFingerprints(ServiceList& mine, ServiceList& file);
 struct ScanSetupFile
 {
     ServiceList services{};
