@@ -28,9 +28,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// scan_profiles.cpp 1.1.71
+// scan_profiles.cpp 1.1.72
 
 // --- Version history ----------------------------------------------------
+// v1.1.72: A deleted Windows resource is ticked by no profile; Save profile writes the Windows resources it ticks
 // v1.1.71: Import adds the file's ticks a profile of the same name does not have
 // v1.1.70: The first run also copies the program's files to the person's Documents folder
 // v1.1.69: The first run reads the program's files; All services is a profile like the others; nothing of older
@@ -54,6 +55,21 @@ QString tr(const char* text)
 }
 
 } // namespace
+
+bool ScanProfile::ticksResource(const QString& key) const
+{
+    const bool ticks[] = {shares, netbiosGroup, user, date};
+    const qsizetype at = resourceKeys.indexOf(key);
+    return at >= 0 && ticks[at];
+}
+
+void ScanProfile::tickResource(const QString& key, bool on)
+{
+    bool* ticks[] = {&shares, &netbiosGroup, &user, &date};
+    if (const qsizetype at = resourceKeys.indexOf(key); at >= 0) {
+        *ticks[at] = on;
+    }
+}
 
 ScanProfile defaultProfile()
 {
@@ -85,7 +101,9 @@ const ScanProfile* ScanSetup::profile(const QString& key) const
 int ScanSetup::profilesUsing(const QString& serviceKey) const
 {
     return static_cast<int>(std::count_if(profiles.cbegin(), profiles.cend(), [&serviceKey](const ScanProfile& each) {
-        return each.services.contains(serviceKey);
+        // A Windows resource's row carries "#" before its key.
+        return serviceKey.startsWith(QLatin1Char('#')) ? each.ticksResource(serviceKey.mid(1))
+                                                       : each.services.contains(serviceKey);
     }));
 }
 
@@ -93,6 +111,12 @@ void ScanSetup::forgetGoneServices()
 {
     for (ScanProfile& profile : profiles) {
         profile.services.removeIf([this](const QString& key) { return services.service(key) == nullptr; });
+        // A deleted Windows resource is not asked, as a deleted service (the owner, 2 December 2026).
+        for (const QString& key : resourceKeys) {
+            if (services.resource(key) == nullptr) {
+                profile.tickResource(key, false);
+            }
+        }
     }
 }
 
@@ -271,6 +295,16 @@ QByteArray profileFile(const ScanProfile& profile, const ServiceList& services)
         }
         ticked.services.append(service);
         const ServiceGroupEntry* group = services.group(service.group);
+        if (group != nullptr && ticked.group(group->key) == nullptr) {
+            ticked.groups.append(*group);
+        }
+    }
+    for (const ResourceEntry& resource : services.resources) {
+        if (!profile.ticksResource(resource.key)) {
+            continue;
+        }
+        ticked.resources.append(resource);
+        const ServiceGroupEntry* group = services.group(resource.group);
         if (group != nullptr && ticked.group(group->key) == nullptr) {
             ticked.groups.append(*group);
         }

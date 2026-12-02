@@ -437,11 +437,14 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       in the upper right corner the (i) of 13. below and three dots, as large as each other, round: under the mouse a
       round backdrop a shade off the background (darker on light, lighter on dark), the "i" and the dots in its
       middle; while the pane is open an outline of a circle round the (i). The three dots hold Save profile...,
-      Load profile..., a line, Import services..., Export services.... Then one list of ticks: the Windows resources
-      first, then the groups of B10.4 with their services, then the services outside any group, without a group
+      Load profile..., a line, Import services..., Export services.... Then one list of ticks: the group Windows resources
+      first, then the groups of B10.4 with their services, then the rows outside any group, without a group
       row. A group's tick is ticked, empty, or "–" when some of its services are; a click on a group's name only
       chooses it, its arrow and the Left and Right keys open and close it (the owner, 2 December 2026). The Windows
-      resources tick as any other group. The tick boxes are clearly visible in the light and the dark theme, whatever
+      resources are no services, but their rows act exactly like every other row (the owner, 2 December 2026): they
+      are ticked, chosen, deleted (Ctrl+A and Delete empty the whole list), renamed with Edit, moved to another group,
+      dragged, sorted, exported, imported and restored like any row, and their group like any group. They are kept
+      in the list and in `data/services.json` (in the group Windows resources); a deleted one is not asked by a scan. The tick boxes are clearly visible in the light and the dark theme, whatever
       colours the desktop has.
       1. The list has columns under headers, as a mail program's list: Name (with the tick box), Ports (each
          line's ports, joined by ", "), Protocol (TCP, UDP or TCP+UDP; each line's when they differ) and Service
@@ -449,7 +452,7 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
          bold on a grey band, in both themes.
       2. A click on a header sorts the services inside each group by that column, a second click the other way;
          Ports sorts by the first port number; equal values by name, A to Z either way. The groups keep their
-         order both ways, and so do the Windows resources, which are no services. Each time Settings opens, the
+         order both ways. Each time Settings opens, the
          list is sorted by Name, A to Z.
       3. The columns start at the shares the owner measured in his own list (2 December 2026): Name 51.2%, Ports
          15.8%, Protocol 12.8%, Service type 20.3% of the list's width. The columns always fill the list exactly, never with a horizontal scroll bar: dragging an
@@ -466,8 +469,8 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       6. Each group opens as the person left it, kept in the settings file; the first time, and for a new group,
          open. A search opens the groups with matches only while it lasts.
       7. A click chooses the whole row. A double-click on a service's Name, Ports, Protocol or Service type cell
-         (not on its tick box or left of it) opens the service's window (B10.4.1); a Windows resource and a group
-         do nothing.
+         (not on its tick box or left of it) opens the service's window (B10.4.1), a Windows resource's its name;
+         a group does nothing.
       8. Hide unused: a button right of Expand/Collapse, in a header cell of its own, with the owner's eye icon and
          the tooltip "Hide unused". Pushed in, its cell is drawn pressed in and every service and Windows resource
          without a tick is hidden, and every group left without a row; a second click shows everything again.
@@ -475,11 +478,11 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
          shown again (the button, another profile, a search). It stays pushed in for every profile and is kept in
          the settings file; the first time it is out.
       9. Below the list the services: New with a menu Service... and Group..., Edit... and
-         Delete, for what is chosen (greyed on a Windows resource), then the Search field to the right edge; more
+         Delete, for what is chosen, then the Search field to the right edge; more
          room between these and Restore Defaults, OK and Cancel. A new service goes into the group of what is
          chosen.
       10. Several rows are chosen with the mouse and the keyboard (Ctrl and Shift), as in a file manager. Edit...
-          is greyed then; Delete asks once for all of them; Export services... writes only the chosen services
+          is greyed then; Delete asks once for all of them, a chosen group with all its rows; Export services... writes only the chosen services
           when more than one is chosen. Dragging chosen services onto a group, or the right-click menu's "Move to
           group", moves them there; the dragged picture is 30% opaque so the group under it stays visible. The
           right-click menu also has New, Edit and Delete, and Select and Deselect, which tick or untick every chosen

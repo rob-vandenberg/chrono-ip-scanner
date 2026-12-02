@@ -64,13 +64,16 @@
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
 
+#include <algorithm>
 #include <cmath>
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.1.70
+// section_profiles.cpp 1.1.72
 
 // --- Version history ----------------------------------------------------
+// v1.1.72: The Windows resources are rows of the list's own groups: deleted, edited (renamed), moved, dragged,
+//          exported, sorted and opened like any row; several groups deleted with their rows
 // v1.1.70: A click on a group only chooses it; Select and Deselect; Space ticks all or none of the chosen rows; the
 //          Windows resources tick as any other group
 // v1.1.69: Restore Defaults reads the program's services file; All services a profile like the others; Import
@@ -116,8 +119,6 @@ constexpr int rankRole = Qt::UserRole + 1; // a top row's place: the order of th
 constexpr int portRole = Qt::UserRole + 2; // the first port, which Ports sorts by
 constexpr int groupRole = Qt::UserRole + 3;
 enum Column { nameColumn, portsColumn, protocolColumn, typeColumn, columnCount };
-const QString resourcesKey = QStringLiteral("#resources");
-const char* const resourceKeys[] = {"#shares", "#netbios-group", "#user", "#date"};
 
 // A group with some of its ticks set shows "–" in its tick box (the style itself draws a filled square).
 class SomeTickedDelegate : public QStyledItemDelegate
@@ -261,12 +262,10 @@ public:
         // Qt turns the order round for a sort the other way; what keeps its order is turned round here too.
         const bool down = tree != nullptr && tree->header()->sortIndicatorOrder() == Qt::DescendingOrder;
         const auto fixed = [down](int mine, int theirs) { return down ? mine > theirs : mine < theirs; };
-        // The Windows resources are no services: they keep the reference program's order.
-        const bool resources = parent() != nullptr && parent()->data(0, keyRole).toString() == resourcesKey;
-        if ((parent() == nullptr && other.parent() == nullptr) || resources) {
+        if (parent() == nullptr && other.parent() == nullptr) {
             const int mine = data(0, rankRole).toInt();
             const int theirs = other.data(0, rankRole).toInt();
-            if (mine != theirs || resources) {
+            if (mine != theirs) {
                 return fixed(mine, theirs);
             }
         }
@@ -836,18 +835,20 @@ void ProfilesSection::buildTree()
                                             profile->services.contains(service.key));
         item->setData(portsColumn, portRole, service.lines.isEmpty() ? 0 : firstPort(service.lines.first().ports));
     };
-    // The Windows resources first: they are no services and are always there.
-    QTreeWidgetItem* resources = groupItem(resourcesKey, tr("Windows resources"));
-    const QString resourceNames[] = {tr("Shared folders and printers"), tr("NetBIOS group"), tr("Active user name"),
-                                     tr("Date, time, time zone")};
-    const bool resourceTicks[] = {profile->shares, profile->netbiosGroup, profile->user, profile->date};
-    for (int at = 0; at < 4; ++at) {
-        serviceItem(resources, QLatin1String(resourceKeys[at]), {resourceNames[at]}, resourceTicks[at])
-            ->setData(0, rankRole, at);
-    }
+    // A Windows resource is a row like any other; its key in the list carries "#" (the owner, 2 December 2026).
+    const auto addResource = [&](QTreeWidgetItem* parent, const ResourceEntry& resource) {
+        serviceItem(parent, QLatin1Char('#') + resource.key, {resource.name}, profile->ticksResource(resource.key));
+    };
     const ServiceList& list = m_draft->services();
-    for (const ServiceGroupEntry& group : list.sortedGroups()) {
+    // The Windows resources' group first, as the program's file has it; the others by name.
+    QList<ServiceGroupEntry> groups = list.sortedGroups();
+    std::stable_partition(groups.begin(), groups.end(),
+                          [](const ServiceGroupEntry& each) { return each.key == resourcesGroupKey; });
+    for (const ServiceGroupEntry& group : groups) {
         QTreeWidgetItem* item = groupItem(group.key, group.name);
+        for (const ResourceEntry& resource : list.resourcesIn(group.key)) {
+            addResource(item, resource);
+        }
         for (const ServiceEntry& service : list.servicesIn(group.key)) {
             addService(item, service);
         }
@@ -857,6 +858,9 @@ void ProfilesSection::buildTree()
         }
     }
     // The services outside any group share the last place, and are sorted among themselves.
+    for (const ResourceEntry& resource : list.resourcesIn({})) {
+        addResource(nullptr, resource);
+    }
     for (const ServiceEntry& service : list.servicesIn({})) {
         addService(nullptr, service);
     }
@@ -894,14 +898,8 @@ void ProfilesSection::ticked()
             for (QTreeWidgetItem* item : items) {
                 const QString key = item->data(0, keyRole).toString();
                 const bool on = item->checkState(0) == Qt::Checked;
-                if (key == QLatin1String(resourceKeys[0])) {
-                    profile.shares = on;
-                } else if (key == QLatin1String(resourceKeys[1])) {
-                    profile.netbiosGroup = on;
-                } else if (key == QLatin1String(resourceKeys[2])) {
-                    profile.user = on;
-                } else if (key == QLatin1String(resourceKeys[3])) {
-                    profile.date = on;
+                if (key.startsWith(QLatin1Char('#'))) {
+                    profile.tickResource(key.mid(1), on);
                 } else if (on && !key.isEmpty()) {
                     services.append(key);
                 }
@@ -1039,9 +1037,6 @@ void ProfilesSection::openServiceAt(const QPoint& at)
         return;
     }
     const QString key = item->data(0, keyRole).toString();
-    if (key.startsWith(QLatin1Char('#'))) {
-        return; // a Windows resource: not in Settings > Services
-    }
     // On the Name, Ports, Protocol or Service type cell; never on the tick box or left of it.
     if (m_tree->columnAt(at.x()) == nameColumn) {
         const int left = m_tree->header()->sectionViewportPosition(nameColumn);
@@ -1059,8 +1054,14 @@ void ProfilesSection::openServiceAt(const QPoint& at)
             return;
         }
     }
-    // After the click is over: the service's window.
-    QMetaObject::invokeMethod(this, [this, key] { m_actions->editService(key); }, Qt::QueuedConnection);
+    // After the click is over: the service's window, or a Windows resource's name.
+    QMetaObject::invokeMethod(this, [this, key] {
+        if (key.startsWith(QLatin1Char('#'))) {
+            m_actions->renameResource(key);
+        } else {
+            m_actions->editService(key);
+        }
+    }, Qt::QueuedConnection);
 }
 
 void ProfilesSection::shadeGroups()
@@ -1221,12 +1222,12 @@ void ProfilesSection::showButtons()
     const bool fixed = profile == nullptr || profile->isDefault();
     m_renameProfile->setEnabled(!fixed);
     m_deleteProfile->setEnabled(!fixed);
-    // Edit and Delete act on a service or a group, never on the Windows resources; Edit on one row only.
+    // Edit and Delete act on every row, the Windows resources too; Edit on one row only.
     const QString key = chosenKey();
-    const bool onSomething = !key.isEmpty() && !key.startsWith(QLatin1Char('#'));
+    const bool onSomething = !key.isEmpty();
     const bool several = m_tree->selectedItems().size() > 1;
     m_edit->setEnabled(onSomething && !several);
-    m_remove->setEnabled(several ? !chosenServices().isEmpty() : onSomething);
+    m_remove->setEnabled(several ? !chosenServices().isEmpty() || !chosenGroups().isEmpty() : onSomething);
     showDetails();
 }
 
@@ -1335,8 +1336,19 @@ QStringList ProfilesSection::chosenServices() const
     QStringList keys;
     for (const QTreeWidgetItem* item : m_tree->selectedItems()) {
         const QString key = item->data(0, keyRole).toString();
-        if (!item->data(0, groupRole).toBool() && !key.isEmpty() && !key.startsWith(QLatin1Char('#'))) {
+        if (!item->data(0, groupRole).toBool() && !key.isEmpty()) {
             keys.append(key);
+        }
+    }
+    return keys;
+}
+
+QStringList ProfilesSection::chosenGroups() const
+{
+    QStringList keys;
+    for (const QTreeWidgetItem* item : m_tree->selectedItems()) {
+        if (item->data(0, groupRole).toBool()) {
+            keys.append(item->data(0, keyRole).toString());
         }
     }
     return keys;
@@ -1408,7 +1420,7 @@ void ProfilesSection::tickChosen(bool on)
 
 QString ProfilesSection::groupAt(const QPoint& at) const
 {
-    // A drop on a group's row, or on one of its services, goes into that group; never into the Windows resources.
+    // A drop on a group's row, or on one of its rows, goes into that group.
     const QTreeWidgetItem* item = m_tree->itemAt(at);
     if (item != nullptr && item->parent() != nullptr) {
         item = item->parent();
@@ -1461,8 +1473,7 @@ bool ProfilesSection::dragged(QObject* watched, QEvent* event)
         // A drag starts on any service, in one motion as in a file manager: the press chooses it if it was not.
         auto* mouse = static_cast<QMouseEvent*>(event);
         const QTreeWidgetItem* item = m_tree->itemAt(mouse->position().toPoint());
-        const bool onService = item != nullptr && !item->data(0, groupRole).toBool()
-                               && !item->data(0, keyRole).toString().startsWith(QLatin1Char('#'));
+        const bool onService = item != nullptr && !item->data(0, groupRole).toBool();
         m_dragFrom = mouse->button() == Qt::LeftButton && onService ? mouse->position().toPoint() : QPoint(-1, -1);
         return false;
     }
@@ -1564,11 +1575,13 @@ void ProfilesSection::editChosen()
         return;
     }
     const QString key = chosenKey();
-    if (key.isEmpty() || key.startsWith(QLatin1Char('#'))) {
+    if (key.isEmpty()) {
         return;
     }
     if (chosenIsGroup()) {
         m_actions->renameGroup(key);
+    } else if (key.startsWith(QLatin1Char('#'))) {
+        m_actions->renameResource(key);
     } else {
         m_actions->editService(key);
     }
@@ -1577,11 +1590,11 @@ void ProfilesSection::editChosen()
 void ProfilesSection::deleteChosen()
 {
     if (m_tree->selectedItems().size() > 1) {
-        m_actions->deleteServices(chosenServices());
+        m_actions->deleteServices(chosenServices(), chosenGroups());
         return;
     }
     const QString key = chosenKey();
-    if (key.isEmpty() || key.startsWith(QLatin1Char('#'))) {
+    if (key.isEmpty()) {
         return;
     }
     if (chosenIsGroup()) {

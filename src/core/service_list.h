@@ -31,9 +31,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// service_list.h 1.1.69
+// service_list.h 1.1.72
 
 // --- Version history ----------------------------------------------------
+// v1.1.72: The Windows resources are rows of the list: kept, deleted, moved, renamed, imported and restored
 // v1.1.69: No catalogue, no predefined group; Import only adds, Restore Defaults overwrites; holdsServiceList
 // v1.1.68: No built-in fingerprints: no removed ones kept, no addPredefinedFingerprint
 // v1.1.65: PortLine and the protocol words moved to port_line.h
@@ -72,13 +73,30 @@ struct ServiceEntry
     quint16 lowestPort() const;
 };
 
+// A Windows resource (REQUIREMENTS.md, B10.3): no service, but a row of the list like any other, so it is deleted,
+// renamed, moved, exported, imported and restored like any row (the owner, 2 December 2026).
+struct ResourceEntry
+{
+    QString key{};   // one of resourceKeys; never changes
+    QString name{};
+    QString group{}; // the key of its group; empty for one outside any group
+};
+// The four the program can ask: shared folders and printers, NetBIOS group, active user name, date and time.
+inline const QStringList resourceKeys = {QStringLiteral("shares"), QStringLiteral("netbios-group"),
+                                         QStringLiteral("user"), QStringLiteral("date")};
+// The group the program's file puts them in, first in the list.
+inline const QString resourcesGroupKey = QStringLiteral("windows-resources");
+
 struct ServiceList
 {
     QList<ServiceGroupEntry> groups{};
     QList<ServiceEntry> services{};
     QList<Fingerprint> fingerprints{};
+    QList<ResourceEntry> resources{};
 
     const Fingerprint* fingerprint(const QString& key) const;
+    const ResourceEntry* resource(const QString& key) const;
+    QList<ResourceEntry> resourcesIn(const QString& groupKey) const;
 
     const ServiceGroupEntry* group(const QString& key) const;
     const ServiceEntry* service(const QString& key) const;

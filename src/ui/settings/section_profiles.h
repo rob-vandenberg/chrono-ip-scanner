@@ -27,9 +27,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.h 1.1.70
+// section_profiles.h 1.1.72
 
 // --- Version history ----------------------------------------------------
+// v1.1.72: chosenGroups; chosenServices holds the Windows resources' rows too
 // v1.1.70: tickChosen and tickableChosen; no m_tickChanged
 // v1.0.59: Each column keeps its share of the list, remembered once dragged
 // v1.0.58: The strip in the window's margin: show and hide place it, the page it scrolls in
@@ -117,8 +118,9 @@ private:
     bool chosenIsGroup() const;
     QString chosenGroup() const;
     void chooseRow(const QString& key, bool reveal);
-    // The chosen services, not their groups or the Windows resources.
+    // The chosen rows that are no group: services, and Windows resources ("#" and their key).
     QStringList chosenServices() const;
+    QStringList chosenGroups() const;
     // The chosen rows that have a tick, the rows of a chosen group in its place, the Windows resources too.
     QList<QTreeWidgetItem*> tickableChosen() const;
     void showRowMenu(const QPoint& at);

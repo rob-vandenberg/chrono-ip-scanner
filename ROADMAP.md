@@ -44,3 +44,4 @@ says; the release script runs at the end, when the owner says.
 | AE | 1.1.69 | Services, profiles and fingerprints in JSON files beside the program; Import only adds, Restore Defaults per section; All services editable; fingerprints with a service type, rows as found; Import before Export | **done** |
 | AF | 1.1.70 | A click on a group only chooses it; Space, Select and Deselect tick all or none, the Windows resources as any group; All services ticks the Windows resources; Restore Defaults asks first, no message; the JSON files in Documents; icons follow the program's theme | **done** |
 | AG | 1.1.71 | Import gives a profile that is there the ticks it lacks (deleted services come back ticked) | **done** |
+| AH | 1.1.72 | The Windows resources rows act like every row (delete, rename, move, drag, sort, export, import, restore); Import brings in both HTTP and both HTTPS | **done** |

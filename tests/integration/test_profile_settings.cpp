@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "app_setup.h"
+#include "name_dialog.h"
 #include "scan_profiles.h"
 #include "settings/appearance.h"
 #include "settings/section_profiles.h"
@@ -46,9 +47,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_profile_settings.cpp 1.1.70
+// test_profile_settings.cpp 1.1.72
 
 // --- Version history ----------------------------------------------------
+// v1.1.72: The Windows resources rows deleted, renamed, moved, restored and sorted like any row
 // v1.1.70: A click on a group only chooses it; Space ticks all or none; Select and Deselect; the Windows resources
 //          as any group; All services ticks the Windows resources
 // v1.1.69: The profiles of the program's file; All services a profile like the others; Restore Defaults reads the file
@@ -252,7 +254,7 @@ void TestProfileSettings::default_shows_the_reference_programs_ticks()
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
     QCOMPARE(section(window)->shownProfile(), defaultProfileKey);
     QCOMPARE(ticked(tree(window)),
-             QStringList({"Shared folders and printers", "NetBIOS group", "FTP (21)", "HTTP (80)", "HTTPS (443)"}));
+             QStringList({"NetBIOS group", "Shared folders and printers", "FTP (21)", "HTTP (80)", "HTTPS (443)"}));
     QCOMPARE(tree(window)->topLevelItem(0)->text(0), QStringLiteral("Windows resources"));
     QCOMPARE(find(tree(window), QStringLiteral("Web"))->checkState(0), Qt::PartiallyChecked);
     QCOMPARE(find(tree(window), QStringLiteral("Email"))->checkState(0), Qt::Unchecked);
@@ -372,7 +374,7 @@ void TestProfileSettings::restore_defaults_puts_back_default()
     find(tree(window), QStringLiteral("Windows resources"))->setCheckState(0, Qt::Checked);
     section(window)->showDefaults();
     QCOMPARE(ticked(tree(window)),
-             QStringList({"Shared folders and printers", "NetBIOS group", "FTP (21)", "HTTP (80)", "HTTPS (443)"}));
+             QStringList({"NetBIOS group", "Shared folders and printers", "FTP (21)", "HTTP (80)", "HTTPS (443)"}));
 }
 
 void TestProfileSettings::a_new_service_shows_unticked_and_a_deleted_one_leaves_the_profiles()
@@ -569,9 +571,9 @@ void TestProfileSettings::a_click_on_a_header_sorts_the_services_inside_each_gro
     QTest::mouseClick(header->viewport(), Qt::LeftButton, {}, ports);
     QCOMPARE(childRows(web), QStringList({"HTTPS (8443)", "HTTP (8080)", "HTTPS (443)", "HTTP (80)"}));
     QCOMPARE(topRows(view), groups);
-    // The Windows resources keep their order; equal values stay A to Z either way.
+    // The Windows resources sort like any row (the owner, 2 December 2026); equal values stay A to Z either way.
     QCOMPARE(childRows(find(view, QStringLiteral("Windows resources"))),
-             QStringList({"Shared folders and printers", "NetBIOS group", "Active user name", "Date, time, time zone"}));
+             QStringList({"Active user name", "Date, time, time zone", "NetBIOS group", "Shared folders and printers"}));
     QCOMPARE(childRows(find(view, QStringLiteral("Databases"))).first(), QStringLiteral("MongoDB (27017)"));
     const QPoint type(header->sectionViewportPosition(3) + header->sectionSize(3) / 2, header->height() / 2);
     QTest::mouseClick(header->viewport(), Qt::LeftButton, {}, type);
@@ -579,8 +581,8 @@ void TestProfileSettings::a_click_on_a_header_sorts_the_services_inside_each_gro
     QCOMPARE(header->sortIndicatorOrder(), Qt::DescendingOrder);
     QCOMPARE(childRows(find(view, QStringLiteral("Databases"))),
              QStringList({"MongoDB (27017)", "MySQL (3306)", "PostgreSQL (5432)", "Redis (6379)", "SQL Server (1433)"}));
-    QCOMPARE(childRows(find(view, QStringLiteral("Windows resources"))).first(),
-             QStringLiteral("Shared folders and printers"));
+    // Equal values (no service type) A to Z, as in Databases.
+    QCOMPARE(childRows(find(view, QStringLiteral("Windows resources"))).first(), QStringLiteral("Active user name"));
     QTest::mouseClick(header->viewport(), Qt::LeftButton, {}, ports);
     QTest::mouseClick(header->viewport(), Qt::LeftButton, {}, ports);
     // Built again while sorted (another profile shown): still sorted, the groups still in place.
@@ -775,11 +777,25 @@ void TestProfileSettings::a_double_click_on_a_service_opens_its_window()
         return QPoint(header->sectionViewportPosition(column) + x, view->visualItemRect(item).center().y());
     };
     QTreeWidgetItem* mysql = find(view, QStringLiteral("MySQL (3306)"));
-    // On the tick box, on a Windows resource and on a group: nothing.
-    const Qt::CheckState ticked = mysql->checkState(0);
-    QTest::mouseDClick(view->viewport(), Qt::LeftButton, {}, at(mysql, 0, 2 * view->indentation() + 4));
+    // A Windows resource opens like any row (the owner, 2 December 2026): its name.
+    QString named;
+    auto* renaming = new QTimer(this);
+    connect(renaming, &QTimer::timeout, this, [renaming, &named] {
+        for (QWidget* each : QApplication::topLevelWidgets()) {
+            if (auto* name = qobject_cast<NameDialog*>(each); name != nullptr && name->isVisible()) {
+                named = name->findChild<QLineEdit*>(QStringLiteral("name"))->text();
+                renaming->stop();
+                name->reject();
+            }
+        }
+    });
+    renaming->start(10);
     QTest::mouseDClick(view->viewport(), Qt::LeftButton, {},
                        at(find(view, QStringLiteral("NetBIOS group")), 0, view->columnWidth(0) - 10));
+    QTRY_COMPARE(named, QStringLiteral("NetBIOS group"));
+    // On the tick box and on a group: nothing.
+    const Qt::CheckState ticked = mysql->checkState(0);
+    QTest::mouseDClick(view->viewport(), Qt::LeftButton, {}, at(mysql, 0, 2 * view->indentation() + 4));
     QTest::mouseDClick(view->viewport(), Qt::LeftButton, {}, at(find(view, QStringLiteral("Email")), 0, 120));
     QTest::qWait(50);
     QCOMPARE(window.currentSection(), settings_sections::profiles);

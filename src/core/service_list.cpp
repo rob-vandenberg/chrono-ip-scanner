@@ -30,9 +30,11 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_list.cpp 1.1.69
+// service_list.cpp 1.1.72
 
 // --- Version history ----------------------------------------------------
+// v1.1.72: The Windows resources kept in the list, written, read and joined like the services; a file's services
+//          are matched by name only to the services that were there before (both HTTP come in)
 // v1.1.69: No catalogue: the lists come from the program's files; Import only adds, Restore Defaults overwrites;
 //          nothing of older versions is read
 // v1.1.68: No built-in fingerprints; the ones 1.1.60 to 1.1.67 came with leave the list once, unless changed or used
@@ -99,6 +101,26 @@ const Fingerprint* ServiceList::fingerprint(const QString& key) const
     const auto found = std::find_if(fingerprints.cbegin(), fingerprints.cend(),
                                     [&key](const Fingerprint& each) { return each.key == key; });
     return found != fingerprints.cend() ? &*found : nullptr;
+}
+
+const ResourceEntry* ServiceList::resource(const QString& key) const
+{
+    const auto found = std::find_if(resources.cbegin(), resources.cend(),
+                                    [&key](const ResourceEntry& each) { return each.key == key; });
+    return found != resources.cend() ? &*found : nullptr;
+}
+
+QList<ResourceEntry> ServiceList::resourcesIn(const QString& groupKey) const
+{
+    QList<ResourceEntry> in;
+    for (const ResourceEntry& each : resources) {
+        const bool inside = groupKey.isEmpty() ? each.group.isEmpty() || group(each.group) == nullptr
+                                               : each.group == groupKey;
+        if (inside) {
+            in.append(each);
+        }
+    }
+    return in;
 }
 
 const ServiceGroupEntry* ServiceList::group(const QString& key) const
@@ -215,8 +237,15 @@ QJsonObject serviceListToJson(const ServiceList& list)
                                     {QStringLiteral("type"), service.type},
                                     {QStringLiteral("ports"), lines}});
     }
+    QJsonArray resources;
+    for (const ResourceEntry& resource : list.resources) {
+        resources.append(QJsonObject{{QStringLiteral("key"), resource.key},
+                                     {QStringLiteral("name"), resource.name},
+                                     {QStringLiteral("group"), resource.group}});
+    }
     return {{QStringLiteral("groups"), groups},
             {QStringLiteral("services"), services},
+            {QStringLiteral("resources"), resources},
             {QStringLiteral("fingerprints"), fingerprintsToJson(list.fingerprints)}};
 }
 
@@ -268,15 +297,42 @@ std::optional<ServiceList> serviceListFromJson(const QJsonObject& json, QString*
         }
         list.services.append(service);
     }
+    for (const QJsonValue& value : json.value(QStringLiteral("resources")).toArray()) {
+        const QJsonObject object = value.toObject();
+        ResourceEntry resource{.key = object.value(QStringLiteral("key")).toString(),
+                               .name = object.value(QStringLiteral("name")).toString().trimmed(),
+                               .group = object.value(QStringLiteral("group")).toString()};
+        if (!resourceKeys.contains(resource.key) || list.resource(resource.key) != nullptr) {
+            continue;
+        }
+        if (resource.name.isEmpty()) {
+            resource.name = resource.key;
+        }
+        if (!resource.group.isEmpty() && list.group(resource.group) == nullptr) {
+            resource.group.clear();
+        }
+        list.resources.append(resource);
+    }
     list.fingerprints = fingerprintsFromJson(json.value(QStringLiteral("fingerprints")).toArray());
     return list;
 }
 
 ServiceList readServiceList(const QSettings& settings)
 {
-    const QByteArray stored = settings.value(listKey).toByteArray();
-    const std::optional<ServiceList> list = serviceListFromJson(QJsonDocument::fromJson(stored).object(), nullptr, false);
-    return list.value_or(ServiceList());
+    const QJsonObject stored = QJsonDocument::fromJson(settings.value(listKey).toByteArray()).object();
+    ServiceList list = serviceListFromJson(stored, nullptr, false).value_or(ServiceList());
+    // A list kept before the Windows resources were kept in it still shows them, in their own group.
+    if (!stored.isEmpty() && !stored.contains(QStringLiteral("resources"))) {
+        if (list.group(resourcesGroupKey) == nullptr) {
+            list.groups.append({.key = resourcesGroupKey, .name = tr("Windows resources")});
+        }
+        const QString names[] = {tr("Shared folders and printers"), tr("NetBIOS group"), tr("Active user name"),
+                                 tr("Date, time, time zone")};
+        for (int at = 0; at < 4; ++at) {
+            list.resources.append({.key = resourceKeys.at(at), .name = names[at], .group = resourcesGroupKey});
+        }
+    }
+    return list;
 }
 
 bool holdsServiceList(const QSettings& settings)
@@ -308,6 +364,9 @@ QHash<QString, QString> joinGroups(ServiceList& mine, const ServiceList& added)
 ServiceList joinServices(ServiceList mine, const ServiceList& added, QHash<QString, QString>* renamed, bool overwrite)
 {
     const QHash<QString, QString> groupOf = joinGroups(mine, added);
+    // Only the services that were there before count as the same by name: the file's own two "HTTP" (80 and 8080)
+    // both come in.
+    const qsizetype before = mine.services.size();
     for (ServiceEntry service : added.services) {
         service.group = groupOf.value(service.group);
         // The same key first; only a service whose key is not there is matched by its name in its group (Web holds
@@ -315,9 +374,13 @@ ServiceList joinServices(ServiceList mine, const ServiceList& added, QHash<QStri
         auto same = std::find_if(mine.services.begin(), mine.services.end(),
                                  [&service](const ServiceEntry& each) { return each.key == service.key; });
         if (same == mine.services.end()) {
-            same = std::find_if(mine.services.begin(), mine.services.end(), [&service](const ServiceEntry& each) {
+            const auto end = mine.services.begin() + before;
+            same = std::find_if(mine.services.begin(), end, [&service](const ServiceEntry& each) {
                 return each.group == service.group && each.name.compare(service.name, Qt::CaseInsensitive) == 0;
             });
+            if (same == end) {
+                same = mine.services.end();
+            }
         }
         if (same == mine.services.end()) {
             mine.services.append(service);
@@ -329,6 +392,17 @@ ServiceList joinServices(ServiceList mine, const ServiceList& added, QHash<QStri
         if (overwrite) {
             service.key = same->key;
             *same = service;
+        }
+    }
+    // The Windows resources the same way: by their key; one that was deleted comes back.
+    for (ResourceEntry resource : added.resources) {
+        resource.group = groupOf.value(resource.group);
+        const auto same = std::find_if(mine.resources.begin(), mine.resources.end(),
+                                       [&resource](const ResourceEntry& each) { return each.key == resource.key; });
+        if (same == mine.resources.end()) {
+            mine.resources.append(resource);
+        } else if (overwrite) {
+            *same = resource;
         }
     }
     return mine;

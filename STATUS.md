@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.1.71.
+Version 1.1.72.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -52,7 +52,9 @@ Deselect tick all or none of the chosen rows, the Windows resources as any group
 resources; Restore Defaults asks first; the first start copies the two JSON files to Documents/chrono-ip-scanner,
 where Import opens; the icons follow the program's light or dark theme (Breeze, Breeze Dark), so every icon is
 visible in both. From 1.1.71 Import gives a profile that is already there the ticks it lacks, so deleted
-services come back ticked.
+services come back ticked. From 1.1.72 the Windows resources rows act like every other row: deleted (Ctrl+A
+and Delete empty the list), renamed, moved, dragged, sorted, exported, imported and restored; they are kept in the
+list and in data/services.json; Import brings in both HTTP and both HTTPS of the file.
 The application requirements in Part A are the finished version of 30 November 2026; the Help menu and the About box
 follow them (D-005).
 From 1.1.67 the columns of Profiles, Services start at the shares the owner measured in his own list.

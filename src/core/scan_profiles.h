@@ -28,9 +28,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// scan_profiles.h 1.1.71
+// scan_profiles.h 1.1.72
 
 // --- Version history ----------------------------------------------------
+// v1.1.72: A profile ticks a Windows resource by its key; a deleted one is ticked by none
 // v1.1.71: addNewProfiles adds the missing ticks to a profile that is there
 // v1.1.69: The first run reads the program's files (defaultSetup); All services a profile like the others
 // v1.0.41: All services last; Save profile and Load profile
@@ -54,6 +55,10 @@ struct ScanProfile
     bool user = false;
     bool date = false;
     QStringList services{}; // the keys of the services ticked
+
+    // A Windows resource's tick, by its key (service_list.h, resourceKeys).
+    bool ticksResource(const QString& key) const;
+    void tickResource(const QString& key, bool on);
 
     // Default is always there; it can be changed, not deleted.
     bool isDefault() const { return key == defaultProfileKey; }

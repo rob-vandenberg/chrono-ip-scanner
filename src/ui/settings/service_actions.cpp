@@ -36,9 +36,11 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_actions.cpp 1.1.70
+// service_actions.cpp 1.1.72
 
 // --- Version history ----------------------------------------------------
+// v1.1.72: A Windows resource's row is renamed, deleted, moved and exported like a service's; several rows and groups
+//          deleted at once
 // v1.1.70: Import services... opens in the person's folder of the program's files
 // v1.1.69: Import only adds; Restore Defaults reads the program's file and overwrites; no predefined group, no Restore predefined services
 // v1.1.68: No deleted built-in fingerprints to keep
@@ -125,51 +127,120 @@ void ServiceActions::keepProfiles(const QString& service, const QStringList& tic
     m_draft.setProfiles(profiles);
 }
 
-void ServiceActions::deleteService(const QString& key)
+void ServiceActions::renameResource(const QString& key)
 {
-    const ServiceEntry* service = m_draft.services().service(key);
-    if (service == nullptr) {
+    const ResourceEntry* resource = m_draft.services().resource(key.mid(1));
+    if (resource == nullptr) {
         return;
     }
-    const int using_ = m_draft.setup().profilesUsing(key);
-    const QString text = using_ == 0 ? tr("Delete the service \"%1\"?").arg(service->name)
-                                     : (using_ == 1 ? tr("Delete the service \"%1\"? It is ticked in 1 profile.").arg(service->name)
-                                                    : tr("Delete the service \"%1\"? It is ticked in %2 profiles.")
-                                                          .arg(service->name)
-                                                          .arg(using_));
-    if (QMessageBox::question(m_parent, tr("Delete service"), text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
-        != QMessageBox::Yes) {
+    bool ok = false;
+    const QString name = NameDialog::ask(m_parent, tr("Rename"), tr("New name:"), resource->name, &ok).trimmed();
+    // A row needs a name: the old one stays.
+    if (!ok || name.isEmpty()) {
         return;
     }
     ServiceList list = m_draft.services();
-    list.services.removeIf([&key](const ServiceEntry& each) { return each.key == key; });
+    for (ResourceEntry& each : list.resources) {
+        if (each.key == resource->key) {
+            each.name = name;
+        }
+    }
     m_draft.setServices(list);
+    emit choose(key);
 }
 
-void ServiceActions::deleteServices(const QStringList& keys)
+namespace {
+
+// A row's name: a service's, or a Windows resource's ("#" and its key).
+QString rowName(const ServiceList& list, const QString& key)
 {
-    if (keys.size() == 1) {
+    if (key.startsWith(QLatin1Char('#'))) {
+        const ResourceEntry* resource = list.resource(key.mid(1));
+        return resource != nullptr ? resource->name : QString();
+    }
+    const ServiceEntry* service = list.service(key);
+    return service != nullptr ? service->name : QString();
+}
+
+// The list without these rows and groups; a group goes with everything in it.
+ServiceList without(ServiceList list, const QStringList& keys, const QStringList& groups)
+{
+    list.services.removeIf([&](const ServiceEntry& each) { return keys.contains(each.key) || groups.contains(each.group); });
+    list.resources.removeIf([&](const ResourceEntry& each) {
+        return keys.contains(QLatin1Char('#') + each.key) || groups.contains(each.group);
+    });
+    list.groups.removeIf([&groups](const ServiceGroupEntry& each) { return groups.contains(each.key); });
+    return list;
+}
+
+} // namespace
+
+void ServiceActions::deleteService(const QString& key)
+{
+    const QString name = rowName(m_draft.services(), key);
+    if (name.isEmpty()) {
+        return;
+    }
+    const int using_ = m_draft.setup().profilesUsing(key);
+    // A service's question as it always was; a Windows resource's without the word "service".
+    const bool service = !key.startsWith(QLatin1Char('#'));
+    const QString what = service ? tr("Delete the service \"%1\"?").arg(name) : tr("Delete \"%1\"?").arg(name);
+    const QString text = using_ == 0 ? what
+                                     : what + QLatin1Char(' ')
+                                           + (using_ == 1 ? tr("It is ticked in 1 profile.")
+                                                          : tr("It is ticked in %1 profiles.").arg(using_));
+    if (QMessageBox::question(m_parent, service ? tr("Delete service") : tr("Delete"), text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+        != QMessageBox::Yes) {
+        return;
+    }
+    m_draft.setServices(without(m_draft.services(), {key}, {}));
+}
+
+void ServiceActions::deleteServices(const QStringList& keys, const QStringList& groups)
+{
+    if (keys.size() == 1 && groups.isEmpty()) {
         deleteService(keys.first());
         return;
     }
-    if (keys.isEmpty()) {
+    if (keys.isEmpty() && groups.size() == 1) {
+        deleteGroup(groups.first());
         return;
     }
-    // As for one service: the question says how many of them a profile ticks (B10.4.2).
-    const auto ticked = std::count_if(keys.cbegin(), keys.cend(),
+    if (keys.isEmpty() && groups.isEmpty()) {
+        return;
+    }
+    // Every row that goes: the chosen ones and those of the chosen groups.
+    const ServiceList list = m_draft.services();
+    QStringList rows = keys;
+    for (const QString& group : groups) {
+        for (const ServiceEntry& service : list.servicesIn(group)) {
+            rows.append(service.key);
+        }
+        for (const ResourceEntry& resource : list.resourcesIn(group)) {
+            rows.append(QLatin1Char('#') + resource.key);
+        }
+    }
+    rows.removeDuplicates();
+    // As for one row: the question says how many of them a profile ticks (B10.4.2).
+    const auto ticked = std::count_if(rows.cbegin(), rows.cend(),
                                       [this](const QString& key) { return m_draft.setup().profilesUsing(key) > 0; });
-    QString text = tr("Delete the %1 chosen services?").arg(keys.size());
+    const bool onlyServices = groups.isEmpty() && std::none_of(rows.cbegin(), rows.cend(), [](const QString& key) {
+        return key.startsWith(QLatin1Char('#'));
+    });
+    QString text = onlyServices ? tr("Delete the %1 chosen services?").arg(rows.size())
+                   : groups.isEmpty()
+                       ? tr("Delete the %1 chosen rows?").arg(rows.size())
+                       : tr("Delete the %1 chosen rows and %2 groups?").arg(rows.size()).arg(groups.size());
     if (ticked > 0) {
         text += QLatin1Char(' ') + (ticked == 1 ? tr("1 of them is ticked in a profile.")
                                                 : tr("%1 of them are ticked in profiles.").arg(ticked));
     }
-    if (QMessageBox::question(m_parent, tr("Delete services"), text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+    if (QMessageBox::question(m_parent, onlyServices ? tr("Delete services") : tr("Delete"), text,
+                              QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
         != QMessageBox::Yes) {
         return;
     }
-    ServiceList list = m_draft.services();
-    list.services.removeIf([&keys](const ServiceEntry& each) { return keys.contains(each.key); });
-    m_draft.setServices(list);
+    m_draft.setServices(without(list, rows, groups));
 }
 
 void ServiceActions::moveServices(const QStringList& keys, const QString& group)
@@ -178,6 +249,12 @@ void ServiceActions::moveServices(const QStringList& keys, const QString& group)
     bool moved = false;
     for (ServiceEntry& each : list.services) {
         if (keys.contains(each.key) && each.group != group) {
+            each.group = group;
+            moved = true;
+        }
+    }
+    for (ResourceEntry& each : list.resources) {
+        if (keys.contains(QLatin1Char('#') + each.key) && each.group != group) {
             each.group = group;
             moved = true;
         }
@@ -240,11 +317,15 @@ void ServiceActions::deleteGroup(const QString& key)
     if (group == nullptr) {
         return;
     }
-    const qsizetype count = m_draft.services().servicesIn(key).size();
+    const qsizetype services = m_draft.services().servicesIn(key).size();
+    const qsizetype count = services + m_draft.services().resourcesIn(key).size();
     if (count > 0) {
         QMessageBox::information(m_parent, tr("Delete group"),
-                                 (count == 1 ? tr("The group \"%1\" still holds 1 service.").arg(group->name)
-                                             : tr("The group \"%1\" still holds %2 services.").arg(group->name).arg(count))
+                                 (count == services
+                                      ? (count == 1 ? tr("The group \"%1\" still holds 1 service.").arg(group->name)
+                                                    : tr("The group \"%1\" still holds %2 services.").arg(group->name).arg(count))
+                                      : (count == 1 ? tr("The group \"%1\" still holds 1 row.").arg(group->name)
+                                                    : tr("The group \"%1\" still holds %2 rows.").arg(group->name).arg(count)))
                                      + QLatin1Char(' ') + tr("Move or delete them first."));
         return;
     }
@@ -264,7 +345,10 @@ QString ServiceActions::exportTo(const QString& path, const QStringList& only)
     ServiceList list = m_draft.services();
     if (!only.isEmpty()) {
         list.services.removeIf([&only](const ServiceEntry& each) { return !only.contains(each.key); });
-        list.groups.removeIf([&list](const ServiceGroupEntry& group) { return list.servicesIn(group.key).isEmpty(); });
+        list.resources.removeIf([&only](const ResourceEntry& each) { return !only.contains(QLatin1Char('#') + each.key); });
+        list.groups.removeIf([&list](const ServiceGroupEntry& group) {
+            return list.servicesIn(group.key).isEmpty() && list.resourcesIn(group.key).isEmpty();
+        });
     }
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly)

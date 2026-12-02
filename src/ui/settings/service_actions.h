@@ -21,9 +21,11 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// service_actions.h 1.1.69
+// service_actions.h 1.1.72
 
 // --- Version history ----------------------------------------------------
+// v1.1.72: A Windows resource's row ("#" and its key) is renamed, deleted, moved and exported like a service's;
+//          several rows and groups deleted at once
 // v1.1.69: Import only adds; restoreDefaults; no predefined group, no Restore predefined services
 // v1.0.52: Requirement items written as "B10.3.1, item n"
 // v1.0.49: Several services deleted, moved and exported at once
@@ -51,8 +53,10 @@ public:
     void newService(const QString& group);
     void editService(const QString& key);
     void deleteService(const QString& key);
-    // Several at once: one question for all (B10.3.1, item 10).
-    void deleteServices(const QStringList& keys);
+    // A Windows resource ("#" and its key): its name.
+    void renameResource(const QString& key);
+    // Several at once, the chosen groups with all they hold: one question for all (B10.3.1, item 10).
+    void deleteServices(const QStringList& keys, const QStringList& groups = {});
     // Into the group (empty: no group).
     void moveServices(const QStringList& keys, const QString& group);
     void newGroup();

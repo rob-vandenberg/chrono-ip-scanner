@@ -53,9 +53,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.1.70
+// test_service_settings.cpp 1.1.72
 
 // --- Version history ----------------------------------------------------
+// v1.1.72: The Windows resources' group is one of the list's groups
 // v1.1.70: Space ticks all chosen services when one of them is not
 // v1.1.69: The services of the program's file; Import adds only; Restore Defaults reads the file; no predefined
 //          group, no Restore predefined services, no 1.0.32 file
@@ -188,6 +189,7 @@ private slots:
     void ok_keeps_and_cancel_takes_back();
     void restore_defaults_overwrites_what_the_file_holds_and_keeps_the_rest();
     void delete_stored_data_brings_back_the_programs_files();
+    void every_row_the_windows_resources_too_is_deleted_renamed_moved_and_restored();
 
 private:
     ProfilesSection* section(SettingsWindow& window) const;
@@ -436,7 +438,7 @@ void TestServiceSettings::groups_are_added_and_renamed()
     section(window)->serviceActions()->newGroup();
     QCOMPARE(tree(window)->findItems(QStringLiteral("web"), Qt::MatchFixedString).size(), 1);
     window.accept();
-    QCOMPARE(readServiceList(*m_settings).groups.size(), 12);
+    QCOMPARE(readServiceList(*m_settings).groups.size(), 13);
 }
 
 void TestServiceSettings::export_and_import_adds_only()
@@ -498,14 +500,14 @@ void TestServiceSettings::ok_keeps_and_cancel_takes_back()
         section(window)->serviceActions()->newGroup();
         window.reject();
     }
-    QCOMPARE(readServiceList(*m_settings).groups.size(), 11);
+    QCOMPARE(readServiceList(*m_settings).groups.size(), 12);
     {
         SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
         nameNext(QStringLiteral("Lab"));
         section(window)->serviceActions()->newGroup();
         window.accept();
     }
-    QCOMPARE(readServiceList(*m_settings).groups.size(), 12);
+    QCOMPARE(readServiceList(*m_settings).groups.size(), 13);
 }
 
 void TestServiceSettings::restore_defaults_overwrites_what_the_file_holds_and_keeps_the_rest()
@@ -535,13 +537,13 @@ void TestServiceSettings::delete_stored_data_brings_back_the_programs_files()
 {
     ServiceList list = defaultSetup().services;
     const QString first = list.groups.first().key;
-    const qsizetype outside = list.servicesIn(first).size();
+    const qsizetype outside = list.servicesIn(first).size() + list.resourcesIn(first).size();
     list.groups.removeFirst();
     writeServiceList(*m_settings, list);
     MainWindow main(*m_settings, *m_appearance);
     SettingsWindow* window = main.showSettings();
-    // The services of the group stay, outside any group.
-    QCOMPARE(tree(*window)->topLevelItemCount(), 1 + 10 + outside);
+    // The rows of the group stay, outside any group.
+    QCOMPARE(tree(*window)->topLevelItemCount(), list.groups.size() + outside);
     answerNext(QStringLiteral("Yes"));
     for (QPushButton* each : window->section(settings_sections::misc)->findChildren<QPushButton*>()) {
         if (each->text() == QStringLiteral("Delete stored data")) {
@@ -917,6 +919,46 @@ void TestServiceSettings::the_layout_lines_up_and_the_closed_pane_opens_from_its
     QVERIFY(!ink.isEmpty());
     QVERIFY(std::abs(ink.center().x() - dots.rect().center().x()) <= 1);
     QVERIFY(std::abs(ink.center().y() - dots.rect().center().y()) <= 1);
+}
+
+void TestServiceSettings::every_row_the_windows_resources_too_is_deleted_renamed_moved_and_restored()
+{
+    // The owner, 2 December 2026: Ctrl+A and Delete take every row away, the Windows resources too.
+    {
+        SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+        window.showSection(settings_sections::profiles);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QTreeWidget* view = tree(window);
+        view->setFocus();
+        QTest::keyClick(view, Qt::Key_A, Qt::ControlModifier);
+        answerNext(QStringLiteral("Yes"));
+        QTest::keyClick(view, Qt::Key_Delete);
+        QCOMPARE(view->topLevelItemCount(), 0);
+        window.accept();
+    }
+    ServiceList kept = readServiceList(*m_settings);
+    QVERIFY(kept.services.isEmpty() && kept.resources.isEmpty() && kept.groups.isEmpty());
+    QVERIFY(!chosenProfile(*m_settings).shares);
+    // Restore Defaults brings them back, ticked as the program's file ticks them.
+    {
+        SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+        section(window)->showDefaults();
+        window.accept();
+    }
+    QCOMPARE(readServiceList(*m_settings).resources.size(), 4);
+    QVERIFY(chosenProfile(*m_settings).shares && chosenProfile(*m_settings).netbiosGroup);
+    // Renamed and moved like any row.
+    {
+        SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+        nameNext(QStringLiteral("Shares"));
+        section(window)->serviceActions()->renameResource(QStringLiteral("#shares"));
+        section(window)->serviceActions()->moveServices({QStringLiteral("#shares")}, QStringLiteral("web"));
+        window.accept();
+    }
+    kept = readServiceList(*m_settings);
+    QCOMPARE(kept.resource(QStringLiteral("shares"))->name, QStringLiteral("Shares"));
+    QCOMPARE(kept.resource(QStringLiteral("shares"))->group, QStringLiteral("web"));
 }
 
 QTEST_MAIN(TestServiceSettings)

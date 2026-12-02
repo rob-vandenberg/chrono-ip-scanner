@@ -24,9 +24,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_service_list.cpp 1.1.69
+// test_service_list.cpp 1.1.72
 
 // --- Version history ----------------------------------------------------
+// v1.1.72: The Windows resources are in the program's file, in a group of their own
 // v1.1.69: The services of the program's file; Import adds only, Restore Defaults overwrites; no catalogue, nothing of
 //          older versions
 // v1.0.33: Initial release
@@ -56,7 +57,13 @@ private slots:
         const std::optional<ScanSetupFile> file = defaultServices();
         QVERIFY(file.has_value());
         const ServiceList& list = file->services;
-        QCOMPARE(list.groups.size(), 11);
+        // Eleven groups of services and the Windows resources' own.
+        QCOMPARE(list.groups.size(), 12);
+        QCOMPARE(list.resourcesIn(resourcesGroupKey).size(), 4);
+        // Imported into an empty list, the file's two HTTP and two HTTPS all come in.
+        const ServiceList imported = addServiceList({}, list);
+        QCOMPARE(imported.services.size(), 57);
+        QCOMPARE(imported.resources.size(), 4);
         QCOMPARE(list.services.size(), 57);
         QCOMPARE(list.sortedGroups().first().name, QStringLiteral("Control Panels"));
         QCOMPARE(namesIn(list, QStringLiteral("remote-access")), QStringList({"RDP", "SSH", "Telnet", "VNC"}));

@@ -500,6 +500,10 @@
     "format": 3,
     "groups": [
         {
+            "key": "windows-resources",
+            "name": "Windows resources"
+        },
+        {
             "key": "web",
             "name": "Web"
         },
@@ -723,6 +727,28 @@
         }
     ],
     "program": "Chrono IP Scanner",
+    "resources": [
+        {
+            "group": "windows-resources",
+            "key": "shares",
+            "name": "Shared folders and printers"
+        },
+        {
+            "group": "windows-resources",
+            "key": "netbios-group",
+            "name": "NetBIOS group"
+        },
+        {
+            "group": "windows-resources",
+            "key": "user",
+            "name": "Active user name"
+        },
+        {
+            "group": "windows-resources",
+            "key": "date",
+            "name": "Date, time, time zone"
+        }
+    ],
     "services": [
         {
             "group": "web",

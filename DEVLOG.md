@@ -536,3 +536,14 @@ Bug: after deleting every service and importing services.json, All services tick
 deleting took the services out of every profile, and Import skipped a profile that was already there.
 addNewProfiles now adds the file's ticks a profile of the same key or name lacks, and takes none off. Test:
 test_scan_profiles. REQUIREMENTS.md B10.4. No reviewers (the owner).
+
+## 2 December 2026: The Windows resources rows act like every row (1.1.72)
+
+Changelist AH. Ctrl+A and Delete left the four Windows resources rows: they were drawn from code, not kept in the
+list. ServiceList now keeps them (ResourceEntry: key, name, group; "resources" in the settings file and in
+data/services.json, in the group windows-resources, shown first); a list kept before still shows the four.
+Deleted, renamed (Edit, double-click), moved, dragged, exported, imported and restored like any row; several groups
+deleted with their rows; a deleted one is ticked by no profile and not scanned; they sort like any row. Found while
+checking the owner's steps on a copy of his settings: Import into an empty list left out HTTP 8080 and HTTPS 8443
+(matched by name to the HTTP just added from the same file); a name now matches only what was there before. Tests:
+test_service_list, test_service_settings (Ctrl+A, Delete, Restore Defaults, rename, move), test_profile_settings.
