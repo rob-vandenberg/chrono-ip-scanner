@@ -313,3 +313,11 @@ field ends, with as much room below them. Closed, the pane is hidden with its ha
 field's edge; a strip right of the list opens it by dragging, a tab with a small triangle by a click
 (pane_splitter.cpp). Open, the handle is 8 pixels to the mouse and drawn as a grey band with dots. The three dots'
 menu opens to the left, inside the window. Tests: test_service_settings, test_settings_window, test_profile_settings.
+
+## 2 December 2026: the three dots and the pane handle (1.0.54)
+
+The three-dot button is as large as (i) beside it, square. It is Qt's own menu button again: opening the menu by a
+click of my own left the button looking hovered after the menu closed (the button never heard the mouse leave while
+the menu held it); the menu now moves itself as it appears, its right edge on the button's, inside the window. The
+open pane's handle shows only five dots, no grey band; it stays 8 pixels wide to the mouse. Tests:
+test_service_settings, test_profile_settings, test_settings_window.

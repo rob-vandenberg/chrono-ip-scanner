@@ -26,9 +26,10 @@
 #include <QSplitterHandle>
 
 // --- Version ------------------------------------------------------------
-// pane_splitter.cpp 1.0.53
+// pane_splitter.cpp 1.0.54
 
 // --- Version history ----------------------------------------------------
+// v1.0.54: The handle: five dots, no band
 // v1.0.53: Initial release
 
 namespace chrono_ip_scanner {
@@ -53,15 +54,13 @@ protected:
     {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        // Narrow to the eye, the whole width to the mouse.
-        const int band = std::max(2, scaledSize(3));
-        const QRect strip((width() - band) / 2, 0, band, height());
-        painter.fillRect(strip, bandColour(palette()));
+        // Only five dots in the middle, on the window's own background; the whole width to the mouse (the owner,
+        // 2 December 2026: no band).
         const qreal dot = std::max(1.5, scaledSize(2) / 1.2);
         const qreal gap = dot * 2.5;
         painter.setPen(Qt::NoPen);
         painter.setBrush(palette().color(QPalette::PlaceholderText));
-        for (int at = -1; at <= 1; ++at) {
+        for (int at = -2; at <= 2; ++at) {
             painter.drawEllipse(QPointF(width() / 2.0, height() / 2.0 + at * gap), dot / 2, dot / 2);
         }
     }

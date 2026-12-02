@@ -65,9 +65,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.0.53
+// section_profiles.cpp 1.0.54
 
 // --- Version history ----------------------------------------------------
+// v1.0.54: The three dots as large as (i); Qt's own menu button again, its menu moved inside the window
 // v1.0.53: Layout: the top row on the sidebar's top, the list to the Search field's edge, the closed pane's strip
 //          and tab, the three dots' menu inside the window
 // v1.0.52: Requirement items written as "B10.3.1, item n"
@@ -424,15 +425,14 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     moreMenu->addAction(tr("Import services..."), m_actions, &ServiceActions::importServices);
     moreMenu->addSeparator();
     moreMenu->addAction(tr("Restore predefined services..."), m_actions, &ServiceActions::restorePredefined);
-    // The menu opens to the left of the button's right edge, so it stays inside the window (the owner).
+    // Qt's own menu button, which also takes the hover look away when the menu closes; the menu moves itself as it
+    // appears, its right edge on the button's right edge, so it stays inside the window (the owner).
     m_moreMenu = moreMenu;
-    connect(m_more, &QToolButton::clicked, this, [this] {
-        const QSize size = m_moreMenu->sizeHint();
-        m_moreMenu->exec(m_more->mapToGlobal(QPoint(m_more->width() - size.width(), m_more->height())));
-    });
+    m_more->setMenu(moreMenu);
+    m_more->setPopupMode(QToolButton::InstantPopup);
+    m_more->setStyleSheet(QStringLiteral("QToolButton::menu-indicator { image: none; }"));
     m_more->setAutoRaise(true);
     m_more->setText(QString(QChar(0x22EE))); // ⋮
-    showMoreLarge();
     m_more->setToolTip(tr("More"));
     auto* top = new QHBoxLayout;
     top->addWidget(m_profileButton);
@@ -446,6 +446,7 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     m_info->setChecked(m_settings.value(detailsOpenKey, false).toBool());
     top->addWidget(m_info);
     top->addWidget(m_more);
+    showMoreLarge();
     rows()->addLayout(top);
     // Columns under headers, as a mail program's list (the owner, 1 December 2026).
     auto* header = new ProfileHeader(m_tree);
@@ -613,14 +614,17 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
 
 void ProfilesSection::showMoreLarge()
 {
-    // The three dots large and bold, so they are seen alone in their corner (the owner's mockup); as wide as the
-    // list's scroll bar, right above it, and no taller than the dropdown, so the top row stays on the sidebar's top.
+    // The three dots large and bold, so they are seen alone in their corner (the owner's mockup); the button exactly
+    // as large as (i) beside it, square (the owner, 2 December 2026), and no taller than the dropdown, so the top
+    // row stays on the sidebar's top.
     QFont large = font();
     large.setPointSizeF(large.pointSizeF() * 1.6);
     large.setBold(true);
     m_more->setFont(large);
-    m_more->setFixedSize(style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, m_tree) + 2 * m_tree->frameWidth(),
-                         m_choice->sizeHint().height());
+    const QSize info = m_info->sizeHint();
+    const int side = std::min(std::max(info.width(), info.height()), m_choice->sizeHint().height());
+    m_info->setFixedSize(side, side);
+    m_more->setFixedSize(side, side);
 }
 
 void ProfilesSection::askNewProfile()
@@ -723,6 +727,8 @@ void ProfilesSection::connectList()
         m_tickChanged = false;
     });
     m_tree->viewport()->installEventFilter(this);
+    // The three dots' menu moves itself inside the window as it appears.
+    m_moreMenu->installEventFilter(this);
     m_tree->installEventFilter(this);
     connect(m_draft.get(), &ScanSetupDraft::servicesChanged, this, &ProfilesSection::buildTree);
     connect(m_draft.get(), &ScanSetupDraft::profilesChanged, this, [this] { fillChoice(shownProfile()); });
@@ -730,6 +736,10 @@ void ProfilesSection::connectList()
 
 bool ProfilesSection::eventFilter(QObject* watched, QEvent* event)
 {
+    if (watched == m_moreMenu && event->type() == QEvent::Show) {
+        const QPoint corner = m_more->mapToGlobal(QPoint(m_more->width(), 0));
+        m_moreMenu->move(corner.x() - m_moreMenu->width(), m_moreMenu->y());
+    }
     // The pane open or closed as it was left, once the list has its width.
     if (watched == m_split && event->type() == QEvent::Resize && !m_paneShown && m_split->width() > 0) {
         m_paneShown = true;

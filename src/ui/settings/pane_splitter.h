@@ -29,7 +29,7 @@
 namespace chrono_ip_scanner {
 
 // The list and the info pane of Settings > Profiles, Services (REQUIREMENTS.md, B10.3.1, item 13): a handle 8 pixels
-// wide to the mouse, drawn as a narrow grey band with dots in its middle (the owner, 2 December 2026).
+// wide to the mouse, drawn as five dots in its middle (the owner, 2 December 2026).
 class PaneSplitter : public QSplitter
 {
     Q_OBJECT

@@ -51,9 +51,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.0.53
+// test_service_settings.cpp 1.0.54
 
 // --- Version history ----------------------------------------------------
+// v1.0.54: The three dots as large as (i)
 // v1.0.53: The layout lines up; the closed pane's strip and tab; the three dots' menu inside the window
 // v1.0.50: Search in port ranges; the info pane
 // v1.0.49: Several rows, Move to group, Export of a choice, the dragged picture, keys
@@ -875,6 +876,16 @@ void TestServiceSettings::the_layout_lines_up_and_the_closed_pane_opens_from_its
     }
     QVERIFY(!menu.isNull());
     QVERIFY(menu.right() <= window.geometry().right());
+    // The three dots as large as (i), square; not shown hovered once the menu is closed.
+    QToolButton* info = nullptr;
+    QToolButton* more = nullptr;
+    for (QToolButton* each : profiles->findChildren<QToolButton*>()) {
+        info = each->toolTip() == QStringLiteral("Details") ? each : info;
+        more = each->toolTip() == QStringLiteral("More") ? each : more;
+    }
+    QCOMPARE(more->size(), info->size());
+    QCOMPARE(more->width(), more->height());
+    QVERIFY(!more->underMouse());
 }
 
 QTEST_MAIN(TestServiceSettings)
