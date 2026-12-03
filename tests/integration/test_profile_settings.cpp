@@ -47,9 +47,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_profile_settings.cpp 1.1.72
+// test_profile_settings.cpp 1.2.82
 
 // --- Version history ----------------------------------------------------
+// v1.2.82: New starts with nothing ticked
 // v1.1.72: The Windows resources rows deleted, renamed, moved, restored and sorted like any row
 // v1.1.70: A click on a group only chooses it; Space ticks all or none; Select and Deselect; the Windows resources
 //          as any group; All services ticks the Windows resources
@@ -187,7 +188,7 @@ private slots:
     void default_shows_the_reference_programs_ticks();
     void the_profiles_are_default_then_the_others_by_name_then_all_services();
     void a_tick_counts_after_ok_and_cancel_takes_it_back();
-    void new_copies_the_shown_profile_and_names_are_checked();
+    void new_starts_with_nothing_ticked_and_names_are_checked();
     void only_default_cannot_be_renamed_or_deleted();
     void all_services_starts_with_every_service_and_changes_like_any_profile();
     void a_profile_is_deleted_after_asking();
@@ -291,15 +292,24 @@ void TestProfileSettings::a_tick_counts_after_ok_and_cancel_takes_it_back()
     QVERIFY(email.user);
 }
 
-void TestProfileSettings::new_copies_the_shown_profile_and_names_are_checked()
+void TestProfileSettings::new_starts_with_nothing_ticked_and_names_are_checked()
 {
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
     section(window)->showProfile(QStringLiteral("web"));
+    // The profile on show ticks services and a Windows resource; the new one ticks nothing (the owner, Q97).
+    QTreeWidgetItem* shares = tree(window)->findItems(QStringLiteral("*"), Qt::MatchWildcard | Qt::MatchRecursive).first();
+    for (QTreeWidgetItem* item : tree(window)->findItems(QStringLiteral("*"), Qt::MatchWildcard | Qt::MatchRecursive)) {
+        if (item->childCount() == 0 && item->data(0, Qt::UserRole).toString() == QStringLiteral("#shares")) {
+            shares = item;
+        }
+    }
+    shares->setCheckState(0, Qt::Checked);
+    QVERIFY(ticked(tree(window)).size() > 1);
     QVERIFY(!section(window)->addProfile(QString()).isEmpty());
     QVERIFY(!section(window)->addProfile(QStringLiteral("default")).isEmpty());
     QCOMPARE(section(window)->addProfile(QStringLiteral("Web and mail")), QString());
     QCOMPARE(section(window)->findChild<QComboBox*>()->currentText(), QStringLiteral("Web and mail"));
-    QCOMPARE(ticked(tree(window)), QStringList({"HTTP (80)", "HTTP (8080)", "HTTPS (443)", "HTTPS (8443)"}));
+    QCOMPARE(ticked(tree(window)), QStringList());
     QVERIFY(!section(window)->renameProfile(QStringLiteral("Email")).isEmpty());
     QCOMPARE(section(window)->renameProfile(QStringLiteral("Websites")), QString());
     window.accept();
@@ -309,6 +319,12 @@ void TestProfileSettings::new_copies_the_shown_profile_and_names_are_checked()
     }
     QVERIFY(names.contains(QStringLiteral("Websites")));
     QVERIFY(names.contains(QStringLiteral("Web")));
+    for (const ScanProfile& profile : readScanSetup(*m_settings).profiles) {
+        if (profile.name == QLatin1String("Websites")) {
+            QVERIFY(profile.services.isEmpty());
+            QVERIFY(!profile.shares && !profile.netbiosGroup && !profile.user && !profile.date);
+        }
+    }
 }
 
 void TestProfileSettings::only_default_cannot_be_renamed_or_deleted()

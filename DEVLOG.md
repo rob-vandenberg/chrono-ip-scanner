@@ -616,3 +616,9 @@ without it and the new row took the spare room below the frame. buildSteps now s
 fitClosedHeight changes the open window's height by what a step added or taken away changed, never past the screen's
 free area; [×] first gives back what the screen held back. Three reviewer rounds: a width drag no longer changes the
 height, and the held-back height is given back. Test: test_service_settings.
+
+## 3 December 2026: New profile starts empty (1.2.82)
+
+Changelist AR with Q97. Profile > New made a copy of the profile on show, as REQUIREMENTS.md said since 1.0.37; the
+owner never asked for that. addProfile now starts from a profile with nothing ticked, and B-line 436 says so. Test:
+test_profile_settings (new_starts_with_nothing_ticked_and_names_are_checked).

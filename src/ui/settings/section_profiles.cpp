@@ -69,9 +69,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.2.73
+// section_profiles.cpp 1.2.82
 
 // --- Version history ----------------------------------------------------
+// v1.2.82: New starts with nothing ticked (the owner, Q97)
 // v1.2.73: Service type shows the type only: a fingerprint is a service with a conversation (D-016)
 // v1.1.72: The Windows resources are rows of the list's own groups: deleted, edited (renamed), moved, dragged,
 //          exported, sorted and opened like any row; several groups deleted with their rows
@@ -1648,10 +1649,8 @@ QString ProfilesSection::addProfile(const QString& name)
     if (const QString why = nameProblem(name, {}); !why.isEmpty()) {
         return why;
     }
-    const ScanProfile* shown = m_draft->setup().profile(shownProfile());
-    ScanProfile profile = shown != nullptr ? *shown : defaultProfile();
-    profile.key = newServiceKey();
-    profile.name = name.trimmed();
+    // Nothing ticked: no services and no Windows resources (the owner, Q97, 3 December 2026).
+    const ScanProfile profile{.key = newServiceKey(), .name = name.trimmed()};
     QList<ScanProfile> profiles = m_draft->profiles();
     profiles.append(profile);
     m_draft->setProfiles(profiles);
