@@ -58,3 +58,4 @@ says; the release script runs at the end, when the owner says.
 | AS | 1.2.83 | The conversation scrolls from 9 steps; the Conversation column with the owner's chat icon (Q98) | **done** |
 | AT | 1.2.84 | [+] grows a window without spare room by one row, not two | **done** |
 | AU | 1.2.85 | The empty "Choose…" step; the conversation's message below the frame, shown while no step is ACCEPT or REJECT | **done** |
+| AV | 1.2.86 | Settings > Profiles, Services opens with the profile last shown there | **done** |

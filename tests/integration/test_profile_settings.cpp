@@ -47,9 +47,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_profile_settings.cpp 1.2.83
+// test_profile_settings.cpp 1.2.86
 
 // --- Version history ----------------------------------------------------
+// v1.2.86: The section opens with the profile last shown there
 // v1.2.83: The Conversation column; the four other columns share the rest of the list
 // v1.2.82: New starts with nothing ticked
 // v1.1.72: The Windows resources rows deleted, renamed, moved, restored and sorted like any row
@@ -208,6 +209,7 @@ private slots:
     void the_columns_keep_their_shares_through_a_narrow_window_and_a_drag_is_remembered();
     void the_columns_start_at_the_owners_shares();
     void the_conversation_column_shows_an_active_conversation_and_sorts_them_first();
+    void the_section_opens_with_the_profile_last_shown_there();
     void a_double_click_on_a_service_opens_its_window();
     void a_click_selects_the_whole_row();
     void the_grey_of_the_groups_follows_a_theme_switch();
@@ -781,6 +783,25 @@ void TestProfileSettings::the_columns_start_at_the_owners_shares()
     for (int column = 0; column < 3; ++column) {
         QVERIFY(std::abs(view->columnWidth(column) - shares[column] * room) <= 1.0);
     }
+}
+
+void TestProfileSettings::the_section_opens_with_the_profile_last_shown_there()
+{
+    // The owner, 3 December 2026: the profile last shown here, also after Cancel; when it is gone, the main window's.
+    {
+        SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+        section(window)->showProfile(QStringLiteral("web"));
+        window.reject();
+    }
+    {
+        SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+        QCOMPARE(section(window)->findChild<QComboBox*>()->currentData().toString(), QStringLiteral("web"));
+        window.reject();
+    }
+    m_settings->setValue(QStringLiteral("profiles/shown"), QStringLiteral("gone"));
+    setChosenProfileKey(*m_settings, allServicesProfileKey);
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    QCOMPARE(section(window)->findChild<QComboBox*>()->currentData().toString(), allServicesProfileKey);
 }
 
 void TestProfileSettings::the_conversation_column_shows_an_active_conversation_and_sorts_them_first()

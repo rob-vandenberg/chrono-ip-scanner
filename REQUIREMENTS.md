@@ -436,6 +436,8 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
    1. Above the list the profile: a button "Profile:" with a menu New... (a profile with nothing ticked, under a
       new name; the owner, 3 December 2026), Rename... and Delete (after a question), in front of the Profile
       dropdown, 200 pixels wide at 100% (the owner, 2 December 2026; in the order of B5.7);
+      the section opens with the profile last shown there, whether Settings closed with OK or Cancel; when that one
+      is gone, with the main window's (the owner, 3 December 2026);
       in the upper right corner the (i) of 13. below and three dots, as large as each other, round: under the mouse a
       round backdrop a shade off the background (darker on light, lighter on dark), the "i" and the dots in its
       middle; while the pane is open an outline of a circle round the (i). The three dots hold Save profile...,

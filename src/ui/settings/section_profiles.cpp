@@ -69,9 +69,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.2.85
+// section_profiles.cpp 1.2.86
 
 // --- Version history ----------------------------------------------------
+// v1.2.86: Opens with the profile last shown here (the owner, 3 December 2026)
 // v1.2.85: holdsConversation from the service itself
 // v1.2.83: The Conversation column: the chat icon on a service whose conversation the scan holds (the owner, Q98)
 // v1.2.82: New starts with nothing ticked (the owner, Q97)
@@ -305,6 +306,7 @@ const QString closedGroupsKey = QStringLiteral("profiles/closed-groups");
 const QString hideUnusedKey = QStringLiteral("profiles/hide-unused");
 const QString detailsOpenKey = QStringLiteral("profiles/details-open");
 const QString detailsWidthKey = QStringLiteral("profiles/details-width"); // in lines of text, so it scales
+const QString shownProfileKey = QStringLiteral("profiles/shown"); // the profile last shown here, OK or Cancel
 
 } // namespace
 
@@ -754,7 +756,9 @@ void ProfilesSection::load()
     m_message->clear();
     m_message->hide();
     m_draft->load();
-    fillChoice(chosenProfileKey(m_settings));
+    // The profile last shown here; when it is gone, the main window's (the owner, 3 December 2026).
+    const QString shown = m_settings.value(shownProfileKey).toString();
+    fillChoice(m_draft->setup().profile(shown) != nullptr ? shown : chosenProfileKey(m_settings));
     // The stored shares again: after Delete stored data there are none, and the columns fit their values anew.
     readShares();
     m_columnsFitted = false;
@@ -806,6 +810,8 @@ void ProfilesSection::showProfile(const QString& key)
     if (at >= 0) {
         m_choice->setCurrentIndex(at);
     }
+    // Kept at once, like the open groups: whether Settings closes with OK or Cancel.
+    m_settings.setValue(shownProfileKey, shownProfile());
     buildTree();
 }
 

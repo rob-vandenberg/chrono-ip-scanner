@@ -647,3 +647,9 @@ gone, and [×] on the last step gives the empty step back. stepsProblem (fingerp
 service window shows its line below the frame while the Fingerprint checkbox is ticked on TCP, in a label laid over
 the window (it takes no room), and OK waits for it (isRight). fitClosedHeight invalidates every inner layout first:
 a hidden wrapped message no longer leaves room above OK. Tests: test_service_settings, test_fingerprint.
+
+## 3 December 2026: The profiles section remembers its profile (1.2.86)
+
+Changelist AV. showProfile keeps the profile shown under "profiles/shown" at once (OK or Cancel); load() opens with
+it while it exists, else with the main window's chosen profile. Test: test_profile_settings
+(the_section_opens_with_the_profile_last_shown_there).
