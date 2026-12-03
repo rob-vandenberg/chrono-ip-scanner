@@ -69,9 +69,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.2.86
+// section_profiles.cpp 1.2.88
 
 // --- Version history ----------------------------------------------------
+// v1.2.88: "Profile:" as text, with New, Rename and Delete as icon buttons after the dropdown (the owner's mockup)
 // v1.2.86: Opens with the profile last shown here (the owner, 3 December 2026)
 // v1.2.85: holdsConversation from the service itself
 // v1.2.83: The Conversation column: the chat icon on a service whose conversation the scan holds (the owner, Q98)
@@ -314,7 +315,9 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     : m_draft(ScanSetupDraft::shared(context.settings))
     , m_settings(context.settings)
     , m_choice(new QComboBox)
-    , m_profileButton(new QPushButton(tr("Profile:")))
+    , m_newProfile(new QToolButton)
+    , m_renameProfile(new QToolButton)
+    , m_deleteProfile(new QToolButton)
     , m_more(new RoundButton)
     , m_search(new QLineEdit)
     , m_newButton(new QPushButton(tr("New")))
@@ -327,13 +330,18 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
 {
     const QStringList closed = m_settings.value(closedGroupsKey).toStringList();
     m_closedGroups = QSet<QString>(closed.cbegin(), closed.cend());
-    // Above the grid the profile, below it the services (the owner, 2 December 2026): the button with the profile's
-    // actions in front of a short dropdown, the three dots alone in the upper right corner.
-    auto* profileMenu = new QMenu(m_profileButton);
-    profileMenu->addAction(tr("New..."), this, &ProfilesSection::askNewProfile);
-    m_renameProfile = profileMenu->addAction(tr("Rename..."), this, &ProfilesSection::askRenameProfile);
-    m_deleteProfile = profileMenu->addAction(tr("Delete"), this, &ProfilesSection::deleteProfile);
-    m_profileButton->setMenu(profileMenu);
+    // Above the grid the profile, below it the services (the owner, 2 December 2026): "Profile:", a short dropdown
+    // and the profile's New, Rename and Delete as square icon buttons (the owner's mockup, 3 December 2026), the
+    // three dots alone in the upper right corner.
+    m_newProfile->setToolTip(tr("New profile..."));
+    m_renameProfile->setToolTip(tr("Rename profile..."));
+    m_deleteProfile->setToolTip(tr("Delete profile"));
+    m_newProfile->setObjectName(QStringLiteral("new-profile"));
+    m_renameProfile->setObjectName(QStringLiteral("rename-profile"));
+    m_deleteProfile->setObjectName(QStringLiteral("delete-profile"));
+    connect(m_newProfile, &QToolButton::clicked, this, &ProfilesSection::askNewProfile);
+    connect(m_renameProfile, &QToolButton::clicked, this, &ProfilesSection::askRenameProfile);
+    connect(m_deleteProfile, &QToolButton::clicked, this, &ProfilesSection::deleteProfile);
     m_choice->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     auto* moreMenu = new QMenu(m_more);
     moreMenu->addAction(tr("Save profile..."), this, &ProfilesSection::askSaveProfile);
@@ -354,8 +362,23 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     m_more->setText(QString(QChar(0x22EE))); // ⋮
     m_more->setToolTip(tr("More"));
     auto* top = new QHBoxLayout;
-    top->addWidget(m_profileButton);
-    top->addWidget(m_choice);
+    top->addWidget(new QLabel(tr("Profile:")));
+    // The dropdown and its three buttons 6 pixels apart (the spacing standard), the buttons square and as high as
+    // the dropdown at every scale.
+    auto* choiceRow = new QHBoxLayout;
+    choiceRow->addWidget(m_choice);
+    for (QToolButton* button : {m_newProfile, m_renameProfile, m_deleteProfile}) {
+        choiceRow->addWidget(button);
+    }
+    whenScaled(this, [this, choiceRow] {
+        choiceRow->setSpacing(scaledSize(6));
+        const int side = m_choice->sizeHint().height();
+        for (QToolButton* button : {m_newProfile, m_renameProfile, m_deleteProfile}) {
+            button->setFixedSize(side, side);
+            button->setIconSize(QSize(scaledSize(16), scaledSize(16)));
+        }
+    });
+    top->addLayout(choiceRow);
     top->addStretch(1);
     // The info pane right of the list (the owner, 2 December 2026): closed the first time, then as it was left.
     m_info = new RoundButton;
@@ -1110,6 +1133,9 @@ void ProfilesSection::shadeGroups()
 void ProfilesSection::showIcons()
 {
     m_toggle->setIcon(toolbarIcon(QStringLiteral("expand-collapse")));
+    m_newProfile->setIcon(toolbarIcon(QStringLiteral("profile-new")));
+    m_renameProfile->setIcon(toolbarIcon(QStringLiteral("profile-rename")));
+    m_deleteProfile->setIcon(toolbarIcon(QStringLiteral("profile-delete")));
     m_info->setIcon(toolbarIcon(QStringLiteral("about")));
     m_hideUnused->setIcon(toolbarIcon(QStringLiteral("eye")));
     m_tree->headerItem()->setIcon(conversationColumn, toolbarIcon(QStringLiteral("chat")));

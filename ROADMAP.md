@@ -60,3 +60,4 @@ says; the release script runs at the end, when the owner says.
 | AU | 1.2.85 | The empty "Choose…" step; the conversation's message below the frame, shown while no step is ACCEPT or REJECT | **done** |
 | AV | 1.2.86 | Settings > Profiles, Services opens with the profile last shown there | **done** |
 | AW | 1.2.87 | `--dark` and `--light` choose the theme of a run; Apply in Settings, in the desktop's order | **done** |
+| AX | 1.2.88 | "Profile:" as text; New, Rename and Delete as icon buttons after the dropdown | **done** |

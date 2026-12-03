@@ -47,9 +47,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_profile_settings.cpp 1.2.86
+// test_profile_settings.cpp 1.2.88
 
 // --- Version history ----------------------------------------------------
+// v1.2.88: New, Rename and Delete are icon buttons after the dropdown
 // v1.2.86: The section opens with the profile last shown there
 // v1.2.83: The Conversation column; the four other columns share the rest of the list
 // v1.2.82: New starts with nothing ticked
@@ -87,6 +88,24 @@ void answerNext(const QString& button)
                     choice->click();
                     return;
                 }
+            }
+        }
+    });
+    timer->start(10);
+}
+
+// Types the name into the next name window and presses its OK.
+void nameNext(const QString& name)
+{
+    auto* timer = new QTimer;
+    QObject::connect(timer, &QTimer::timeout, timer, [timer, name] {
+        for (QWidget* each : QApplication::topLevelWidgets()) {
+            if (auto* dialog = qobject_cast<NameDialog*>(each); dialog != nullptr && dialog->isVisible()) {
+                timer->stop();
+                timer->deleteLater();
+                dialog->findChild<QLineEdit*>()->setText(name);
+                dialog->accept();
+                return;
             }
         }
     });
@@ -192,6 +211,7 @@ private slots:
     void a_tick_counts_after_ok_and_cancel_takes_it_back();
     void new_starts_with_nothing_ticked_and_names_are_checked();
     void only_default_cannot_be_renamed_or_deleted();
+    void the_profile_buttons_create_rename_and_delete_and_grey_on_default();
     void all_services_starts_with_every_service_and_changes_like_any_profile();
     void a_profile_is_deleted_after_asking();
     void restore_defaults_puts_back_default();
@@ -334,16 +354,15 @@ void TestProfileSettings::new_starts_with_nothing_ticked_and_names_are_checked()
 void TestProfileSettings::only_default_cannot_be_renamed_or_deleted()
 {
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-    // The actions of the Profile: button's menu.
+    // The profile's icon buttons after the dropdown, by their tooltips.
     const auto buttonNamed = [&window, this](const QString& text) {
-        for (QPushButton* each : section(window)->findChildren<QPushButton*>()) {
-            for (QAction* action : each->menu() != nullptr ? each->menu()->actions() : QList<QAction*>()) {
-                if (each->text() == QStringLiteral("Profile:") && action->text() == text) {
-                    return action;
-                }
+        const QString tip = text == QLatin1String("Delete") ? QStringLiteral("Delete profile") : QStringLiteral("Rename profile...");
+        for (QToolButton* each : section(window)->findChildren<QToolButton*>()) {
+            if (each->toolTip() == tip) {
+                return each;
             }
         }
-        return static_cast<QAction*>(nullptr);
+        return static_cast<QToolButton*>(nullptr);
     };
     section(window)->showProfile(defaultProfileKey);
     QVERIFY(!buttonNamed(QStringLiteral("Rename..."))->isEnabled());
@@ -354,6 +373,45 @@ void TestProfileSettings::only_default_cannot_be_renamed_or_deleted()
     QVERIFY(buttonNamed(QStringLiteral("Delete"))->isEnabled());
     section(window)->showProfile(QStringLiteral("quick"));
     QVERIFY(buttonNamed(QStringLiteral("Delete"))->isEnabled());
+}
+
+void TestProfileSettings::the_profile_buttons_create_rename_and_delete_and_grey_on_default()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.showSection(settings_sections::profiles);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto* fresh = section(window)->findChild<QToolButton*>(QStringLiteral("new-profile"));
+    auto* rename = section(window)->findChild<QToolButton*>(QStringLiteral("rename-profile"));
+    auto* remove = section(window)->findChild<QToolButton*>(QStringLiteral("delete-profile"));
+    QVERIFY(fresh != nullptr && rename != nullptr && remove != nullptr);
+    QCOMPARE(fresh->toolTip(), QStringLiteral("New profile..."));
+    QCOMPARE(rename->toolTip(), QStringLiteral("Rename profile..."));
+    QCOMPARE(remove->toolTip(), QStringLiteral("Delete profile"));
+    // Square, as high as the dropdown, after it; each with its icon.
+    auto* choice = section(window)->findChild<QComboBox*>();
+    for (QToolButton* each : {fresh, rename, remove}) {
+        QCOMPARE(each->height(), choice->height());
+        QCOMPARE(each->width(), each->height());
+        QVERIFY(!each->icon().isNull());
+    }
+    QVERIFY(fresh->x() > choice->x() + choice->width());
+    // Greyed on Default only.
+    section(window)->showProfile(defaultProfileKey);
+    QVERIFY(fresh->isEnabled() && !rename->isEnabled() && !remove->isEnabled());
+    // New asks for a name and shows the new profile.
+    nameNext(QStringLiteral("Lab"));
+    fresh->click();
+    QCOMPARE(choice->currentText(), QStringLiteral("Lab"));
+    QVERIFY(rename->isEnabled() && remove->isEnabled());
+    // Rename asks for the new name.
+    nameNext(QStringLiteral("Lab two"));
+    rename->click();
+    QCOMPARE(choice->currentText(), QStringLiteral("Lab two"));
+    // Delete asks first.
+    answerNext(QStringLiteral("Yes"));
+    remove->click();
+    QVERIFY(!choices(choice).contains(QStringLiteral("Lab two")));
 }
 
 void TestProfileSettings::all_services_starts_with_every_service_and_changes_like_any_profile()

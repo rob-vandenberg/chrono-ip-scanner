@@ -1,4 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-  <!-- SPDX-License-Identifier: AGPL-3.0-only; Copyright (C) 2026 Rob Vandenberg -->
-  <path d="M2.5 3.5H11.5V10.5H2.5Z" fill="#ffffff" stroke="#4a5562"/><path d="M5 13H9" stroke="#4a5562" stroke-width="2"/><path d="M7 11V17H17M17 17H21.5M17 13V21" stroke="#e08a2e" stroke-width="2" fill="none"/><circle cx="17" cy="17" r="2.5" fill="#e08a2e"/>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24" height="24" viewBox="0 0 24 24">
+  <title>subnet-this.svg</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <rect x="2.5" y="3.5" width="9" height="7" fill="#ffffff" stroke="#4a5562"/>
+    <line x1="5" y1="13" x2="9" y2="13" fill="#000000" stroke="#4a5562" stroke-width="2"/>
+    <path d="M7 11 L7 17 L16 17 M16 17 L20.5 17 M16 13 L16 21" fill="none" stroke="#e08a2e" stroke-width="2"/>
+    <circle cx="16" cy="17" r="2.5" fill="#e08a2e"/>
+  </g>
 </svg>

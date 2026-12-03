@@ -447,9 +447,11 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
 3. **Profiles, Services:** one section for the profiles and the services they tick (the owner, 2 December 2026).
    A profile is a set of ticks under a name: the Windows resources (Shared folders and printers, NetBIOS group,
    Active user name; Date, time, time zone) and the services of B10.4.
-   1. Above the list the profile: a button "Profile:" with a menu New... (a profile with nothing ticked, under a
-      new name; the owner, 3 December 2026), Rename... and Delete (after a question), in front of the Profile
-      dropdown, 200 pixels wide at 100% (the owner, 2 December 2026; in the order of B5.7);
+   1. Above the list the profile: the text "Profile:", the Profile dropdown, 200 pixels wide at 100% (the owner,
+      2 December 2026; in the order of B5.7), and after it three square icon buttons as high as the dropdown, 6
+      pixels apart (the owner's mockup, 3 December 2026): New (a plus; "New profile...": a profile with nothing
+      ticked, under a new name; the owner, 3 December 2026), Rename (a pencil; "Rename profile...") and Delete (a red
+      cross; "Delete profile", after a question); Rename and Delete greyed on Default;
       the section opens with the profile last shown there, whether Settings closed with OK or Cancel; when that one
       is gone, with the main window's (the owner, 3 December 2026);
       in the upper right corner the (i) of 13. below and three dots, as large as each other, round: under the mouse a

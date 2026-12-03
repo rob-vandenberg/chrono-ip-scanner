@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 1.2.83
+# src/ui/CMakeLists.txt 1.2.88
 
 # --- Version history ----------------------------------------------------
+# v1.2.88: The icons of the profile's New, Rename and Delete buttons
 # v1.2.83: The chat icon of the Conversation column
 # v1.2.73: conversation_editor in place of section_fingerprints and fingerprint_window (D-016)
 # v1.1.66: window_spacing, name_dialog, window_place, info_pane
@@ -175,6 +176,9 @@ qt_add_resources(chrono_ip_scanner_ui chrono_ip_scanner_assets
         "${PROJECT_SOURCE_DIR}/art/icons-dark/print-preview.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/print.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/printer.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/profile-delete.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/profile-new.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/profile-rename.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/rdp.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/save.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/scan.svg"
@@ -208,6 +212,9 @@ qt_add_resources(chrono_ip_scanner_ui chrono_ip_scanner_assets
         "${PROJECT_SOURCE_DIR}/art/icons-light/print-preview.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/print.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/printer.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/profile-delete.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/profile-new.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/profile-rename.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/rdp.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/save.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/scan.svg"

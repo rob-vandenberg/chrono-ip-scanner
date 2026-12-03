@@ -662,3 +662,10 @@ order: SettingsWindow::apply does what OK does without closing, renews what Esc 
 applied, which the main window puts in use. Tests: test_program_start
 (the_theme_options_choose_the_theme_at_the_start), test_settings_window
 (apply_saves_like_ok_and_keeps_the_window_open); the layout checks take the rightmost button, whichever it is.
+
+## 3 December 2026: Icon buttons for the profile (1.2.88)
+
+Changelist AX, from the owner's mockup. "Profile:" is a label; New, Rename and Delete are square tool buttons after
+the dropdown, as high as it and 6 pixels apart, with the new icons profile-new, profile-rename and profile-delete
+(grey plus and pencil, red cross) for both themes; Rename and Delete greyed on Default, as the menu items were.
+Tests: test_profile_settings (the_profile_buttons_create_rename_and_delete_and_grey_on_default), test_service_settings.

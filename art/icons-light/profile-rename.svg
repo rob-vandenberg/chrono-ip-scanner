@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24" height="24" viewBox="0 0 24 24">
+  <title>profile-rename.svg</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <g>
+      <polygon points="16.418,2 20.708,5.6 8.491,20.16 3.292,22 4.202,16.56" fill="none" stroke="#4a5562" stroke-width="1.68" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="13.874" y1="5.034" x2="18.163" y2="8.633" fill="none" stroke="#4a5562" stroke-width="1.68" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="4.202" y1="16.56" x2="8.491" y2="20.16" fill="none" stroke="#4a5562" stroke-width="1.68" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>

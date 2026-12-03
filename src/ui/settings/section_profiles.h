@@ -27,9 +27,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.h 1.2.83
+// section_profiles.h 1.2.88
 
 // --- Version history ----------------------------------------------------
+// v1.2.88: "Profile:" as text, with New, Rename and Delete as icon buttons after the dropdown
 // v1.2.83: showConversationIcon: the Conversation column
 // v1.1.72: chosenGroups; chosenServices holds the Windows resources' rows too
 // v1.1.70: tickChosen and tickableChosen; no m_tickChanged
@@ -162,9 +163,9 @@ private:
     std::shared_ptr<ScanSetupDraft> m_draft;
     QSettings& m_settings;
     QComboBox* m_choice;
-    QPushButton* m_profileButton;
-    QAction* m_renameProfile = nullptr;
-    QAction* m_deleteProfile = nullptr;
+    QToolButton* m_newProfile;
+    QToolButton* m_renameProfile;
+    QToolButton* m_deleteProfile;
     QToolButton* m_more;
     QLineEdit* m_search;
     QPushButton* m_newButton;
