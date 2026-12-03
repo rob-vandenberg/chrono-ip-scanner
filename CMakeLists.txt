@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.2.88 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.2.89 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.2.88
+# CMakeLists.txt 1.2.89
 
 # --- Version history ----------------------------------------------------
+# v1.2.89: Scan empties the Results list (changelist AY)
 # v1.2.88: The profile's icon buttons (changelist AX)
 # v1.2.87: --dark and --light; Apply in Settings (changelist AW)
 # v1.2.86: The profiles section opens with the profile last shown there (changelist AV)

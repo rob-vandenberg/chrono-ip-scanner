@@ -669,3 +669,11 @@ Changelist AX, from the owner's mockup. "Profile:" is a label; New, Rename and D
 the dropdown, as high as it and 6 pixels apart, with the new icons profile-new, profile-rename and profile-delete
 (grey plus and pencil, red cross) for both themes; Rename and Delete greyed on Default, as the menu items were.
 Tests: test_profile_settings (the_profile_buttons_create_rename_and_delete_and_grey_on_default), test_service_settings.
+
+## 3 December 2026: Scan empties the Results list (1.2.89)
+
+Changelist AY, from the owner's report that Scan kept the list of the previous scan. startScan passes emptyFirst to
+scanAddresses for the Results list, which clears the model once the scan really starts (after the range check and
+after Scan on the long-scan question) and updates the status bar. The Favorites tab and Rescan keep their list; kept
+names and comments come back on devices that answer. Test: test_scan
+(scan_empties_the_results_list_but_a_wrong_range_does_not).

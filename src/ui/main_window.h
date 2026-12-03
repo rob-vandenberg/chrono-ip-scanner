@@ -23,9 +23,10 @@
 #include <QMainWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 1.0.41
+// main_window.h 1.2.89
 
 // --- Version history ----------------------------------------------------
+// v1.2.89: scanAddresses can empty the list first
 // v1.0.41: The label Profile:
 // v1.0.38: The Profile dropdown
 // v0.0.29: The update: the automatic check, the offer, the close for Restart
@@ -188,7 +189,8 @@ private:
     void keepEdited(const Device& device);
     // The name and comment the person gave this device before, put back after a scan (B7.6).
     void putKept(Device& device) const;
-    void scanAddresses(const QList<quint32>& addresses, DeviceListModel* model);
+    // Scans the addresses into the model; emptyFirst empties it once the scan really starts (B4).
+    void scanAddresses(const QList<quint32>& addresses, DeviceListModel* model, bool emptyFirst = false);
     // The profiles in the Profile dropdown, the chosen one shown (B5.7).
     void fillProfiles();
     void copy(const QString& what);

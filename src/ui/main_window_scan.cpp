@@ -36,9 +36,10 @@
 #include <QTabWidget>
 
 // --- Version ------------------------------------------------------------
-// main_window_scan.cpp 1.1.69
+// main_window_scan.cpp 1.2.89
 
 // --- Version history ----------------------------------------------------
+// v1.2.89: Scan empties the Results list when the scan starts
 // v1.1.69: The open ports of the fingerprints show before their conversations end
 // v1.0.38: The Profile dropdown is greyed while a scan runs; a scan that can take long asks first
 // v1.0.36: What a scan asks comes from the chosen profile
@@ -107,10 +108,11 @@ void MainWindow::startScan()
         addresses = parsed.addresses;
         m_settings.setValue(rangesKey, m_rangeBox->text().trimmed());
     }
-    scanAddresses(addresses, isFavoritesShown() ? m_favoritesModel : m_resultsModel);
+    // Scan of the ranges starts from an empty Results list; the favorites are rescanned in their list (B4, B5.4).
+    scanAddresses(addresses, isFavoritesShown() ? m_favoritesModel : m_resultsModel, !isFavoritesShown());
 }
 
-void MainWindow::scanAddresses(const QList<quint32>& addresses, DeviceListModel* model)
+void MainWindow::scanAddresses(const QList<quint32>& addresses, DeviceListModel* model, bool emptyFirst)
 {
     if (addresses.isEmpty() || isScanning()) {
         return;
@@ -147,6 +149,11 @@ void MainWindow::scanAddresses(const QList<quint32>& addresses, DeviceListModel*
             m_scanned = nullptr;
             return;
         }
+    }
+    if (emptyFirst) {
+        model->clear();
+        showStatus();
+        showListActions();
     }
     showScanning(true);
     m_scanner->start(addresses, options);

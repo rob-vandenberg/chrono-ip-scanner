@@ -305,7 +305,7 @@ The miscellaneous toolbar, from left to right:
 
 | Button | Tooltip | What it does |
 |---|---|---|
-| Scan (large, with its label) | Scan | Scans the ranges in the range box. While a scan runs it becomes Stop, which ends the scan. |
+| Scan (large, with its label) | Scan | Scans the ranges in the range box; the Results list is emptied first. While a scan runs it becomes Stop, which ends the scan. |
 | Pause | Pause | Pauses the running scan; pressed again, the scan goes on. Greyed while no scan runs. |
 | IP | Subnet of this machine will be scanned | Puts the subnet of this computer in the range box. |
 | C | Subnet of class "C" will be scanned | Puts the class C subnet (x.x.x.1-254) of this computer in the range box. |
@@ -328,7 +328,7 @@ The miscellaneous toolbar, from left to right:
    of this computer.
 3. Enter in the range box starts the scan.
 4. On the Favorites tab the range box is greyed and shows "Favorites list will be scanned": Scan then scans the
-   favorites.
+   favorites, and keeps the favorites list.
 5. While a scan runs the range box and the tabs are greyed.
 6. The Search box (with a magnifier icon, grey text "Search") shows only the devices whose text holds what is
    typed, as the person types.
@@ -421,7 +421,8 @@ row does the same. Then, on every service row, Copy address, which puts the addr
 
 1. Save as... saves the list (or the selected devices) as HTML, XML or CSV, each with the services of every device
    (in CSV a last column, Services). The save window offers "Use comma as CSV delimiter".
-2. Scan from file... reads ranges from a text file ("IP Scanner ranges (*.txt)") and scans them.
+2. Scan from file... reads ranges from a text file ("IP Scanner ranges (*.txt)") and scans them; it empties the
+   Results list as Scan does.
 3. Load favorites... reads favorites from an XML file ("Xml files (*.xml)"), files saved by earlier versions
    included.
 4. Print preview... and Print... print the list as a table with the shown columns, each device followed by its

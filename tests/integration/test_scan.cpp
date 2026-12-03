@@ -37,9 +37,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_scan.cpp 1.1.69
+// test_scan.cpp 1.2.89
 
 // --- Version history ----------------------------------------------------
+// v1.2.89: Scan empties the Results list; a wrong range and the favorites keep theirs
 // v1.1.69: Default of the program's file
 // v1.0.41: The label Profile: and All services last in the dropdown
 // v1.0.38: The Profile dropdown; a long scan asks first; the estimate
@@ -102,6 +103,47 @@ private slots:
         // The ranges are kept for the next start.
         QCOMPARE(settings.value(QStringLiteral("scan/ranges")).toString(), QStringLiteral("127.0.0.1"));
         QVERIFY(window.profileBox()->isEnabled());
+    }
+
+    void scan_empties_the_results_list_but_a_wrong_range_does_not()
+    {
+        QTemporaryDir folder;
+        QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
+        settings.setValue(QStringLiteral("performance/high-accuracy"), false);
+        Appearance appearance(settings);
+        MainWindow window(settings, appearance);
+        Device earlier;
+        earlier.address = QHostAddress(QStringLiteral("192.0.2.7"));
+        earlier.status = DeviceStatus::Alive;
+        window.results().putDevice(earlier);
+        // A wrong range warns and leaves the list as it was.
+        window.rangeBox()->setText(QStringLiteral("not a range"));
+        QTimer::singleShot(0, &window, [] {
+            for (QWidget* each : QApplication::topLevelWidgets()) {
+                if (auto* box = qobject_cast<QMessageBox*>(each); box != nullptr && box->isVisible()) {
+                    box->close();
+                }
+            }
+        });
+        window.startScan();
+        QVERIFY(!window.isScanning());
+        QCOMPARE(window.results().devices().size(), 1);
+        // A Scan that starts empties the list: the earlier device is gone at once.
+        window.rangeBox()->setText(QStringLiteral("127.0.0.1"));
+        window.startScan();
+        QVERIFY(window.isScanning());
+        QCOMPARE(window.results().rowOf(earlier.address), -1);
+        QTRY_VERIFY_WITH_TIMEOUT(!window.isScanning(), 5000);
+        QCOMPARE(window.results().devices().size(), 1);
+        QCOMPARE(window.statusText(), QStringLiteral("1 alive, 0 dead, 0 unknown"));
+        // Scan on the Favorites tab rescans the favorites in their list and keeps the Results list.
+        window.addToFavorites({earlier});
+        window.tabs()->setCurrentIndex(1);
+        window.startScan();
+        QTRY_VERIFY_WITH_TIMEOUT(!window.isScanning(), 15000);
+        QCOMPARE(window.favorites().devices().size(), 1);
+        QCOMPARE(window.favorites().devices().first().address, earlier.address);
+        QCOMPARE(window.results().devices().size(), 1);
     }
 
     void the_profile_box_stands_between_the_range_box_and_search_and_is_remembered()
