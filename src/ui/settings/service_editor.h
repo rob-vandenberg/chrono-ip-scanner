@@ -25,9 +25,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// service_editor.h 1.2.80
+// service_editor.h 1.2.81
 
 // --- Version history ----------------------------------------------------
+// v1.2.81: The window grows and shrinks with the steps, its spare room kept
 // v1.2.80: The Fingerprint checkbox in place of the button
 // v1.2.77: showOwnConversation
 // v1.2.76: setBeside
@@ -121,6 +122,10 @@ private:
     QFrame* m_frame;                    // the conversation's frame, right below the button
     ConversationEditor* m_conversation;
     QHBoxLayout* m_top = nullptr; // the fields and what stands beside them
+    int m_openNeeded = 0;         // the height the open window's content needed when last measured; 0 while closed
+    bool m_stepsChanged = false;  // a step was added or taken away: the open window follows by that height
+    int m_heldBack = 0;           // what the screen's bottom kept the open window from growing; given back first
+    int m_heightSet = 0;          // the height the window was given with it; another height: the person chose it
 };
 
 } // namespace chrono_ip_scanner

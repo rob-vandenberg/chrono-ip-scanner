@@ -53,3 +53,4 @@ says; the release script runs at the end, when the owner says.
 | AN | 1.2.78 | The conversation keeps its height; more room goes below it, above OK and Cancel | **done** |
 | AO | 1.2.79 | Service window 640 wide; the fields take the extra width; the Fingerprint button 4 lower | **done** |
 | AP | 1.2.80 | The "Fingerprint" checkbox shows and switches the conversation, in place of the button; [×] greyed on the last step | **done** |
+| AQ | 1.2.81 | [+] makes the service window a row taller and [×] a row shorter, the spare room below the conversation kept | **done** |

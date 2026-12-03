@@ -31,9 +31,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// conversation_editor.cpp 1.2.80
+// conversation_editor.cpp 1.2.81
 
 // --- Version history ----------------------------------------------------
+// v1.2.81: A new step shows at once, so the window measures it
 // v1.2.80: [×] greyed on the last step
 // v1.2.77: A step's fields as high as its buttons
 // v1.2.76: No margins of its own: the frame gives them
@@ -188,6 +189,8 @@ void ConversationEditor::buildSteps(int focusLine)
             field->setFixedHeight(height);
         }
         m_lines->addWidget(line);
+        // Shown now, not later from Qt's queue: the window measures its height with the new step in it.
+        line->show();
         if (at == focusLine) {
             (field != nullptr ? field : command)->setFocus();
         }

@@ -28,6 +28,7 @@
 #include <QHBoxLayout>
 #include <QPushButton>
 #include <QResizeEvent>
+#include <QScreen>
 #include <QGridLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -36,9 +37,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_editor.cpp 1.2.80
+// service_editor.cpp 1.2.81
 
 // --- Version history ----------------------------------------------------
+// v1.2.81: [+] and [×] make the open window a row taller or shorter; the spare room below the frame is kept
 // v1.2.80: The Fingerprint checkbox shows and switches the conversation, in place of the button
 // v1.2.79: 640 wide: the fields take the extra width, the profiles keep theirs; the Fingerprint button 4 lower
 // v1.2.78: The frame keeps its content's height; more room goes below it
@@ -154,6 +156,7 @@ ServiceEditor::ServiceEditor(QWidget* parent)
     });
     connect(m_conversation, &ConversationEditor::changed, this, [this](bool rebuilt) {
         m_service.steps = m_conversation->steps();
+        m_stepsChanged = true;
         showSteps();
         if (rebuilt) {
             orderTabs();
@@ -274,10 +277,40 @@ void ServiceEditor::fitClosedHeight()
     if (m_frame->isHidden()) {
         top->setMinimumHeight(needed);
         top->setMaximumHeight(needed);
+        m_openNeeded = 0;
+        m_heldBack = 0;
     } else {
         top->setMaximumHeight(QWIDGETSIZE_MAX);
         top->setMinimumHeight(needed);
+        // Open, a step added or taken away makes the window that much taller or shorter, so the spare room the person
+        // left below the frame stays (the owner, 3 December 2026); never past the bottom of the screen's free area.
+        // Only a step does that: a width dragged changes the wrapping, not the person's spare room (a reviewer).
+        if (m_stepsChanged && m_openNeeded > 0 && needed != m_openNeeded && top->isVisible()) {
+            // A height the person dragged to since then is theirs: nothing is held back any more.
+            if (top->height() != m_heightSet) {
+                m_heldBack = 0;
+            }
+            int wanted = top->height() + needed - m_openNeeded;
+            if (needed > m_openNeeded) {
+                if (QScreen* screen = top->screen()) {
+                    const int decoration = top->frameGeometry().height() - top->height();
+                    const int room = screen->availableGeometry().bottom() + 1 - top->frameGeometry().top() - decoration;
+                    const int allowed = std::min(wanted, std::max(room, top->height()));
+                    m_heldBack += wanted - allowed;
+                    wanted = allowed;
+                }
+            } else {
+                // Taken away: first what the screen held back, so [+] then [×] gives the height the person had.
+                const int given = std::min(m_heldBack, m_openNeeded - needed);
+                m_heldBack -= given;
+                wanted += given;
+            }
+            m_heightSet = std::max(wanted, needed);
+            top->resize(top->width(), m_heightSet);
+        }
+        m_openNeeded = needed;
     }
+    m_stepsChanged = false;
     if (top->height() < needed || (m_frame->isHidden() && top->height() != needed)) {
         top->resize(top->width(), needed);
     }

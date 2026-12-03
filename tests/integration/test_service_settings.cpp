@@ -54,9 +54,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.2.80
+// test_service_settings.cpp 1.2.81
 
 // --- Version history ----------------------------------------------------
+// v1.2.81: [+] and [×] make the open window a row taller or shorter, its spare room kept
 // v1.2.80: The Fingerprint checkbox; [×] greyed on the last step
 // v1.2.79: A wider window widens the fields, not the profiles
 // v1.2.78: A taller window keeps the frame's height
@@ -1017,6 +1018,20 @@ void TestServiceSettings::a_fingerprint_is_a_service_whose_conversation_opens_be
     QCOMPARE(profiles->height(), fieldsHeight);
     // The frame keeps its content's height; the room goes below it (the owner).
     QCOMPARE(frame->height(), frameHeight);
+    // [+] makes the window a row taller and [×] a row shorter; the spare room below the frame stays (the owner).
+    const int roomy = window.height();
+    const int roomBelow = okOf(&window)->mapTo(&window, QPoint(0, 0)).y() - frame->mapTo(&window, QPoint(0, frame->height())).y();
+    window.findChild<QToolButton*>(QStringLiteral("add-0"))->click();
+    QApplication::processEvents();
+    const int row = frame->height() - frameHeight;
+    QVERIFY(row > 0);
+    QCOMPARE(window.height(), roomy + row);
+    QCOMPARE(okOf(&window)->mapTo(&window, QPoint(0, 0)).y() - frame->mapTo(&window, QPoint(0, frame->height())).y(), roomBelow);
+    window.findChild<QToolButton*>(QStringLiteral("remove-1"))->click();
+    QApplication::processEvents();
+    QCOMPARE(frame->height(), frameHeight);
+    QCOMPARE(window.height(), roomy);
+    QCOMPARE(window.service().steps, exim.steps);
     // A wider window: the fields take the room, the profiles keep their width (the owner).
     const int profilesWidth = profiles->width();
     const int nameWidth = fieldOf(&window, QStringLiteral("name"))->width();

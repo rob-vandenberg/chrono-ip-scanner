@@ -608,3 +608,11 @@ Changelist AP with Q96. ServiceEntry.fingerprintOn ("fingerprint" in files, on w
 the scan. The service window's button became the checkbox "Fingerprint": ticked shows and runs the conversation, not
 ticked folds it away and keeps the steps; greyed on UDP only with its state kept. [×] greyed on the last step. The
 info pane reads "Fingerprint (off)". Tests: test_service_settings, test_service_list, test_fingerprint.
+
+## 3 December 2026: The window grows with the conversation (1.2.81)
+
+Changelist AQ. A step line added to a shown window was shown later from Qt's queue, so the window measured itself
+without it and the new row took the spare room below the frame. buildSteps now shows the line at once, and
+fitClosedHeight changes the open window's height by what a step added or taken away changed, never past the screen's
+free area; [×] first gives back what the screen held back. Three reviewer rounds: a width drag no longer changes the
+height, and the held-back height is given back. Test: test_service_settings.
