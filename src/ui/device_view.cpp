@@ -38,10 +38,13 @@
 #include <QStyledItemDelegate>
 #include <QToolButton>
 
+#include <algorithm>
+
 // --- Version ------------------------------------------------------------
-// device_view.cpp 1.2.74
+// device_view.cpp 1.2.91
 
 // --- Version history ----------------------------------------------------
+// v1.2.91: View > Fit columns: the columns share the list's width, a dragged edge moves its neighbour
 // v1.2.74: "not recognized" at the end of a service's row drawn grey
 // v1.0.57: The Expand/Collapse button in the header's corner; the Status column as much wider as its cell; the
 //          status icon centred under the word Status
@@ -67,6 +70,8 @@ constexpr int rowHeight = 24;
 constexpr int rowIconPixels = 21;
 // Set once the Status column was widened by the Expand/Collapse cell (1.0.57): kept widths from before lack it.
 const QString cellWidenedKey = QStringLiteral("/status-has-cell");
+const QString ownWidthsKey = QStringLiteral("/own-widths");
+const QString sharesKey = QStringLiteral("/shares");
 
 // Every row as high as the owner's row height, never lower than its text needs; a row under a device drawn from the Name column on, so its text
 // stands under the device's name and may run across the other columns.
@@ -201,6 +206,32 @@ DeviceView::DeviceView(DeviceListModel& model, DeviceFilterModel& filter, QSetti
     if (!m_settings.value(m_group + cellWidenedKey, false).toBool()) {
         top->resizeSection(DeviceListModel::Status, top->sectionSize(DeviceListModel::Status) + top->cellsWidth());
     }
+    // Each column's own width, kept apart from what Fit columns gives it; then the shares, at first the own widths'.
+    // A hidden column reads as 0 wide: it gets its first-start width.
+    for (int column = 0; column < DeviceListModel::ColumnCount; ++column) {
+        const int first = scaledSize(firstWidths[column] > 0 ? firstWidths[column]
+                                                             : static_cast<int>(referenceWidths[column] * referenceFactor()));
+        m_ownWidths.append(isColumnHidden(column) || top->sectionSize(column) == 0 ? first : top->sectionSize(column));
+    }
+    const QVariantList ownKept = m_settings.value(m_group + ownWidthsKey).toList();
+    if (ownKept.size() == DeviceListModel::ColumnCount) {
+        for (int column = 0; column < DeviceListModel::ColumnCount; ++column) {
+            m_ownWidths[column] = std::max(ownKept.at(column).toInt(), top->minimumSectionSize());
+        }
+    }
+    // A share is a part of the list's width; at first each own width's part of the shown columns' together.
+    const QVariantList sharesKept = m_settings.value(m_group + sharesKey).toList();
+    int ownShown = 0;
+    for (int column = 0; column < DeviceListModel::ColumnCount; ++column) {
+        ownShown += isColumnHidden(column) ? 0 : m_ownWidths.at(column);
+    }
+    for (int column = 0; column < DeviceListModel::ColumnCount; ++column) {
+        m_shares.append(sharesKept.size() == DeviceListModel::ColumnCount
+                            ? sharesKept.at(column).toDouble()
+                            : double(m_ownWidths.at(column)) / std::max(ownShown, 1));
+    }
+    connect(top, &QHeaderView::sectionResized, this, &DeviceView::columnDragged);
+    viewport()->installEventFilter(this);
     // The icon as large as the scale draws it.
     whenScaled(this, [this] {
         const int side = style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, this);
@@ -285,12 +316,126 @@ void DeviceView::setUserAndDateAvailable(bool available)
         setColumnHidden(DeviceListModel::User, true);
         setColumnHidden(DeviceListModel::Date, true);
     }
+    fitColumns();
+}
+
+void DeviceView::setFitColumns(bool fit)
+{
+    m_fit = fit;
+    // Fitting, the columns never need a scroll bar sideways.
+    setHorizontalScrollBarPolicy(fit ? Qt::ScrollBarAlwaysOff : Qt::ScrollBarAsNeeded);
+    if (fit) {
+        fitColumns();
+        return;
+    }
+    m_fitting = true;
+    for (int column = 0; column < DeviceListModel::ColumnCount; ++column) {
+        header()->resizeSection(column, m_ownWidths.at(column));
+    }
+    m_fitting = false;
+}
+
+void DeviceView::fitColumns()
+{
+    const int room = viewport()->width();
+    if (!m_fit || room <= 0) {
+        return;
+    }
+    QList<int> shown;
+    double total = 0;
+    for (int column = 0; column < DeviceListModel::ColumnCount; ++column) {
+        if (!isColumnHidden(column)) {
+            shown.append(column);
+            total += std::max(m_shares.at(column), 0.0);
+        }
+    }
+    if (shown.isEmpty() || total <= 0) {
+        return;
+    }
+    m_fitting = true;
+    int used = 0;
+    for (int index = 0; index < shown.size(); ++index) {
+        const int column = shown.at(index);
+        const int width = index + 1 < shown.size() ? qRound(m_shares.at(column) / total * room) : room - used;
+        header()->resizeSection(column, std::max(width, header()->minimumSectionSize()));
+        used += header()->sectionSize(column);
+    }
+    m_fitting = false;
+}
+
+void DeviceView::columnDragged(int column, int before, int after)
+{
+    // A column hidden or shown again changes from or to nothing: not a drag, and its width and share are kept.
+    if (m_fitting) {
+        return;
+    }
+    if (before == 0 || after == 0 || isColumnHidden(column)) {
+        // The other columns give or take its room once it is hidden or shown.
+        QMetaObject::invokeMethod(this, &DeviceView::fitColumns, Qt::QueuedConnection);
+        return;
+    }
+    if (!m_fit) {
+        m_ownWidths[column] = after;
+        return;
+    }
+    // The next shown column gives or takes the room. The last column's right edge is the list's own edge, which
+    // stays where it is: that column goes back to its share.
+    int neighbour = -1;
+    for (int each = column + 1; each < DeviceListModel::ColumnCount && neighbour < 0; ++each) {
+        neighbour = isColumnHidden(each) ? -1 : each;
+    }
+    if (neighbour < 0) {
+        QMetaObject::invokeMethod(this, &DeviceView::fitColumns, Qt::QueuedConnection);
+        return;
+    }
+    const int least = header()->minimumSectionSize();
+    int dragged = after;
+    int next = header()->sectionSize(neighbour) - (after - before);
+    if (next < least) {
+        dragged -= least - next;
+        next = least;
+    }
+    m_fitting = true;
+    header()->resizeSection(column, std::max(dragged, least));
+    header()->resizeSection(neighbour, next);
+    m_fitting = false;
+    // The new shares, in parts of the list's width; a hidden column keeps the part it had.
+    const double width = std::max(viewport()->width(), 1);
+    for (int each = 0; each < DeviceListModel::ColumnCount; ++each) {
+        if (!isColumnHidden(each)) {
+            m_shares[each] = header()->sectionSize(each) / width;
+        }
+    }
+    keepShares();
+}
+
+void DeviceView::keepShares()
+{
+    QVariantList shares;
+    for (const double share : m_shares) {
+        shares.append(share);
+    }
+    m_settings.setValue(m_group + sharesKey, shares);
+}
+
+bool DeviceView::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == viewport() && event->type() == QEvent::Resize) {
+        fitColumns();
+    }
+    return QTreeView::eventFilter(watched, event);
 }
 
 void DeviceView::keepColumns()
 {
     m_settings.setValue(m_group + QStringLiteral("/columns"), header()->saveState());
     m_settings.setValue(m_group + cellWidenedKey, true);
+    QVariantList own;
+    for (const int width : m_ownWidths) {
+        own.append(width);
+    }
+    m_settings.setValue(m_group + ownWidthsKey, own);
+    keepShares();
 }
 
 void DeviceView::showColumnMenu(const QPoint& at)
@@ -306,6 +451,7 @@ void DeviceView::showColumnMenu(const QPoint& at)
         action->setEnabled(!fixed && !waiting);
         connect(action, &QAction::toggled, this, [this, column](bool shown) {
             setColumnHidden(column, !shown);
+            fitColumns();
             keepColumns();
         });
     }

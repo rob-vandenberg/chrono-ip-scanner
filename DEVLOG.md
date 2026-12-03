@@ -690,3 +690,14 @@ inserted, before its link label was placed (verified: 47 pixels, 69 after measur
 measured after filling, or set to the width the person gave it (view/details-service-width). Tests: test_main_window
 (show_unrecognized_hides_the_not_recognized_rows, the_details_pane_opens_from_the_i_the_strip_and_the_menu,
 the_print_and_save_buttons_stand_on_the_tab_bar, the_details_columns_are_resizable_and_remembered).
+
+## 3 December 2026: Fit columns (1.2.91)
+
+Changelist BA. View > Fit columns, below Lock toolbars, ticked at the first start and remembered
+(view/fit-columns). DeviceView keeps each column's own width (<list>/own-widths) apart from its share
+(<list>/shares, at first the owner's widths); while fitting, the shown columns are set to their shares of the
+viewport on every resize, the sideways scroll bar is off, and a dragged edge takes or gives its room from the next
+shown column. Unticked, the own widths come back. Tests: test_main_window (fit_columns_fills_the_list_and_is_remembered,
+the first-start widths as shares and as own widths). Reviewers, 4 rounds: the shares in one unit (parts of the
+width); a column hidden or shown is no drag; the last column's right edge, the list's edge, snaps back; a column
+hidden at the first start gets its first-start width, not 0.

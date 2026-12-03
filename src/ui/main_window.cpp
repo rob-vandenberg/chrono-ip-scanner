@@ -49,9 +49,10 @@
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.2.90
+// main_window.cpp 1.2.91
 
 // --- Version history ----------------------------------------------------
+// v1.2.91: View > Fit columns
 // v1.2.90: Show unrecognized; the Details pane on a handle, opened by (i) on the tab bar with Print and Save
 // v1.2.87: Apply in Settings puts the settings in use, as OK does
 // v1.2.73: No Fingerprints section to load after Delete stored data (D-016)
@@ -119,6 +120,14 @@ MainWindow::MainWindow(QSettings& settings, Appearance& appearance, QWidget* par
     setShown(DeviceStatus::Dead, m_actions.showDead->isChecked());
     setShown(DeviceStatus::Unknown, m_actions.showUnknown->isChecked());
     setUnrecognizedShown(m_actions.showUnrecognized->isChecked());
+    // View > Fit columns, in both lists (B3).
+    const auto fit = [this](bool on) {
+        m_resultsView->setFitColumns(on);
+        m_favoritesView->setFitColumns(on);
+        m_settings.setValue(QStringLiteral("view/fit-columns"), on);
+    };
+    fit(m_actions.fitColumns->isChecked());
+    connect(m_actions.fitColumns, &QAction::toggled, this, fit);
     m_statusText = new QLabel;
     m_progress = new QProgressBar;
     m_progress->setTextVisible(false);

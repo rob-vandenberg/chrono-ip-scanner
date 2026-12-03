@@ -284,14 +284,14 @@ installed with an installer.
 | Menu | Items (shortcut) |
 |---|---|
 | File | Scan from file... · Load favorites... · Save as... (Ctrl+S) · Print preview... · Print... (Ctrl+P) · Exit (Ctrl+F4) |
-| View | Expand all (Ctrl+Num +) · Collapse all (Ctrl+Num -) · Show alive · Show dead · Show unknown · Show unrecognized · Show miscellaneous toolbar · Show action toolbar · Lock toolbars · Show the Details pane |
+| View | Expand all (Ctrl+Num +) · Collapse all (Ctrl+Num -) · Show alive · Show dead · Show unknown · Show unrecognized · Show miscellaneous toolbar · Show action toolbar · Lock toolbars · Fit columns · Show the Details pane |
 | Settings | Options... |
 | Help | Open the support page · About... (F1) |
 
 1. Separators stand where the reference program has them: File after Scan from file, after Save as and after
-   Print; View after Collapse all, after Show unrecognized, after Show action toolbar and after Lock toolbars.
+   Print; View after Collapse all, after Show unrecognized, after Show action toolbar and after Fit columns.
 2. Save as, Print preview and Print are greyed while the list is empty; so are Expand all and Collapse all.
-3. Show alive, Show dead, Show miscellaneous toolbar and Lock toolbars are ticked at the first start; Show unknown,
+3. Show alive, Show dead, Show miscellaneous toolbar, Lock toolbars and Fit columns are ticked at the first start; Show unknown,
    Show unrecognized, Show action toolbar and Show the Details pane are not. Every tick is remembered.
 4. Show alive, Show dead and Show unknown show or hide the devices of that status in the list. Show unrecognized (our
    own addition, the owner, 3 December 2026) shows or hides the service rows that were not recognized (B6.7); a
@@ -359,7 +359,11 @@ The miscellaneous toolbar, from left to right:
    the menu). User and Date are greyed while their resource is not scanned (B10.3).
 3. A click on a column header sorts by it; the IP column sorts by number. At the first start the list is sorted by
    IP.
-4. Column widths and the shown columns are remembered.
+4. Column widths and the shown columns are remembered. While View > Fit columns is ticked (our own addition, the
+   owner, 3 December 2026), the shown columns together fill the list's width exactly, with no scroll bar sideways:
+   each keeps its share when the window or the Details pane changes the list's width, a dragged column edge takes
+   or gives the room from the next column (the last column's right edge is the list's edge and stays), a column shown or hidden gets or gives back its share, and the shares are
+   remembered; the owner's first-start widths are the first shares. Unticked, each column has its own width.
 5. Status shows an icon: alive, dead or unknown. Name is the device's name (DNS or NetBIOS); where none is found,
    the IP address, or the MAC address where that is the only name.
 6. Manufacturer comes from the MAC address, through a list of manufacturers carried with the program.

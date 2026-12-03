@@ -23,9 +23,10 @@
 #include <QMainWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 1.2.90
+// main_window.h 1.2.91
 
 // --- Version history ----------------------------------------------------
+// v1.2.91: View > Fit columns
 // v1.2.90: Show unrecognized; the Details pane on a handle, with (i), Print and Save on the tab bar
 // v1.2.89: scanAddresses can empty the list first
 // v1.0.41: The label Profile:
@@ -82,6 +83,7 @@ struct MainActions
     QAction* showMiscToolbar = nullptr;
     QAction* showActionToolbar = nullptr;
     QAction* lockToolbars = nullptr;
+    QAction* fitColumns = nullptr;
     QAction* showDetails = nullptr;
     QAction* options = nullptr;
     QAction* supportPage = nullptr;

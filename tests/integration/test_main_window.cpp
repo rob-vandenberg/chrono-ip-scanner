@@ -51,9 +51,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.2.90
+// test_main_window.cpp 1.2.91
 
 // --- Version history ----------------------------------------------------
+// v1.2.91: Fit columns
 // v1.2.90: Show unrecognized; the Details pane's (i), strip, handle, Print and Save; its columns
 // v1.0.57: The Expand/Collapse button in the lists' header; Status as much wider as its cell; the status icon
 //          centred under its word
@@ -118,6 +119,7 @@ private slots:
     void the_toolbar_buttons_are_the_owners_height_and_scan_is_centred();
     void the_rows_are_the_owners_height_with_larger_icons();
     void the_first_start_has_the_owners_size_and_column_widths();
+    void fit_columns_fills_the_list_and_is_remembered();
     void the_windows_open_centred_on_the_main_window_the_first_time();
     void the_tabs_and_the_scan_word_scale_once();
     void ok_and_cancel_carry_our_own_icons();
@@ -163,7 +165,7 @@ void TestMainWindow::the_menus_are_those_of_the_reference_program()
                           "Print...", "-", "Exit"}));
     QCOMPARE(texts(menus.at(1)->menu()->actions()),
              QStringList({"Expand all", "Collapse all", "-", "Show alive", "Show dead", "Show unknown", "Show unrecognized", "-",
-                          "Show miscellaneous toolbar", "Show action toolbar", "-", "Lock toolbars", "-",
+                          "Show miscellaneous toolbar", "Show action toolbar", "-", "Lock toolbars", "Fit columns", "-",
                           "Show the Details pane"}));
     QCOMPARE(texts(menus.at(2)->menu()->actions()), QStringList({"Options..."}));
     QCOMPARE(texts(menus.at(3)->menu()->actions()), QStringList({"Open the support page", "About..."}));
@@ -356,6 +358,9 @@ void TestMainWindow::the_first_start_has_the_owners_size_and_column_widths()
     const QList<std::pair<int, int>> widths = {{DeviceListModel::Status, 70},       {DeviceListModel::Name, 165},
                                                {DeviceListModel::Ip, 120},          {DeviceListModel::Manufacturer, 325},
                                                {DeviceListModel::Mac, 150},         {DeviceListModel::Comments, 200}};
+    // Fit columns is ticked at the first start; unticked, the columns have the owner's own widths.
+    QVERIFY(m_window->actions().fitColumns->isChecked());
+    m_window->actions().fitColumns->setChecked(false);
     for (const int tab : {0, 1}) {
         m_window->tabs()->setCurrentIndex(tab);
         auto* top = qobject_cast<ExpandCollapseHeader*>(m_window->currentView()->header());
@@ -366,6 +371,81 @@ void TestMainWindow::the_first_start_has_the_owners_size_and_column_widths()
             QCOMPARE(top->sectionSize(column), scaledSize(width) + cell);
         }
     }
+    // Ticked, those widths are the columns' shares of the list, which they fill.
+    m_window->tabs()->setCurrentIndex(0);
+    m_window->actions().fitColumns->setChecked(true);
+    m_window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
+    DeviceView* view = m_window->currentView();
+    auto* top = qobject_cast<ExpandCollapseHeader*>(view->header());
+    double owned = 0;
+    int filled = 0;
+    for (const auto& [column, width] : widths) {
+        owned += scaledSize(width) + (column == DeviceListModel::Status ? top->cellsWidth() : 0);
+        filled += top->sectionSize(column);
+    }
+    QCOMPARE(filled, view->viewport()->width());
+    for (const auto& [column, width] : widths) {
+        const double own = scaledSize(width) + (column == DeviceListModel::Status ? top->cellsWidth() : 0);
+        QVERIFY(std::abs(top->sectionSize(column) - own / owned * filled) <= 2);
+    }
+    m_window->hide();
+}
+
+void TestMainWindow::fit_columns_fills_the_list_and_is_remembered()
+{
+    m_window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
+    DeviceView* view = m_window->currentView();
+    QHeaderView* top = view->header();
+    const auto filled = [view, top] {
+        int sum = 0;
+        for (int column = 0; column < top->count(); ++column) {
+            sum += view->isColumnHidden(column) ? 0 : top->sectionSize(column);
+        }
+        return sum;
+    };
+    // Ticked: no scroll bar sideways, the list filled, also after the window changes size.
+    QCOMPARE(view->horizontalScrollBarPolicy(), Qt::ScrollBarAlwaysOff);
+    QCOMPARE(filled(), view->viewport()->width());
+    const double nameShare = double(top->sectionSize(DeviceListModel::Name)) / view->viewport()->width();
+    m_window->resize(m_window->width() + 200, m_window->height());
+    QTRY_COMPARE(filled(), view->viewport()->width());
+    QVERIFY(std::abs(double(top->sectionSize(DeviceListModel::Name)) / view->viewport()->width() - nameShare) < 0.01);
+    // A dragged edge: the next column gives the room, the list stays filled, and the shares are kept.
+    const int ip = top->sectionSize(DeviceListModel::Ip);
+    top->resizeSection(DeviceListModel::Name, top->sectionSize(DeviceListModel::Name) + 40);
+    QCOMPARE(top->sectionSize(DeviceListModel::Ip), ip - 40);
+    QCOMPARE(filled(), view->viewport()->width());
+    QVERIFY(!m_settings->value(QStringLiteral("results/shares")).toList().isEmpty());
+    // A column hidden at the first start comes at its first width's share when shown (User, 0.0.20's 90 pixels).
+    view->setUserAndDateAvailable(true);
+    view->setColumnHidden(DeviceListModel::User, false);
+    QTRY_COMPARE(filled(), view->viewport()->width());
+    QVERIFY2(top->sectionSize(DeviceListModel::User) > 3 * top->minimumSectionSize(),
+             qPrintable(QString::number(top->sectionSize(DeviceListModel::User))));
+    view->setColumnHidden(DeviceListModel::User, true);
+    QTRY_COMPARE(filled(), view->viewport()->width());
+    // The last column's right edge is the list's edge: dragged, it goes back.
+    const int comments = top->sectionSize(DeviceListModel::Comments);
+    top->resizeSection(DeviceListModel::Comments, comments + 50);
+    QTRY_COMPARE(top->sectionSize(DeviceListModel::Comments), comments);
+    QCOMPARE(filled(), view->viewport()->width());
+    // A column hidden and shown again comes back at its share, and the others keep theirs.
+    const int name = top->sectionSize(DeviceListModel::Name);
+    const int manufacturer = top->sectionSize(DeviceListModel::Manufacturer);
+    view->setColumnHidden(DeviceListModel::Manufacturer, true);
+    QTRY_COMPARE(filled(), view->viewport()->width());
+    view->setColumnHidden(DeviceListModel::Manufacturer, false);
+    QTRY_COMPARE(filled(), view->viewport()->width());
+    QVERIFY(std::abs(top->sectionSize(DeviceListModel::Manufacturer) - manufacturer) <= 2);
+    QVERIFY(std::abs(top->sectionSize(DeviceListModel::Name) - name) <= 2);
+    // Unticked: the own widths and the scroll bar as needed; the tick is remembered.
+    m_window->actions().fitColumns->setChecked(false);
+    QCOMPARE(view->horizontalScrollBarPolicy(), Qt::ScrollBarAsNeeded);
+    QCOMPARE(top->sectionSize(DeviceListModel::Name), scaledSize(165));
+    QCOMPARE(m_settings->value(QStringLiteral("view/fit-columns")).toBool(), false);
+    m_window->hide();
 }
 
 void TestMainWindow::the_windows_open_centred_on_the_main_window_the_first_time()

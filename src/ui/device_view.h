@@ -17,13 +17,15 @@
 
 #pragma once
 
+#include <QList>
 #include <QPixmap>
 #include <QTreeView>
 
 // --- Version ------------------------------------------------------------
-// device_view.h 1.0.57
+// device_view.h 1.2.91
 
 // --- Version history ----------------------------------------------------
+// v1.2.91: View > Fit columns: the columns share the list's width
 // v1.0.57: The Expand/Collapse button in the header's corner
 // v0.0.25: The dragged rows 30% opaque
 // v0.0.5: Initial release
@@ -50,6 +52,9 @@ public:
     // User and Date can be chosen in the column menu only while their resources are scanned (B6.2).
     void setUserAndDateAvailable(bool available);
     void keepColumns();
+    // View > Fit columns (B3, B6.4): on, the shown columns together fill the list's width, each keeping its share;
+    // off, each column has its own width.
+    void setFitColumns(bool fit);
     // The picture of the selected rows while they are dragged: the visible part of them, 30% opaque, so the place
     // to drop shows through (B7.5). hotSpot is where the pointer stands in it.
     QPixmap dragPicture(QPoint* hotSpot) const;
@@ -61,12 +66,18 @@ public:
 protected:
     void startDrag(Qt::DropActions supportedActions) override;
     void changeEvent(QEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
     void showColumnMenu(const QPoint& at);
     void spanDetailRows(const QModelIndex& parent, int first, int last);
     // Greyed while no device shown has an arrow.
     void showToggle();
+    // The shown columns set to their shares of the list's width.
+    void fitColumns();
+    // A column dragged while the columns fit: its neighbour gives or takes the room, and the shares are kept.
+    void columnDragged(int column, int before, int after);
+    void keepShares();
 
     DeviceListModel& m_model;
     DeviceFilterModel& m_filter;
@@ -74,6 +85,10 @@ private:
     QString m_group;
     bool m_userAndDateAvailable = false;
     QToolButton* m_toggle = nullptr;
+    bool m_fit = false;
+    bool m_fitting = false;   // the columns are being set, not dragged
+    QList<int> m_ownWidths;   // each column's own width, used while the columns do not fit
+    QList<double> m_shares;   // each column's part of the list's width while they fit; a hidden column keeps its own
 };
 
 } // namespace chrono_ip_scanner

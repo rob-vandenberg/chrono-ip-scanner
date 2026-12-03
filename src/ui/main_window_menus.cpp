@@ -32,9 +32,10 @@
 #include <QUrl>
 
 // --- Version ------------------------------------------------------------
-// main_window_menus.cpp 1.2.90
+// main_window_menus.cpp 1.2.91
 
 // --- Version history ----------------------------------------------------
+// v1.2.91: View > Fit columns
 // v1.2.90: View > Show unrecognized
 // v0.0.29: The About box checks for an update through the window's updater
 // v0.0.26: Every toolbar button but Scan square (the owner)
@@ -103,6 +104,8 @@ void MainWindow::makeActions()
     a.showMiscToolbar = tick(this, tr("Show miscellaneous toolbar"), true);
     a.showActionToolbar = tick(this, tr("Show action toolbar"), false);
     a.lockToolbars = tick(this, tr("Lock toolbars"), m_settings.value(QStringLiteral("view/lock-toolbars"), true).toBool());
+    // Ticked at the first start (the owner, 3 December 2026).
+    a.fitColumns = tick(this, tr("Fit columns"), m_settings.value(QStringLiteral("view/fit-columns"), true).toBool());
     a.showDetails = tick(this, tr("Show the Details pane"), false);
     a.options = command(this, tr("Options..."), QStringLiteral("options"));
     a.supportPage = command(this, tr("Open the support page"), QStringLiteral("support"));
@@ -187,6 +190,7 @@ void MainWindow::makeMenus()
     view->addAction(a.showActionToolbar);
     view->addSeparator();
     view->addAction(a.lockToolbars);
+    view->addAction(a.fitColumns);
     view->addSeparator();
     view->addAction(a.showDetails);
 
