@@ -384,7 +384,8 @@ The miscellaneous toolbar, from left to right:
    "HTTPS (8096) Emby, not recognized" (the owner, 3 December 2026). Each ticked service has its own row: a person who ticks both SMTP and Exim gets two.
    For a service of a range of ports,
    each port that answered has its own row. A port asked on TCP and UDP that answers on both is one row. The Details
-   pane and printing show the same services.
+   pane and printing show the same services. A chosen row under a device is marked across the whole row, from the
+   list's left edge, as a device row is (the owner, 3 December 2026).
 8. A double-click on a device opens it as Explore does (B7).
 9. The Favorites tab is a second list with the same columns and menus, holding the devices added to it; it is kept
    between starts.

@@ -710,3 +710,10 @@ between the tab page's frame line (tabPane(), asked of the style with the tab ba
 widget asks it) and the list's frame line, whatever the style puts between frame and page; it runs when the page
 moves or resizes and when the scale changes. Test: test_main_window (the_list_stands_12_pixels_inside_its_tab, at
 100% and 200%). No reviewers: a change of looks only (G-9.3).
+
+## 3 December 2026: The full blue band under a device (1.2.93)
+
+Changelist BC. A row under a device spans the row but the delegate draws it from the Name column on, so a chosen
+row was white left of Name (the Status part and the arrow's indent). DeviceView::drawRow now draws the item panel
+(chosen or under the mouse) over that part first. Test: test_main_window
+(a_chosen_row_under_a_device_is_blue_across_the_whole_row). No reviewers: looks only (G-9.3).

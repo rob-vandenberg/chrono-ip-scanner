@@ -22,9 +22,10 @@
 #include <QTreeView>
 
 // --- Version ------------------------------------------------------------
-// device_view.h 1.2.91
+// device_view.h 1.2.93
 
 // --- Version history ----------------------------------------------------
+// v1.2.93: A chosen row under a device marked across the whole row
 // v1.2.91: View > Fit columns: the columns share the list's width
 // v1.0.57: The Expand/Collapse button in the header's corner
 // v0.0.25: The dragged rows 30% opaque
@@ -67,6 +68,7 @@ protected:
     void startDrag(Qt::DropActions supportedActions) override;
     void changeEvent(QEvent* event) override;
     bool eventFilter(QObject* watched, QEvent* event) override;
+    void drawRow(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
 
 private:
     void showColumnMenu(const QPoint& at);

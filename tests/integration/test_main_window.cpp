@@ -124,6 +124,7 @@ private slots:
     void the_first_start_has_the_owners_size_and_column_widths();
     void fit_columns_fills_the_list_and_is_remembered();
     void the_list_stands_12_pixels_inside_its_tab();
+    void a_chosen_row_under_a_device_is_blue_across_the_whole_row();
     void the_windows_open_centred_on_the_main_window_the_first_time();
     void the_tabs_and_the_scan_word_scale_once();
     void ok_and_cancel_carry_our_own_icons();
@@ -843,6 +844,32 @@ void TestMainWindow::the_list_stands_12_pixels_inside_its_tab()
         QCOMPARE((pane.bottom() - line) - list.bottom(), scaledSize(12));
     }
     m_appearance->setScale(100);
+}
+
+void TestMainWindow::a_chosen_row_under_a_device_is_blue_across_the_whole_row()
+{
+    Device server = device(QStringLiteral("192.0.2.15"), DeviceStatus::Alive, QStringLiteral("homeassistant"));
+    server.shares = {{.name = QStringLiteral("config"), .isPrinter = false, .remark = {}},
+                     {.name = QStringLiteral("local_apps"), .isPrinter = false, .remark = {}}};
+    m_window->results().putDevice(server);
+    m_window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
+    DeviceView* view = m_window->currentView();
+    const QModelIndex device = view->model()->index(0, 0);
+    view->expand(device);
+    const QModelIndex share = view->model()->index(1, 0, device);
+    view->selectionModel()->select(share, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    QApplication::processEvents();
+    const QRect row = view->visualRect(share);
+    const QImage picture = view->viewport()->grab().toImage();
+    const QColor blue = view->palette().color(QPalette::Active, QPalette::Highlight);
+    // Left of the Name column, where the Status column and the arrow's indent are, and under the text: the same blue.
+    const int y = row.center().y();
+    for (const int x : {2, view->header()->sectionViewportPosition(DeviceListModel::Name) - 3, row.right() - 3}) {
+        QVERIFY2(picture.pixelColor(x, y) == blue,
+                 qPrintable(QStringLiteral("x %1: %2").arg(x).arg(picture.pixelColor(x, y).name())));
+    }
+    m_window->hide();
 }
 
 QTEST_MAIN(TestMainWindow)

@@ -41,9 +41,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// device_view.cpp 1.2.91
+// device_view.cpp 1.2.93
 
 // --- Version history ----------------------------------------------------
+// v1.2.93: A chosen row under a device marked across the whole row, as a device row
 // v1.2.91: View > Fit columns: the columns share the list's width, a dragged edge moves its neighbour
 // v1.2.74: "not recognized" at the end of a service's row drawn grey
 // v1.0.57: The Expand/Collapse button in the header's corner; the Status column as much wider as its cell; the
@@ -416,6 +417,30 @@ void DeviceView::keepShares()
         shares.append(share);
     }
     m_settings.setValue(m_group + sharesKey, shares);
+}
+
+void DeviceView::drawRow(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const
+{
+    // A row under a device draws its text from the Name column on; the part before it, with the arrow's indent, is
+    // marked as the rest of the row when the row is chosen or under the mouse (the owner, 3 December 2026).
+    if (index.parent().isValid()) {
+        const int nameAt = header()->sectionViewportPosition(DeviceListModel::Name);
+        QStyleOptionViewItem band(option);
+        band.rect = QRect(0, option.rect.top(), std::max(nameAt, 0), option.rect.height());
+        band.showDecorationSelected = true;
+        band.state &= ~(QStyle::State_Selected | QStyle::State_MouseOver);
+        if (selectionModel() != nullptr && selectionModel()->isRowSelected(index.row(), index.parent())) {
+            band.state |= QStyle::State_Selected;
+        }
+        const QModelIndex under = indexAt(viewport()->mapFromGlobal(QCursor::pos()));
+        if (under.isValid() && under.row() == index.row() && under.parent() == index.parent()) {
+            band.state |= QStyle::State_MouseOver;
+        }
+        if (band.state & (QStyle::State_Selected | QStyle::State_MouseOver)) {
+            style()->drawPrimitive(QStyle::PE_PanelItemViewItem, &band, painter, this);
+        }
+    }
+    QTreeView::drawRow(painter, option, index);
 }
 
 bool DeviceView::eventFilter(QObject* watched, QEvent* event)
