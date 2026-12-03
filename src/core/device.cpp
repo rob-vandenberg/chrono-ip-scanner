@@ -17,10 +17,13 @@
 
 #include "device.h"
 
+#include <QCoreApplication>
+
 // --- Version ------------------------------------------------------------
-// device.cpp 1.1.69
+// device.cpp 1.2.74
 
 // --- Version history ----------------------------------------------------
+// v1.2.74: "HTTPS (8096) Emby, not recognized" when the conversation did not match
 // v1.1.69: The heading ends with the fingerprint that recognized the service
 // v1.0.32: Services with a name and a port: serviceName, serviceHeading, serviceAddress
 // v0.0.5: Initial release
@@ -76,7 +79,19 @@ QString serviceHeading(const DeviceService& service)
 {
     // The service type, the port, then the fingerprint that recognized it: "SMTP (25) Exim" (the owner).
     const QString heading = QStringLiteral("%1 (%2)").arg(serviceName(service)).arg(service.port);
-    return service.recognized.isEmpty() ? heading : heading + QLatin1Char(' ') + service.recognized;
+    if (!service.recognized.isEmpty()) {
+        return heading + QLatin1Char(' ') + service.recognized;
+    }
+    // The port answered, the conversation did not match (the owner, 3 December 2026).
+    if (!service.unrecognized.isEmpty()) {
+        return heading + QLatin1Char(' ') + service.unrecognized + QStringLiteral(", ") + notRecognizedText();
+    }
+    return heading;
+}
+
+QString notRecognizedText()
+{
+    return QCoreApplication::translate("Device", "not recognized");
 }
 
 QString serviceText(const DeviceService& service)

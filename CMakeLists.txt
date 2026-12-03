@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.2.73 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.2.74 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.2.73
+# CMakeLists.txt 1.2.74
 
 # --- Version history ----------------------------------------------------
+# v1.2.74: "not recognized" after a conversation that does not match; Fingerprint greyed on UDP only (changelist AJ)
 # v1.2.73: A fingerprint is a service with a conversation; version 1.2 (the owner) (changelist AI)
 # v1.1.72: The Windows resources rows act like every row; Import brings in both HTTP and both HTTPS (changelist AH)
 # v1.1.71: Import gives a profile that is there the ticks it lacks

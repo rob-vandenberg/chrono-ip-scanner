@@ -32,9 +32,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_editor.cpp 1.2.73
+// service_editor.cpp 1.2.74
 
 // --- Version history ----------------------------------------------------
+// v1.2.74: Only UDP lines: "Fingerprint" greyed, "A conversation requires TCP" beside it, the steps kept
 // v1.2.73: A fingerprint is a service with a conversation (D-016): "Fingerprint >>" below the ports opens it in a
 //          frame; Service type lists the types only
 // v1.1.65: Group, Name, Service type, Ports; a type fills its default ports; the tab order; the port lines shared
@@ -156,6 +157,15 @@ ServiceEditor::ServiceEditor(QWidget* parent)
 void ServiceEditor::takeLines()
 {
     m_service.lines = m_ports->lines();
+    followProtocols();
+}
+
+void ServiceEditor::followProtocols()
+{
+    // A line turned to UDP or back to TCP, by the person or by a type, greys or frees the conversation's button.
+    if (m_fold->isEnabled() != onTcp()) {
+        showConversation(m_frame->isVisible());
+    }
 }
 
 void ServiceEditor::setTabAfter(QWidget* next)
@@ -203,11 +213,24 @@ void ServiceEditor::fillTypes()
     }
 }
 
+bool ServiceEditor::onTcp() const
+{
+    // No lines yet counts as TCP: a new service starts on TCP.
+    return m_service.lines.isEmpty()
+           || std::any_of(m_service.lines.cbegin(), m_service.lines.cend(),
+                          [](const PortLine& line) { return line.protocol != ServiceProtocol::Udp; });
+}
+
 void ServiceEditor::showConversation(bool open)
 {
+    // Only UDP lines: no conversation; the button greyed, why beside it, the steps kept (the owner, 3 December 2026).
+    const bool tcp = onTcp();
+    open = open && tcp;
     const bool was = m_frame->isVisible();
     m_frame->setVisible(open);
-    m_fold->setText(open ? tr("Fingerprint <<") : tr("Fingerprint >>"));
+    m_fold->setEnabled(tcp);
+    m_fold->setText(!tcp ? tr("Fingerprint") : open ? tr("Fingerprint <<") : tr("Fingerprint >>"));
+    showSteps();
     orderTabs();
     // The window grows by the conversation's height, and shrinks back by it: the rest keeps its room.
     QWidget* top = window();
@@ -219,6 +242,10 @@ void ServiceEditor::showConversation(bool open)
 
 void ServiceEditor::showSteps()
 {
+    if (!onTcp()) {
+        m_steps->setText(tr("A conversation requires TCP"));
+        return;
+    }
     const qsizetype count = m_service.steps.size();
     m_steps->setText(count == 0 ? QString() : count == 1 ? tr("1 step") : tr("%1 steps").arg(count));
 }
@@ -331,6 +358,7 @@ void ServiceEditor::setType(const QString& key)
     if (type.port != 0 && !m_protocolChosen && !m_service.lines.isEmpty()) {
         m_service.lines.first().protocol = type.protocol;
         m_ports->setProtocol(0, type.protocol);
+        followProtocols();
     }
 }
 
@@ -351,6 +379,7 @@ void ServiceEditor::portsTyped()
             m_service.lines.first().protocol = type.protocol;
             // Only the protocol changes: the field being typed in keeps the cursor.
             m_ports->setProtocol(0, type.protocol);
+            followProtocols();
         }
     }
 }
@@ -358,6 +387,7 @@ void ServiceEditor::portsTyped()
 void ServiceEditor::buildLines(int focusLine)
 {
     m_ports->setLines(m_service.lines, focusLine);
+    followProtocols();
     orderTabs();
 }
 

@@ -1000,6 +1000,20 @@ void TestServiceSettings::a_fingerprint_is_a_service_whose_conversation_opens_be
     ServiceWindow plain(*setup.services.service(QStringLiteral("mysql")), setup.services, setup.profiles);
     QVERIFY(plain.findChild<QLabel*>(QStringLiteral("steps"))->text().isEmpty());
     QVERIFY(plain.service().steps.isEmpty());
+    // Only UDP lines: the button greyed without ">>", why beside it; the steps kept (the owner, 3 December 2026).
+    ServiceEntry udp = exim;
+    udp.lines = {{.ports = QStringLiteral("161"), .protocol = ServiceProtocol::Udp}};
+    ServiceWindow onUdp(udp, setup.services, setup.profiles);
+    auto* greyed = onUdp.findChild<QPushButton*>(QStringLiteral("fingerprint"));
+    QVERIFY(!greyed->isEnabled());
+    QCOMPARE(greyed->text(), QStringLiteral("Fingerprint"));
+    QCOMPARE(onUdp.findChild<QLabel*>(QStringLiteral("steps"))->text(), QStringLiteral("A conversation requires TCP"));
+    QCOMPARE(onUdp.service().steps, exim.steps);
+    // A type that brings UDP greys it too, and TCP frees it again.
+    auto* type = onUdp.findChild<QComboBox*>(QStringLiteral("type"));
+    type->setCurrentIndex(type->findData(QStringLiteral("smtp")));
+    emit type->activated(type->currentIndex());
+    QCOMPARE(greyed->isEnabled(), onUdp.service().lines.first().protocol != ServiceProtocol::Udp);
 }
 
 QTEST_MAIN(TestServiceSettings)

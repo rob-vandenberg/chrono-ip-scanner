@@ -23,9 +23,10 @@
 #include <QList>
 
 // --- Version ------------------------------------------------------------
-// device_list_model.h 0.0.5
+// device_list_model.h 1.2.74
 
 // --- Version history ----------------------------------------------------
+// v1.2.74: GreyTailRole
 // v0.0.5: Initial release
 
 namespace chrono_ip_scanner {
@@ -43,6 +44,7 @@ public:
         SortRole = Qt::UserRole + 1, // IP addresses as numbers, everything else as text
         KindRole,                    // RowKind
         DetailRole,                  // a service's or share's own index under its device
+        GreyTailRole,                // the part of a row's text drawn grey: "not recognized"; empty for none
     };
     enum class RowKind { Device, Service, Share };
 

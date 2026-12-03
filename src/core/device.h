@@ -23,9 +23,10 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// device.h 1.1.69
+// device.h 1.2.74
 
 // --- Version history ----------------------------------------------------
+// v1.2.74: A row whose conversation did not match keeps the service's name: "..., not recognized"
 // v1.1.69: A service row knows the fingerprint that recognized it
 // v1.0.32: A service has a name, a protocol and a known kind for the Tools
 // v0.0.5: Initial release
@@ -51,7 +52,11 @@ struct DeviceService
     Protocol protocol = Protocol::Tcp;
     QString banner{}; // what the server tells about itself; may be empty
     QString recognized{}; // the fingerprint its conversation recognized ("Exim"); empty when none (B10.6)
+    QString unrecognized{}; // the service whose conversation the port answered but did not match ("Emby"); empty when none
 };
+
+// What follows a service whose conversation did not match: "HTTPS (8096) Emby, not recognized" (the owner, B6.7).
+QString notRecognizedText();
 
 // A shared folder or printer of a device, shown as a row under it (B6.7).
 struct DeviceShare

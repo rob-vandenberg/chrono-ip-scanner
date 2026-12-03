@@ -25,9 +25,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// service_editor.h 1.2.73
+// service_editor.h 1.2.74
 
 // --- Version history ----------------------------------------------------
+// v1.2.74: onTcp
 // v1.2.73: The conversation below the ports, behind "Fingerprint >>" (D-016); no fingerprints in Service type
 // v1.1.65: Group, Name, Service type, Ports; a type fills its default ports; the tab order
 // v1.1.61: The fingerprints in Service type
@@ -73,6 +74,9 @@ private:
     // Opens or closes the conversation below the button; the window grows or shrinks with it.
     void showConversation(bool open);
     void showSteps();
+    // Whether a line of ports is asked on TCP: a conversation needs one (the owner, 3 December 2026).
+    bool onTcp() const;
+    void followProtocols();
     void buildLines(int focusLine = -1);
     void orderTabs();
     void takeLines();

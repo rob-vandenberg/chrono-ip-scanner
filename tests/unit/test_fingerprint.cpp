@@ -34,9 +34,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_fingerprint.cpp 1.2.73
+// test_fingerprint.cpp 1.2.74
 
 // --- Version history ----------------------------------------------------
+// v1.2.74: "..., not recognized" when the conversation does not match; no conversation on UDP
 // v1.2.73: A fingerprint is a service with a conversation (D-016): the conversation's JSON, a service that keeps it,
 //          the service's name when recognized; no fingerprint lists or files
 // v1.1.69: The service type; the row of a fingerprint's port, recognized or not; Import keeps what is there
@@ -392,9 +393,13 @@ private slots:
         QCOMPARE(found.size(), 2);
         QCOMPARE(serviceHeading(found.at(0)), QStringLiteral("HTTP (%1) My cloud").arg(ports));
         QCOMPARE(found.at(0).kind, DeviceService::Kind::Http);
-        // Not recognized: the plain row stays (the owner, 2 December 2026).
-        QCOMPARE(serviceHeading(found.at(1)), QStringLiteral("HTTPS (%1)").arg(ports));
+        // Not recognized: the row keeps the service's name and says so (the owner, 3 December 2026).
+        QCOMPARE(serviceHeading(found.at(1)), QStringLiteral("HTTPS (%1) Other, not recognized").arg(ports));
         QVERIFY(found.at(1).recognized.isEmpty());
+        // A conversation runs only on TCP: a UDP line is asked as its type says.
+        ServiceEntry onUdp = recognized;
+        onUdp.lines = {{.ports = ports, .protocol = ServiceProtocol::Udp}};
+        QCOMPARE(requestsOf(onUdp).first().ask, serviceType(QStringLiteral("https")).ask);
         // A port with a type of its own takes that type: 465 is SMTPS whatever the fingerprint speaks.
         QCOMPARE(typeForPort(465).name, QStringLiteral("SMTPS"));
     }

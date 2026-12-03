@@ -20,9 +20,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_device_export.cpp 1.0.32
+// test_device_export.cpp 1.2.74
 
 // --- Version history ----------------------------------------------------
+// v1.2.74: A conversation that did not match is kept, read back and written
 // v1.0.32: Services with a name, a port and a protocol; CSV carries them; an earlier favorites file still loads
 // v0.0.11: Initial release
 
@@ -91,6 +92,19 @@ private slots:
         QCOMPARE(serviceText(services.at(1)), QStringLiteral("SNMP (161), Linux nas1"));
         QCOMPARE(services.at(2).kind, DeviceService::Kind::Http);
         QCOMPARE(services.at(2).port, quint16(8080));
+    }
+
+    void a_conversation_that_did_not_match_is_kept_and_written()
+    {
+        // The owner, 3 December 2026: "HTTPS (8096) Emby, not recognized".
+        Device device = sample();
+        device.services = {{.name = QStringLiteral("HTTPS"), .kind = DeviceService::Kind::Https, .port = 8096,
+                            .protocol = DeviceService::Protocol::Tcp, .banner = {}, .recognized = {},
+                            .unrecognized = QStringLiteral("Emby")}};
+        const auto read = fromXml(toXml({device}));
+        QVERIFY(read.has_value());
+        QCOMPARE(serviceText(read->first().services.first()), QStringLiteral("HTTPS (8096) Emby, not recognized"));
+        QVERIFY(toCsv({device}, exportColumns(), false).contains("Emby, not recognized"));
     }
 
     void a_favorites_file_of_an_earlier_version_still_loads()

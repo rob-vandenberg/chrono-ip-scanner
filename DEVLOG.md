@@ -560,3 +560,12 @@ the frame's height. The info pane shows the conversation. Settings: no Fingerpri
 Tests: test_fingerprint, test_scan_profiles, test_service_list, test_service_settings (the fold),
 test_settings_window; test_fingerprint_settings deleted. Checked as a user: Exim's and MySQL's windows closed and
 opened (scratchpad/user-check/fold-run).
+
+## 3 December 2026: Not recognized, TCP for conversations (1.2.74)
+
+Changelist AJ. DeviceService.unrecognized keeps the service whose conversation the port answered but did not match;
+the heading reads "HTTPS (8096) Emby, not recognized", the list draws the tail grey (GreyTailRole, RowDelegate), the
+XML keeps it (not-recognized). The service window greys "Fingerprint" with "A conversation requires TCP" when every
+line is UDP, keeping the steps; requestsOf asks a UDP line as its type. P10 (dark Sample text in the font window)
+was no fault: the text is light (#e6e9ec); the check had opened the window at 6 points. Tests: test_fingerprint,
+test_device_export, test_service_settings. Checked by eye: the row in both themes (scratchpad/user-check).

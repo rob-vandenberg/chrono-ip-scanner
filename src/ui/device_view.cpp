@@ -39,9 +39,10 @@
 #include <QToolButton>
 
 // --- Version ------------------------------------------------------------
-// device_view.cpp 1.0.57
+// device_view.cpp 1.2.74
 
 // --- Version history ----------------------------------------------------
+// v1.2.74: "not recognized" at the end of a service's row drawn grey
 // v1.0.57: The Expand/Collapse button in the header's corner; the Status column as much wider as its cell; the
 //          status icon centred under the word Status
 // v0.0.25: The dragged rows 30% opaque, as in the reference program
@@ -112,7 +113,34 @@ public:
         QStyleOptionViewItem moved(option);
         const int nameAt = m_view->header()->sectionViewportPosition(DeviceListModel::Name);
         moved.rect.setLeft(std::max(option.rect.left(), nameAt));
-        QStyledItemDelegate::paint(painter, moved, index);
+        const QString tail = index.data(DeviceListModel::GreyTailRole).toString();
+        if (tail.isEmpty()) {
+            QStyledItemDelegate::paint(painter, moved, index);
+            return;
+        }
+        // "..., not recognized[, banner]": the row as always up to the grey part, then that part grey, then the rest.
+        QStyleOptionViewItem cell(moved);
+        initStyleOption(&cell, index);
+        const QString text = cell.text;
+        const qsizetype at = text.lastIndexOf(tail);
+        const QString rest = at >= 0 ? text.mid(at + tail.size()) : QString();
+        cell.text = at >= 0 ? text.left(at) : text;
+        const QWidget* widget = cell.widget;
+        QStyle* style = widget != nullptr ? widget->style() : QApplication::style();
+        style->drawControl(QStyle::CE_ItemViewItem, &cell, painter, widget);
+        QRect place = style->subElementRect(QStyle::SE_ItemViewItemText, &cell, widget);
+        const int margin = style->pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, widget) + 1;
+        place.setLeft(place.left() + margin + cell.fontMetrics.horizontalAdvance(cell.text));
+        painter->save();
+        painter->setFont(cell.font);
+        painter->setPen(cell.palette.color(cell.state & QStyle::State_Selected ? QPalette::HighlightedText
+                                                                                : QPalette::PlaceholderText));
+        const bool chosen = cell.state & QStyle::State_Selected;
+        painter->drawText(place, int(cell.displayAlignment), cell.fontMetrics.elidedText(tail, Qt::ElideRight, place.width()));
+        place.setLeft(place.left() + cell.fontMetrics.horizontalAdvance(tail));
+        painter->setPen(cell.palette.color(chosen ? QPalette::HighlightedText : QPalette::Text));
+        painter->drawText(place, int(cell.displayAlignment), cell.fontMetrics.elidedText(rest, Qt::ElideRight, place.width()));
+        painter->restore();
     }
 
 private:

@@ -347,8 +347,9 @@ The miscellaneous toolbar, from left to right:
    "HTTPS (443) Nextcloud, Apache". The type is the port's own type (465 is SMTPS); a port without one takes the
    service's type ("HTTPS (2222) DirectAdmin"); a conversation that asked for a web page (GET) reads
    HTTPS or HTTP the way the port was talked to, with the web icon and Tools. The row appears as soon as the port is
-   found open; the service's name is added to that same row when the conversation succeeds; when it does not, the row
-   stays as it is: "SMTP (25)". Each ticked service has its own row: a person who ticks both SMTP and Exim gets two.
+   found open; the service's name is added to that same row when the conversation succeeds; when it does not, the
+   row keeps the service's name with "not recognized" after it, grey in the list and plain in exports and print:
+   "HTTPS (8096) Emby, not recognized" (the owner, 3 December 2026). Each ticked service has its own row: a person who ticks both SMTP and Exim gets two.
    For a service of a range of ports,
    each port that answered has its own row. A port asked on TCP and UDP that answers on both is one row. The Details
    pane and printing show the same services.
@@ -532,7 +533,8 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       line of its own, with "1 step" or "3 steps" in grey right of it when the service has a conversation and nothing
       when it has none; it opens the conversation (B10.6) in a frame right below the button, which then reads
       "Fingerprint <<" and stays where it is; the window grows by the conversation's height and shrinks back when it
-      closes. It is closed each time the window opens (the owner, 3 December 2026). Tab and Shift+Tab follow that
+      closes. When every line of ports is UDP the button reads "Fingerprint", greyed, with "A conversation requires
+      TCP" in grey beside it; an open conversation folds away, its steps are kept, and a TCP line brings them back. It is closed each time the window opens (the owner, 3 December 2026). Tab and Shift+Tab follow that
       order. Choosing a
       Service type fills its usual port while
       the lines are empty or hold only what the program filled in; ports the person typed are never replaced. OK stays greyed until the service is right; a wrong port shows a short hint. Cancel leaves the
@@ -586,7 +588,8 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       it; in an AND group every check must succeed, in an OR group one; every group must succeed. The block starts
       as AND; SEND and GET end it, so the next block starts as AND again. WAIT ends nothing: the checks after it read
       the reply with what arrived during the wait. Upper and lower case do not count.
-   3. A conversation is held only on a TCP port that answered. The port is talked to encrypted (HTTPS, TLS) when it
+   3. A conversation is held only on a TCP port that answered; a UDP line of the service is asked as its Service
+      type says. The port is talked to encrypted (HTTPS, TLS) when it
       answers that way, else plain, whatever its number; any certificate is accepted; a redirect is not followed
       (the port it points to is asked itself). Each step waits at most as long as the scan waits for a service; the
       first step that fails ends the conversation: not this program. The port's row appears as soon as the port is

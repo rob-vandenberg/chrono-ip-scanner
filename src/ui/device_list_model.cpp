@@ -23,9 +23,10 @@
 #include <QPixmap>
 
 // --- Version ------------------------------------------------------------
-// device_list_model.cpp 1.0.32
+// device_list_model.cpp 1.2.74
 
 // --- Version history ----------------------------------------------------
+// v1.2.74: "not recognized" grey at the end of a service's row
 // v1.0.32: Services with a name and a port; a blank icon for the services without one of their own
 // v0.0.24: A device row can be dragged (onto the Favorites tab)
 // v0.0.5: Initial release
@@ -220,6 +221,10 @@ QVariant DeviceListModel::detailData(const Device& device, int detail, int colum
         const DeviceService& service = device.services.at(detail);
         if (role == Qt::DisplayRole || role == Qt::ToolTipRole) {
             return serviceText(service);
+        }
+        // "not recognized" stands last and grey (the owner, 3 December 2026).
+        if (role == GreyTailRole) {
+            return !service.unrecognized.isEmpty() ? notRecognizedText() : QString();
         }
         if (role == Qt::DecorationRole) {
             const QString icon = serviceIcon(service.kind);

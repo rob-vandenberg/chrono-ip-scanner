@@ -39,9 +39,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// service_probe.cpp 1.2.73
+// service_probe.cpp 1.2.74
 
 // --- Version history ----------------------------------------------------
+// v1.2.74: A conversation that does not match leaves the service's name on its row, "not recognized"; no conversation on UDP
 // v1.2.73: A service with a conversation is asked as a fingerprint, by its own name (D-016)
 // v1.1.69: A fingerprint's row shows its port's type as soon as the port is open, the fingerprint added when recognized
 // v1.1.60: Fingerprints: a port recognized by its conversation stands in for its HTTP or HTTPS row
@@ -260,8 +261,8 @@ void askTcp(quint32 address, const QList<ServiceRequest>& requests, const std::v
     if (opened) {
         opened();
     }
-    // The conversations, one port after the other: a port that holds one to the end gets the fingerprint's name on
-    // its row; one that does not keeps its plain row, "SMTP (25)" (the owner, 2 December 2026).
+    // The conversations, one port after the other: a port that holds one to the end gets the service's name on its
+    // row; one that does not keeps the name with "not recognized": "HTTPS (8096) Emby, not recognized" (the owner).
     for (size_t at = 0; at < batch.size() && !stopped.load(); ++at) {
         const ServiceRequest& request = requests.at(batch[at]);
         std::optional<DeviceService>& row = found[static_cast<size_t>(batch[at])];
@@ -271,6 +272,10 @@ void askTcp(quint32 address, const QList<ServiceRequest>& requests, const std::v
         const std::optional<Recognition> recognized =
             converse(address, request.port, request.fingerprint, milliseconds, stopped);
         if (!recognized) {
+            // The port answered, the conversation did not match: the row says so (the owner, 3 December 2026).
+            if (!stopped.load()) {
+                row->unrecognized = request.fingerprint.name;
+            }
             continue;
         }
         row->recognized = request.fingerprint.name;
@@ -369,10 +374,16 @@ QList<ServiceRequest> requestsOf(const ServiceEntry& service)
         each.fingerprint = service.conversation();
     }
     for (const PortLine& line : service.lines) {
+        // A conversation runs only on TCP (B10.6): a UDP line is asked as its service type says.
+        ServiceRequest asked = each;
+        if (line.protocol == ServiceProtocol::Udp && asked.ask == ServiceAsk::Fingerprint) {
+            asked.ask = type.ask;
+            asked.fingerprint = {};
+        }
         for (const quint16 port : readPortList(line.ports).ports()) {
-            each.port = port;
-            each.protocol = line.protocol;
-            requests.append(each);
+            asked.port = port;
+            asked.protocol = line.protocol;
+            requests.append(asked);
         }
     }
     return requests;
