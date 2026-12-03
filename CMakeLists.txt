@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.2.76 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.2.77 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.2.76
+# CMakeLists.txt 1.2.77
 
 # --- Version history ----------------------------------------------------
+# v1.2.77: Opens with the conversation; step rows as high as their buttons (changelist AM)
 # v1.2.76: Service window: the profiles beside the fields, the conversation below over the full width (changelist AL)
 # v1.2.75: The service window in two columns (changelist AK)
 # v1.2.74: "not recognized" after a conversation that does not match; Fingerprint greyed on UDP only (changelist AJ)

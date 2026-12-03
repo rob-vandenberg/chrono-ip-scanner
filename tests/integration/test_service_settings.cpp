@@ -53,9 +53,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.2.76
+// test_service_settings.cpp 1.2.77
 
 // --- Version history ----------------------------------------------------
+// v1.2.77: A service with a conversation opens with it showing
 // v1.2.76: The profiles beside the fields, the conversation below over the full width; only it grows
 // v1.2.75: The service window in two columns; "Fingerprint >>>"
 // v1.2.73: A fingerprint is a service whose conversation opens below its ports; no Fingerprints section (D-016)
@@ -978,13 +979,15 @@ void TestServiceSettings::a_fingerprint_is_a_service_whose_conversation_opens_be
     auto* steps = window.findChild<QLabel*>(QStringLiteral("steps"));
     auto* frame = window.findChild<QWidget*>(QStringLiteral("conversation"));
     QVERIFY(fold != nullptr && steps != nullptr && frame != nullptr);
-    QCOMPARE(fold->text(), QStringLiteral("Fingerprint >>>"));
+    // A service with a conversation opens with it showing (the owner, 3 December 2026).
+    QTRY_VERIFY(frame->isVisible());
+    QCOMPARE(fold->text(), QStringLiteral("Fingerprint <<<"));
     QCOMPARE(steps->text(), exim.steps.size() == 1 ? QStringLiteral("1 step") : QStringLiteral("%1 steps").arg(exim.steps.size()));
-    QVERIFY(frame->isHidden());
     const int top = fold->mapTo(&window, QPoint(0, 0)).y();
-    // Opened and closed once, the window has its settled closed height; opening again and closing gives it back.
+    // Closed, the window has its closed height; opening again and closing gives it back.
     fold->click();
-    fold->click();
+    QCOMPARE(fold->text(), QStringLiteral("Fingerprint >>>"));
+    QVERIFY(frame->isHidden());
     const int closedHeight = window.height();
     fold->click();
     QVERIFY(frame->isVisible());
@@ -1046,6 +1049,10 @@ void TestServiceSettings::a_fingerprint_is_a_service_whose_conversation_opens_be
     // A plain service: nothing beside the button.
     ServiceWindow plain(*setup.services.service(QStringLiteral("mysql")), setup.services, setup.profiles);
     QVERIFY(plain.findChild<QLabel*>(QStringLiteral("steps"))->text().isEmpty());
+    plain.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&plain));
+    QApplication::processEvents();
+    QVERIFY(plain.findChild<QWidget*>(QStringLiteral("conversation"))->isHidden());
     QVERIFY(plain.service().steps.isEmpty());
     // Only UDP lines: the button greyed without ">>", why beside it; the steps kept (the owner, 3 December 2026).
     ServiceEntry udp = exim;

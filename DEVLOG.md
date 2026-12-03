@@ -584,3 +584,10 @@ the window's profiles beside the fields, as high as they are (the list scrolls);
 conversation follow over the full width, the conversation the only part that stretches. Closed, the window's maximum
 height is its content's; the layouts are invalidated before measuring. Spacing: 12, 18 between the columns, 6, 24.
 About 600 wide. Test: test_service_settings. Checked by eye.
+
+## 3 December 2026: Opens with the conversation (1.2.77)
+
+Changelist AM, no reviewers (the owner). A service with a conversation opens with it showing (showOwnConversation,
+queued once the window stands). A step's fields get the height of its buttons. The window's height is measured for
+its width (totalHeightForWidth: the wrapping help text), open or closed; the help text and the steps stay at the top
+of the frame, more room below them. Test: test_service_settings. Checked by eye.

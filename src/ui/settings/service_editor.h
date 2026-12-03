@@ -25,9 +25,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// service_editor.h 1.2.76
+// service_editor.h 1.2.77
 
 // --- Version history ----------------------------------------------------
+// v1.2.77: showOwnConversation
 // v1.2.76: setBeside
 // v1.2.75: m_grown
 // v1.2.74: onTcp
@@ -67,6 +68,8 @@ public:
     // Closes the conversation and gives back the room it took: before the window goes, so its kept size is that of a
     // closed conversation.
     void foldConversation();
+    // Opens the conversation when the service has one, else keeps it closed.
+    void showOwnConversation();
     // What stands right of the fields, as high as they are (the window's profiles).
     void setBeside(QWidget* beside);
 

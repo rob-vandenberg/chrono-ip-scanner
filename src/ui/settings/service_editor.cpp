@@ -35,9 +35,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_editor.cpp 1.2.76
+// service_editor.cpp 1.2.77
 
 // --- Version history ----------------------------------------------------
+// v1.2.77: Opens with the conversation; the window's height measured for its width; the steps stay at the top
 // v1.2.76: The owner's layout: the window's part beside the fields; the Fingerprint line and the conversation below over the full width, the conversation the one part that grows; closed, the window's height is its content's
 // v1.2.75: "Fingerprint >>>" and "<<<"; the window grows only by what the conversation needs beside the profiles
 // v1.2.74: Only UDP lines: "Fingerprint" greyed, "A conversation requires TCP" beside it, the steps kept
@@ -112,6 +113,9 @@ ServiceEditor::ServiceEditor(QWidget* parent)
     auto* inside = new QVBoxLayout(m_frame);
     inside->addWidget(explanation);
     inside->addWidget(m_conversation);
+    // The help text and the steps stay together at the top; more room goes below the last step (the owner).
+    inside->addStretch(1);
+    m_conversation->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     auto* foldLine = new QHBoxLayout;
     foldLine->setContentsMargins(0, 0, 0, 0);
     foldLine->addWidget(m_fold);
@@ -232,24 +236,31 @@ void ServiceEditor::fillTypes()
 
 void ServiceEditor::fitClosedHeight()
 {
-    // Closed, the window is as high as its content, also when the content changes: a line of ports added or removed,
-    // a hint shown, text wrapping in a narrower window.
+    // The window's height for its own width, wrapped text counted (Qt's minimum alone leaves it out): closed, exactly
+    // that, so it changes only in width; opened, at least that, the conversation taking what is more. Measured again
+    // whenever the content or the width changes.
     QWidget* top = window();
-    if (top == this || !m_frame->isHidden()) {
+    if (top == this) {
         return;
     }
     layout()->invalidate();
     updateGeometry();
-    if (QLayout* whole = top->layout()) {
+    QLayout* whole = top->layout();
+    if (whole != nullptr) {
         whole->invalidate();
         whole->activate();
     }
-    // A wrapping hint needs the height for the window's width, which the minimum alone may not hold.
-    const int forWidth = top->layout() != nullptr ? top->layout()->totalHeightForWidth(top->width()) : -1;
-    const int closed = std::max(top->minimumSizeHint().height(), forWidth);
-    if (top->maximumHeight() != closed || top->height() != closed) {
-        top->setMaximumHeight(closed);
-        top->resize(top->width(), closed);
+    const int forWidth = whole != nullptr ? whole->totalHeightForWidth(top->width()) : -1;
+    const int needed = std::max(top->minimumSizeHint().height(), forWidth);
+    if (m_frame->isHidden()) {
+        top->setMinimumHeight(needed);
+        top->setMaximumHeight(needed);
+    } else {
+        top->setMaximumHeight(QWIDGETSIZE_MAX);
+        top->setMinimumHeight(needed);
+    }
+    if (top->height() < needed || (m_frame->isHidden() && top->height() != needed)) {
+        top->resize(top->width(), needed);
     }
 }
 
@@ -264,6 +275,12 @@ void ServiceEditor::resizeEvent(QResizeEvent* event)
 void ServiceEditor::setBeside(QWidget* beside)
 {
     m_top->addWidget(beside, 2);
+}
+
+void ServiceEditor::showOwnConversation()
+{
+    // A service with a conversation opens with it showing (the owner, 3 December 2026); on UDP only it stays folded.
+    showConversation(!m_service.steps.isEmpty());
 }
 
 void ServiceEditor::foldConversation()
@@ -306,12 +323,10 @@ void ServiceEditor::showConversation(bool open)
         fitClosedHeight();
         return;
     }
-    top->setMaximumHeight(QWIDGETSIZE_MAX);
+    fitClosedHeight();
+    // Opened, the window shows the whole conversation at once, as its content needs.
     if (top->isVisible() && !was) {
-        if (QLayout* whole = top->layout()) {
-            whole->activate();
-        }
-        top->resize(top->width(), std::max(top->height(), top->sizeHint().height()));
+        top->resize(top->width(), std::max(top->height(), top->minimumHeight()));
     }
 }
 

@@ -31,9 +31,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// conversation_editor.cpp 1.2.76
+// conversation_editor.cpp 1.2.77
 
 // --- Version history ----------------------------------------------------
+// v1.2.77: A step's fields as high as its buttons
 // v1.2.76: No margins of its own: the frame gives them
 // v1.2.73: The conversation of a service (D-016): only the steps editor of the former fingerprint window
 // v1.1.69: Service type: the language the conversation speaks
@@ -176,6 +177,12 @@ void ConversationEditor::buildSteps(int focusLine)
         for (QToolButton* button : {up, down, add, remove}) {
             row->addWidget(button);
             m_stepFields.append(button);
+        }
+        // The fields as high as the buttons beside them: a row is never pressed flatter (the owner, 3 December 2026).
+        const int height = up->sizeHint().height();
+        command->setFixedHeight(height);
+        if (field != nullptr) {
+            field->setFixedHeight(height);
         }
         m_lines->addWidget(line);
         if (at == focusLine) {

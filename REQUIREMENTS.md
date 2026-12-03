@@ -536,10 +536,11 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       when it has none; it opens the conversation (B10.6) in a frame right below the button, which then reads
       "Fingerprint <<<" and stays where it is; the conversation fills the whole width and is the one part that grows when the
       window is made taller; closed, the window is as high as its content and changes only in width. The window opens
-      about 600 wide at 100%, the conversation closed; the help text above the steps wraps at the frame's edge. Spacing
+      about 600 wide at 100%; the help text above the steps wraps at the frame's edge; a step's fields are as high as its buttons. Spacing
       as the standard: 12 around and between the parts, 18 between the columns, 6 between rows (the owner,
       3 December 2026). When every line of ports is UDP the button reads "Fingerprint", greyed, with "A conversation requires
-      TCP" in grey beside it; an open conversation folds away, its steps are kept, and a TCP line brings them back. It is closed each time the window opens (the owner, 3 December 2026). Tab and Shift+Tab follow that
+      TCP" in grey beside it; an open conversation folds away, its steps are kept, and a TCP line brings them back. The window opens with it showing when the service has a conversation, closed when it has none (the owner,
+      3 December 2026). Tab and Shift+Tab follow that
       order. Choosing a
       Service type fills its usual port while
       the lines are empty or hold only what the program filled in; ports the person typed are never replaced. OK stays greyed until the service is right; a wrong port shows a short hint. Cancel leaves the
