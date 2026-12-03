@@ -53,9 +53,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.2.75
+// test_service_settings.cpp 1.2.76
 
 // --- Version history ----------------------------------------------------
+// v1.2.76: The profiles beside the fields, the conversation below over the full width; only it grows
 // v1.2.75: The service window in two columns; "Fingerprint >>>"
 // v1.2.73: A fingerprint is a service whose conversation opens below its ports; no Fingerprints section (D-016)
 // v1.1.72: The Windows resources' group is one of the list's groups
@@ -990,9 +991,17 @@ void TestServiceSettings::a_fingerprint_is_a_service_whose_conversation_opens_be
     QCOMPARE(fold->text(), QStringLiteral("Fingerprint <<<"));
     QCOMPARE(fold->mapTo(&window, QPoint(0, 0)).y(), top);
     QVERIFY(frame->mapTo(&window, QPoint(0, 0)).y() > top);
-    // Two columns (the owner): the profiles right of the fields, under "Used in these profiles:".
+    // The owner's layout: the profiles right of the fields and above the button, under "Used in these profiles:";
+    // the conversation below the button over the full width.
     auto* profiles = window.findChild<QListWidget*>(QStringLiteral("profiles"));
-    QVERIFY(profiles->mapTo(&window, QPoint(0, 0)).x() > frame->mapTo(&window, QPoint(frame->width(), 0)).x());
+    QVERIFY(profiles->mapTo(&window, QPoint(0, 0)).x() > fieldOf(&window, QStringLiteral("name"))->mapTo(&window, QPoint(0, 0)).x());
+    QVERIFY(profiles->mapTo(&window, QPoint(0, profiles->height())).y() <= top);
+    QVERIFY(frame->width() > profiles->width() * 2);
+    // Opened, the conversation is the one part that grows in height.
+    const int fieldsHeight = profiles->height();
+    window.resize(window.width(), window.height() + 100);
+    QApplication::processEvents();
+    QCOMPARE(profiles->height(), fieldsHeight);
     bool label = false;
     for (const QLabel* each : window.findChildren<QLabel*>()) {
         label = label || each->text() == QLatin1String("Used in these profiles:");
@@ -1001,6 +1010,29 @@ void TestServiceSettings::a_fingerprint_is_a_service_whose_conversation_opens_be
     // Closed with the conversation open, the window keeps the height of a closed one (a reviewer).
     window.done(QDialog::Rejected);
     QCOMPARE(window.height(), closedHeight);
+    // Closed, the window is as high as its content: it does not grow in height.
+    QCOMPARE(window.maximumHeight(), closedHeight);
+    // A line of ports added or removed: the closed window follows its content (a reviewer).
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    const int oneLine = window.height();
+    window.findChild<QToolButton*>(QStringLiteral("add-line"))->click();
+    QApplication::processEvents();
+    QVERIFY(window.height() > oneLine);
+    QCOMPARE(window.maximumHeight(), window.height());
+    window.findChild<QToolButton*>(QStringLiteral("remove-line-1"))->click();
+    QTRY_COMPARE(window.height(), oneLine);
+    // A long wrong port list in a narrow window: the hint wraps and OK stays inside the window (a reviewer).
+    auto* ports = window.findChild<QLineEdit*>(QStringLiteral("ports-0"));
+    ports->setText(QStringLiteral("99999, abc, 1-, 70000, 80000, 90000, 99998, 99997"));
+    emit ports->textEdited(ports->text());
+    window.resize(window.minimumWidth() > 0 ? window.minimumWidth() : 420, window.height());
+    QApplication::processEvents();
+    QApplication::processEvents();
+    QVERIFY(okOf(&window)->mapTo(&window, QPoint(0, okOf(&window)->height())).y() <= window.height());
+    ports->setText(exim.lines.first().ports);
+    emit ports->textEdited(ports->text());
+    window.reject();
     // Service type lists the types only, no fingerprints.
     QCOMPARE(fieldOf(&window, QStringLiteral("name"))->text(), QStringLiteral("Exim"));
     QCOMPARE(window.findChild<QComboBox*>(QStringLiteral("type"))->count(), serviceTypes().size());

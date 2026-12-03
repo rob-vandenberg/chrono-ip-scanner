@@ -19,11 +19,14 @@
 
 #include "port_list.h"
 #include "service_type.h"
+#include "settings/program_scale.h"
 
 #include <QComboBox>
 #include <QFormLayout>
 #include <QFrame>
+#include <QHBoxLayout>
 #include <QPushButton>
+#include <QResizeEvent>
 #include <QGridLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -32,9 +35,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_editor.cpp 1.2.75
+// service_editor.cpp 1.2.76
 
 // --- Version history ----------------------------------------------------
+// v1.2.76: The owner's layout: the window's part beside the fields; the Fingerprint line and the conversation below over the full width, the conversation the one part that grows; closed, the window's height is its content's
 // v1.2.75: "Fingerprint >>>" and "<<<"; the window grows only by what the conversation needs beside the profiles
 // v1.2.74: Only UDP lines: "Fingerprint" greyed, "A conversation requires TCP" beside it, the steps kept
 // v1.2.73: A fingerprint is a service with a conversation (D-016): "Fingerprint >>" below the ports opens it in a
@@ -78,11 +82,15 @@ ServiceEditor::ServiceEditor(QWidget* parent)
     red.setColor(QPalette::WindowText, QColor(0xd3, 0x2f, 0x2f));
     m_problem->setPalette(red);
 
+    // The owner's layout (3 December 2026): the fields, with what the window puts beside them (setBeside); below them
+    // over the whole width the Fingerprint line and the conversation, the one part that grows in height.
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
+    m_top = new QHBoxLayout;
     auto* form = new QFormLayout;
     form->setContentsMargins(0, 0, 0, 0);
-    layout->addLayout(form);
+    m_top->addLayout(form, 3);
+    layout->addLayout(m_top);
     // Top to bottom as Tab goes (the owner, 2 December 2026): the type before the ports it fills.
     form->addRow(tr("Group:"), m_group);
     form->addRow(tr("Name:"), m_name);
@@ -109,9 +117,17 @@ ServiceEditor::ServiceEditor(QWidget* parent)
     foldLine->addWidget(m_fold);
     foldLine->addWidget(m_steps);
     foldLine->addStretch(1);
-    layout->addSpacing(fontMetrics().height() / 2);
     layout->addLayout(foldLine);
-    layout->addWidget(m_frame);
+    layout->addWidget(m_frame, 1);
+    // The spacing standard (APPLICATION-REQUIREMENTS.md, section 2.5): 12 between the parts and inside the frame, 18
+    // between the columns, 6 between rows that belong together; all scaled.
+    whenScaled(this, [this, layout, form, inside] {
+        layout->setSpacing(scaledSize(12));
+        m_top->setSpacing(scaledSize(18));
+        form->setVerticalSpacing(scaledSize(6));
+        inside->setContentsMargins(scaledSize(12), scaledSize(12), scaledSize(12), scaledSize(12));
+        inside->setSpacing(scaledSize(12));
+    });
     connect(m_fold, &QPushButton::clicked, this, [this] { showConversation(m_frame->isHidden()); });
     connect(m_conversation, &ConversationEditor::changed, this, [this](bool rebuilt) {
         m_service.steps = m_conversation->steps();
@@ -214,6 +230,42 @@ void ServiceEditor::fillTypes()
     }
 }
 
+void ServiceEditor::fitClosedHeight()
+{
+    // Closed, the window is as high as its content, also when the content changes: a line of ports added or removed,
+    // a hint shown, text wrapping in a narrower window.
+    QWidget* top = window();
+    if (top == this || !m_frame->isHidden()) {
+        return;
+    }
+    layout()->invalidate();
+    updateGeometry();
+    if (QLayout* whole = top->layout()) {
+        whole->invalidate();
+        whole->activate();
+    }
+    // A wrapping hint needs the height for the window's width, which the minimum alone may not hold.
+    const int forWidth = top->layout() != nullptr ? top->layout()->totalHeightForWidth(top->width()) : -1;
+    const int closed = std::max(top->minimumSizeHint().height(), forWidth);
+    if (top->maximumHeight() != closed || top->height() != closed) {
+        top->setMaximumHeight(closed);
+        top->resize(top->width(), closed);
+    }
+}
+
+void ServiceEditor::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    if (event->size().width() != event->oldSize().width()) {
+        QMetaObject::invokeMethod(this, &ServiceEditor::fitClosedHeight, Qt::QueuedConnection);
+    }
+}
+
+void ServiceEditor::setBeside(QWidget* beside)
+{
+    m_top->addWidget(beside, 2);
+}
+
 void ServiceEditor::foldConversation()
 {
     showConversation(false);
@@ -234,25 +286,32 @@ void ServiceEditor::showConversation(bool open)
     open = open && tcp;
     const bool was = m_frame->isVisible();
     QWidget* top = window();
-    const int before = top->height();
     m_frame->setVisible(open);
     m_fold->setEnabled(tcp);
     m_fold->setText(!tcp ? tr("Fingerprint") : open ? tr("Fingerprint <<<") : tr("Fingerprint >>>"));
     showSteps();
     orderTabs();
-    // The window grows only by what the conversation needs beyond the room beside the profiles, and gives that back.
-    if (top != this && top->isVisible() && open != was) {
-        if (open) {
-            top->layout()->activate();
-            const int needed = top->layout()->totalHeightForWidth(top->width());
-            // Qt may already have grown the window for the frame: all of it, measured from before, is given back.
-            top->resize(top->width(), std::max(top->height(), needed > 0 ? needed : top->sizeHint().height()));
-            m_grown = std::max(0, top->height() - before);
-        } else {
-            // Qt's layout keeps the window at least as high as its content needs.
-            top->resize(top->width(), top->height() - m_grown);
-            m_grown = 0;
+    // Closed, the window is as high as its content and changes only in width; opened, the conversation is the one part
+    // that grows in height (the owner, 3 December 2026). Opening adds the frame, closing takes it away.
+    if (top == this) {
+        return;
+    }
+    // The layouts forget the sizes they knew with or without the frame before the window is measured.
+    layout()->invalidate();
+    updateGeometry();
+    if (QLayout* whole = top->layout()) {
+        whole->invalidate();
+    }
+    if (!open) {
+        fitClosedHeight();
+        return;
+    }
+    top->setMaximumHeight(QWIDGETSIZE_MAX);
+    if (top->isVisible() && !was) {
+        if (QLayout* whole = top->layout()) {
+            whole->activate();
         }
+        top->resize(top->width(), std::max(top->height(), top->sizeHint().height()));
     }
 }
 
@@ -315,6 +374,7 @@ void ServiceEditor::focusName()
 void ServiceEditor::changed()
 {
     showProblem();
+    fitClosedHeight();
     emit edited();
 }
 
@@ -405,6 +465,7 @@ void ServiceEditor::buildLines(int focusLine)
     m_ports->setLines(m_service.lines, focusLine);
     followProtocols();
     orderTabs();
+    fitClosedHeight();
 }
 
 } // namespace chrono_ip_scanner

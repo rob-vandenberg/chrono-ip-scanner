@@ -576,3 +576,11 @@ Changelist AK, from the owner's own mockup. ServiceWindow: the editor left, "Use
 right, from the top down to OK and Cancel; about 800 wide at 100%; its place kept under service-window/place (the
 narrow window's stored size is not taken). "Fingerprint >>>" and "<<<"; opening the conversation grows the window
 only by what the left column needs beyond the profiles. Test: test_service_settings. Checked by eye in both themes.
+
+## 3 December 2026: Service window, conversation over the full width (1.2.76)
+
+Changelist AL, from the owner's mockup (resizing the two-column window drew artefacts). ServiceEditor::setBeside puts
+the window's profiles beside the fields, as high as they are (the list scrolls); the Fingerprint line and the
+conversation follow over the full width, the conversation the only part that stretches. Closed, the window's maximum
+height is its content's; the layouts are invalidated before measuring. Spacing: 12, 18 between the columns, 6, 24.
+About 600 wide. Test: test_service_settings. Checked by eye.

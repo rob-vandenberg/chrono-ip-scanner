@@ -25,13 +25,13 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QPushButton>
-#include <QHBoxLayout>
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_window.cpp 1.2.75
+// service_window.cpp 1.2.76
 
 // --- Version history ----------------------------------------------------
+// v1.2.76: The profiles beside the fields, the conversation below over the full width; about 600 wide
 // v1.2.75: Two columns: the fields and the conversation left, "Used in these profiles:" right; about 800 wide
 // v1.1.69: All services a profile like the others: its tick can be changed
 // v1.1.66: The spacing standard (12 around, 24 above the buttons)
@@ -50,18 +50,13 @@ ServiceWindow::ServiceWindow(const ServiceEntry& service, const ServiceList& lis
     setWindowTitle(service.key.isEmpty() ? tr("New service") : tr("Edit service"));
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     m_ok = buttons->button(QDialogButtonBox::Ok);
-    // Two columns (the owner, 3 December 2026): the fields and the conversation left, the profiles right, from the top
-    // down to OK and Cancel.
+    // The owner's layout (3 December 2026): the fields with the profiles beside them, the conversation below over the
+    // whole width.
     auto* layout = new QVBoxLayout(this);
-    auto* columns = new QHBoxLayout;
-    auto* left = new QVBoxLayout;
-    left->addWidget(m_editor);
-    left->addStretch(1);
-    auto* right = new QVBoxLayout;
-    columns->addLayout(left, 3);
-    columns->addLayout(right, 2);
-    whenScaled(this, [columns] { columns->setSpacing(scaledSize(18)); });
-    layout->addLayout(columns, 1);
+    layout->addWidget(m_editor, 1);
+    auto* side = new QWidget;
+    auto* right = new QVBoxLayout(side);
+    right->setContentsMargins(0, 0, 0, 0);
     // Every profile with a tick, All services too (a profile like the others). A new service starts in no profile.
     right->addWidget(new QLabel(tr("Used in these profiles:")));
     m_profiles->setObjectName(QStringLiteral("profiles"));
@@ -73,7 +68,10 @@ ServiceWindow::ServiceWindow(const ServiceEntry& service, const ServiceList& lis
         item->setCheckState(on ? Qt::Checked : Qt::Unchecked);
         item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsUserCheckable);
     }
+    // As high as the fields: it scrolls when there are more profiles than fit.
+    m_profiles->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Ignored);
     right->addWidget(m_profiles, 1);
+    m_editor->setBeside(side);
     layout->addWidget(buttons);
     // 12 pixels around, 24 above the buttons (APPLICATION-REQUIREMENTS.md, section 2.5).
     applySpacingStandard(layout);
@@ -86,8 +84,9 @@ ServiceWindow::ServiceWindow(const ServiceEntry& service, const ServiceList& lis
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     showOk();
-    // About 800 wide at 100%: the steps show their whole text, the help text wraps with the width.
-    resize(scaledSize(800), sizeHint().height());
+    // About 600 wide at 100%; as high as its content, the conversation closed (the owner, 3 December 2026).
+    resize(scaledSize(600), height());
+    m_editor->foldConversation();
 }
 
 void ServiceWindow::done(int result)

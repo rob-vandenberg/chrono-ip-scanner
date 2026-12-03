@@ -25,9 +25,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// service_editor.h 1.2.75
+// service_editor.h 1.2.76
 
 // --- Version history ----------------------------------------------------
+// v1.2.76: setBeside
 // v1.2.75: m_grown
 // v1.2.74: onTcp
 // v1.2.73: The conversation below the ports, behind "Fingerprint >>" (D-016); no fingerprints in Service type
@@ -38,6 +39,7 @@
 
 class QComboBox;
 class QFrame;
+class QHBoxLayout;
 class QLabel;
 class QPushButton;
 class QLineEdit;
@@ -65,6 +67,13 @@ public:
     // Closes the conversation and gives back the room it took: before the window goes, so its kept size is that of a
     // closed conversation.
     void foldConversation();
+    // What stands right of the fields, as high as they are (the window's profiles).
+    void setBeside(QWidget* beside);
+
+protected:
+    void resizeEvent(QResizeEvent* event) override;
+
+public:
     // What Tab goes to after the last line of ports.
     void setTabAfter(QWidget* next);
 
@@ -81,6 +90,8 @@ private:
     // Whether a line of ports is asked on TCP: a conversation needs one (the owner, 3 December 2026).
     bool onTcp() const;
     void followProtocols();
+    // Closed, the window's height is its content's, measured again whenever the content changes.
+    void fitClosedHeight();
     void buildLines(int focusLine = -1);
     void orderTabs();
     void takeLines();
@@ -104,7 +115,7 @@ private:
     QLabel* m_steps;                    // "3 steps" beside it; empty for none
     QFrame* m_frame;                    // the conversation's frame, right below the button
     ConversationEditor* m_conversation;
-    int m_grown = 0; // what opening the conversation added to the window's height
+    QHBoxLayout* m_top = nullptr; // the fields and what stands beside them
 };
 
 } // namespace chrono_ip_scanner

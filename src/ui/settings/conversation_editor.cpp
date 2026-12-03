@@ -31,9 +31,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// conversation_editor.cpp 1.2.73
+// conversation_editor.cpp 1.2.76
 
 // --- Version history ----------------------------------------------------
+// v1.2.76: No margins of its own: the frame gives them
 // v1.2.73: The conversation of a service (D-016): only the steps editor of the former fingerprint window
 // v1.1.69: Service type: the language the conversation speaks
 // v1.1.66: The spacing standard; steps off their frame, 6 apart; keeps its size and place (from its section)
@@ -72,7 +73,8 @@ ConversationEditor::ConversationEditor(QWidget* parent)
     // The steps stand off the conversation's frame, 6 pixels apart (the owner, 2 December 2026).
     whenScaled(this, [this] {
         const int room = scaledSize(stepRoom);
-        m_lines->setContentsMargins(room, room, room, room);
+        // The frame around it gives the room at its edges; the steps stand 6 apart.
+        m_lines->setContentsMargins(0, 0, 0, 0);
         m_lines->setSpacing(room);
     });
     setSteps({});
