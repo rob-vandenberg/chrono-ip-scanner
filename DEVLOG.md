@@ -717,3 +717,14 @@ Changelist BC. A row under a device spans the row but the delegate draws it from
 row was white left of Name (the Status part and the arrow's indent). DeviceView::drawRow now draws the item panel
 (chosen or under the mouse) over that part first. Test: test_main_window
 (a_chosen_row_under_a_device_is_blue_across_the_whole_row). No reviewers: looks only (G-9.3).
+
+## 3 December 2026: Scan right after Stop starts at once (1.2.94)
+
+Changelist BD, from the owner's screenshot of a window that was not repainted after Scan, Stop, Scan. Cause, measured
+with a timing program on his range (Home Servers, 16 at a time, stopped after 8 seconds): Scanner::start waited on
+the main thread (QThreadPool::waitForDone) for the stopped scan's checks, 2285 ms. Now each scan has its own thread
+pool; a stopped scan's pool finishes its step in m_ending and is dropped once idle, its answers ignored (another
+state); only the scanner's destructor waits. Measured again: 0 ms. Reviewer round 1: the two scans together could
+open more files than allowed (B10.2), so the new scan's checks first wait, on their own threads, until the stopped
+scan's running checks have ended (State::running). Test: test_scan
+(scan_right_after_stop_starts_at_once).

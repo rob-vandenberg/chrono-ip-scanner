@@ -316,7 +316,7 @@ The miscellaneous toolbar, from left to right:
 
 | Button | Tooltip | What it does |
 |---|---|---|
-| Scan (large, with its label) | Scan | Scans the ranges in the range box; the Results list is emptied first. While a scan runs it becomes Stop, which ends the scan. |
+| Scan (large, with its label) | Scan | Scans the ranges in the range box; the Results list is emptied first. While a scan runs it becomes Stop, which ends the scan; Scan right after Stop never makes the window wait for the stopped scan: Scan turns into Stop and the list is emptied at once, and the new scan's first answers come as soon as the stopped scan's checks have ended their current step (about two seconds), so the two scans never open more files together than one may (B10.2). |
 | Pause | Pause | Pauses the running scan; pressed again, the scan goes on. Greyed while no scan runs. |
 | IP | Subnet of this machine will be scanned | Puts the subnet of this computer in the range box. |
 | C | Subnet of class "C" will be scanned | Puts the class C subnet (x.x.x.1-254) of this computer in the range box. |

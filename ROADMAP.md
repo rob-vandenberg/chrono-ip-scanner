@@ -66,3 +66,4 @@ says; the release script runs at the end, when the owner says.
 | BA | 1.2.91 | View > Fit columns: the shown columns fill the list's width, each keeping its share; ticked at the first start | **done** |
 | BB | 1.2.92 | The list 12 pixels inside its tab page's frame on all four sides | **done** |
 | BC | 1.2.93 | A chosen row under a device is blue across the whole row | **done** |
+| BD | 1.2.94 | Scan right after Stop starts at once; the window never waits for the stopped scan | **done** |

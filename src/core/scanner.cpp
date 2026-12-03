@@ -25,15 +25,17 @@
 
 #include <QMetaObject>
 #include <QPointer>
+#include <QScopeGuard>
 #include <QThread>
 
 #include <algorithm>
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// scanner.cpp 1.1.69
+// scanner.cpp 1.2.94
 
 // --- Version history ----------------------------------------------------
+// v1.2.94: Each scan its own threads: a scan right after Stop never waits for the stopped one (the owner)
 // v1.1.69: A device shows the open ports of its fingerprints before their conversations end
 // v1.0.38: estimatedSeconds: how long a scan can take at most
 // v1.0.32: The services through the service probe, as many ports at once as the speed leaves room for
@@ -148,21 +150,35 @@ Scanner::Scanner(QObject* parent)
 
 Scanner::~Scanner()
 {
+    // Closing: the checks still running end their step; nothing is left behind.
     m_state->stopped = true;
     m_state->paused = false;
-    m_pool.clear();
-    m_pool.waitForDone();
+    m_pool->clear();
+    m_pool->waitForDone();
+    for (const std::unique_ptr<QThreadPool>& ending : m_ending) {
+        ending->waitForDone();
+    }
 }
 
 void Scanner::start(const QList<quint32>& addresses, const ScanOptions& options)
 {
     stop();
-    m_pool.waitForDone();
+    // The stopped scan's checks end their step on their own threads, and their answers are dropped (they belong to
+    // another state); the new scan gets threads of its own at once (the owner, 3 December 2026).
+    if (m_pool->activeThreadCount() > 0) {
+        m_ending.push_back(std::move(m_pool));
+        m_pool = std::make_unique<QThreadPool>();
+    }
+    std::erase_if(m_ending, [](const std::unique_ptr<QThreadPool>& ending) { return ending->activeThreadCount() == 0; });
+    if (m_state->running.load() > 0) {
+        m_endingStates.push_back(m_state);
+    }
+    std::erase_if(m_endingStates, [](const std::shared_ptr<State>& ending) { return ending->running.load() == 0; });
     m_state = std::make_shared<State>();
     m_running = true;
     m_done = 0;
     m_total = static_cast<int>(addresses.size());
-    m_pool.setMaxThreadCount(std::clamp(options.parallel, 1, 256));
+    m_pool->setMaxThreadCount(std::clamp(options.parallel, 1, 256));
     emit progress(0, m_total);
     if (addresses.isEmpty()) {
         m_running = false;
@@ -171,10 +187,19 @@ void Scanner::start(const QList<quint32>& addresses, const ScanOptions& options)
     }
     const QPointer<Scanner> self(this);
     // The devices asked at the same time share the files the program may open (B10.2).
-    const int ports = portsAtOnce(m_pool.maxThreadCount());
+    const int ports = portsAtOnce(m_pool->maxThreadCount());
+    const std::vector<std::shared_ptr<State>> before = m_endingStates;
     for (const quint32 address : addresses) {
         const std::shared_ptr<State> state = m_state;
-        m_pool.start([self, state, address, options, ports] {
+        m_pool->start([self, state, before, address, options, ports] {
+            ++state->running;
+            const auto done = qScopeGuard([state] { --state->running; });
+            // A stopped scan's checks end their step first: only then does this one open its files.
+            for (const std::shared_ptr<State>& ending : before) {
+                while (ending->running.load() > 0 && !state->stopped.load()) {
+                    QThread::msleep(pauseStep);
+                }
+            }
             while (state->paused.load() && !state->stopped.load()) {
                 QThread::msleep(pauseStep);
             }
@@ -219,7 +244,7 @@ void Scanner::stop()
 {
     m_state->stopped = true;
     m_state->paused = false;
-    m_pool.clear();
+    m_pool->clear();
     if (m_running) {
         m_running = false;
         emit finished();

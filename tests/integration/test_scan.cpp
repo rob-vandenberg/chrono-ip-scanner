@@ -32,14 +32,16 @@
 #include <QLabel>
 #include <QMessageBox>
 #include <QTimer>
+#include <QElapsedTimer>
 #include <QtTest>
 
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_scan.cpp 1.2.89
+// test_scan.cpp 1.2.94
 
 // --- Version history ----------------------------------------------------
+// v1.2.94: Scan right after Stop starts at once
 // v1.2.89: Scan empties the Results list; a wrong range and the favorites keep theirs
 // v1.1.69: Default of the program's file
 // v1.0.41: The label Profile: and All services last in the dropdown
@@ -80,6 +82,31 @@ private slots:
         scanner.stop();
         QCOMPARE(finished.count(), 1);
         QVERIFY(!scanner.isRunning());
+    }
+
+    void scan_right_after_stop_starts_at_once()
+    {
+        // Documentation addresses: nothing answers them, so every check is busy waiting when the scan stops.
+        Scanner scanner;
+        QList<quint32> many;
+        for (quint32 last = 1; last < 40; ++last) {
+            many.append(QHostAddress(QStringLiteral("192.0.2.0")).toIPv4Address() + last);
+        }
+        const ScanOptions options{.highAccuracy = true, .parallel = 16};
+        scanner.start(many, options);
+        QTest::qWait(300);
+        scanner.stop();
+        QElapsedTimer clock;
+        clock.start();
+        scanner.start({QHostAddress(QHostAddress::LocalHost).toIPv4Address()}, ScanOptions{.highAccuracy = false});
+        QVERIFY2(clock.elapsed() < 200, qPrintable(QString::number(clock.elapsed())));
+        // The new scan runs and ends as always; the stopped one's late answers never reach it.
+        QSignalSpy probed(&scanner, &Scanner::probed);
+        QSignalSpy finished(&scanner, &Scanner::finished);
+        // It first waits for the stopped scan's checks to end their step.
+        QVERIFY(finished.wait(15000));
+        QCOMPARE(probed.count(), 1);
+        QCOMPARE(probed.first().first().value<ProbeResult>().address, QHostAddress(QHostAddress::LocalHost).toIPv4Address());
     }
 
     void scan_fills_the_results_and_the_status_bar()

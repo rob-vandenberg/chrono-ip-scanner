@@ -27,11 +27,13 @@
 
 #include <atomic>
 #include <memory>
+#include <vector>
 
 // --- Version ------------------------------------------------------------
-// scanner.h 1.1.69
+// scanner.h 1.2.94
 
 // --- Version history ----------------------------------------------------
+// v1.2.94: Each scan its own threads: a scan right after Stop starts at once
 // v1.1.69: found: what a device has shown so far
 // v1.0.40: Comments point at the renumbered requirement sections
 // v1.0.38: estimatedSeconds: how long a scan can take at most
@@ -105,11 +107,17 @@ private:
     {
         std::atomic<bool> stopped{false};
         std::atomic<bool> paused{false};
+        std::atomic<int> running{0}; // checks of this scan on a thread now
     };
 
     void report(const ProbeResult& result);
 
-    QThreadPool m_pool;
+    // The scan's threads; a stopped scan's threads finish their step in m_ending, never waited for on this thread.
+    std::unique_ptr<QThreadPool> m_pool = std::make_unique<QThreadPool>();
+    std::vector<std::unique_ptr<QThreadPool>> m_ending;
+    // The stopped scans whose checks still run: a new scan's checks wait for them, on their own threads, so the scans
+    // together never open more files than one may (B10.2).
+    std::vector<std::shared_ptr<State>> m_endingStates;
     std::shared_ptr<State> m_state = std::make_shared<State>();
     bool m_running = false;
     int m_done = 0;
