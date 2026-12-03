@@ -35,9 +35,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_editor.cpp 1.2.77
+// service_editor.cpp 1.2.78
 
 // --- Version history ----------------------------------------------------
+// v1.2.78: The frame keeps its content's height; more room goes below it
 // v1.2.77: Opens with the conversation; the window's height measured for its width; the steps stay at the top
 // v1.2.76: The owner's layout: the window's part beside the fields; the Fingerprint line and the conversation below over the full width, the conversation the one part that grows; closed, the window's height is its content's
 // v1.2.75: "Fingerprint >>>" and "<<<"; the window grows only by what the conversation needs beside the profiles
@@ -113,8 +114,6 @@ ServiceEditor::ServiceEditor(QWidget* parent)
     auto* inside = new QVBoxLayout(m_frame);
     inside->addWidget(explanation);
     inside->addWidget(m_conversation);
-    // The help text and the steps stay together at the top; more room goes below the last step (the owner).
-    inside->addStretch(1);
     m_conversation->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     auto* foldLine = new QHBoxLayout;
     foldLine->setContentsMargins(0, 0, 0, 0);
@@ -122,7 +121,9 @@ ServiceEditor::ServiceEditor(QWidget* parent)
     foldLine->addWidget(m_steps);
     foldLine->addStretch(1);
     layout->addLayout(foldLine);
-    layout->addWidget(m_frame, 1);
+    layout->addWidget(m_frame);
+    // The frame keeps its content's height; more room goes below it, above OK and Cancel (the owner, 3 December 2026).
+    layout->addStretch(1);
     // The spacing standard (APPLICATION-REQUIREMENTS.md, section 2.5): 12 between the parts and inside the frame, 18
     // between the columns, 6 between rows that belong together; all scaled.
     whenScaled(this, [this, layout, form, inside] {

@@ -53,9 +53,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.2.77
+// test_service_settings.cpp 1.2.78
 
 // --- Version history ----------------------------------------------------
+// v1.2.78: A taller window keeps the frame's height
 // v1.2.77: A service with a conversation opens with it showing
 // v1.2.76: The profiles beside the fields, the conversation below over the full width; only it grows
 // v1.2.75: The service window in two columns; "Fingerprint >>>"
@@ -1000,11 +1001,14 @@ void TestServiceSettings::a_fingerprint_is_a_service_whose_conversation_opens_be
     QVERIFY(profiles->mapTo(&window, QPoint(0, 0)).x() > fieldOf(&window, QStringLiteral("name"))->mapTo(&window, QPoint(0, 0)).x());
     QVERIFY(profiles->mapTo(&window, QPoint(0, profiles->height())).y() <= top);
     QVERIFY(frame->width() > profiles->width() * 2);
-    // Opened, the conversation is the one part that grows in height.
+    // Opened, a taller window gives the room below the conversation.
     const int fieldsHeight = profiles->height();
+    const int frameHeight = frame->height();
     window.resize(window.width(), window.height() + 100);
     QApplication::processEvents();
     QCOMPARE(profiles->height(), fieldsHeight);
+    // The frame keeps its content's height; the room goes below it (the owner).
+    QCOMPARE(frame->height(), frameHeight);
     bool label = false;
     for (const QLabel* each : window.findChildren<QLabel*>()) {
         label = label || each->text() == QLatin1String("Used in these profiles:");

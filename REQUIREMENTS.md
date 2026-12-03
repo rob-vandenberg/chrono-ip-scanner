@@ -534,8 +534,8 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       too; a new service starts in no profile). Below them, over the whole width, the button "Fingerprint >>>" on a
       line of its own, with "1 step" or "3 steps" in grey right of it when the service has a conversation and nothing
       when it has none; it opens the conversation (B10.6) in a frame right below the button, which then reads
-      "Fingerprint <<<" and stays where it is; the conversation fills the whole width and is the one part that grows when the
-      window is made taller; closed, the window is as high as its content and changes only in width. The window opens
+      "Fingerprint <<<" and stays where it is; the conversation fills the whole width and keeps its content's height; when the
+      window is made taller, the room goes below it, above OK and Cancel (the owner); closed, the window is as high as its content and changes only in width. The window opens
       about 600 wide at 100%; the help text above the steps wraps at the frame's edge; a step's fields are as high as its buttons. Spacing
       as the standard: 12 around and between the parts, 18 between the columns, 6 between rows (the owner,
       3 December 2026). When every line of ports is UDP the button reads "Fingerprint", greyed, with "A conversation requires

@@ -591,3 +591,8 @@ Changelist AM, no reviewers (the owner). A service with a conversation opens wit
 queued once the window stands). A step's fields get the height of its buttons. The window's height is measured for
 its width (totalHeightForWidth: the wrapping help text), open or closed; the help text and the steps stay at the top
 of the frame, more room below them. Test: test_service_settings. Checked by eye.
+
+## 3 December 2026: Room below the conversation (1.2.78)
+
+Changelist AN, no reviewers (the owner). The frame has no stretch; a stretch below it takes a taller window's room,
+above OK and Cancel (the owner's screenshot). Test: test_service_settings (the frame keeps its height).
