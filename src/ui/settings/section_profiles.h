@@ -27,9 +27,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.h 1.2.88
+// section_profiles.h 1.2.90
 
 // --- Version history ----------------------------------------------------
+// v1.2.90: The info pane through the shared InfoPane
 // v1.2.88: "Profile:" as text, with New, Rename and Delete as icon buttons after the dropdown
 // v1.2.83: showConversationIcon: the Conversation column
 // v1.1.72: chosenGroups; chosenServices holds the Windows resources' rows too
@@ -64,7 +65,7 @@ class QTreeWidgetItem;
 namespace chrono_ip_scanner {
 
 class ScanSetupDraft;
-class ClosedPaneStrip;
+class InfoPane;
 class ServiceActions;
 
 // Settings > Profiles (REQUIREMENTS.md, B10.3): a profile is a set of ticks, the Windows resources and the services
@@ -106,8 +107,6 @@ public:
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
     void changeEvent(QEvent* event) override;
-    void showEvent(QShowEvent* event) override;
-    void hideEvent(QHideEvent* event) override;
 
 private:
     void connectList();
@@ -131,9 +130,6 @@ private:
     bool dragged(QObject* watched, QEvent* event);
     // The info pane: what is chosen, shown, never changed.
     void showDetails();
-    void showPane(bool open);
-    int paneWidth() const;
-    void placeStrip();
     void fillChoice(const QString& select);
     void buildTree();
     void ticked();
@@ -173,7 +169,6 @@ private:
     QPushButton* m_remove;
     QTreeWidget* m_tree;
     QToolButton* m_toggle = nullptr;
-    QScrollArea* m_area = nullptr; // the page the section scrolls in, once it is in the window
     QToolButton* m_hideUnused = nullptr; // pushed in: the services without a tick are hidden
     QLabel* m_note;
     QLabel* m_message; // after an export or an import
@@ -183,11 +178,8 @@ private:
     QTimer m_dragScrollTimer;
     QToolButton* m_info = nullptr;
     QLabel* m_details = nullptr;
-    QSplitter* m_split = nullptr;
-    QWidget* m_pane = nullptr;
-    ClosedPaneStrip* m_strip = nullptr;
+    InfoPane* m_infoPane = nullptr;
     QMenu* m_moreMenu = nullptr;
-    bool m_paneShown = false; // opened or closed as it was left, once the list had its width
     bool m_building = false;
     bool m_columnsFitted = false;
     bool m_fitting = false;

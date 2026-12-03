@@ -62,3 +62,4 @@ says; the release script runs at the end, when the owner says.
 | AW | 1.2.87 | `--dark` and `--light` choose the theme of a run; Apply in Settings, in the desktop's order | **done** |
 | AX | 1.2.88 | "Profile:" as text; New, Rename and Delete as icon buttons after the dropdown | **done** |
 | AY | 1.2.89 | Scan and Scan from file empty the Results list when the scan starts; the favorites and Rescan keep theirs | **done** |
+| AZ | 1.2.90 | View > Show unrecognized; the Details pane on a handle, opened by (i) on the tab bar, with Print and Save there; its columns resizable and remembered | **done** |

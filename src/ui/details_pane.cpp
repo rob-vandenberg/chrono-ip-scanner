@@ -21,23 +21,25 @@
 #include "settings/scaled_sizes.h"
 #include "toolbar_icon.h"
 
-#include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
 #include <QTableWidget>
-#include <QToolButton>
+#include <QSettings>
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// details_pane.cpp 1.0.32
+// details_pane.cpp 1.2.90
 
 // --- Version history ----------------------------------------------------
+// v1.2.90: Print and Save on the main window's tab bar; the columns resizable and remembered
 // v1.0.32: Services with a name and a port; only the services the Tools open are links
 // v0.0.9: Initial release
 
 namespace chrono_ip_scanner {
 
 namespace {
+
+const QString serviceWidthKey = QStringLiteral("view/details-service-width");
 
 QString statusName(DeviceStatus status)
 {
@@ -71,24 +73,15 @@ QList<std::pair<QString, QString>> fieldsOf(const Device& device)
 
 } // namespace
 
-DetailsPane::DetailsPane(QWidget* parent)
+DetailsPane::DetailsPane(QSettings& settings, QWidget* parent)
     : QWidget(parent)
-    , m_print(new QToolButton)
-    , m_save(new QToolButton)
+    , m_settings(settings)
     , m_title(new QLabel)
     , m_fields(new QLabel)
     , m_services(new QTableWidget(0, 2))
 {
     setAutoFillBackground(true);
     setBackgroundRole(QPalette::Base);
-    m_print->setIcon(toolbarIcon(QStringLiteral("print")));
-    m_print->setToolTip(tr("Print"));
-    m_save->setIcon(toolbarIcon(QStringLiteral("save")));
-    m_save->setToolTip(tr("Save"));
-    m_print->setAutoRaise(true);
-    m_save->setAutoRaise(true);
-    connect(m_print, &QToolButton::clicked, this, &DetailsPane::printRequested);
-    connect(m_save, &QToolButton::clicked, this, &DetailsPane::saveRequested);
     QFont bold = m_title->font();
     bold.setBold(true);
     m_title->setFont(bold);
@@ -96,26 +89,23 @@ DetailsPane::DetailsPane(QWidget* parent)
     m_fields->setTextInteractionFlags(Qt::TextSelectableByMouse);
     m_services->setHorizontalHeaderLabels({tr("Service"), tr("Details")});
     m_services->verticalHeader()->hide();
-    m_services->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+    // Both columns can be dragged (the owner, 3 December 2026); Details takes the rest of the width. A width the
+    // person gives Service is kept, in lines of text so it scales.
+    m_services->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
     m_services->horizontalHeader()->setStretchLastSection(true);
+    connect(m_services->horizontalHeader(), &QHeaderView::sectionResized, this, [this](int column, int, int width) {
+        if (column == 0 && !m_fitting && width > 0) {
+            m_settings.setValue(serviceWidthKey, double(width) / fontMetrics().height());
+        }
+    });
     m_services->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_services->setSelectionMode(QAbstractItemView::NoSelection);
 
-    auto* buttons = new QHBoxLayout;
-    buttons->addStretch(1);
-    buttons->addWidget(m_print);
-    buttons->addWidget(m_save);
     auto* layout = new QVBoxLayout(this);
-    layout->addLayout(buttons);
     layout->addWidget(m_title);
     layout->addWidget(m_fields);
     layout->addWidget(m_services, 1);
     setScaledMargins(layout, QMargins(8, 4, 8, 8));
-    whenScaled(this, [this] {
-        for (QToolButton* button : {m_print, m_save}) {
-            button->setIconSize(QSize(scaledSize(24), scaledSize(24)));
-        }
-    });
     showDevice(std::nullopt);
 }
 
@@ -123,8 +113,6 @@ void DetailsPane::showDevice(const std::optional<Device>& device)
 {
     m_device = device;
     m_services->setRowCount(0);
-    m_print->setEnabled(device.has_value());
-    m_save->setEnabled(device.has_value());
     if (!device) {
         m_title->clear();
         m_fields->clear();
@@ -161,6 +149,20 @@ void DetailsPane::showDevice(const std::optional<Device>& device)
         addRow(share.isPrinter ? tr("Printer") : tr("Shared folder"), share.name,
                [this, share] { emit shareOpened(*m_device, share.name); });
     }
+    fitServiceColumn();
+}
+
+void DetailsPane::fitServiceColumn()
+{
+    // Measured once the names are in their cells: a row is measured when it is added, while its cell is still empty.
+    m_fitting = true;
+    const double lines = m_settings.value(serviceWidthKey, 0.0).toDouble();
+    if (lines > 0) {
+        m_services->setColumnWidth(0, qRound(lines * fontMetrics().height()));
+    } else {
+        m_services->resizeColumnToContents(0);
+    }
+    m_fitting = false;
 }
 
 QString DetailsPane::asText() const

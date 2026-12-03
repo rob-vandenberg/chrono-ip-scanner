@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.2.89.
+Version 1.2.90.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -77,6 +77,9 @@ From 1.2.86 Settings > Profiles, Services opens with the profile last shown ther
 From 1.2.87 `--dark` and `--light` choose the theme of a run, and Settings has Apply beside OK and Cancel.
 From 1.2.88 the profile's New, Rename and Delete are icon buttons after the Profile dropdown.
 From 1.2.89 Scan and Scan from file empty the Results list when the scan starts.
+From 1.2.90 View > Show unrecognized hides the service rows that were not recognized (and a device with nothing
+else), and the Details pane opens from an (i) on the tab bar, on a handle with a closed strip, as in Profiles,
+Services; its Print and Save stand on the tab bar, and its columns can be dragged and are remembered.
 The application requirements in Part A are the finished version of 30 November 2026; the Help menu and the About box
 follow them (D-005).
 From 1.1.67 the columns of Profiles, Services start at the shares the owner measured in his own list.

@@ -32,9 +32,10 @@
 #include <QUrl>
 
 // --- Version ------------------------------------------------------------
-// main_window_menus.cpp 0.0.29
+// main_window_menus.cpp 1.2.90
 
 // --- Version history ----------------------------------------------------
+// v1.2.90: View > Show unrecognized
 // v0.0.29: The About box checks for an update through the window's updater
 // v0.0.26: Every toolbar button but Scan square (the owner)
 // v0.0.20: The Scan button 26 pixels narrower (the owner)
@@ -97,6 +98,8 @@ void MainWindow::makeActions()
     a.showDead = tick(this, tr("Show dead"), m_settings.value(QStringLiteral("view/show-dead"), true).toBool());
     a.showUnknown = tick(this, tr("Show unknown"),
                          m_settings.value(QStringLiteral("view/show-unknown"), false).toBool());
+    a.showUnrecognized = tick(this, tr("Show unrecognized"),
+                              m_settings.value(QStringLiteral("view/show-unrecognized"), false).toBool());
     a.showMiscToolbar = tick(this, tr("Show miscellaneous toolbar"), true);
     a.showActionToolbar = tick(this, tr("Show action toolbar"), false);
     a.lockToolbars = tick(this, tr("Lock toolbars"), m_settings.value(QStringLiteral("view/lock-toolbars"), true).toBool());
@@ -138,6 +141,10 @@ void MainWindow::makeActions()
             m_settings.setValue(key, shown);
         });
     }
+    connect(a.showUnrecognized, &QAction::toggled, this, [this](bool shown) {
+        setUnrecognizedShown(shown);
+        m_settings.setValue(QStringLiteral("view/show-unrecognized"), shown);
+    });
 }
 
 AboutBox* MainWindow::showAbout()
@@ -174,6 +181,7 @@ void MainWindow::makeMenus()
     view->addAction(a.showAlive);
     view->addAction(a.showDead);
     view->addAction(a.showUnknown);
+    view->addAction(a.showUnrecognized);
     view->addSeparator();
     view->addAction(a.showMiscToolbar);
     view->addAction(a.showActionToolbar);

@@ -677,3 +677,16 @@ scanAddresses for the Results list, which clears the model once the scan really 
 after Scan on the long-scan question) and updates the status bar. The Favorites tab and Rescan keep their list; kept
 names and comments come back on devices that answer. Test: test_scan
 (scan_empties_the_results_list_but_a_wrong_range_does_not).
+
+## 3 December 2026: Show unrecognized and the Details pane handle (1.2.90)
+
+Changelist AZ. View > Show unrecognized (unticked at the first start, remembered) hides in DeviceFilterModel the
+service rows with a failed conversation, and a device whose services are all such rows. The Details pane of the main
+window sits on the shared InfoPane (now given its pane and its (i) by the user; Profiles, Services uses it too): (i)
+at the far right of the tab bar with Print and Save left of it (shown while the pane is open), the five-dot handle,
+the closed strip in the list's right margin; View > Show the Details pane follows the (i). The Details table's columns
+are Interactive; the Service column was as narrow as its header because the header measured each row when it was
+inserted, before its link label was placed (verified: 47 pixels, 69 after measuring with the labels); it is now
+measured after filling, or set to the width the person gave it (view/details-service-width). Tests: test_main_window
+(show_unrecognized_hides_the_not_recognized_rows, the_details_pane_opens_from_the_i_the_strip_and_the_menu,
+the_print_and_save_buttons_stand_on_the_tab_bar, the_details_columns_are_resizable_and_remembered).

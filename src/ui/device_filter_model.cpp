@@ -19,10 +19,13 @@
 
 #include "device_list_model.h"
 
+#include <algorithm>
+
 // --- Version ------------------------------------------------------------
-// device_filter_model.cpp 0.0.5
+// device_filter_model.cpp 1.2.90
 
 // --- Version history ----------------------------------------------------
+// v1.2.90: View > Show unrecognized
 // v0.0.5: Initial release
 
 namespace chrono_ip_scanner {
@@ -65,6 +68,13 @@ bool DeviceFilterModel::isShown(DeviceStatus status) const
     return m_showUnknown;
 }
 
+void DeviceFilterModel::setUnrecognizedShown(bool shown)
+{
+    beginFilterChange();
+    m_showUnrecognized = shown;
+    endFilterChange(Direction::Rows);
+}
+
 void DeviceFilterModel::setSearchText(const QString& text)
 {
     beginFilterChange();
@@ -74,16 +84,30 @@ void DeviceFilterModel::setSearchText(const QString& text)
 
 bool DeviceFilterModel::filterAcceptsRow(int sourceRow, const QModelIndex& sourceParent) const
 {
-    // The rows under a device come and go with it.
-    if (sourceParent.isValid()) {
-        return true;
-    }
     const auto* model = qobject_cast<const DeviceListModel*>(sourceModel());
-    if (model == nullptr || sourceRow >= model->devices().size()) {
+    if (model == nullptr) {
+        return false;
+    }
+    // The rows under a device come and go with it; a "not recognized" service row only while Show unrecognized is
+    // ticked (B3.4). The services come first, then the shares.
+    if (sourceParent.isValid()) {
+        if (m_showUnrecognized || sourceParent.row() >= model->devices().size()) {
+            return true;
+        }
+        const QList<DeviceService>& services = model->devices().at(sourceParent.row()).services;
+        return sourceRow >= services.size() || services.at(sourceRow).unrecognized.isEmpty();
+    }
+    if (sourceRow >= model->devices().size()) {
         return false;
     }
     const Device& device = model->devices().at(sourceRow);
     if (!isShown(device.status)) {
+        return false;
+    }
+    // A device found only through services that were not recognized is hidden with them (the owner).
+    if (!m_showUnrecognized && !device.services.isEmpty() && device.shares.isEmpty()
+        && std::all_of(device.services.cbegin(), device.services.cend(),
+                       [](const DeviceService& service) { return !service.unrecognized.isEmpty(); })) {
         return false;
     }
     if (m_search.isEmpty()) {

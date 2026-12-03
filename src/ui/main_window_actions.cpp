@@ -34,11 +34,13 @@
 #include <QProcess>
 #include <QSettings>
 #include <QTabWidget>
+#include <QToolButton>
 
 // --- Version ------------------------------------------------------------
-// main_window_actions.cpp 1.0.32
+// main_window_actions.cpp 1.2.90
 
 // --- Version history ----------------------------------------------------
+// v1.2.90: The (i) on the tab bar opens the Details pane with the View tick; Print and Save beside it
 // v1.0.32: Service rows: open HTTP, HTTPS, FTP, SSH, Telnet and RDP by double-click or menu; Copy address on every one
 // v0.0.10: Shut down and Abort shut down
 // v0.0.9: Initial release: the right-click menus, Tools, Copy, Rescan, favorites, Rename, Edit comment, Details
@@ -199,15 +201,26 @@ void MainWindow::makeDeviceActions()
                 [this](const Device& device, const QString& share) { explore(device, share, this); });
     }
     a.showDetails->setEnabled(true);
-    a.showDetails->setChecked(m_settings.value(QStringLiteral("view/show-details"), false).toBool());
-    const auto showDetails = [this](bool shown) {
-        m_resultsDetails->setVisible(shown);
-        m_favoritesDetails->setVisible(shown);
-        m_settings.setValue(QStringLiteral("view/show-details"), shown);
-    };
-    showDetails(a.showDetails->isChecked());
-    connect(a.showDetails, &QAction::toggled, this, showDetails);
+    // View > Show the Details pane and the (i) on the tab bar are one switch; the panes follow the (i) (B3).
+    a.showDetails->setChecked(m_detailsButton->isChecked());
+    connect(a.showDetails, &QAction::toggled, m_detailsButton, &QToolButton::setChecked);
+    connect(m_detailsButton, &QToolButton::toggled, this, [this](bool open) {
+        m_actions.showDetails->setChecked(open);
+        showDetailsButtons();
+    });
+    connect(m_detailsPrint, &QToolButton::clicked, this, [this] { emit detailsPane()->printRequested(); });
+    connect(m_detailsSave, &QToolButton::clicked, this, [this] { emit detailsPane()->saveRequested(); });
     showSelection();
+}
+
+void MainWindow::showDetailsButtons()
+{
+    const bool open = m_detailsButton->isChecked();
+    const bool any = detailsPane()->device().has_value();
+    for (QToolButton* button : {m_detailsPrint, m_detailsSave}) {
+        button->setVisible(open);
+        button->setEnabled(any);
+    }
 }
 
 QList<Device> MainWindow::selectedDevices() const
@@ -240,6 +253,7 @@ void MainWindow::showSelection()
         action->setEnabled(any);
     }
     detailsPane()->showDevice(any ? std::optional<Device>(chosen.first()) : std::nullopt);
+    showDetailsButtons();
 }
 
 void MainWindow::runOnSelected(int tool)

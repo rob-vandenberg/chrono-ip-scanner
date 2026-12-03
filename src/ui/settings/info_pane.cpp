@@ -19,21 +19,20 @@
 
 #include "settings/pane_splitter.h"
 #include "settings/program_scale.h"
-#include "settings/round_button.h"
 
 #include <QEvent>
-#include <QLabel>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSettings>
-#include <QSignalBlocker>
+#include <QToolButton>
 
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// info_pane.cpp 1.1.66
+// info_pane.cpp 1.2.90
 
 // --- Version history ----------------------------------------------------
+// v1.2.90: The pane and the (i) button come from the user; several panes on one button
 // v1.1.66: Initial release, as the pane of Profiles, Services works
 
 namespace chrono_ip_scanner {
@@ -41,35 +40,27 @@ namespace chrono_ip_scanner {
 namespace {
 
 constexpr int stripWidth = 8; // pixels at 100%: the closed pane's strip (the owner's mockup)
-constexpr int firstLetters = 34; // the pane's first width, in letters
 
 } // namespace
 
-InfoPane::InfoPane(QWidget* section, QWidget* list, QSettings& settings, const QString& key, bool openAtFirst)
+InfoPane::InfoPane(QWidget* section, QWidget* list, QWidget* pane, QToolButton* button, QSettings& settings,
+                   Keys keys, std::function<int()> firstWidth)
     : QObject(section)
     , m_section(section)
     , m_settings(settings)
-    , m_openKey(key + QStringLiteral("-open"))
-    , m_widthKey(key + QStringLiteral("-width"))
-    , m_button(new RoundButton)
-    , m_text(new QLabel)
-    , m_pane(new QScrollArea)
+    , m_keys(std::move(keys))
+    , m_firstWidth(std::move(firstWidth))
+    , m_button(button)
+    , m_pane(pane)
     , m_split(new PaneSplitter)
     , m_strip(new ClosedPaneStrip(section))
 {
-    m_button->setObjectName(QStringLiteral("info"));
     m_button->setCheckable(true);
-    m_button->setAutoRaise(true);
-    m_button->setToolTip(QObject::tr("Details"));
-    m_button->setChecked(m_settings.value(m_openKey, openAtFirst).toBool());
-    m_text->setObjectName(QStringLiteral("details"));
-    m_text->setAlignment(Qt::AlignLeft | Qt::AlignTop);
-    m_text->setWordWrap(true);
-    m_text->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    m_text->setMargin(section->fontMetrics().averageCharWidth());
-    m_pane->setWidget(m_text);
-    m_pane->setWidgetResizable(true);
-    m_pane->setMinimumWidth(section->fontMetrics().averageCharWidth() * 14);
+    m_button->setChecked(m_settings.value(m_keys.open, false).toBool());
+    if (m_pane->minimumWidth() == 0) {
+        m_pane->setMinimumWidth(section->fontMetrics().averageCharWidth() * 14);
+    }
+    m_pane->setVisible(m_button->isChecked());
     m_split->addWidget(list);
     m_split->addWidget(m_pane);
     m_split->setCollapsible(0, false);
@@ -78,44 +69,58 @@ InfoPane::InfoPane(QWidget* section, QWidget* list, QSettings& settings, const Q
     m_split->installEventFilter(this);
     m_split->handle(1)->installEventFilter(this);
     section->installEventFilter(this);
-    connect(m_button, &QToolButton::toggled, this, &InfoPane::show);
+    connect(m_button, &QToolButton::toggled, this, [this](bool open) {
+        if (!m_quiet) {
+            show(open);
+        }
+    });
     connect(m_strip, &ClosedPaneStrip::clicked, this, [this] { m_button->setChecked(true); });
     connect(m_strip, &ClosedPaneStrip::dragged, this, [this](int globalX) {
         const int right = m_split->mapToGlobal(QPoint(m_split->width(), 0)).x();
         const int width = std::clamp(right - globalX, m_pane->minimumWidth(), m_split->width() / 2);
         m_pane->show();
         m_split->setSizes({m_split->width() - width, width});
-        if (!m_button->isChecked()) {
-            const QSignalBlocker quiet(m_button);
-            m_button->setChecked(true);
-        }
+        setButton(true);
         placeStrip();
     });
     connect(m_strip, &ClosedPaneStrip::dragEnded, this, [this] {
-        m_settings.setValue(m_widthKey, double(m_split->sizes().value(1)) / m_section->fontMetrics().height());
-        m_settings.setValue(m_openKey, true);
+        m_settings.setValue(m_keys.width, double(m_split->sizes().value(1)) / m_section->fontMetrics().height());
+        m_settings.setValue(m_keys.open, true);
         placeStrip();
     });
     // Dragged shut past its least width: closed, as the button says; dragged wider or narrower: kept.
     connect(m_split, &QSplitter::splitterMoved, this, [this] {
         const int width = m_split->sizes().value(1);
         if (width > 0) {
-            m_settings.setValue(m_widthKey, double(width) / m_section->fontMetrics().height());
+            m_settings.setValue(m_keys.width, double(width) / m_section->fontMetrics().height());
         }
         if (m_button->isChecked() != (width > 0)) {
-            const QSignalBlocker quiet(m_button);
-            m_button->setChecked(width > 0);
-            m_settings.setValue(m_openKey, width > 0);
+            setButton(width > 0);
+            m_settings.setValue(m_keys.open, width > 0);
         }
     });
+}
+
+void InfoPane::setButton(bool open)
+{
+    // The other panes on the button follow it; this one already is as the mouse left it.
+    m_quiet = true;
+    m_button->setChecked(open);
+    m_quiet = false;
+}
+
+void InfoPane::showKeptWidth()
+{
+    if (m_button->isChecked() && m_split->width() > 0) {
+        show(true);
+    }
 }
 
 int InfoPane::width() const
 {
     // Its width in lines of text, so it grows with the program's scale.
-    const double lines = m_settings.value(m_widthKey, 0.0).toDouble();
-    const int first = m_section->fontMetrics().averageCharWidth() * firstLetters;
-    return lines > 0 ? qRound(lines * m_section->fontMetrics().height()) : first;
+    const double lines = m_settings.value(m_keys.width, 0.0).toDouble();
+    return lines > 0 ? qRound(lines * m_section->fontMetrics().height()) : m_firstWidth();
 }
 
 void InfoPane::show(bool open)
@@ -127,7 +132,7 @@ void InfoPane::show(bool open)
         const int width = std::min(this->width(), total / 2);
         m_split->setSizes({total - width, width});
     }
-    m_settings.setValue(m_openKey, open);
+    m_settings.setValue(m_keys.open, open);
     placeStrip();
 }
 

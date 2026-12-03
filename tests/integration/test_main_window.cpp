@@ -27,6 +27,8 @@
 #include "range_box.h"
 #include "settings/appearance.h"
 #include "settings/program_scale.h"
+#include "details_pane.h"
+#include "settings/pane_splitter.h"
 
 #include <QAbstractProxyModel>
 #include <QHeaderView>
@@ -40,15 +42,19 @@
 #include <QToolBar>
 #include <QStyle>
 #include <QTabBar>
+#include <QTableWidget>
+#include <QSplitter>
+#include <QLabel>
 #include <QToolButton>
 #include <QtTest>
 
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.0.57
+// test_main_window.cpp 1.2.90
 
 // --- Version history ----------------------------------------------------
+// v1.2.90: Show unrecognized; the Details pane's (i), strip, handle, Print and Save; its columns
 // v1.0.57: The Expand/Collapse button in the lists' header; Status as much wider as its cell; the status icon
 //          centred under its word
 // v1.0.32: A service row shows its name and port
@@ -120,6 +126,10 @@ private slots:
     void the_range_box_has_the_focus_at_the_start();
     void the_header_button_expands_and_collapses_the_devices_shown();
     void the_status_icon_is_centred_under_its_word();
+    void the_details_columns_are_resizable_and_remembered();
+    void show_unrecognized_hides_the_not_recognized_rows();
+    void the_details_pane_opens_from_the_i_the_strip_and_the_menu();
+    void the_print_and_save_buttons_stand_on_the_tab_bar();
 
 private:
     std::unique_ptr<QTemporaryDir> m_folder;
@@ -152,7 +162,7 @@ void TestMainWindow::the_menus_are_those_of_the_reference_program()
              QStringList({"Scan from file...", "-", "Load favorites...", "Save as...", "-", "Print preview...",
                           "Print...", "-", "Exit"}));
     QCOMPARE(texts(menus.at(1)->menu()->actions()),
-             QStringList({"Expand all", "Collapse all", "-", "Show alive", "Show dead", "Show unknown", "-",
+             QStringList({"Expand all", "Collapse all", "-", "Show alive", "Show dead", "Show unknown", "Show unrecognized", "-",
                           "Show miscellaneous toolbar", "Show action toolbar", "-", "Lock toolbars", "-",
                           "Show the Details pane"}));
     QCOMPARE(texts(menus.at(2)->menu()->actions()), QStringList({"Options..."}));
@@ -596,6 +606,137 @@ void TestMainWindow::the_status_icon_is_centred_under_its_word()
     QVERIFY(first >= 0);
     QVERIFY2(std::abs((first + last) / 2.0 - wordMiddle) <= 1.0,
              qPrintable(QStringLiteral("icon %1-%2, word middle %3").arg(first).arg(last).arg(wordMiddle)));
+}
+
+void TestMainWindow::the_details_columns_are_resizable_and_remembered()
+{
+    Device server = device(QStringLiteral("192.0.2.15"), DeviceStatus::Alive, QStringLiteral("homeassistant"));
+    server.services = {{.kind = DeviceService::Kind::Http, .port = 8123, .banner = QStringLiteral("Home Assistant")}};
+    m_window->results().putDevice(server);
+    m_window->actions().showDetails->setChecked(true);
+    m_window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
+    m_window->currentView()->setCurrentIndex(m_window->currentView()->model()->index(0, 0));
+    auto* table = m_window->detailsPane()->findChild<QTableWidget*>();
+    QVERIFY(table != nullptr);
+    auto* name = qobject_cast<QLabel*>(table->cellWidget(0, 0));
+    QVERIFY(name != nullptr);
+    // The Service column shows its whole name at first (it was as narrow as its header).
+    QVERIFY2(table->columnWidth(0) >= name->sizeHint().width(), qPrintable(QString::number(table->columnWidth(0))));
+    QCOMPARE(table->horizontalHeader()->sectionResizeMode(0), QHeaderView::Interactive);
+    QCOMPARE(table->horizontalHeader()->sectionResizeMode(1), QHeaderView::Interactive);
+    // A width the person gives it is kept, for the next device too.
+    table->horizontalHeader()->resizeSection(0, 150);
+    QVERIFY(m_settings->value(QStringLiteral("view/details-service-width")).toDouble() > 0);
+    m_window->currentView()->clearSelection();
+    m_window->currentView()->setCurrentIndex(m_window->currentView()->model()->index(0, 0));
+    QVERIFY(std::abs(table->columnWidth(0) - 150) <= 1);
+    m_window->hide();
+}
+
+void TestMainWindow::show_unrecognized_hides_the_not_recognized_rows()
+{
+    // Rows that were not recognized are hidden at the first start, with a device that has nothing else.
+    Device mixed = device(QStringLiteral("192.0.2.20"), DeviceStatus::Alive);
+    mixed.services = {{.kind = DeviceService::Kind::Https, .port = 443, .banner = {}, .unrecognized = QStringLiteral("Nextcloud")},
+                      {.kind = DeviceService::Kind::Http, .port = 80, .banner = QStringLiteral("Apache/2")}};
+    Device onlyUnrecognized = device(QStringLiteral("192.0.2.21"), DeviceStatus::Alive);
+    onlyUnrecognized.services = {{.kind = DeviceService::Kind::Https, .port = 443, .banner = {}, .unrecognized = QStringLiteral("Immich")}};
+    Device plain = device(QStringLiteral("192.0.2.22"), DeviceStatus::Alive);
+    for (const Device& each : {mixed, onlyUnrecognized, plain}) {
+        m_window->results().putDevice(each);
+    }
+    QVERIFY(!m_window->actions().showUnrecognized->isChecked());
+    QAbstractItemModel* shown = m_window->currentView()->model();
+    QCOMPARE(shown->rowCount(), 2);
+    QCOMPARE(shown->index(0, 2).data().toString(), QStringLiteral("192.0.2.20"));
+    QCOMPARE(shown->rowCount(shown->index(0, 0)), 1);
+    QCOMPARE(shown->index(1, 2).data().toString(), QStringLiteral("192.0.2.22"));
+    // Ticked, every row is back, and the tick is remembered.
+    m_window->actions().showUnrecognized->setChecked(true);
+    QCOMPARE(shown->rowCount(), 3);
+    QCOMPARE(shown->rowCount(shown->index(0, 0)), 2);
+    QCOMPARE(m_settings->value(QStringLiteral("view/show-unrecognized")).toBool(), true);
+    // The status bar counts devices as before.
+    QCOMPARE(m_window->statusText(), QStringLiteral("3 alive, 0 dead, 0 unknown"));
+}
+
+void TestMainWindow::the_details_pane_opens_from_the_i_the_strip_and_the_menu()
+{
+    m_window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
+    auto* info = m_window->findChild<QToolButton*>(QStringLiteral("details"));
+    QVERIFY(info != nullptr);
+    QVERIFY(!info->isChecked());
+    QVERIFY(m_window->detailsPane()->isHidden());
+    // Closed: the strip in the margin right of the list, which keeps its width.
+    ClosedPaneStrip* strip = nullptr;
+    for (ClosedPaneStrip* each : m_window->findChildren<ClosedPaneStrip*>()) {
+        if (each->isVisible()) {
+            strip = each;
+        }
+    }
+    QVERIFY(strip != nullptr);
+    auto* split = qobject_cast<QSplitter*>(m_window->currentView()->parentWidget());
+    QVERIFY(split != nullptr);
+    const auto place = [this](QWidget* widget) { return QRect(widget->mapTo(m_window.get(), QPoint(0, 0)), widget->size()); };
+    QCOMPARE(place(strip).left(), place(split).right() + 1);
+    QVERIFY(place(strip).right() < place(m_window->tabs()).right());
+    // (i) opens it, and View > Show the Details pane follows.
+    info->click();
+    QVERIFY(!m_window->detailsPane()->isHidden());
+    QVERIFY(m_window->actions().showDetails->isChecked());
+    QTRY_VERIFY(!strip->isVisible());
+    // The menu closes it again; the strip opens it.
+    m_window->actions().showDetails->setChecked(false);
+    QVERIFY(!info->isChecked());
+    QTRY_VERIFY(strip->isVisible());
+    QTest::mouseClick(strip, Qt::LeftButton, {}, QPoint(1, strip->height() / 2));
+    QTRY_VERIFY(split->sizes().value(1) > 0);
+    QVERIFY(m_window->actions().showDetails->isChecked());
+    QVERIFY(m_settings->value(QStringLiteral("view/show-details")).toBool());
+    // Its handle sets the width, which is kept.
+    QSplitterHandle* handle = split->handle(1);
+    const QPoint middle(handle->width() / 2, handle->height() / 2);
+    QTest::mousePress(handle, Qt::LeftButton, {}, middle);
+    QTest::mouseMove(handle, middle - QPoint(40, 0));
+    QTest::mouseRelease(handle, Qt::LeftButton, {}, middle - QPoint(40, 0));
+    QVERIFY(m_settings->value(QStringLiteral("view/details-width")).toDouble() > 0);
+    m_window->hide();
+}
+
+void TestMainWindow::the_print_and_save_buttons_stand_on_the_tab_bar()
+{
+    QWidget* corner = m_window->tabs()->cornerWidget(Qt::TopRightCorner);
+    QVERIFY(corner != nullptr);
+    QToolButton* print = nullptr;
+    QToolButton* save = nullptr;
+    for (QToolButton* each : corner->findChildren<QToolButton*>()) {
+        if (each->toolTip() == QStringLiteral("Print")) {
+            print = each;
+        } else if (each->toolTip() == QStringLiteral("Save")) {
+            save = each;
+        }
+    }
+    auto* info = corner->findChild<QToolButton*>(QStringLiteral("details"));
+    QVERIFY(print != nullptr && save != nullptr && info != nullptr);
+    m_window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
+    // Hidden while the pane is hidden; then Print, Save and (i), from left to right.
+    QVERIFY(!print->isVisible());
+    QVERIFY(!save->isVisible());
+    info->click();
+    QVERIFY(print->isVisible());
+    QVERIFY(save->isVisible());
+    QVERIFY(print->x() < save->x());
+    QVERIFY(save->x() < info->x());
+    // Usable only while the pane shows a device; the pane itself holds no buttons any more.
+    QVERIFY(!print->isEnabled());
+    m_window->results().putDevice(device(QStringLiteral("192.0.2.30"), DeviceStatus::Alive));
+    m_window->currentView()->setCurrentIndex(m_window->currentView()->model()->index(0, 0));
+    QVERIFY(print->isEnabled());
+    QVERIFY(m_window->detailsPane()->findChildren<QToolButton*>().isEmpty());
+    m_window->hide();
 }
 
 QTEST_MAIN(TestMainWindow)

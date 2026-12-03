@@ -24,15 +24,16 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// details_pane.h 1.0.32
+// details_pane.h 1.2.90
 
 // --- Version history ----------------------------------------------------
+// v1.2.90: Print and Save on the main window's tab bar; the columns resizable and remembered
 // v1.0.32: A service row opens through its whole service
 // v0.0.9: Initial release
 
 class QLabel;
 class QTableWidget;
-class QToolButton;
+class QSettings;
 
 namespace chrono_ip_scanner {
 
@@ -43,7 +44,7 @@ class DetailsPane : public QWidget
     Q_OBJECT
 
 public:
-    explicit DetailsPane(QWidget* parent = nullptr);
+    explicit DetailsPane(QSettings& settings, QWidget* parent = nullptr);
 
     void showDevice(const std::optional<Device>& device);
     const std::optional<Device>& device() const { return m_device; }
@@ -58,8 +59,11 @@ signals:
 
 private:
     std::optional<Device> m_device;
-    QToolButton* m_print;
-    QToolButton* m_save;
+    // The Service column as the person left it, else as wide as its names.
+    void fitServiceColumn();
+
+    QSettings& m_settings;
+    bool m_fitting = false; // the column is being set, not dragged
     QLabel* m_title;
     QLabel* m_fields;
     QTableWidget* m_services;

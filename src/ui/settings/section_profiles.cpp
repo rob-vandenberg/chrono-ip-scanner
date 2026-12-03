@@ -22,7 +22,7 @@
 #include "port_list.h"
 #include "service_type.h"
 #include "settings/program_scale.h"
-#include "settings/pane_splitter.h"
+#include "settings/info_pane.h"
 #include "settings/round_button.h"
 #include "settings/scan_setup_draft.h"
 #include "settings/section_scanning.h"
@@ -69,9 +69,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.2.88
+// section_profiles.cpp 1.2.90
 
 // --- Version history ----------------------------------------------------
+// v1.2.90: The info pane through the shared InfoPane, as the main window's Details pane
 // v1.2.88: "Profile:" as text, with New, Rename and Delete as icon buttons after the dropdown (the owner's mockup)
 // v1.2.86: Opens with the profile last shown here (the owner, 3 December 2026)
 // v1.2.85: holdsConversation from the service itself
@@ -385,7 +386,6 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     m_info->setCheckable(true);
     m_info->setAutoRaise(true);
     m_info->setToolTip(tr("Details"));
-    m_info->setChecked(m_settings.value(detailsOpenKey, false).toBool());
     top->addWidget(m_info);
     top->addWidget(m_more);
     showMoreLarge();
@@ -440,35 +440,11 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     pane->setWidget(m_details);
     pane->setWidgetResizable(true);
     pane->setMinimumWidth(fontMetrics().averageCharWidth() * 14);
-    m_split = new PaneSplitter;
-    m_split->addWidget(m_tree);
-    m_split->addWidget(pane);
-    m_pane = pane;
-    // While the pane is closed: the strip right of the list, with its tab (the owner's mockup, 2 December 2026).
-    m_strip = new ClosedPaneStrip(this);
-    connect(m_strip, &ClosedPaneStrip::clicked, this, [this] { m_info->setChecked(true); });
-    connect(m_strip, &ClosedPaneStrip::dragged, this, [this](int globalX) {
-        const int right = m_split->mapToGlobal(QPoint(m_split->width(), 0)).x();
-        const int width = std::clamp(right - globalX, m_pane->minimumWidth(), m_split->width() / 2);
-        m_pane->show();
-        m_split->setSizes({m_split->width() - width, width});
-        if (!m_info->isChecked()) {
-            const QSignalBlocker quiet(m_info);
-            m_info->setChecked(true);
-        }
-        placeStrip();
+    // Fairly narrow, not cramped (the owner): first as wide as "Shared folders and printers" and a margin.
+    m_infoPane = new InfoPane(this, m_tree, pane, m_info, m_settings, {detailsOpenKey, detailsWidthKey}, [this] {
+        return fontMetrics().horizontalAdvance(tr("Shared folders and printers")) + 4 * fontMetrics().averageCharWidth();
     });
-    connect(m_strip, &ClosedPaneStrip::dragEnded, this, [this] {
-        m_settings.setValue(detailsWidthKey, double(m_split->sizes().value(1)) / fontMetrics().height());
-        m_settings.setValue(detailsOpenKey, true);
-        placeStrip();
-    });
-    m_split->setCollapsible(0, false);
-    m_split->setStretchFactor(0, 1);
-    m_split->setStretchFactor(1, 0);
-    m_split->installEventFilter(this);
-    m_split->handle(1)->installEventFilter(this);
-    rows()->addWidget(m_split, 1);
+    rows()->addWidget(m_infoPane->splitter(), 1);
     // Below the grid what is done to the services: New asks whether a service or a group.
     auto* newMenu = new QMenu(m_newButton);
     newMenu->addAction(tr("Service..."), this, [this] { m_actions->newService(chosenGroup()); });
@@ -495,21 +471,6 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     connect(m_remove, &QPushButton::clicked, this, &ProfilesSection::deleteChosen);
     connect(m_tree, &QTreeWidget::currentItemChanged, this, &ProfilesSection::showButtons);
     connect(m_tree, &QTreeWidget::itemSelectionChanged, this, &ProfilesSection::showButtons);
-    connect(m_info, &QToolButton::toggled, this, &ProfilesSection::showPane);
-    // Dragged shut past its least width: closed, as the button says; dragged wider or narrower: kept.
-    connect(m_split, &QSplitter::splitterMoved, this, [this] {
-        const int width = m_split->sizes().value(1);
-        if (width > 0) {
-            m_settings.setValue(detailsWidthKey, double(width) / fontMetrics().height());
-        }
-        if (m_info->isChecked() != (width > 0)) {
-            const QSignalBlocker quiet(m_info);
-            m_info->setChecked(width > 0);
-            m_settings.setValue(detailsOpenKey, width > 0);
-        }
-        // Dragged shut: the pane and its handle go out of the way when the mouse is let go (closeDraggedPane); a
-        // hidden handle would get no more of the mouse.
-    });
     // A profile in the pane shows that profile, the service still chosen.
     connect(m_details, &QLabel::linkActivated, this, [this](const QString& link) {
         if (link.startsWith(QLatin1String("profile:"))) {
@@ -674,21 +635,6 @@ bool ProfilesSection::eventFilter(QObject* watched, QEvent* event)
     if (watched == m_moreMenu && event->type() == QEvent::Show) {
         const QPoint corner = m_more->mapToGlobal(QPoint(m_more->width(), 0));
         m_moreMenu->move(corner.x() - m_moreMenu->width(), m_moreMenu->y());
-    }
-    // The pane open or closed as it was left, once the list has its width.
-    if (watched == m_split && event->type() == QEvent::Resize && !m_paneShown && m_split->width() > 0) {
-        m_paneShown = true;
-        showPane(m_info->isChecked());
-    }
-    if (watched == m_split && (event->type() == QEvent::Resize || event->type() == QEvent::Move)) {
-        placeStrip();
-    }
-    // The handle let go with the pane dragged shut: the pane and its handle out of the way, the strip in their place.
-    if (watched == m_split->handle(1) && event->type() == QEvent::MouseButtonRelease && m_split->sizes().value(1) == 0) {
-        QMetaObject::invokeMethod(this, [this] {
-            m_pane->hide();
-            placeStrip();
-        }, Qt::QueuedConnection);
     }
     if (watched == m_tree && event->type() == QEvent::KeyPress && keyPressed(static_cast<QKeyEvent*>(event))) {
         return true;
@@ -1325,75 +1271,6 @@ void ProfilesSection::showDetails()
     if (const ServiceEntry* service = m_draft->services().service(key)) {
         m_details->setText(service_details::ofService(*service, m_draft->services(), m_draft->profiles(), colours));
     }
-}
-
-int ProfilesSection::paneWidth() const
-{
-    // Fairly narrow, not cramped (the owner): first as wide as "Shared folders and printers" and a margin.
-    const double lines = m_settings.value(detailsWidthKey, 0.0).toDouble();
-    const int first = fontMetrics().horizontalAdvance(tr("Shared folders and printers")) + 4 * fontMetrics().averageCharWidth();
-    return lines > 0 ? qRound(lines * fontMetrics().height()) : first;
-}
-
-void ProfilesSection::showPane(bool open)
-{
-    // Closed, the pane is hidden with its handle, so the list runs to the Search field's right edge.
-    m_pane->setVisible(open);
-    if (open) {
-        const int total = m_split->width();
-        const int width = std::min(paneWidth(), total / 2);
-        m_split->setSizes({total - width, width});
-    }
-    m_settings.setValue(detailsOpenKey, open);
-    placeStrip();
-}
-
-void ProfilesSection::placeStrip()
-{
-    // In the window's margin right of the list (Part A, section 5, item 3), as tall as the list's part in view; only
-    // while the pane is closed and this section is shown. A drag from the strip keeps it until the mouse is let go:
-    // a hidden widget gets no more of the mouse.
-    QWidget* host = window();
-    if (host == this) {
-        m_strip->hide();
-        return;
-    }
-    if (m_strip->parentWidget() != host) {
-        m_strip->setParent(host);
-        // The section scrolls inside its page when the window is too small for it: the strip follows the list.
-        for (QWidget* up = parentWidget(); up != nullptr; up = up->parentWidget()) {
-            if (auto* area = qobject_cast<QScrollArea*>(up)) {
-                m_area = area;
-                connect(area->verticalScrollBar(), &QScrollBar::valueChanged, this, &ProfilesSection::placeStrip);
-                break;
-            }
-        }
-    }
-    const bool closed = !m_pane->isVisible() || m_split->sizes().value(1) == 0 || m_strip->isDragging();
-    const QRect list(m_split->mapTo(host, QPoint(0, 0)), m_split->size());
-    QRect strip(list.right() + 1, list.top(), scaledSize(8), list.height());
-    if (m_area != nullptr) {
-        // Right of the page, so never over its scroll bar when the section scrolls; without one, right of the list.
-        strip.moveLeft(m_area->mapTo(host, QPoint(m_area->width(), 0)).x());
-        const QRect view(m_area->viewport()->mapTo(host, QPoint(0, 0)), m_area->viewport()->size());
-        strip.setTop(std::max(strip.top(), view.top()));
-        strip.setBottom(std::min(strip.bottom(), view.bottom()));
-    }
-    m_strip->setGeometry(strip);
-    m_strip->setVisible(closed && isVisible() && strip.height() > 0);
-    m_strip->raise();
-}
-
-void ProfilesSection::showEvent(QShowEvent* event)
-{
-    SettingsSection::showEvent(event);
-    placeStrip();
-}
-
-void ProfilesSection::hideEvent(QHideEvent* event)
-{
-    SettingsSection::hideEvent(event);
-    placeStrip();
 }
 
 QStringList ProfilesSection::chosenServices() const

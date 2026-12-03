@@ -23,9 +23,10 @@
 #include <QMainWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 1.2.89
+// main_window.h 1.2.90
 
 // --- Version history ----------------------------------------------------
+// v1.2.90: Show unrecognized; the Details pane on a handle, with (i), Print and Save on the tab bar
 // v1.2.89: scanAddresses can empty the list first
 // v1.0.41: The label Profile:
 // v1.0.38: The Profile dropdown
@@ -46,6 +47,7 @@ class QLineEdit;
 class QProgressBar;
 class QSettings;
 class QTabWidget;
+class QToolButton;
 class QToolBar;
 
 namespace chrono_ip_scanner {
@@ -55,6 +57,7 @@ class Appearance;
 class DeviceFilterModel;
 class DeviceListModel;
 class DetailsPane;
+class InfoPane;
 class DeviceView;
 class RangeBox;
 class SettingsWindow;
@@ -75,6 +78,7 @@ struct MainActions
     QAction* showAlive = nullptr;
     QAction* showDead = nullptr;
     QAction* showUnknown = nullptr;
+    QAction* showUnrecognized = nullptr;
     QAction* showMiscToolbar = nullptr;
     QAction* showActionToolbar = nullptr;
     QAction* lockToolbars = nullptr;
@@ -175,6 +179,7 @@ private:
     void showStatus();
     void showListActions();
     void setShown(DeviceStatus status, bool shown);
+    void setUnrecognizedShown(bool shown);
     DeviceListModel& currentModel() const;
     void makeScan();
     void showProbed(const ProbeResult& result);
@@ -186,6 +191,8 @@ private:
     void makeDeviceActions();
     void showContextMenu(const QPoint& at);
     void showSelection();
+    // Print and Save on the tab bar: shown while the Details pane is open, usable while it shows a device.
+    void showDetailsButtons();
     void keepEdited(const Device& device);
     // The name and comment the person gave this device before, put back after a scan (B7.6).
     void putKept(Device& device) const;
@@ -229,6 +236,11 @@ private:
     DeviceView* m_favoritesView = nullptr;
     DetailsPane* m_resultsDetails = nullptr;
     DetailsPane* m_favoritesDetails = nullptr;
+    InfoPane* m_resultsPane = nullptr;
+    InfoPane* m_favoritesPane = nullptr;
+    QToolButton* m_detailsButton = nullptr; // (i) on the tab bar
+    QToolButton* m_detailsPrint = nullptr;
+    QToolButton* m_detailsSave = nullptr;
     QLabel* m_statusText = nullptr;
     QProgressBar* m_progress = nullptr;
     Scanner* m_scanner = nullptr;

@@ -24,7 +24,9 @@
 #include "fixed_places.h"
 #include "range_box.h"
 #include "scan_profiles.h"
+#include "settings/info_pane.h"
 #include "settings/program_scale.h"
+#include "settings/round_button.h"
 #include "settings/section_scanning.h"
 #include "settings/settings_section_registry.h"
 #include "settings/settings_window.h"
@@ -39,15 +41,18 @@
 #include <QLabel>
 #include <QProgressBar>
 #include <QSettings>
+#include <QSplitter>
 #include <QStatusBar>
 #include <QTabBar>
 #include <QTabWidget>
+#include <QToolButton>
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.2.87
+// main_window.cpp 1.2.90
 
 // --- Version history ----------------------------------------------------
+// v1.2.90: Show unrecognized; the Details pane on a handle, opened by (i) on the tab bar with Print and Save
 // v1.2.87: Apply in Settings puts the settings in use, as OK does
 // v1.2.73: No Fingerprints section to load after Delete stored data (D-016)
 // v1.1.69: Delete stored data brings back the program's files at once
@@ -113,6 +118,7 @@ MainWindow::MainWindow(QSettings& settings, Appearance& appearance, QWidget* par
     setShown(DeviceStatus::Alive, m_actions.showAlive->isChecked());
     setShown(DeviceStatus::Dead, m_actions.showDead->isChecked());
     setShown(DeviceStatus::Unknown, m_actions.showUnknown->isChecked());
+    setUnrecognizedShown(m_actions.showUnrecognized->isChecked());
     m_statusText = new QLabel;
     m_progress = new QProgressBar;
     m_progress->setTextVisible(false);
@@ -168,18 +174,47 @@ void MainWindow::makeCentre()
     m_resultsView->setDragEnabled(true);
     m_resultsView->setDragDropMode(QAbstractItemView::DragOnly);
     m_resultsView->setDefaultDropAction(Qt::CopyAction);
-    m_resultsDetails = new DetailsPane;
-    m_favoritesDetails = new DetailsPane;
+    m_resultsDetails = new DetailsPane(m_settings);
+    m_favoritesDetails = new DetailsPane(m_settings);
+    // At the far right of the tab bar: Print and Save of the Details pane while it is open, then the (i) that opens
+    // and closes it on both tabs (the owner, 3 December 2026).
+    m_detailsPrint = new QToolButton;
+    m_detailsPrint->setIcon(toolbarIcon(QStringLiteral("print")));
+    m_detailsPrint->setToolTip(tr("Print"));
+    m_detailsSave = new QToolButton;
+    m_detailsSave->setIcon(toolbarIcon(QStringLiteral("save")));
+    m_detailsSave->setToolTip(tr("Save"));
+    m_detailsButton = new RoundButton;
+    m_detailsButton->setObjectName(QStringLiteral("details"));
+    m_detailsButton->setIcon(toolbarIcon(QStringLiteral("about")));
+    m_detailsButton->setToolTip(tr("Details"));
+    auto* corner = new QWidget;
+    auto* cornerRow = new QHBoxLayout(corner);
+    cornerRow->setContentsMargins(0, 0, 0, 0);
+    for (QToolButton* button : {m_detailsPrint, m_detailsSave, m_detailsButton}) {
+        button->setAutoRaise(true);
+        cornerRow->addWidget(button);
+    }
+    whenScaled(corner, [this, cornerRow] {
+        cornerRow->setSpacing(scaledSize(2));
+        for (QToolButton* button : {m_detailsPrint, m_detailsSave, m_detailsButton}) {
+            button->setIconSize(QSize(scaledSize(16), scaledSize(16)));
+        }
+    });
+    m_tabs->setCornerWidget(corner, Qt::TopRightCorner);
     const std::tuple<DeviceView*, DetailsPane*, QString> pages[] = {{m_resultsView, m_resultsDetails, tr("Results")},
                                                                     {m_favoritesView, m_favoritesDetails, tr("Favorites")}};
     for (const auto& [view, details, name] : pages) {
+        const bool isFavoritesPage = view == m_favoritesView;
         auto* page = new QWidget;
         auto* layout = new QHBoxLayout(page);
-        layout->addWidget(view, 1);
-        // The Details pane stands on the right of the list, about a third of the width (capture 42).
-        layout->addWidget(details);
-        details->hide();
-        whenScaled(details, [details] { details->setFixedWidth(placedSize(352)); });
+        // The Details pane right of the list on a handle, as in Settings > Profiles, Services; closed, a strip in the
+        // margin right of the list opens it (B3). First about a third of the width (capture 42).
+        auto* pane = new InfoPane(page, view, details, m_detailsButton, m_settings,
+                                  {QStringLiteral("view/show-details"), QStringLiteral("view/details-width")},
+                                  [] { return placedSize(352); });
+        (isFavoritesPage ? m_favoritesPane : m_resultsPane) = pane;
+        layout->addWidget(pane->splitter(), 1);
         whenScaled(layout, [layout] {
             layout->setContentsMargins(placedSize(listLeft), placedSize(listTop), placedSize(listRight),
                                        placedSize(listBottom));
@@ -320,6 +355,13 @@ void MainWindow::showTab()
     }
     showStatus();
     showListActions();
+    // The pane at the width last given to it, on either tab.
+    if (InfoPane* pane = favorites ? m_favoritesPane : m_resultsPane) {
+        pane->showKeptWidth();
+    }
+    if (m_resultsDetails != nullptr && m_detailsPrint != nullptr) {
+        showDetailsButtons();
+    }
 }
 
 QString MainWindow::statusText() const
@@ -365,6 +407,12 @@ void MainWindow::setShown(DeviceStatus status, bool shown)
 {
     m_resultsFilter->setShown(status, shown);
     m_favoritesFilter->setShown(status, shown);
+}
+
+void MainWindow::setUnrecognizedShown(bool shown)
+{
+    m_resultsFilter->setUnrecognizedShown(shown);
+    m_favoritesFilter->setUnrecognizedShown(shown);
 }
 
 SettingsWindow* MainWindow::showSettings()

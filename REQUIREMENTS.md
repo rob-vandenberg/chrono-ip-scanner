@@ -284,16 +284,27 @@ installed with an installer.
 | Menu | Items (shortcut) |
 |---|---|
 | File | Scan from file... · Load favorites... · Save as... (Ctrl+S) · Print preview... · Print... (Ctrl+P) · Exit (Ctrl+F4) |
-| View | Expand all (Ctrl+Num +) · Collapse all (Ctrl+Num -) · Show alive · Show dead · Show unknown · Show miscellaneous toolbar · Show action toolbar · Lock toolbars · Show the Details pane |
+| View | Expand all (Ctrl+Num +) · Collapse all (Ctrl+Num -) · Show alive · Show dead · Show unknown · Show unrecognized · Show miscellaneous toolbar · Show action toolbar · Lock toolbars · Show the Details pane |
 | Settings | Options... |
 | Help | Open the support page · About... (F1) |
 
 1. Separators stand where the reference program has them: File after Scan from file, after Save as and after
-   Print; View after Collapse all, after Show unknown, after Show action toolbar and after Lock toolbars.
+   Print; View after Collapse all, after Show unrecognized, after Show action toolbar and after Lock toolbars.
 2. Save as, Print preview and Print are greyed while the list is empty; so are Expand all and Collapse all.
 3. Show alive, Show dead, Show miscellaneous toolbar and Lock toolbars are ticked at the first start; Show unknown,
-   Show action toolbar and Show the Details pane are not. Every tick is remembered.
-4. Show alive, Show dead and Show unknown show or hide the devices of that status in the list.
+   Show unrecognized, Show action toolbar and Show the Details pane are not. Every tick is remembered.
+4. Show alive, Show dead and Show unknown show or hide the devices of that status in the list. Show unrecognized (our
+   own addition, the owner, 3 December 2026) shows or hides the service rows that were not recognized (B6.7); a
+   device whose only services were not recognized is hidden with them. The status bar, Save as and printing are not
+   changed by it.
+4a. The Details pane stands right of the list, as the info pane of Settings > Profiles, Services (B10.3.1, item 13):
+   an (i) button at the far right of the tab bar opens and closes it, with View > Show the Details pane; a handle
+   between list and pane (8 pixels wide to the mouse, five dots) drags it wider or narrower and closes it when dragged
+   past its least width; while it is closed, a strip in the margin right of the list, which never makes the list
+   narrower, opens it when clicked or dragged. Open or closed and its width are remembered. Its Print and Save
+   buttons stand on the tab bar left of the (i), only while the pane is shown (the owner, 3 December 2026). The
+   Service and Details columns of its table can be dragged wider or narrower; Service starts as wide as its names,
+   and a width given to it is remembered.
 5. Options... opens the Settings window (B10).
 6. Help > Open the support page opens the program's GitHub repository,
    `https://github.com/rob-vandenberg/chrono-ip-scanner`, where its README is read; it is our counterpart of the
@@ -374,7 +385,7 @@ The miscellaneous toolbar, from left to right:
 10. A button in the header's corner, above the fold arrows, in a header cell of its own, with the icon of two
     triangles (one up, one down) and the tooltip "Expand/Collapse", as in Settings > Profiles, Services (the owner,
     2 December 2026). When a device row shown is closed, it opens every device row shown; else it closes them all.
-    Only the devices shown count (the Search box, Show alive, Show dead, Show unknown). It is greyed while no device
+    Only the devices shown count (the Search box, Show alive, Show dead, Show unknown, Show unrecognized). It is greyed while no device
     shown has an arrow. The Status header starts right of it; the Status column is as much wider as the cell. The
     status icon stands centred under the word Status (the owner). The Results and the Favorites tab each have their
     own.
