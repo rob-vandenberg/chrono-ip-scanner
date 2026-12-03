@@ -24,9 +24,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_service_list.cpp 1.2.80
+// test_service_list.cpp 1.2.85
 
 // --- Version history ----------------------------------------------------
+// v1.2.85: A conversation on UDP only does not count in the service's problem
 // v1.2.80: A conversation on or off is kept
 // v1.2.73: Exim is SMTP with a conversation; Import and Restore Defaults carry conversations (D-016)
 // v1.1.72: The Windows resources are in the program's file, in a group of their own
@@ -84,6 +85,16 @@ private slots:
             each.fingerprintOn = each.key != QLatin1String("exim");
         }
         QVERIFY(!serviceListFromJson(serviceListToJson(off), nullptr)->service(QStringLiteral("exim"))->fingerprintOn);
+        // A conversation without ACCEPT or REJECT counts on TCP, not on UDP only, where it does not run (a reviewer).
+        ServiceEntry sendOnly = *list.service(QStringLiteral("exim"));
+        sendOnly.steps = {{.command = FingerprintStep::Command::Send, .text = {}}};
+        QVERIFY(!sendOnly.problem().isEmpty());
+        QVERIFY(sendOnly.holdsConversation());
+        for (PortLine& line : sendOnly.lines) {
+            line.protocol = ServiceProtocol::Udp;
+        }
+        QVERIFY(!sendOnly.holdsConversation());
+        QVERIFY(sendOnly.problem().isEmpty());
         QVERIFY(namesIn(list, {}).isEmpty());
     }
 

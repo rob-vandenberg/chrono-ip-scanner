@@ -28,9 +28,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_window.cpp 1.2.79
+// service_window.cpp 1.2.85
 
 // --- Version history ----------------------------------------------------
+// v1.2.85: OK waits for the conversation's message too (isRight)
 // v1.2.79: 640 wide at 100%
 // v1.2.77: A service with a conversation opens with it showing
 // v1.2.76: The profiles beside the fields, the conversation below over the full width; about 600 wide
@@ -121,7 +122,7 @@ QStringList ServiceWindow::tickedProfiles() const
 
 void ServiceWindow::showOk()
 {
-    m_ok->setEnabled(m_editor->service().problem().isEmpty());
+    m_ok->setEnabled(m_editor->isRight());
 }
 
 } // namespace chrono_ip_scanner

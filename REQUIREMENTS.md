@@ -538,8 +538,14 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       line of its own (the owner, 3 December 2026, Q96), with "1 step" or "3 steps" in grey right of it when the service
       has a conversation. Ticked, the conversation (B10.6) shows in a frame right below it and runs in a scan; not
       ticked, it is folded away and does not run, its steps kept; a service is asked as a plain service of its type
-      then. A plain service starts unticked. The window opens with the conversation showing when it is ticked. One step
-      is the least a conversation shows: its [×] is greyed. The conversation fills the whole width and keeps its
+      then. A plain service starts unticked. The window opens with the conversation showing when it is ticked. A
+      conversation without steps shows one empty step: "Choose…" in grey in its command box (the list holds only the
+      seven commands), its field and buttons greyed until a command is picked; [×] on the last step gives that empty
+      step back (the owner, 3 December 2026, Q101). While Fingerprint is ticked on TCP and no step is ACCEPT or
+      REJECT, "The conversation needs at least one ACCEPT or REJECT." stands in red, a size smaller, in the room
+      between the frame and OK, on the frame's left edge, and OK is greyed; the conversation's other messages (a WAIT
+      outside 1 to 60, a GET without "/") stand there too. It takes no room of its own: no height changes when it
+      comes or goes (the owner's mockup). The conversation fills the whole width and keeps its
       content's height, up to 8 steps; from 9 steps on the steps scroll, the area as high as 8 steps, and a new
       step or the step Tab reaches is scrolled into view (the owner, 3 December 2026). [+] and [×] make the window
       a row taller or shorter while it has 8 steps or fewer, the room below the frame kept; when the window is made
@@ -614,7 +620,8 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       window or file. The service's own Service type is the language its conversation speaks (SMTP for Exim, HTTPS
       for Nextcloud), its own ports are where it is asked, and its name shows after the port when it is recognized.
       Its conversation is edited in the service window (B10.4.1), shown in the info pane, and kept, exported,
-      imported, restored and deleted with the service. A conversation of only one empty SEND step is none. It can be
+      imported, restored and deleted with the service. A conversation without steps is none; its window shows the
+      empty "Choose…" step (B10.4.1); a step with a command picked counts, also when its text is empty. It can be
       switched off without losing its steps ("fingerprint": false in files; on when a file does not say); the info
       pane then reads "Fingerprint (off)" (the owner, 3 December 2026).
    6. The program's file `data/services.json` (B10.4, item 8) holds 20 services with a conversation: Cockpit,

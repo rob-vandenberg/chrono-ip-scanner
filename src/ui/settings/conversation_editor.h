@@ -23,9 +23,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// conversation_editor.h 1.2.83
+// conversation_editor.h 1.2.85
 
 // --- Version history ----------------------------------------------------
+// v1.2.85: No steps shows one empty step with "Choose…"
 // v1.2.83: From 9 steps on the steps scroll, the area as high as 8
 // v1.2.73: The conversation of a service (D-016): the steps editor of the former fingerprint window
 // v1.1.69: Service type: the language the conversation speaks
@@ -45,9 +46,9 @@ class ConversationEditor : public QWidget
 public:
     explicit ConversationEditor(QWidget* parent = nullptr);
 
-    // The steps to show; none shows one empty step to start from.
+    // The steps to show; none shows one empty step to start from, "Choose…" in its command box.
     void setSteps(const QList<FingerprintStep>& steps);
-    // The steps; none while only one empty step stands there (no conversation).
+    // The steps; none while only the empty step stands there (no conversation).
     QList<FingerprintStep> steps() const;
     // The fields in the order Tab goes through them.
     QList<QWidget*> fields() const { return m_stepFields; }

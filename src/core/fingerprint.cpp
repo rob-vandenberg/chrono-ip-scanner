@@ -25,9 +25,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// fingerprint.cpp 1.2.73
+// fingerprint.cpp 1.2.85
 
 // --- Version history ----------------------------------------------------
+// v1.2.85: stepsProblem; "The conversation needs at least one ACCEPT or REJECT." (the owner, 3 December 2026)
 // v1.2.73: stepsToJson and stepsFromJson in place of the fingerprints' own lists; no fingerprint service types
 // v1.1.69: The service type in JSON
 // v1.1.68: No built-in fingerprints
@@ -71,8 +72,13 @@ QString Fingerprint::problem() const
     if (name.trimmed().isEmpty()) {
         return tr("Give the fingerprint a name.");
     }
+    return stepsProblem(steps);
+}
+
+QString stepsProblem(const QList<FingerprintStep>& steps)
+{
     if (std::none_of(steps.cbegin(), steps.cend(), [](const FingerprintStep& step) { return isCheck(step.command); })) {
-        return tr("The conversation needs at least one ACCEPT or REJECT, or it never checks anything.");
+        return tr("The conversation needs at least one ACCEPT or REJECT.");
     }
     for (int at = 0; at < steps.size(); ++at) {
         const FingerprintStep& step = steps.at(at);

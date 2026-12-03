@@ -30,9 +30,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_list.cpp 1.2.80
+// service_list.cpp 1.2.85
 
 // --- Version history ----------------------------------------------------
+// v1.2.85: The conversation counts in problem() only where it runs, on a TCP line (a reviewer)
 // v1.2.80: "fingerprint": on or off, on when a file does not say
 // v1.2.73: A service carries its conversation; no fingerprint list, no fingerprint files, no fingerprint service types
 // v1.1.72: The Windows resources kept in the list, written, read and joined like the services; a file's services
@@ -83,10 +84,18 @@ QString ServiceEntry::problem() const
             return list.error;
         }
     }
-    if (converses()) {
+    // On UDP only the conversation does not run: the service is asked as a plain one, so its steps do not count.
+    if (holdsConversation()) {
         return conversation().problem();
     }
     return {};
+}
+
+bool ServiceEntry::holdsConversation() const
+{
+    return converses()
+           && std::any_of(lines.cbegin(), lines.cend(),
+                          [](const PortLine& line) { return line.protocol != ServiceProtocol::Udp; });
 }
 
 Fingerprint ServiceEntry::conversation() const

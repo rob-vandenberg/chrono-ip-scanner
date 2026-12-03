@@ -26,9 +26,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// fingerprint.h 1.2.73
+// fingerprint.h 1.2.85
 
 // --- Version history ----------------------------------------------------
+// v1.2.85: stepsProblem: what is wrong with the steps alone
 // v1.2.73: A fingerprint is a service with a conversation: the steps travel with the service (stepsToJson, stepsFromJson)
 // v1.1.69: A fingerprint has a service type: the language its conversation speaks
 // v1.1.68: No built-in fingerprints
@@ -79,6 +80,9 @@ std::optional<FingerprintStep::Command> commandFromWord(const QString& word);
 // Whether the checks of one inspection block (ACCEPT, REJECT, AND and OR lines) all succeed on the reply: AND and OR
 // start a group, the block starts as AND, every group must succeed; upper and lower case do not count.
 bool inspectionPasses(const QList<FingerprintStep>& block, const QString& reply);
+
+// Why the steps cannot be held (no ACCEPT or REJECT, a wrong step), one short line; empty when they can.
+QString stepsProblem(const QList<FingerprintStep>& steps);
 
 // A service's conversation in files: [{"command", "text"}]. `known` is false when a command is not known; that step
 // is left out.

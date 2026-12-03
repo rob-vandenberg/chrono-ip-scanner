@@ -17,6 +17,7 @@
 
 #include "settings/service_editor.h"
 
+#include "fingerprint.h"
 #include "port_list.h"
 #include "service_type.h"
 #include "settings/program_scale.h"
@@ -37,9 +38,11 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_editor.cpp 1.2.84
+// service_editor.cpp 1.2.85
 
 // --- Version history ----------------------------------------------------
+// v1.2.85: The conversation's message below its frame, shown exactly while no step is ACCEPT or REJECT (Q101);
+//          every inner layout measured before the height is set
 // v1.2.84: The height is read before the smallest height grows: a window without spare room grows one row, not two
 // v1.2.81: [+] and [×] make the open window a row taller or shorter; the spare room below the frame is kept
 // v1.2.80: The Fingerprint checkbox shows and switches the conversation, in place of the button
@@ -74,6 +77,7 @@ ServiceEditor::ServiceEditor(QWidget* parent)
     , m_type(new QComboBox)
     , m_ports(new PortLinesEditor)
     , m_problem(new QLabel)
+    , m_stepsProblem(new QLabel(this))
     , m_fold(new QCheckBox(tr("Fingerprint")))
     , m_steps(new QLabel)
     , m_frame(new QFrame)
@@ -89,6 +93,10 @@ ServiceEditor::ServiceEditor(QWidget* parent)
     QPalette red = m_problem->palette();
     red.setColor(QPalette::WindowText, QColor(0xd3, 0x2f, 0x2f));
     m_problem->setPalette(red);
+    // The conversation's message: red, a size smaller, one line in the room below the frame (the owner's mockup).
+    m_stepsProblem->setObjectName(QStringLiteral("conversation-problem"));
+    m_stepsProblem->setPalette(red);
+    m_stepsProblem->hide();
 
     // The owner's layout (3 December 2026): the fields, with what the window puts beside them (setBeside); below them
     // over the whole width the Fingerprint line and the conversation, the one part that grows in height.
@@ -112,6 +120,7 @@ ServiceEditor::ServiceEditor(QWidget* parent)
     m_steps->setObjectName(QStringLiteral("steps"));
     m_steps->setForegroundRole(QPalette::PlaceholderText);
     m_frame->setObjectName(QStringLiteral("conversation"));
+    m_frame->installEventFilter(this);
     m_frame->setFrameShape(QFrame::StyledPanel);
     auto* explanation = new QLabel(
         tr("The conversation with the port, from top to bottom; every step must succeed. ACCEPT and REJECT check the "
@@ -148,6 +157,12 @@ ServiceEditor::ServiceEditor(QWidget* parent)
         form->setVerticalSpacing(scaledSize(6));
         inside->setContentsMargins(scaledSize(12), scaledSize(12), scaledSize(12), scaledSize(12));
         inside->setSpacing(scaledSize(12));
+        QFont smaller = font();
+        if (smaller.pointSizeF() > 0) {
+            smaller.setPointSizeF(smaller.pointSizeF() * 0.85);
+        }
+        m_stepsProblem->setFont(smaller);
+        placeStepsProblem();
     });
     // Ticked: the conversation shows and runs; not ticked: folded away, its steps kept (the owner, Q96).
     connect(m_fold, &QCheckBox::toggled, this, [this](bool on) {
@@ -265,6 +280,11 @@ void ServiceEditor::fitClosedHeight()
     QWidget* top = window();
     if (top == this) {
         return;
+    }
+    // Every inner layout measures again: one that kept its last height (a message just gone, a wrapped line) would
+    // leave room above OK (the owner's screenshots of 1.2.84).
+    for (QLayout* each : findChildren<QLayout*>()) {
+        each->invalidate();
     }
     layout()->invalidate();
     updateGeometry();
@@ -479,12 +499,61 @@ void ServiceEditor::showProblem()
             problem = list.error;
         }
     }
-    // A conversation that cannot be held says why, as a wrong port does.
-    if (problem.isEmpty() && m_service.converses()) {
-        problem = m_service.conversation().problem();
-    }
     m_problem->setText(problem);
     m_problem->setVisible(!problem.isEmpty());
+    // The conversation's message stands below its frame, a toggle on whether a step is ACCEPT or REJECT (the owner,
+    // 3 December 2026).
+    m_stepsProblem->setText(conversationProblem());
+    placeStepsProblem();
+}
+
+QString ServiceEditor::conversationProblem() const
+{
+    // As the person sees it: the checkbox, which a plain service shows unticked whatever its stored setting.
+    if (!m_fold->isChecked() || !onTcp()) {
+        return {};
+    }
+    return stepsProblem(m_service.steps);
+}
+
+bool ServiceEditor::isRight() const
+{
+    // The name and the ports as the service says; the conversation only as its message on screen says, so OK is never
+    // greyed without a word (on UDP only the conversation does not run: a reviewer).
+    ServiceEntry plain = m_service;
+    plain.fingerprintOn = false;
+    return plain.problem().isEmpty() && conversationProblem().isEmpty();
+}
+
+void ServiceEditor::placeStepsProblem()
+{
+    QWidget* top = window();
+    if (top == this) {
+        m_stepsProblem->hide();
+        return;
+    }
+    if (m_stepsProblem->parentWidget() != top) {
+        m_stepsProblem->setParent(top);
+    }
+    const bool shown = !m_stepsProblem->text().isEmpty() && m_frame->isVisible();
+    if (shown) {
+        // Left on the frame's edge, in the middle of the 24 pixels above OK (the owner's mockup).
+        const QPoint below = m_frame->mapTo(top, QPoint(0, m_frame->height()));
+        const int height = m_stepsProblem->sizeHint().height();
+        m_stepsProblem->setGeometry(below.x(), below.y() + (scaledSize(24) - height) / 2, m_frame->width(), height);
+        m_stepsProblem->raise();
+    }
+    m_stepsProblem->setVisible(shown);
+}
+
+bool ServiceEditor::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == m_frame
+        && (event->type() == QEvent::Move || event->type() == QEvent::Resize || event->type() == QEvent::Show
+            || event->type() == QEvent::Hide)) {
+        placeStepsProblem();
+    }
+    return QWidget::eventFilter(watched, event);
 }
 
 void ServiceEditor::setType(const QString& key)

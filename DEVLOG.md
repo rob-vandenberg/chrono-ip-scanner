@@ -638,3 +638,12 @@ Changelist AT. In a service window without spare room below the conversation, th
 fitClosedHeight raised the window's smallest height first, which grows such a window at once, and then added the
 row to that grown height. The height is now read before. Measured with scratchpad/user-check/plus.cpp: 413, 444, 475
 (one row is 31). Test: test_service_settings.
+
+## 3 December 2026: Conversation message below the frame (1.2.85)
+
+Changelist AU with Q99 to Q101 and the owner's mockup. A conversation without steps shows one empty step, "Choose…"
+as the command box's placeholder, field and buttons greyed; the old rule that one empty SEND step counts as none is
+gone, and [×] on the last step gives the empty step back. stepsProblem (fingerprint.cpp) checks the steps alone; the
+service window shows its line below the frame while the Fingerprint checkbox is ticked on TCP, in a label laid over
+the window (it takes no room), and OK waits for it (isRight). fitClosedHeight invalidates every inner layout first:
+a hidden wrapped message no longer leaves room above OK. Tests: test_service_settings, test_fingerprint.

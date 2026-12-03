@@ -34,9 +34,11 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// conversation_editor.cpp 1.2.83
+// conversation_editor.cpp 1.2.85
 
 // --- Version history ----------------------------------------------------
+// v1.2.85: No steps shows one empty step, "Choose…" in its command box, its field and buttons greyed (Q101); [×] on
+//          the last step gives that empty step back
 // v1.2.83: From 9 steps on the steps scroll, the area as high as 8; a step in focus is scrolled into view
 // v1.2.81: A new step shows at once, so the window measures it
 // v1.2.80: [×] greyed on the last step
@@ -108,18 +110,11 @@ ConversationEditor::ConversationEditor(QWidget* parent)
 void ConversationEditor::setSteps(const QList<FingerprintStep>& steps)
 {
     m_steps = steps;
-    if (m_steps.isEmpty()) {
-        m_steps = {{.command = Command::Send, .text = {}}};
-    }
     buildSteps();
 }
 
 QList<FingerprintStep> ConversationEditor::steps() const
 {
-    // One empty step is where the person starts: no conversation yet.
-    if (m_steps.size() == 1 && m_steps.first().text.trimmed().isEmpty() && m_steps.first().command == Command::Send) {
-        return {};
-    }
     return m_steps;
 }
 
@@ -136,8 +131,11 @@ void ConversationEditor::buildSteps(int focusLine)
     m_stepFields.clear();
     const int indent = fontMetrics().averageCharWidth() * indentLetters;
     bool grouped = false; // after an AND or OR line, until the next SEND or GET
-    for (int at = 0; at < m_steps.size(); ++at) {
-        const FingerprintStep& step = m_steps.at(at);
+    // No steps: one empty step to start from, "Choose…" in grey in its command box, its field and buttons greyed
+    // until a command is picked (the owner, Q101, 3 December 2026).
+    const bool blank = m_steps.isEmpty();
+    for (int at = 0; at < std::max<qsizetype>(m_steps.size(), 1); ++at) {
+        const FingerprintStep step = blank ? FingerprintStep{} : m_steps.at(at);
         grouped = (grouped && isCheck(step.command)) || step.command == Command::And || step.command == Command::Or
                   || (grouped && step.command == Command::Wait);
         auto* line = new QWidget;
@@ -149,9 +147,16 @@ void ConversationEditor::buildSteps(int focusLine)
         for (const Command each : commands) {
             command->addItem(commandWord(each), static_cast<int>(each));
         }
-        command->setCurrentIndex(command->findData(static_cast<int>(step.command)));
+        command->setPlaceholderText(tr("Choose…"));
+        command->setCurrentIndex(blank ? -1 : command->findData(static_cast<int>(step.command)));
         connect(command, &QComboBox::activated, this, [this, at, command] {
-            setCommand(at, static_cast<Command>(command->currentData().toInt()));
+            const auto chosen = static_cast<Command>(command->currentData().toInt());
+            if (m_steps.isEmpty()) {
+                m_steps = {{.command = chosen, .text = {}}};
+                buildSteps(0);
+                return;
+            }
+            setCommand(at, chosen);
         });
         row->addWidget(command);
         QWidget* field = nullptr;
@@ -166,6 +171,10 @@ void ConversationEditor::buildSteps(int focusLine)
                 emit changed(false);
             });
             field = seconds;
+        } else if (blank) {
+            auto* text = new QLineEdit;
+            text->setEnabled(false);
+            field = text;
         } else if (step.command != Command::And && step.command != Command::Or) {
             auto* text = new QLineEdit(step.text);
             text->setPlaceholderText(step.command == Command::Get      ? tr("/page, for example /status.php")
@@ -189,9 +198,12 @@ void ConversationEditor::buildSteps(int focusLine)
         QToolButton* add = lineButton(QStringLiteral("+"), tr("A new step below this one"), QStringLiteral("add-%1").arg(at));
         QToolButton* remove = lineButton(QStringLiteral("×"), tr("Remove this step"), QStringLiteral("remove-%1").arg(at));
         up->setEnabled(at > 0);
-        // One step is the least a conversation shows (the owner, 3 December 2026).
-        remove->setEnabled(m_steps.size() > 1);
+        // The last step removed gives the empty "Choose…" step back; only that one has nothing to remove (the owner,
+        // 3 December 2026).
+        remove->setEnabled(!blank);
         down->setEnabled(at + 1 < m_steps.size());
+        // The empty step: nothing to move or add after until it has a command.
+        add->setEnabled(!blank);
         connect(up, &QToolButton::clicked, this, [this, at] { moveStep(at, -1); });
         connect(down, &QToolButton::clicked, this, [this, at] { moveStep(at, 1); });
         connect(add, &QToolButton::clicked, this, [this, at] { addStep(at); });
@@ -228,7 +240,7 @@ void ConversationEditor::buildSteps(int focusLine)
 void ConversationEditor::fitHeight()
 {
     constexpr int mostShown = 8;
-    const int shown = std::min(static_cast<int>(m_steps.size()), mostShown);
+    const int shown = std::clamp(static_cast<int>(m_steps.size()), 1, mostShown);
     const int height = m_rowHeight > 0 ? shown * m_rowHeight + (shown - 1) * m_lines->spacing() : 0;
     if (height > 0) {
         m_scroll->setFixedHeight(height);
@@ -256,11 +268,7 @@ void ConversationEditor::addStep(int after)
 void ConversationEditor::removeStep(int at)
 {
     m_steps.removeAt(at);
-    // The last step removed: one empty step to start from, no conversation.
-    if (m_steps.isEmpty()) {
-        m_steps = {{.command = Command::Send, .text = {}}};
-    }
-    buildSteps(std::min(at, static_cast<int>(m_steps.size()) - 1));
+    buildSteps(m_steps.isEmpty() ? -1 : std::min(at, static_cast<int>(m_steps.size()) - 1));
 }
 
 void ConversationEditor::moveStep(int at, int by)

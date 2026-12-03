@@ -31,9 +31,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// service_list.h 1.2.80
+// service_list.h 1.2.85
 
 // --- Version history ----------------------------------------------------
+// v1.2.85: holdsConversation: switched on, with steps, on a TCP line
 // v1.2.80: fingerprintOn: a service's conversation switched off keeps its steps
 // v1.2.73: A fingerprint is a service with a conversation: steps on the service, no fingerprint list, no fingerprint files
 // v1.1.72: The Windows resources are rows of the list: kept, deleted, moved, renamed, imported and restored
@@ -75,6 +76,8 @@ struct ServiceEntry
 
     // Whether a scan holds a conversation for it.
     bool converses() const { return fingerprintOn && !steps.isEmpty(); }
+    // Whether a scan holds its conversation: it converses and a line is TCP (a conversation runs only on TCP, B10.6).
+    bool holdsConversation() const;
 
     // Why the service cannot be asked for (no name, ports that are not right, a conversation that cannot be held);
     // empty when it can.

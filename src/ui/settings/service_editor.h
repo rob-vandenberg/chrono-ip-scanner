@@ -25,9 +25,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// service_editor.h 1.2.81
+// service_editor.h 1.2.85
 
 // --- Version history ----------------------------------------------------
+// v1.2.85: The conversation's message below its frame (m_stepsProblem); isRight; every layout measured
 // v1.2.81: The window grows and shrinks with the steps, its spare room kept
 // v1.2.80: The Fingerprint checkbox in place of the button
 // v1.2.77: showOwnConversation
@@ -67,6 +68,8 @@ public:
     void showNothing(const ServiceList& list);
     // The service as the fields hold it now.
     ServiceEntry service() const { return m_service; }
+    // Whether OK can take the service: nothing wrong with it, and no message about its conversation.
+    bool isRight() const;
     void focusName();
     // Closes the conversation and gives back the room it took: before the window goes, so its kept size is that of a
     // closed conversation.
@@ -78,6 +81,7 @@ public:
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 public:
     // What Tab goes to after the last line of ports.
@@ -102,6 +106,11 @@ private:
     void orderTabs();
     void takeLines();
     void showProblem();
+    // While Fingerprint is ticked on TCP: why the steps cannot be held, the missing ACCEPT or REJECT first; empty when
+    // they can.
+    QString conversationProblem() const;
+    // The conversation's message in the room between its frame and OK, over the window: it never changes a height.
+    void placeStepsProblem();
     void changed();
     void portsTyped();
     void setType(const QString& key);
@@ -117,6 +126,7 @@ private:
     QList<PortLine> m_filled;                       // the lines the program filled in, which a type may replace
     QWidget* m_after = nullptr;
     QLabel* m_problem;
+    QLabel* m_stepsProblem; // the conversation's message, below its frame (the owner, 3 December 2026)
     QCheckBox* m_fold; // "Fingerprint": ticked shows the conversation and runs it, not ticked folds it away (the owner, Q96)
     QLabel* m_steps;                    // "3 steps" beside it; empty for none
     QFrame* m_frame;                    // the conversation's frame, right below the button

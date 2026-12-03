@@ -69,9 +69,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.2.83
+// section_profiles.cpp 1.2.85
 
 // --- Version history ----------------------------------------------------
+// v1.2.85: holdsConversation from the service itself
 // v1.2.83: The Conversation column: the chat icon on a service whose conversation the scan holds (the owner, Q98)
 // v1.2.82: New starts with nothing ticked (the owner, Q97)
 // v1.2.73: Service type shows the type only: a fingerprint is a service with a conversation (D-016)
@@ -122,15 +123,6 @@ constexpr int rankRole = Qt::UserRole + 1; // a top row's place: the order of th
 constexpr int portRole = Qt::UserRole + 2; // the first port, which Ports sorts by
 constexpr int groupRole = Qt::UserRole + 3;
 constexpr int activeRole = Qt::UserRole + 4; // a service whose conversation the scan holds: switched on, on TCP
-
-// Only an active conversation gets the chat icon (the owner, Q98, 3 December 2026): one switched off, or on UDP
-// only where it cannot run, gets none.
-bool holdsConversation(const ServiceEntry& service)
-{
-    return service.converses()
-           && std::any_of(service.lines.cbegin(), service.lines.cend(),
-                          [](const PortLine& line) { return line.protocol != ServiceProtocol::Udp; });
-}
 
 int conversationWidth(const QTreeWidget* tree)
 {
@@ -859,7 +851,7 @@ void ProfilesSection::buildTree()
         QTreeWidgetItem* item = serviceItem(parent, service.key, columns(service),
                                             profile->services.contains(service.key));
         item->setData(portsColumn, portRole, service.lines.isEmpty() ? 0 : firstPort(service.lines.first().ports));
-        item->setData(conversationColumn, activeRole, holdsConversation(service) ? 1 : 0);
+        item->setData(conversationColumn, activeRole, service.holdsConversation() ? 1 : 0);
         showConversationIcon(item);
     };
     // A Windows resource is a row like any other; its key in the list carries "#" (the owner, 2 December 2026).

@@ -56,9 +56,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.2.84
+// test_service_settings.cpp 1.2.85
 
 // --- Version history ----------------------------------------------------
+// v1.2.85: The empty "Choose…" step; the conversation's message below the frame, a toggle
 // v1.2.84: [+] in a window without spare room grows it one row
 // v1.2.83: From 9 steps on the steps scroll and the window keeps its height
 // v1.2.81: [+] and [×] make the open window a row taller or shorter, its spare room kept
@@ -204,6 +205,7 @@ private slots:
     void delete_stored_data_brings_back_the_programs_files();
     void every_row_the_windows_resources_too_is_deleted_renamed_moved_and_restored();
     void a_fingerprint_is_a_service_whose_conversation_opens_below_its_ports();
+    void the_conversation_message_shows_while_no_step_is_accept_or_reject();
 
 private:
     ProfilesSection* section(SettingsWindow& window) const;
@@ -973,6 +975,83 @@ void TestServiceSettings::every_row_the_windows_resources_too_is_deleted_renamed
     kept = readServiceList(*m_settings);
     QCOMPARE(kept.resource(QStringLiteral("shares"))->name, QStringLiteral("Shares"));
     QCOMPARE(kept.resource(QStringLiteral("shares"))->group, QStringLiteral("web"));
+}
+
+void TestServiceSettings::the_conversation_message_shows_while_no_step_is_accept_or_reject()
+{
+    // The owner, 3 December 2026 (Q101 and his mockup): a plain service ticked shows one empty step, "Choose…" in its
+    // command box; the message below the frame shows exactly while no step is ACCEPT or REJECT, and moves nothing.
+    const ScanSetup setup = defaultSetup();
+    ServiceWindow window(*setup.services.service(QStringLiteral("ftp")), setup.services, setup.profiles);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto* fold = window.findChild<QCheckBox*>(QStringLiteral("fingerprint"));
+    auto* message = window.findChild<QLabel*>(QStringLiteral("conversation-problem"));
+    auto* frame = window.findChild<QWidget*>(QStringLiteral("conversation"));
+    QVERIFY(fold != nullptr && message != nullptr && frame != nullptr);
+    QVERIFY(!fold->isChecked());
+    QVERIFY(!message->isVisible());
+    QVERIFY(okOf(&window)->isEnabled());
+    fold->click();
+    QApplication::processEvents();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    auto* command = window.findChild<QComboBox*>(QStringLiteral("command-0"));
+    QCOMPARE(command->currentIndex(), -1);
+    QCOMPARE(command->placeholderText(), QStringLiteral("Choose…"));
+    QCOMPARE(command->count(), 7);
+    QVERIFY(!fieldOf(&window, QStringLiteral("text-0"))->isEnabled());
+    QVERIFY(!window.findChild<QToolButton*>(QStringLiteral("add-0"))->isEnabled());
+    QVERIFY(!window.findChild<QToolButton*>(QStringLiteral("remove-0"))->isEnabled());
+    QTRY_VERIFY(message->isVisible());
+    QCOMPARE(message->text(), QStringLiteral("The conversation needs at least one ACCEPT or REJECT."));
+    QVERIFY(!okOf(&window)->isEnabled());
+    // Below the frame, above OK: it takes no room of its own.
+    const int frameBottom = frame->mapTo(&window, QPoint(0, frame->height())).y();
+    QVERIFY(message->geometry().top() >= frameBottom);
+    QVERIFY(message->geometry().bottom() < okOf(&window)->mapTo(&window, QPoint(0, 0)).y());
+    const int height = window.height();
+    // ACCEPT chosen: the message goes, OK can be pressed, the window keeps its height.
+    command->setCurrentIndex(command->findText(QStringLiteral("ACCEPT")));
+    emit command->activated(command->currentIndex());
+    QApplication::processEvents();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QVERIFY(!message->isVisible());
+    QVERIFY(okOf(&window)->isEnabled());
+    QCOMPARE(window.height(), height);
+    QCOMPARE(window.service().steps.size(), qsizetype(1));
+    // A SEND step only: the message again. [×] on the last step gives the empty step back.
+    command = window.findChild<QComboBox*>(QStringLiteral("command-0"));
+    command->setCurrentIndex(command->findText(QStringLiteral("SEND")));
+    emit command->activated(command->currentIndex());
+    QApplication::processEvents();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QVERIFY(message->isVisible());
+    QVERIFY(window.findChild<QToolButton*>(QStringLiteral("remove-0"))->isEnabled());
+    window.findChild<QToolButton*>(QStringLiteral("remove-0"))->click();
+    QApplication::processEvents();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCOMPARE(window.findChild<QComboBox*>(QStringLiteral("command-0"))->currentIndex(), -1);
+    QVERIFY(window.service().steps.isEmpty());
+    QVERIFY(message->isVisible());
+    // On UDP only the conversation does not run: no message, and OK is not greyed for it (a reviewer).
+    auto* protocol = window.findChild<QComboBox*>(QStringLiteral("protocol-0"));
+    QVERIFY(protocol != nullptr);
+    protocol->setCurrentIndex(protocol->findText(QStringLiteral("UDP")));
+    emit protocol->activated(protocol->currentIndex());
+    QApplication::processEvents();
+    QVERIFY(!message->isVisible());
+    QVERIFY(okOf(&window)->isEnabled());
+    protocol->setCurrentIndex(protocol->findText(QStringLiteral("TCP")));
+    emit protocol->activated(protocol->currentIndex());
+    QApplication::processEvents();
+    QVERIFY(message->isVisible());
+    // Not ticked: no message, OK as the rest of the service says.
+    fold->click();
+    QApplication::processEvents();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QVERIFY(!message->isVisible());
+    QVERIFY(okOf(&window)->isEnabled());
+    window.reject();
 }
 
 void TestServiceSettings::a_fingerprint_is_a_service_whose_conversation_opens_below_its_ports()
