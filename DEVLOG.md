@@ -601,3 +601,10 @@ above OK and Cancel (the owner's screenshot). Test: test_service_settings (the f
 
 Changelist AO, no reviewers (sizes only). 640 wide at 100%; the fields' column stretches, the profiles keep 222 px
 (scaled); 16 above the Fingerprint button and 8 below it (spacer items), 12 beside it. Test: test_service_settings.
+
+## 3 December 2026: Fingerprint on and off (1.2.80)
+
+Changelist AP with Q96. ServiceEntry.fingerprintOn ("fingerprint" in files, on when absent); converses() decides
+the scan. The service window's button became the checkbox "Fingerprint": ticked shows and runs the conversation, not
+ticked folds it away and keeps the steps; greyed on UDP only with its state kept. [×] greyed on the last step. The
+info pane reads "Fingerprint (off)". Tests: test_service_settings, test_service_list, test_fingerprint.

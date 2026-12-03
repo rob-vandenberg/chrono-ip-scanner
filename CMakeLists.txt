@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.2.79 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.2.80 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.2.79
+# CMakeLists.txt 1.2.80
 
 # --- Version history ----------------------------------------------------
+# v1.2.80: The Fingerprint checkbox switches a conversation on and off (changelist AP)
 # v1.2.79: Service window 640 wide, the fields take the width, the button 4 lower (changelist AO)
 # v1.2.78: The conversation keeps its height; more room goes below it (changelist AN)
 # v1.2.77: Opens with the conversation; step rows as high as their buttons (changelist AM)

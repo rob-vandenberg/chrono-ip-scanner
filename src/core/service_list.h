@@ -31,9 +31,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// service_list.h 1.2.73
+// service_list.h 1.2.80
 
 // --- Version history ----------------------------------------------------
+// v1.2.80: fingerprintOn: a service's conversation switched off keeps its steps
 // v1.2.73: A fingerprint is a service with a conversation: steps on the service, no fingerprint list, no fingerprint files
 // v1.1.72: The Windows resources are rows of the list: kept, deleted, moved, renamed, imported and restored
 // v1.1.69: No catalogue, no predefined group; Import only adds, Restore Defaults overwrites; holdsServiceList
@@ -69,6 +70,11 @@ struct ServiceEntry
     QString type = QStringLiteral("generic"); // its service type: how it is asked (service_type.h)
     // Its conversation (B10.6): a fingerprint is a service with a conversation (the owner, D-016); empty for none.
     QList<FingerprintStep> steps{};
+    // Whether a scan holds the conversation (the owner, 3 December 2026); off keeps the steps, asked as a plain service.
+    bool fingerprintOn = true;
+
+    // Whether a scan holds a conversation for it.
+    bool converses() const { return fingerprintOn && !steps.isEmpty(); }
 
     // Why the service cannot be asked for (no name, ports that are not right, a conversation that cannot be held);
     // empty when it can.

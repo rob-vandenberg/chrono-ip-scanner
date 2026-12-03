@@ -531,17 +531,19 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       to high, no empty part), each with its protocol (TCP, UDP or TCP+UDP), [+] for another line and [×] to
       remove one (small square buttons with a frame), and, right of these fields and as high as they are, "Used in
       these profiles:", every profile with a tick (the list scrolls when there are more than fit) (All services
-      too; a new service starts in no profile). Below them, over the whole width, the button "Fingerprint >>>" on a
-      line of its own, with "1 step" or "3 steps" in grey right of it when the service has a conversation and nothing
-      when it has none; it opens the conversation (B10.6) in a frame right below the button, which then reads
-      "Fingerprint <<<" and stays where it is; the conversation fills the whole width and keeps its content's height; when the
-      window is made taller, the room goes below it, above OK and Cancel (the owner); closed, the window is as high as its content and changes only in width. The window opens
-      640 wide at 100%, as high as its content; more width goes to the fields, the profiles keep their width; the help text above the steps wraps at the frame's edge; a step's fields are as high as its buttons. Spacing
-      as the standard: 12 around and between the parts (16 above the Fingerprint button and 8 below it), 18 between
-      the columns, 6 between rows (the owner,
-      3 December 2026). When every line of ports is UDP the button reads "Fingerprint", greyed, with "A conversation requires
-      TCP" in grey beside it; an open conversation folds away, its steps are kept, and a TCP line brings them back. The window opens with it showing when the service has a conversation, closed when it has none (the owner,
-      3 December 2026). Tab and Shift+Tab follow that
+      too; a new service starts in no profile). Below them, over the whole width, the checkbox "Fingerprint" on a
+      line of its own (the owner, 3 December 2026, Q96), with "1 step" or "3 steps" in grey right of it when the service
+      has a conversation. Ticked, the conversation (B10.6) shows in a frame right below it and runs in a scan; not
+      ticked, it is folded away and does not run, its steps kept; a service is asked as a plain service of its type
+      then. A plain service starts unticked. The window opens with the conversation showing when it is ticked. One step
+      is the least a conversation shows: its [×] is greyed. The conversation fills the whole width and keeps its
+      content's height; when the window is made taller, the room goes below it, above OK and Cancel; closed, the window
+      is as high as its content and changes only in width. The window opens 640 wide at 100%, as high as its content;
+      more width goes to the fields, the profiles keep their width; the help text above the steps wraps at the frame's
+      edge; a step's fields are as high as its buttons. Spacing as the standard: 12 around and between the parts (16
+      above the Fingerprint line and 8 below it), 18 between the columns, 6 between rows. When every line of ports is
+      UDP the checkbox is greyed with its state kept, "A conversation requires TCP" in grey beside it, the conversation
+      folded and not run; a TCP line brings it back (the owner, 3 December 2026). Tab and Shift+Tab follow that
       order. Choosing a
       Service type fills its usual port while
       the lines are empty or hold only what the program filled in; ports the person typed are never replaced. OK stays greyed until the service is right; a wrong port shows a short hint. Cancel leaves the
@@ -606,7 +608,9 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       window or file. The service's own Service type is the language its conversation speaks (SMTP for Exim, HTTPS
       for Nextcloud), its own ports are where it is asked, and its name shows after the port when it is recognized.
       Its conversation is edited in the service window (B10.4.1), shown in the info pane, and kept, exported,
-      imported, restored and deleted with the service. A conversation of only one empty SEND step is none.
+      imported, restored and deleted with the service. A conversation of only one empty SEND step is none. It can be
+      switched off without losing its steps ("fingerprint": false in files; on when a file does not say); the info
+      pane then reads "Fingerprint (off)" (the owner, 3 December 2026).
    6. The program's file `data/services.json` (B10.4, item 8) holds 20 services with a conversation: Cockpit,
       cPanel, DirectAdmin, Emby, Exim (SMTP on 25, 465, 587), Grafana, Home Assistant, Immich, Jellyfin, Nextcloud,
       Node-RED, ownCloud, Plex, Plesk, Portainer, Proxmox VE, Synology DSM, UniFi Network, Webmin and WHM, in Control

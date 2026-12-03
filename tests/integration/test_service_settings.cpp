@@ -32,6 +32,7 @@
 #include "settings/settings_window.h"
 
 #include <QApplication>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QFile>
@@ -53,9 +54,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.2.79
+// test_service_settings.cpp 1.2.80
 
 // --- Version history ----------------------------------------------------
+// v1.2.80: The Fingerprint checkbox; [×] greyed on the last step
 // v1.2.79: A wider window widens the fields, not the profiles
 // v1.2.78: A taller window keeps the frame's height
 // v1.2.77: A service with a conversation opens with it showing
@@ -977,23 +979,28 @@ void TestServiceSettings::a_fingerprint_is_a_service_whose_conversation_opens_be
     ServiceWindow window(exim, setup.services, setup.profiles);
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
-    auto* fold = window.findChild<QPushButton*>(QStringLiteral("fingerprint"));
+    auto* fold = window.findChild<QCheckBox*>(QStringLiteral("fingerprint"));
     auto* steps = window.findChild<QLabel*>(QStringLiteral("steps"));
     auto* frame = window.findChild<QWidget*>(QStringLiteral("conversation"));
     QVERIFY(fold != nullptr && steps != nullptr && frame != nullptr);
     // A service with a conversation opens with it showing (the owner, 3 December 2026).
     QTRY_VERIFY(frame->isVisible());
-    QCOMPARE(fold->text(), QStringLiteral("Fingerprint <<<"));
+    QVERIFY(fold->isChecked());
     QCOMPARE(steps->text(), exim.steps.size() == 1 ? QStringLiteral("1 step") : QStringLiteral("%1 steps").arg(exim.steps.size()));
     const int top = fold->mapTo(&window, QPoint(0, 0)).y();
     // Closed, the window has its closed height; opening again and closing gives it back.
+    // Not ticked: folded away and switched off, the steps kept (the owner, Q96).
     fold->click();
-    QCOMPARE(fold->text(), QStringLiteral("Fingerprint >>>"));
+    QVERIFY(!fold->isChecked());
+    QVERIFY(!window.service().fingerprintOn);
+    QCOMPARE(window.service().steps, exim.steps);
+    // Switched off, a conversation that could not be held does not keep OK greyed (a reviewer).
+    QVERIFY(okOf(&window)->isEnabled());
     QVERIFY(frame->isHidden());
     const int closedHeight = window.height();
     fold->click();
     QVERIFY(frame->isVisible());
-    QCOMPARE(fold->text(), QStringLiteral("Fingerprint <<<"));
+    QVERIFY(window.service().fingerprintOn);
     QCOMPARE(fold->mapTo(&window, QPoint(0, 0)).y(), top);
     QVERIFY(frame->mapTo(&window, QPoint(0, 0)).y() > top);
     // The owner's layout: the profiles right of the fields and above the button, under "Used in these profiles:";
@@ -1070,11 +1077,17 @@ void TestServiceSettings::a_fingerprint_is_a_service_whose_conversation_opens_be
     ServiceEntry udp = exim;
     udp.lines = {{.ports = QStringLiteral("161"), .protocol = ServiceProtocol::Udp}};
     ServiceWindow onUdp(udp, setup.services, setup.profiles);
-    auto* greyed = onUdp.findChild<QPushButton*>(QStringLiteral("fingerprint"));
+    auto* greyed = onUdp.findChild<QCheckBox*>(QStringLiteral("fingerprint"));
     QVERIFY(!greyed->isEnabled());
-    QCOMPARE(greyed->text(), QStringLiteral("Fingerprint"));
+    // Greyed with its state kept (the owner).
+    QVERIFY(greyed->isChecked());
     QCOMPARE(onUdp.findChild<QLabel*>(QStringLiteral("steps"))->text(), QStringLiteral("A conversation requires TCP"));
     QCOMPARE(onUdp.service().steps, exim.steps);
+    // One step left: its [×] is greyed (the owner).
+    ServiceEntry one = exim;
+    one.steps = {exim.steps.first()};
+    ServiceWindow single(one, setup.services, setup.profiles);
+    QVERIFY(!single.findChild<QToolButton*>(QStringLiteral("remove-0"))->isEnabled());
     // A type that brings UDP greys it too, and TCP frees it again.
     auto* type = onUdp.findChild<QComboBox*>(QStringLiteral("type"));
     type->setCurrentIndex(type->findData(QStringLiteral("smtp")));

@@ -21,6 +21,7 @@
 #include "service_type.h"
 #include "settings/program_scale.h"
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QFormLayout>
 #include <QFrame>
@@ -35,9 +36,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_editor.cpp 1.2.79
+// service_editor.cpp 1.2.80
 
 // --- Version history ----------------------------------------------------
+// v1.2.80: The Fingerprint checkbox shows and switches the conversation, in place of the button
 // v1.2.79: 640 wide: the fields take the extra width, the profiles keep theirs; the Fingerprint button 4 lower
 // v1.2.78: The frame keeps its content's height; more room goes below it
 // v1.2.77: Opens with the conversation; the window's height measured for its width; the steps stay at the top
@@ -69,7 +71,7 @@ ServiceEditor::ServiceEditor(QWidget* parent)
     , m_type(new QComboBox)
     , m_ports(new PortLinesEditor)
     , m_problem(new QLabel)
-    , m_fold(new QPushButton)
+    , m_fold(new QCheckBox(tr("Fingerprint")))
     , m_steps(new QLabel)
     , m_frame(new QFrame)
     , m_conversation(new ConversationEditor)
@@ -103,6 +105,7 @@ ServiceEditor::ServiceEditor(QWidget* parent)
     // The conversation (the owner, 3 December 2026, Q87-Q92): out of the way behind a button of its own line, "3
     // steps" beside it when there is one; opened, in a frame right below the button, which stays where it is.
     m_fold->setObjectName(QStringLiteral("fingerprint"));
+    m_fold->setToolTip(tr("Run this conversation in a scan"));
     m_steps->setObjectName(QStringLiteral("steps"));
     m_steps->setForegroundRole(QPalette::PlaceholderText);
     m_frame->setObjectName(QStringLiteral("conversation"));
@@ -143,7 +146,12 @@ ServiceEditor::ServiceEditor(QWidget* parent)
         inside->setContentsMargins(scaledSize(12), scaledSize(12), scaledSize(12), scaledSize(12));
         inside->setSpacing(scaledSize(12));
     });
-    connect(m_fold, &QPushButton::clicked, this, [this] { showConversation(m_frame->isHidden()); });
+    // Ticked: the conversation shows and runs; not ticked: folded away, its steps kept (the owner, Q96).
+    connect(m_fold, &QCheckBox::toggled, this, [this](bool on) {
+        m_service.fingerprintOn = on;
+        showConversation(on);
+        changed();
+    });
     connect(m_conversation, &ConversationEditor::changed, this, [this](bool rebuilt) {
         m_service.steps = m_conversation->steps();
         showSteps();
@@ -196,7 +204,7 @@ void ServiceEditor::followProtocols()
 {
     // A line turned to UDP or back to TCP, by the person or by a type, greys or frees the conversation's button.
     if (m_fold->isEnabled() != onTcp()) {
-        showConversation(m_frame->isVisible());
+        showConversation(m_fold->isChecked());
     }
 }
 
@@ -292,8 +300,8 @@ void ServiceEditor::setBeside(QWidget* beside)
 
 void ServiceEditor::showOwnConversation()
 {
-    // A service with a conversation opens with it showing (the owner, 3 December 2026); on UDP only it stays folded.
-    showConversation(!m_service.steps.isEmpty());
+    // A service whose conversation is on opens with it showing (the owner, 3 December 2026); on UDP only it stays folded.
+    showConversation(m_fold->isChecked());
 }
 
 void ServiceEditor::foldConversation()
@@ -311,14 +319,13 @@ bool ServiceEditor::onTcp() const
 
 void ServiceEditor::showConversation(bool open)
 {
-    // Only UDP lines: no conversation; the button greyed, why beside it, the steps kept (the owner, 3 December 2026).
+    // Only UDP lines: no conversation; the checkbox greyed with its state kept, why beside it (the owner).
     const bool tcp = onTcp();
     open = open && tcp;
     const bool was = m_frame->isVisible();
     QWidget* top = window();
     m_frame->setVisible(open);
     m_fold->setEnabled(tcp);
-    m_fold->setText(!tcp ? tr("Fingerprint") : open ? tr("Fingerprint <<<") : tr("Fingerprint >>>"));
     showSteps();
     orderTabs();
     // Closed, the window is as high as its content and changes only in width; opened, the conversation is the one part
@@ -369,6 +376,11 @@ void ServiceEditor::showService(const ServiceEntry& service, const ServiceList& 
     m_type->setCurrentIndex(std::max(m_type->findData(serviceType(m_service.type).key), 0));
     // Closed at first, also with a conversation: "3 steps" beside the button says it is there.
     m_conversation->setSteps(m_service.steps);
+    {
+        // Ticked for a service whose conversation is on and has steps; a plain service starts unticked.
+        const QSignalBlocker quiet(m_fold);
+        m_fold->setChecked(m_service.converses());
+    }
     showSteps();
     showConversation(false);
     setEnabled(true);
@@ -383,6 +395,10 @@ void ServiceEditor::showNothing(const ServiceList& list)
     fillGroups(list);
     fillTypes();
     m_conversation->setSteps({});
+    {
+        const QSignalBlocker quiet(m_fold);
+        m_fold->setChecked(false);
+    }
     showSteps();
     showConversation(false);
     m_name->clear();
@@ -427,7 +443,7 @@ void ServiceEditor::showProblem()
         }
     }
     // A conversation that cannot be held says why, as a wrong port does.
-    if (problem.isEmpty() && !m_service.steps.isEmpty()) {
+    if (problem.isEmpty() && m_service.converses()) {
         problem = m_service.conversation().problem();
     }
     m_problem->setText(problem);

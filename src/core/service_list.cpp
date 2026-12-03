@@ -30,9 +30,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_list.cpp 1.2.73
+// service_list.cpp 1.2.80
 
 // --- Version history ----------------------------------------------------
+// v1.2.80: "fingerprint": on or off, on when a file does not say
 // v1.2.73: A service carries its conversation; no fingerprint list, no fingerprint files, no fingerprint service types
 // v1.1.72: The Windows resources kept in the list, written, read and joined like the services; a file's services
 //          are matched by name only to the services that were there before (both HTTP come in)
@@ -82,7 +83,7 @@ QString ServiceEntry::problem() const
             return list.error;
         }
     }
-    if (!steps.isEmpty()) {
+    if (converses()) {
         return conversation().problem();
     }
     return {};
@@ -221,7 +222,8 @@ QJsonObject serviceListToJson(const ServiceList& list)
                                     {QStringLiteral("group"), service.group},
                                     {QStringLiteral("type"), service.type},
                                     {QStringLiteral("ports"), lines},
-                                    {QStringLiteral("conversation"), stepsToJson(service.steps)}});
+                                    {QStringLiteral("conversation"), stepsToJson(service.steps)},
+                                    {QStringLiteral("fingerprint"), service.fingerprintOn}});
     }
     QJsonArray resources;
     for (const ResourceEntry& resource : list.resources) {
@@ -276,6 +278,7 @@ std::optional<ServiceList> serviceListFromJson(const QJsonObject& json, QString*
         }
         bool known = true;
         service.steps = stepsFromJson(object.value(QStringLiteral("conversation")).toArray(), &known);
+        service.fingerprintOn = object.value(QStringLiteral("fingerprint")).toBool(true);
         if (!known && strict) {
             return fail(tr("The service \"%1\" has a conversation step that is not known.").arg(service.name));
         }

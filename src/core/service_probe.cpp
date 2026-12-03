@@ -39,9 +39,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// service_probe.cpp 1.2.74
+// service_probe.cpp 1.2.80
 
 // --- Version history ----------------------------------------------------
+// v1.2.80: A conversation switched off is not held
 // v1.2.74: A conversation that does not match leaves the service's name on its row, "not recognized"; no conversation on UDP
 // v1.2.73: A service with a conversation is asked as a fingerprint, by its own name (D-016)
 // v1.1.69: A fingerprint's row shows its port's type as soon as the port is open, the fingerprint added when recognized
@@ -369,7 +370,7 @@ QList<ServiceRequest> requestsOf(const ServiceEntry& service)
     const ServiceType& type = serviceType(service.type);
     ServiceRequest each{.name = service.name.trimmed(), .kind = type.kind, .ask = type.ask};
     // A service with a conversation is a fingerprint (D-016): the conversation recognizes it, by its own name.
-    if (!service.steps.isEmpty()) {
+    if (service.converses()) {
         each.ask = ServiceAsk::Fingerprint;
         each.fingerprint = service.conversation();
     }

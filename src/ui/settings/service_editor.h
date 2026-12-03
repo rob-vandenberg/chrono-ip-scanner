@@ -25,9 +25,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// service_editor.h 1.2.77
+// service_editor.h 1.2.80
 
 // --- Version history ----------------------------------------------------
+// v1.2.80: The Fingerprint checkbox in place of the button
 // v1.2.77: showOwnConversation
 // v1.2.76: setBeside
 // v1.2.75: m_grown
@@ -38,6 +39,7 @@
 // v1.0.48: The fields of the service's window
 // v1.0.35: Initial release
 
+class QCheckBox;
 class QComboBox;
 class QFrame;
 class QHBoxLayout;
@@ -114,7 +116,7 @@ private:
     QList<PortLine> m_filled;                       // the lines the program filled in, which a type may replace
     QWidget* m_after = nullptr;
     QLabel* m_problem;
-    QPushButton* m_fold;                // "Fingerprint >>": opens and closes the conversation (the owner, Q87-Q92)
+    QCheckBox* m_fold; // "Fingerprint": ticked shows the conversation and runs it, not ticked folds it away (the owner, Q96)
     QLabel* m_steps;                    // "3 steps" beside it; empty for none
     QFrame* m_frame;                    // the conversation's frame, right below the button
     ConversationEditor* m_conversation;

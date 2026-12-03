@@ -31,9 +31,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// conversation_editor.cpp 1.2.77
+// conversation_editor.cpp 1.2.80
 
 // --- Version history ----------------------------------------------------
+// v1.2.80: [×] greyed on the last step
 // v1.2.77: A step's fields as high as its buttons
 // v1.2.76: No margins of its own: the frame gives them
 // v1.2.73: The conversation of a service (D-016): only the steps editor of the former fingerprint window
@@ -165,6 +166,8 @@ void ConversationEditor::buildSteps(int focusLine)
         QToolButton* add = lineButton(QStringLiteral("+"), tr("A new step below this one"), QStringLiteral("add-%1").arg(at));
         QToolButton* remove = lineButton(QStringLiteral("×"), tr("Remove this step"), QStringLiteral("remove-%1").arg(at));
         up->setEnabled(at > 0);
+        // One step is the least a conversation shows (the owner, 3 December 2026).
+        remove->setEnabled(m_steps.size() > 1);
         down->setEnabled(at + 1 < m_steps.size());
         connect(up, &QToolButton::clicked, this, [this, at] { moveStep(at, -1); });
         connect(down, &QToolButton::clicked, this, [this, at] { moveStep(at, 1); });

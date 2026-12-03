@@ -34,9 +34,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_fingerprint.cpp 1.2.74
+// test_fingerprint.cpp 1.2.80
 
 // --- Version history ----------------------------------------------------
+// v1.2.80: A conversation switched off is not held
 // v1.2.74: "..., not recognized" when the conversation does not match; no conversation on UDP
 // v1.2.73: A fingerprint is a service with a conversation (D-016): the conversation's JSON, a service that keeps it,
 //          the service's name when recognized; no fingerprint lists or files
@@ -400,6 +401,10 @@ private slots:
         ServiceEntry onUdp = recognized;
         onUdp.lines = {{.ports = ports, .protocol = ServiceProtocol::Udp}};
         QCOMPARE(requestsOf(onUdp).first().ask, serviceType(QStringLiteral("https")).ask);
+        // Switched off: asked as a plain service of its type (the owner, Q96).
+        ServiceEntry off = recognized;
+        off.fingerprintOn = false;
+        QCOMPARE(requestsOf(off).first().ask, serviceType(QStringLiteral("https")).ask);
         // A port with a type of its own takes that type: 465 is SMTPS whatever the fingerprint speaks.
         QCOMPARE(typeForPort(465).name, QStringLiteral("SMTPS"));
     }

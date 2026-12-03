@@ -23,10 +23,13 @@
 #include <QCoreApplication>
 #include <QPalette>
 
+#include <algorithm>
+
 // --- Version ------------------------------------------------------------
-// service_details.cpp 1.2.73
+// service_details.cpp 1.2.80
 
 // --- Version history ----------------------------------------------------
+// v1.2.80: "Fingerprint (off)" when it is switched off
 // v1.2.73: The conversation of a service with one (D-016)
 // v1.1.69: All services a profile like the others
 // v1.1.61: A fingerprint's name as Service type
@@ -99,7 +102,10 @@ QString ofService(const ServiceEntry& service, const ServiceList& list, const QL
             + grey(askLine(serviceType(service.type).ask), palette);
     // A service with a conversation is a fingerprint (D-016): its conversation, step by step.
     if (!service.steps.isEmpty()) {
-        text += heading(tr("Fingerprint"));
+        // Off when switched off, and on UDP only, where a conversation cannot run (B10.6).
+        const bool tcp = std::any_of(service.lines.cbegin(), service.lines.cend(),
+                                     [](const PortLine& line) { return line.protocol != ServiceProtocol::Udp; });
+        text += heading(service.fingerprintOn && tcp ? tr("Fingerprint") : tr("Fingerprint (off)"));
         for (const FingerprintStep& step : service.steps) {
             text += QStringLiteral("%1 %2<br>").arg(commandWord(step.command), step.text.toHtmlEscaped());
         }

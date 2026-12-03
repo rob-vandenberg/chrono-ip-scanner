@@ -24,9 +24,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_service_list.cpp 1.2.73
+// test_service_list.cpp 1.2.80
 
 // --- Version history ----------------------------------------------------
+// v1.2.80: A conversation on or off is kept
 // v1.2.73: Exim is SMTP with a conversation; Import and Restore Defaults carry conversations (D-016)
 // v1.1.72: The Windows resources are in the program's file, in a group of their own
 // v1.1.69: The services of the program's file; Import adds only, Restore Defaults overwrites; no catalogue, nothing of
@@ -76,6 +77,13 @@ private slots:
         // Exim is SMTP with a conversation (D-016).
         QCOMPARE(list.service(QStringLiteral("exim"))->type, QStringLiteral("smtp"));
         QVERIFY(!list.service(QStringLiteral("exim"))->steps.isEmpty());
+        // On unless the file says otherwise; switched off it is kept so (the owner, Q96).
+        QVERIFY(list.service(QStringLiteral("exim"))->fingerprintOn);
+        ServiceList off = list;
+        for (ServiceEntry& each : off.services) {
+            each.fingerprintOn = each.key != QLatin1String("exim");
+        }
+        QVERIFY(!serviceListFromJson(serviceListToJson(off), nullptr)->service(QStringLiteral("exim"))->fingerprintOn);
         QVERIFY(namesIn(list, {}).isEmpty());
     }
 
