@@ -24,6 +24,9 @@
 #include <QComboBox>
 #include <QHBoxLayout>
 #include <QLineEdit>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QTimer>
 #include <QSpinBox>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -31,9 +34,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// conversation_editor.cpp 1.2.81
+// conversation_editor.cpp 1.2.83
 
 // --- Version history ----------------------------------------------------
+// v1.2.83: From 9 steps on the steps scroll, the area as high as 8; a step in focus is scrolled into view
 // v1.2.81: A new step shows at once, so the window measures it
 // v1.2.80: [×] greyed on the last step
 // v1.2.77: A step's fields as high as its buttons
@@ -71,14 +75,32 @@ QToolButton* lineButton(const QString& text, const QString& tip, const QString& 
 
 ConversationEditor::ConversationEditor(QWidget* parent)
     : QWidget(parent)
-    , m_lines(new QVBoxLayout(this))
+    , m_scroll(new QScrollArea)
+    , m_lines(nullptr)
 {
+    // The steps stand in a scrolling area without a frame of its own: the conversation's frame is around it.
+    auto* whole = new QVBoxLayout(this);
+    whole->setContentsMargins(0, 0, 0, 0);
+    whole->addWidget(m_scroll);
+    auto* inside = new QWidget;
+    m_lines = new QVBoxLayout(inside);
+    m_lines->setSizeConstraint(QLayout::SetMinAndMaxSize);
+    m_scroll->setObjectName(QStringLiteral("steps-area"));
+    m_scroll->setFrameShape(QFrame::NoFrame);
+    m_scroll->setWidgetResizable(true);
+    m_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    m_scroll->setWidget(inside);
+    m_scroll->setBackgroundRole(QPalette::NoRole);
+    m_scroll->viewport()->setAutoFillBackground(false);
+    inside->setAutoFillBackground(false);
     // The steps stand off the conversation's frame, 6 pixels apart (the owner, 2 December 2026).
     whenScaled(this, [this] {
         const int room = scaledSize(stepRoom);
         // The frame around it gives the room at its edges; the steps stand 6 apart.
         m_lines->setContentsMargins(0, 0, 0, 0);
         m_lines->setSpacing(room);
+        fitHeight();
     });
     setSteps({});
 }
@@ -184,6 +206,7 @@ void ConversationEditor::buildSteps(int focusLine)
         }
         // The fields as high as the buttons beside them: a row is never pressed flatter (the owner, 3 December 2026).
         const int height = up->sizeHint().height();
+        m_rowHeight = height;
         command->setFixedHeight(height);
         if (field != nullptr) {
             field->setFixedHeight(height);
@@ -192,10 +215,35 @@ void ConversationEditor::buildSteps(int focusLine)
         // Shown now, not later from Qt's queue: the window measures its height with the new step in it.
         line->show();
         if (at == focusLine) {
-            (field != nullptr ? field : command)->setFocus();
+            QWidget* focused = field != nullptr ? field : command;
+            focused->setFocus();
+            // Scrolled into view once the area knows the new step's place.
+            QTimer::singleShot(0, focused, [this, focused] { m_scroll->ensureWidgetVisible(focused); });
         }
     }
+    fitHeight();
     emit changed(true);
+}
+
+void ConversationEditor::fitHeight()
+{
+    constexpr int mostShown = 8;
+    const int shown = std::min(static_cast<int>(m_steps.size()), mostShown);
+    const int height = m_rowHeight > 0 ? shown * m_rowHeight + (shown - 1) * m_lines->spacing() : 0;
+    if (height > 0) {
+        m_scroll->setFixedHeight(height);
+    }
+    // The layouts around it forget the height they knew, so the window measures the new one at once.
+    layout()->invalidate();
+    updateGeometry();
+    if (QWidget* frame = parentWidget(); frame != nullptr && frame->layout() != nullptr) {
+        frame->layout()->invalidate();
+        frame->updateGeometry();
+    }
+    // Never narrower than its steps: the scroll bar, when there, takes its width from the fields, not from the buttons.
+    const bool scrolls = m_steps.size() > mostShown;
+    m_scroll->setMinimumWidth(m_scroll->widget()->minimumSizeHint().width()
+                              + (scrolls ? m_scroll->verticalScrollBar()->sizeHint().width() : 0));
 }
 
 void ConversationEditor::addStep(int after)

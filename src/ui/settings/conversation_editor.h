@@ -23,13 +23,15 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// conversation_editor.h 1.2.73
+// conversation_editor.h 1.2.83
 
 // --- Version history ----------------------------------------------------
+// v1.2.83: From 9 steps on the steps scroll, the area as high as 8
 // v1.2.73: The conversation of a service (D-016): the steps editor of the former fingerprint window
 // v1.1.69: Service type: the language the conversation speaks
 // v1.1.61: Initial release (fingerprint_window.h)
 
+class QScrollArea;
 class QVBoxLayout;
 
 namespace chrono_ip_scanner {
@@ -61,9 +63,14 @@ private:
     void moveStep(int at, int by);
     void setCommand(int at, FingerprintStep::Command command);
 
+    // As high as its steps up to 8; from 9 on as high as 8, and it scrolls (the owner, 3 December 2026).
+    void fitHeight();
+
     QList<FingerprintStep> m_steps;
     QList<QWidget*> m_stepFields;
+    QScrollArea* m_scroll;
     QVBoxLayout* m_lines;
+    int m_rowHeight = 0;
 };
 
 } // namespace chrono_ip_scanner

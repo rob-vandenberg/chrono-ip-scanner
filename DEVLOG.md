@@ -622,3 +622,12 @@ height, and the held-back height is given back. Test: test_service_settings.
 Changelist AR with Q97. Profile > New made a copy of the profile on show, as REQUIREMENTS.md said since 1.0.37; the
 owner never asked for that. addProfile now starts from a profile with nothing ticked, and B-line 436 says so. Test:
 test_profile_settings (new_starts_with_nothing_ticked_and_names_are_checked).
+
+## 3 December 2026: Conversation column and scroll bar (1.2.83)
+
+Changelist AS with P12 and Q98. ConversationEditor holds its steps in a scrolling area as high as its steps up to 8,
+from 9 on as high as 8 with a vertical scroll bar; a new step is scrolled into view. The services list got a fifth
+column, Conversation, as narrow as the eye's cell, with the owner's chat icon (art/icons-dark/chat.svg and
+art/icons-light/chat.svg) on a service whose conversation is active; sorting by it puts those first. The other four
+columns share the list's width less that column; stored shares stay four. Tests: test_service_settings,
+test_profile_settings.

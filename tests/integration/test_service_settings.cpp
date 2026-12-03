@@ -46,6 +46,8 @@
 #include <QSplitter>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QToolButton>
 #include <QTreeWidget>
 #include <QtTest>
@@ -54,9 +56,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.2.81
+// test_service_settings.cpp 1.2.83
 
 // --- Version history ----------------------------------------------------
+// v1.2.83: From 9 steps on the steps scroll and the window keeps its height
 // v1.2.81: [+] and [×] make the open window a row taller or shorter, its spare room kept
 // v1.2.80: The Fingerprint checkbox; [×] greyed on the last step
 // v1.2.79: A wider window widens the fields, not the profiles
@@ -1031,6 +1034,31 @@ void TestServiceSettings::a_fingerprint_is_a_service_whose_conversation_opens_be
     QApplication::processEvents();
     QCOMPARE(frame->height(), frameHeight);
     QCOMPARE(window.height(), roomy);
+    QCOMPARE(window.service().steps, exim.steps);
+    // Up to 8 steps no scroll bar; from 9 on the area keeps 8 steps' height and scrolls, the window its height, and
+    // the new step is in view (the owner, 3 December 2026).
+    auto* area = window.findChild<QScrollArea*>(QStringLiteral("steps-area"));
+    QVERIFY(area != nullptr);
+    while (window.service().steps.size() < 8) {
+        window.findChild<QToolButton*>(QStringLiteral("add-%1").arg(window.service().steps.size() - 1))->click();
+        QApplication::processEvents();
+    }
+    QVERIFY(!area->verticalScrollBar()->isVisible());
+    const int eight = window.height();
+    const int eightArea = area->height();
+    window.findChild<QToolButton*>(QStringLiteral("add-7"))->click();
+    QApplication::processEvents();
+    QApplication::processEvents();
+    QCOMPARE(window.service().steps.size(), qsizetype(9));
+    QTRY_VERIFY(area->verticalScrollBar()->isVisible());
+    QCOMPARE(area->height(), eightArea);
+    QCOMPARE(window.height(), eight);
+    QWidget* ninth = window.findChild<QWidget*>(QStringLiteral("command-8"));
+    QTRY_VERIFY(ninth->mapTo(area->viewport(), QPoint(0, ninth->height())).y() <= area->viewport()->height());
+    while (window.service().steps.size() > exim.steps.size()) {
+        window.findChild<QToolButton*>(QStringLiteral("remove-%1").arg(window.service().steps.size() - 1))->click();
+        QApplication::processEvents();
+    }
     QCOMPARE(window.service().steps, exim.steps);
     // A wider window: the fields take the room, the profiles keep their width (the owner).
     const int profilesWidth = profiles->width();

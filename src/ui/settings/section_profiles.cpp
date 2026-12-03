@@ -69,9 +69,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.2.82
+// section_profiles.cpp 1.2.83
 
 // --- Version history ----------------------------------------------------
+// v1.2.83: The Conversation column: the chat icon on a service whose conversation the scan holds (the owner, Q98)
 // v1.2.82: New starts with nothing ticked (the owner, Q97)
 // v1.2.73: Service type shows the type only: a fingerprint is a service with a conversation (D-016)
 // v1.1.72: The Windows resources are rows of the list's own groups: deleted, edited (renamed), moved, dragged,
@@ -120,7 +121,24 @@ constexpr int keyRole = Qt::UserRole;
 constexpr int rankRole = Qt::UserRole + 1; // a top row's place: the order of the groups never changes
 constexpr int portRole = Qt::UserRole + 2; // the first port, which Ports sorts by
 constexpr int groupRole = Qt::UserRole + 3;
-enum Column { nameColumn, portsColumn, protocolColumn, typeColumn, columnCount };
+constexpr int activeRole = Qt::UserRole + 4; // a service whose conversation the scan holds: switched on, on TCP
+
+// Only an active conversation gets the chat icon (the owner, Q98, 3 December 2026): one switched off, or on UDP
+// only where it cannot run, gets none.
+bool holdsConversation(const ServiceEntry& service)
+{
+    return service.converses()
+           && std::any_of(service.lines.cbegin(), service.lines.cend(),
+                          [](const PortLine& line) { return line.protocol != ServiceProtocol::Udp; });
+}
+
+int conversationWidth(const QTreeWidget* tree)
+{
+    return tree->indentation();
+}
+enum Column { nameColumn, portsColumn, protocolColumn, typeColumn, conversationColumn, columnCount };
+// The columns that share the list's width; Conversation, last, keeps its own, as narrow as the eye's cell.
+constexpr int sharedColumns = 4;
 
 // A group with some of its ticks set shows "–" in its tick box (the style itself draws a filled square).
 class SomeTickedDelegate : public QStyledItemDelegate
@@ -272,7 +290,10 @@ public:
             }
         }
         int order = 0;
-        if (column == portsColumn) {
+        if (column == conversationColumn) {
+            // The services with a conversation first.
+            order = other.data(conversationColumn, activeRole).toInt() - data(conversationColumn, activeRole).toInt();
+        } else if (column == portsColumn) {
             const int mine = data(portsColumn, portRole).toInt();
             const int theirs = other.data(portsColumn, portRole).toInt();
             order = mine < theirs ? -1 : (mine > theirs ? 1 : 0);
@@ -365,12 +386,14 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     showIcons();
     m_tree->setColumnCount(columnCount);
     readShares();
-    m_tree->setHeaderLabels({tr("Name"), tr("Ports"), tr("Protocol"), tr("Service type")});
+    m_tree->setHeaderLabels({tr("Name"), tr("Ports"), tr("Protocol"), tr("Service type"), QString()});
+    m_tree->headerItem()->setToolTip(conversationColumn, tr("Conversation"));
     m_tree->header()->setSectionsMovable(false);
     // The columns always fill the list: no column stretches by itself, and there is never a horizontal scroll bar
     // (the owner, 1 December 2026); spreadColumns and showShares keep them so.
     m_tree->header()->setStretchLastSection(false);
     m_tree->header()->setSectionResizeMode(QHeaderView::Interactive);
+    m_tree->header()->setSectionResizeMode(conversationColumn, QHeaderView::Fixed);
     m_tree->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_tree->setSortingEnabled(true);
     m_tree->sortByColumn(nameColumn, Qt::AscendingOrder);
@@ -836,6 +859,8 @@ void ProfilesSection::buildTree()
         QTreeWidgetItem* item = serviceItem(parent, service.key, columns(service),
                                             profile->services.contains(service.key));
         item->setData(portsColumn, portRole, service.lines.isEmpty() ? 0 : firstPort(service.lines.first().ports));
+        item->setData(conversationColumn, activeRole, holdsConversation(service) ? 1 : 0);
+        showConversationIcon(item);
     };
     // A Windows resource is a row like any other; its key in the list carries "#" (the owner, 2 December 2026).
     const auto addResource = [&](QTreeWidgetItem* parent, const ResourceEntry& resource) {
@@ -1089,6 +1114,17 @@ void ProfilesSection::showIcons()
     m_toggle->setIcon(toolbarIcon(QStringLiteral("expand-collapse")));
     m_info->setIcon(toolbarIcon(QStringLiteral("about")));
     m_hideUnused->setIcon(toolbarIcon(QStringLiteral("eye")));
+    m_tree->headerItem()->setIcon(conversationColumn, toolbarIcon(QStringLiteral("chat")));
+    for (QTreeWidgetItem* item : m_tree->findItems(QStringLiteral("*"), Qt::MatchWildcard | Qt::MatchRecursive)) {
+        showConversationIcon(item);
+    }
+}
+
+void ProfilesSection::showConversationIcon(QTreeWidgetItem* item) const
+{
+    item->setIcon(conversationColumn, item->data(conversationColumn, activeRole).toInt() == 1
+                                          ? toolbarIcon(QStringLiteral("chat"))
+                                          : QIcon());
 }
 
 void ProfilesSection::fitColumns()
@@ -1105,7 +1141,7 @@ void ProfilesSection::fitColumns()
     }
     // The first time: the shares the owner measured in his own list (2 December 2026), Name with its two small
     // cells 376, Ports 116, Protocol 94, Service type 149 pixels of 735.
-    constexpr double firstShares[columnCount] = {376.0 / 735, 116.0 / 735, 94.0 / 735, 149.0 / 735};
+    constexpr double firstShares[sharedColumns] = {376.0 / 735, 116.0 / 735, 94.0 / 735, 149.0 / 735};
     std::copy(std::begin(firstShares), std::end(firstShares), std::begin(m_shares));
     showShares();
     m_columnsFitted = true;
@@ -1114,24 +1150,27 @@ void ProfilesSection::fitColumns()
 void ProfilesSection::setColumns(const int (&widths)[4])
 {
     m_fitting = true;
-    for (int column = 0; column < columnCount; ++column) {
+    for (int column = 0; column < sharedColumns; ++column) {
         m_tree->setColumnWidth(column, std::max(widths[column], 0));
     }
+    // Qt's least column width is wider than the eye's cell; the other columns keep their own least, their header's.
+    m_tree->header()->setMinimumSectionSize(std::min(m_tree->header()->minimumSectionSize(), conversationWidth(m_tree)));
+    m_tree->setColumnWidth(conversationColumn, conversationWidth(m_tree));
     m_fitting = false;
-    m_room = m_tree->viewport()->width();
+    m_room = m_tree->viewport()->width() - conversationWidth(m_tree);
 }
 
 void ProfilesSection::spreadColumns(int column, int oldWidth, int newWidth)
 {
     Q_UNUSED(oldWidth);
-    if (m_fitting || !m_columnsFitted) {
+    if (m_fitting || !m_columnsFitted || column >= sharedColumns) {
         return;
     }
     // The person dragged the edge right of column: the columns right of it give or take the difference, the
     // nearest first, none narrower than its header (the owner, 1 December 2026). The last edge is the list's own.
     const QHeaderView* header = m_tree->header();
-    int widths[columnCount] = {};
-    for (int each = 0; each < columnCount; ++each) {
+    int widths[sharedColumns] = {};
+    for (int each = 0; each < sharedColumns; ++each) {
         widths[each] = m_tree->columnWidth(each);
     }
     widths[column] = std::max(newWidth, header->sectionSizeHint(column));
@@ -1139,12 +1178,12 @@ void ProfilesSection::spreadColumns(int column, int oldWidth, int newWidth)
     for (const int width : widths) {
         excess += width;
     }
-    for (int each = column + 1; each < columnCount && excess > 0; ++each) {
+    for (int each = column + 1; each < sharedColumns && excess > 0; ++each) {
         const int give = std::min(excess, std::max(widths[each] - header->sectionSizeHint(each), 0));
         widths[each] -= give;
         excess -= give;
     }
-    if (excess > 0 || column + 1 == columnCount) {
+    if (excess > 0 || column + 1 == sharedColumns) {
         widths[column] -= excess; // nothing left to take, or the last column: it stops at the list's edge
     } else {
         widths[column + 1] -= excess; // narrower: the next column gets the room
@@ -1163,17 +1202,17 @@ void ProfilesSection::showShares()
 {
     // A wider or narrower list, or another scale: the widths follow the shares, never the other way round, so a
     // list too narrow for its columns' least widths loses nothing (the owner's screenshot of 1.0.58).
-    const int room = m_tree->viewport()->width();
+    const int room = m_tree->viewport()->width() - conversationWidth(m_tree);
     if (room <= 0 || m_shares[nameColumn] <= 0) {
         return;
     }
-    int widths[columnCount] = {};
+    int widths[sharedColumns] = {};
     int used = 0;
-    for (int column = 0; column + 1 < columnCount; ++column) {
+    for (int column = 0; column + 1 < sharedColumns; ++column) {
         widths[column] = static_cast<int>(std::lround(m_shares[column] * room));
         used += widths[column];
     }
-    widths[columnCount - 1] = room - used;
+    widths[sharedColumns - 1] = room - used;
     setColumns(widths);
 }
 
@@ -1186,7 +1225,7 @@ void ProfilesSection::takeShares(const int (&widths)[4])
     if (total <= 0) {
         return;
     }
-    for (int column = 0; column < columnCount; ++column) {
+    for (int column = 0; column < sharedColumns; ++column) {
         m_shares[column] = double(std::max(widths[column], 0)) / total;
     }
 }
@@ -1196,15 +1235,15 @@ void ProfilesSection::readShares()
     // The shares of the last drag; anything else in the settings file (missing, damaged, edited by hand) leaves
     // the columns to be fitted to their values.
     const QVariantList stored = m_settings.value(scan_settings::columnShares).toList();
-    double shares[columnCount] = {};
+    double shares[sharedColumns] = {};
     double total = 0;
-    bool valid = stored.size() == columnCount;
-    for (int column = 0; valid && column < columnCount; ++column) {
+    bool valid = stored.size() == sharedColumns;
+    for (int column = 0; valid && column < sharedColumns; ++column) {
         shares[column] = stored.at(column).toDouble(&valid);
         valid = valid && std::isfinite(shares[column]) && shares[column] > 0;
         total += shares[column];
     }
-    for (int column = 0; column < columnCount; ++column) {
+    for (int column = 0; column < sharedColumns; ++column) {
         m_shares[column] = valid ? shares[column] / total : 0;
     }
 }

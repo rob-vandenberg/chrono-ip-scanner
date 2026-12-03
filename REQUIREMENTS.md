@@ -449,15 +449,18 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       in the list and in `data/services.json` (in the group Windows resources); a deleted one is not asked by a scan. The tick boxes are clearly visible in the light and the dark theme, whatever
       colours the desktop has.
       1. The list has columns under headers, as a mail program's list: Name (with the tick box), Ports (each
-         line's ports, joined by ", "), Protocol (TCP, UDP or TCP+UDP; each line's when they differ) and Service
-         type. The Windows resources leave the last three empty. A group is one row across the whole list, in
+         line's ports, joined by ", "), Protocol (TCP, UDP or TCP+UDP; each line's when they differ), Service
+         type and Conversation. The Windows resources leave the last four empty. Conversation, last, is as narrow
+         as the eye's cell, its header the owner's chat icon with the tooltip "Conversation"; a service whose
+         conversation is active (its Fingerprint ticked, on TCP) shows the chat icon there, any other row nothing
+         (the owner, 3 December 2026, Q98). Sorted by it, the services with a conversation come first. A group is one row across the whole list, in
          bold on a grey band, in both themes.
       2. A click on a header sorts the services inside each group by that column, a second click the other way;
          Ports sorts by the first port number; equal values by name, A to Z either way. The groups keep their
          order both ways. Each time Settings opens, the
          list is sorted by Name, A to Z.
       3. The columns start at the shares the owner measured in his own list (2 December 2026): Name 51.2%, Ports
-         15.8%, Protocol 12.8%, Service type 20.3% of the list's width. The columns always fill the list exactly, never with a horizontal scroll bar: dragging an
+         15.8%, Protocol 12.8%, Service type 20.3% of the list's width less the Conversation column. The columns always fill the list exactly, never with a horizontal scroll bar: dragging an
          edge changes the column left of it, and the columns right of it give or take the difference, the nearest
          first, none narrower than its header. Each column has a share of the list's width, together 100%: only
          the first fit and a drag of an edge set the shares, and a drag's shares are kept in the settings file
@@ -537,7 +540,10 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       ticked, it is folded away and does not run, its steps kept; a service is asked as a plain service of its type
       then. A plain service starts unticked. The window opens with the conversation showing when it is ticked. One step
       is the least a conversation shows: its [×] is greyed. The conversation fills the whole width and keeps its
-      content's height; when the window is made taller, the room goes below it, above OK and Cancel; closed, the window
+      content's height, up to 8 steps; from 9 steps on the steps scroll, the area as high as 8 steps, and a new
+      step or the step Tab reaches is scrolled into view (the owner, 3 December 2026). [+] and [×] make the window
+      a row taller or shorter while it has 8 steps or fewer, the room below the frame kept; when the window is made
+      taller, the room goes below it, above OK and Cancel; closed, the window
       is as high as its content and changes only in width. The window opens 640 wide at 100%, as high as its content;
       more width goes to the fields, the profiles keep their width; the help text above the steps wraps at the frame's
       edge; a step's fields are as high as its buttons. Spacing as the standard: 12 around and between the parts (16

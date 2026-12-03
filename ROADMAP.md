@@ -55,3 +55,4 @@ says; the release script runs at the end, when the owner says.
 | AP | 1.2.80 | The "Fingerprint" checkbox shows and switches the conversation, in place of the button; [×] greyed on the last step | **done** |
 | AQ | 1.2.81 | [+] makes the service window a row taller and [×] a row shorter, the spare room below the conversation kept | **done** |
 | AR | 1.2.82 | Profile > New starts with nothing ticked, no services and no Windows resources (Q97) | **done** |
+| AS | 1.2.83 | The conversation scrolls from 9 steps; the Conversation column with the owner's chat icon (Q98) | **done** |

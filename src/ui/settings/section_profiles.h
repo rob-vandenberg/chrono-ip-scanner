@@ -27,9 +27,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.h 1.1.72
+// section_profiles.h 1.2.83
 
 // --- Version history ----------------------------------------------------
+// v1.2.83: showConversationIcon: the Conversation column
 // v1.1.72: chosenGroups; chosenServices holds the Windows resources' rows too
 // v1.1.70: tickChosen and tickableChosen; no m_tickChanged
 // v1.0.59: Each column keeps its share of the list, remembered once dragged
@@ -147,6 +148,8 @@ private:
     void openServiceAt(const QPoint& at);
     void shadeGroups();
     void showIcons();
+    // The chat icon in a row's Conversation cell when its conversation is active; none otherwise.
+    void showConversationIcon(QTreeWidgetItem* item) const;
     // The columns by their shares of the list: the stored ones, else as wide as their values with Name the rest.
     // Only a drag of a column edge changes the shares (and stores them); a new width or scale only follows them.
     void fitColumns();

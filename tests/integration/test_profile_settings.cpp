@@ -47,9 +47,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_profile_settings.cpp 1.2.82
+// test_profile_settings.cpp 1.2.83
 
 // --- Version history ----------------------------------------------------
+// v1.2.83: The Conversation column; the four other columns share the rest of the list
 // v1.2.82: New starts with nothing ticked
 // v1.1.72: The Windows resources rows deleted, renamed, moved, restored and sorted like any row
 // v1.1.70: A click on a group only chooses it; Space ticks all or none; Select and Deselect; the Windows resources
@@ -206,6 +207,7 @@ private slots:
     void the_columns_always_fill_the_list_and_a_wider_column_narrows_the_next();
     void the_columns_keep_their_shares_through_a_narrow_window_and_a_drag_is_remembered();
     void the_columns_start_at_the_owners_shares();
+    void the_conversation_column_shows_an_active_conversation_and_sorts_them_first();
     void a_double_click_on_a_service_opens_its_window();
     void a_click_selects_the_whole_row();
     void the_grey_of_the_groups_follows_a_theme_switch();
@@ -738,8 +740,9 @@ void TestProfileSettings::the_columns_keep_their_shares_through_a_narrow_window_
         window.resize(size);
         QTest::qWait(50);
         QTreeWidget* view = tree(window);
+        // The four columns share the list; Conversation, last, keeps its own width.
         QTRY_COMPARE(view->columnWidth(0) + view->columnWidth(1) + view->columnWidth(2) + view->columnWidth(3),
-                     view->viewport()->width());
+                     view->viewport()->width() - view->columnWidth(4));
         const QList<int> before = widths(view);
         // Narrower than the columns' least widths, then back (the owner's screenshot of 1.0.58): nothing lost.
         window.resize(window.minimumWidth(), size.height());
@@ -773,11 +776,57 @@ void TestProfileSettings::the_columns_start_at_the_owners_shares()
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     QTreeWidget* view = tree(window);
-    const int room = view->viewport()->width();
+    const int room = view->viewport()->width() - view->columnWidth(4);
     const double shares[] = {376.0 / 735, 116.0 / 735, 94.0 / 735};
     for (int column = 0; column < 3; ++column) {
         QVERIFY(std::abs(view->columnWidth(column) - shares[column] * room) <= 1.0);
     }
+}
+
+void TestProfileSettings::the_conversation_column_shows_an_active_conversation_and_sorts_them_first()
+{
+    // A row by its name alone.
+    const auto named = [](QTreeWidget* view, const QString& name) {
+        const QList<QTreeWidgetItem*> found = view->findItems(name, Qt::MatchExactly | Qt::MatchRecursive);
+        return found.isEmpty() ? nullptr : found.first();
+    };
+    // The owner's mockup and Q98 (3 December 2026): the chat icon on a service whose conversation the scan holds.
+    {
+        SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+        window.showSection(settings_sections::profiles);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QTreeWidget* view = tree(window);
+        QCOMPARE(view->columnCount(), 5);
+        QCOMPARE(view->headerItem()->toolTip(4), QStringLiteral("Conversation"));
+        QVERIFY(!view->headerItem()->icon(4).isNull());
+        QVERIFY(view->columnWidth(4) <= view->indentation());
+        QVERIFY(!named(view, QStringLiteral("DirectAdmin"))->icon(4).isNull());
+        QVERIFY(named(view, QStringLiteral("FTP"))->icon(4).isNull());
+        QVERIFY(named(view, QStringLiteral("File transfer"))->icon(4).isNull());
+        // Sorted by it: in a group, the services with a conversation first.
+        QTreeWidgetItem* homeServers = named(view, QStringLiteral("Home Servers"));
+        view->sortByColumn(4, Qt::AscendingOrder);
+        bool before = true;
+        for (int at = 0; at < homeServers->childCount(); ++at) {
+            const bool active = !homeServers->child(at)->icon(4).isNull();
+            QVERIFY(before || !active);
+            before = active;
+        }
+        QVERIFY(!homeServers->child(0)->icon(4).isNull());
+        window.reject();
+    }
+    // Switched off: no icon (the owner, Q98).
+    ScanSetup setup = readScanSetup(*m_settings);
+    for (ServiceEntry& service : setup.services.services) {
+        if (service.key == QLatin1String("directadmin")) {
+            service.fingerprintOn = false;
+        }
+    }
+    writeScanSetup(*m_settings, setup);
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    QVERIFY(named(tree(window), QStringLiteral("DirectAdmin"))->icon(4).isNull());
+    QVERIFY(!named(tree(window), QStringLiteral("cPanel"))->icon(4).isNull());
 }
 
 void TestProfileSettings::a_double_click_on_a_service_opens_its_window()

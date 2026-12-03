@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 1.2.73
+# src/ui/CMakeLists.txt 1.2.83
 
 # --- Version history ----------------------------------------------------
+# v1.2.83: The chat icon of the Conversation column
 # v1.2.73: conversation_editor in place of section_fingerprints and fingerprint_window (D-016)
 # v1.1.66: window_spacing, name_dialog, window_place, info_pane
 # v1.1.65: port_lines_editor
@@ -158,6 +159,7 @@ qt_add_resources(chrono_ip_scanner_ui chrono_ip_scanner_assets
         "${PROJECT_SOURCE_DIR}/art/icons-dark/close.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/ok.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/alive.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/chat.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/collapse-all.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/dead.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/expand-collapse.svg"
@@ -190,6 +192,7 @@ qt_add_resources(chrono_ip_scanner_ui chrono_ip_scanner_assets
         "${PROJECT_SOURCE_DIR}/art/icons-light/close.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/ok.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/alive.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/chat.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/collapse-all.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/dead.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/expand-collapse.svg"
