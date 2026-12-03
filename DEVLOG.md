@@ -728,3 +728,9 @@ state); only the scanner's destructor waits. Measured again: 0 ms. Reviewer roun
 open more files than allowed (B10.2), so the new scan's checks first wait, on their own threads, until the stopped
 scan's running checks have ended (State::running). Test: test_scan
 (scan_right_after_stop_starts_at_once).
+
+## 3 December 2026: No tooltips in the device list (1.2.95)
+
+Changelist BE. Since 0.0.5 the device model gave every cell its own text as a tooltip (a shared folder its
+remark); the owner: "Remove them". DeviceListModel::data no longer answers Qt::ToolTipRole; a share's remark stays in
+its Properties window. Test: test_main_window (the_list_shows_no_tooltips). No reviewers (G-9.3).

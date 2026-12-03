@@ -53,9 +53,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.2.92
+// test_main_window.cpp 1.2.95
 
 // --- Version history ----------------------------------------------------
+// v1.2.95: No tooltips in the list; the full blue band under a device
 // v1.2.92: 12 pixels around the list
 // v1.2.91: Fit columns
 // v1.2.90: Show unrecognized; the Details pane's (i), strip, handle, Print and Save; its columns
@@ -125,6 +126,7 @@ private slots:
     void fit_columns_fills_the_list_and_is_remembered();
     void the_list_stands_12_pixels_inside_its_tab();
     void a_chosen_row_under_a_device_is_blue_across_the_whole_row();
+    void the_list_shows_no_tooltips();
     void the_windows_open_centred_on_the_main_window_the_first_time();
     void the_tabs_and_the_scan_word_scale_once();
     void ok_and_cancel_carry_our_own_icons();
@@ -870,6 +872,23 @@ void TestMainWindow::a_chosen_row_under_a_device_is_blue_across_the_whole_row()
                  qPrintable(QStringLiteral("x %1: %2").arg(x).arg(picture.pixelColor(x, y).name())));
     }
     m_window->hide();
+}
+
+void TestMainWindow::the_list_shows_no_tooltips()
+{
+    // No cell of the list has a tooltip: not a device row, a service row or a shared folder (the owner).
+    Device server = device(QStringLiteral("192.0.2.16"), DeviceStatus::Alive, QStringLiteral("backup"));
+    server.mac = QStringLiteral("7C:10:C9:45:EF:07");
+    server.services = {{.kind = DeviceService::Kind::Http, .port = 80, .banner = QStringLiteral("Apache/2")}};
+    server.shares = {{.name = QStringLiteral("Pictures"), .isPrinter = false, .remark = QStringLiteral("Holidays")}};
+    m_window->results().putDevice(server);
+    QAbstractItemModel* shown = m_window->currentView()->model();
+    const QModelIndex row = shown->index(0, 0);
+    for (int column = 0; column < shown->columnCount(); ++column) {
+        QVERIFY(!shown->index(0, column).data(Qt::ToolTipRole).isValid());
+    }
+    QVERIFY(!shown->index(0, 0, row).data(Qt::ToolTipRole).isValid());
+    QVERIFY(!shown->index(1, 0, row).data(Qt::ToolTipRole).isValid());
 }
 
 QTEST_MAIN(TestMainWindow)

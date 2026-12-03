@@ -366,6 +366,7 @@ The miscellaneous toolbar, from left to right:
    remembered; the owner's first-start widths are the first shares. Unticked, each column has its own width.
 4b. The list stands 12 pixels inside the frame of its tab page on all four sides, from frame line to frame line,
    scaled with the program (the owner, 3 December 2026).
+4c. The cells of the list show no tooltips (the owner, 3 December 2026).
 5. Status shows an icon: alive, dead or unknown. Name is the device's name (DNS or NetBIOS); where none is found,
    the IP address, or the MAC address where that is the only name.
 6. Manufacturer comes from the MAC address, through a list of manufacturers carried with the program.

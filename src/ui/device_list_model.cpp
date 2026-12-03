@@ -23,9 +23,10 @@
 #include <QPixmap>
 
 // --- Version ------------------------------------------------------------
-// device_list_model.cpp 1.2.74
+// device_list_model.cpp 1.2.95
 
 // --- Version history ----------------------------------------------------
+// v1.2.95: No tooltips in the list (the owner)
 // v1.2.74: "not recognized" grey at the end of a service's row
 // v1.0.32: Services with a name and a port; a blank icon for the services without one of their own
 // v0.0.24: A device row can be dragged (onto the Favorites tab)
@@ -179,7 +180,8 @@ QVariant DeviceListModel::deviceData(const Device& device, int column, int role)
         // An address sorts by its number; the status column sorts like the IP column.
         return QVariant::fromValue(device.address.toIPv4Address());
     }
-    if (role != Qt::DisplayRole && role != Qt::EditRole && role != SortRole && role != Qt::ToolTipRole) {
+    // The list's cells show no tooltips (the owner, 3 December 2026).
+    if (role != Qt::DisplayRole && role != Qt::EditRole && role != SortRole) {
         return {};
     }
     switch (column) {
@@ -219,7 +221,7 @@ QVariant DeviceListModel::detailData(const Device& device, int detail, int colum
     }
     if (isService) {
         const DeviceService& service = device.services.at(detail);
-        if (role == Qt::DisplayRole || role == Qt::ToolTipRole) {
+        if (role == Qt::DisplayRole) {
             return serviceText(service);
         }
         // "not recognized" stands last and grey (the owner, 3 December 2026).
@@ -244,9 +246,6 @@ QVariant DeviceListModel::detailData(const Device& device, int detail, int colum
     const DeviceShare& share = device.shares.at(detail - device.services.size());
     if (role == Qt::DisplayRole) {
         return share.name;
-    }
-    if (role == Qt::ToolTipRole) {
-        return share.remark.isEmpty() ? share.name : share.remark;
     }
     if (role == Qt::DecorationRole) {
         return toolbarIcon(share.isPrinter ? QStringLiteral("printer") : QStringLiteral("shared-folder"));
