@@ -631,3 +631,10 @@ column, Conversation, as narrow as the eye's cell, with the owner's chat icon (a
 art/icons-light/chat.svg) on a service whose conversation is active; sorting by it puts those first. The other four
 columns share the list's width less that column; stored shares stay four. Tests: test_service_settings,
 test_profile_settings.
+
+## 3 December 2026: One row per step (1.2.84)
+
+Changelist AT. In a service window without spare room below the conversation, the first [+] made it two rows taller:
+fitClosedHeight raised the window's smallest height first, which grows such a window at once, and then added the
+row to that grown height. The height is now read before. Measured with scratchpad/user-check/plus.cpp: 413, 444, 475
+(one row is 31). Test: test_service_settings.

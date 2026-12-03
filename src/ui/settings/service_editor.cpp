@@ -37,9 +37,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_editor.cpp 1.2.81
+// service_editor.cpp 1.2.84
 
 // --- Version history ----------------------------------------------------
+// v1.2.84: The height is read before the smallest height grows: a window without spare room grows one row, not two
 // v1.2.81: [+] and [×] make the open window a row taller or shorter; the spare room below the frame is kept
 // v1.2.80: The Fingerprint checkbox shows and switches the conversation, in place of the button
 // v1.2.79: 640 wide: the fields take the extra width, the profiles keep theirs; the Fingerprint button 4 lower
@@ -280,6 +281,9 @@ void ServiceEditor::fitClosedHeight()
         m_openNeeded = 0;
         m_heldBack = 0;
     } else {
+        // Read first: a larger smallest height grows a window that has no spare room at once (the owner's screenshots
+        // of 1.2.83), and that growth would be counted twice.
+        const int before = top->height();
         top->setMaximumHeight(QWIDGETSIZE_MAX);
         top->setMinimumHeight(needed);
         // Open, a step added or taken away makes the window that much taller or shorter, so the spare room the person
@@ -287,15 +291,15 @@ void ServiceEditor::fitClosedHeight()
         // Only a step does that: a width dragged changes the wrapping, not the person's spare room (a reviewer).
         if (m_stepsChanged && m_openNeeded > 0 && needed != m_openNeeded && top->isVisible()) {
             // A height the person dragged to since then is theirs: nothing is held back any more.
-            if (top->height() != m_heightSet) {
+            if (before != m_heightSet) {
                 m_heldBack = 0;
             }
-            int wanted = top->height() + needed - m_openNeeded;
+            int wanted = before + needed - m_openNeeded;
             if (needed > m_openNeeded) {
                 if (QScreen* screen = top->screen()) {
                     const int decoration = top->frameGeometry().height() - top->height();
                     const int room = screen->availableGeometry().bottom() + 1 - top->frameGeometry().top() - decoration;
-                    const int allowed = std::min(wanted, std::max(room, top->height()));
+                    const int allowed = std::min(wanted, std::max(room, before));
                     m_heldBack += wanted - allowed;
                     wanted = allowed;
                 }

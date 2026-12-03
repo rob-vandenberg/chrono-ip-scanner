@@ -71,6 +71,7 @@ From 1.2.80 a "Fingerprint" checkbox shows and switches on a service's conversat
 From 1.2.81 [+] and [×] make the service window a row taller or shorter.
 From 1.2.82 Profile > New starts with nothing ticked.
 From 1.2.83 the conversation scrolls from 9 steps, and the services list has a Conversation column.
+From 1.2.84 [+] grows the service window by exactly one row also when it has no spare room.
 The application requirements in Part A are the finished version of 30 November 2026; the Help menu and the About box
 follow them (D-005).
 From 1.1.67 the columns of Profiles, Services start at the shares the owner measured in his own list.

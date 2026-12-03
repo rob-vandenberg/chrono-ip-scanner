@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.2.83 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.2.84 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.2.83
+# CMakeLists.txt 1.2.84
 
 # --- Version history ----------------------------------------------------
+# v1.2.84: [+] grows a window without spare room by one row (changelist AT)
 # v1.2.83: The conversation scrolls from 9 steps; the Conversation column (changelist AS)
 # v1.2.82: New profile starts with nothing ticked (changelist AR)
 # v1.2.81: The service window grows and shrinks with the steps (changelist AQ)

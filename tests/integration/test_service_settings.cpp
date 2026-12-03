@@ -56,9 +56,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.2.83
+// test_service_settings.cpp 1.2.84
 
 // --- Version history ----------------------------------------------------
+// v1.2.84: [+] in a window without spare room grows it one row
 // v1.2.83: From 9 steps on the steps scroll and the window keeps its height
 // v1.2.81: [+] and [×] make the open window a row taller or shorter, its spare room kept
 // v1.2.80: The Fingerprint checkbox; [×] greyed on the last step
@@ -1013,6 +1014,23 @@ void TestServiceSettings::a_fingerprint_is_a_service_whose_conversation_opens_be
     QVERIFY(profiles->mapTo(&window, QPoint(0, 0)).x() > fieldOf(&window, QStringLiteral("name"))->mapTo(&window, QPoint(0, 0)).x());
     QVERIFY(profiles->mapTo(&window, QPoint(0, profiles->height())).y() <= top);
     QVERIFY(frame->width() > profiles->width() * 2);
+    // As it opens, without spare room: [+] makes it exactly one row taller, the room above OK the same (the owner's
+    // screenshots of 1.2.83); [×] gives the height back.
+    {
+        const int opened = window.height();
+        const auto roomAboveOk = [&window, frame] {
+            return okOf(&window)->mapTo(&window, QPoint(0, 0)).y() - frame->mapTo(&window, QPoint(0, frame->height())).y();
+        };
+        const int room = roomAboveOk();
+        const int frameBefore = frame->height();
+        window.findChild<QToolButton*>(QStringLiteral("add-0"))->click();
+        QApplication::processEvents();
+        QCOMPARE(window.height(), opened + frame->height() - frameBefore);
+        QCOMPARE(roomAboveOk(), room);
+        window.findChild<QToolButton*>(QStringLiteral("remove-1"))->click();
+        QApplication::processEvents();
+        QCOMPARE(window.height(), opened);
+    }
     // Opened, a taller window gives the room below the conversation.
     const int fieldsHeight = profiles->height();
     const int frameHeight = frame->height();
