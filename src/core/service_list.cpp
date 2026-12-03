@@ -30,9 +30,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_list.cpp 1.1.72
+// service_list.cpp 1.2.73
 
 // --- Version history ----------------------------------------------------
+// v1.2.73: A service carries its conversation; no fingerprint list, no fingerprint files, no fingerprint service types
 // v1.1.72: The Windows resources kept in the list, written, read and joined like the services; a file's services
 //          are matched by name only to the services that were there before (both HTTP come in)
 // v1.1.69: No catalogue: the lists come from the program's files; Import only adds, Restore Defaults overwrites;
@@ -81,7 +82,15 @@ QString ServiceEntry::problem() const
             return list.error;
         }
     }
+    if (!steps.isEmpty()) {
+        return conversation().problem();
+    }
     return {};
+}
+
+Fingerprint ServiceEntry::conversation() const
+{
+    return {.key = key, .name = name, .steps = steps, .ports = lines, .type = type};
 }
 
 quint16 ServiceEntry::lowestPort() const
@@ -94,13 +103,6 @@ quint16 ServiceEntry::lowestPort() const
         }
     }
     return low;
-}
-
-const Fingerprint* ServiceList::fingerprint(const QString& key) const
-{
-    const auto found = std::find_if(fingerprints.cbegin(), fingerprints.cend(),
-                                    [&key](const Fingerprint& each) { return each.key == key; });
-    return found != fingerprints.cend() ? &*found : nullptr;
 }
 
 const ResourceEntry* ServiceList::resource(const QString& key) const
@@ -168,26 +170,9 @@ QList<ServiceEntry> ServiceList::servicesIn(const QString& groupKey) const
     return in;
 }
 
-QString typeName(const QString& type, const ServiceList& list)
+QString typeName(const QString& type)
 {
-    const QString key = fingerprintOfType(type);
-    if (key.isEmpty()) {
-        return serviceType(type).name;
-    }
-    const Fingerprint* fingerprint = list.fingerprint(key);
-    return fingerprint != nullptr ? fingerprint->name : tr("Missing fingerprint");
-}
-
-QStringList servicesUsing(const ServiceList& list, const QString& fingerprintKey)
-{
-    QStringList names;
-    for (const ServiceEntry& service : list.services) {
-        if (fingerprintOfType(service.type) == fingerprintKey) {
-            names.append(service.name);
-        }
-    }
-    names.sort(Qt::CaseInsensitive);
-    return names;
+    return serviceType(type).name;
 }
 
 QString newServiceKey()
@@ -235,7 +220,8 @@ QJsonObject serviceListToJson(const ServiceList& list)
                                     {QStringLiteral("name"), service.name},
                                     {QStringLiteral("group"), service.group},
                                     {QStringLiteral("type"), service.type},
-                                    {QStringLiteral("ports"), lines}});
+                                    {QStringLiteral("ports"), lines},
+                                    {QStringLiteral("conversation"), stepsToJson(service.steps)}});
     }
     QJsonArray resources;
     for (const ResourceEntry& resource : list.resources) {
@@ -245,8 +231,7 @@ QJsonObject serviceListToJson(const ServiceList& list)
     }
     return {{QStringLiteral("groups"), groups},
             {QStringLiteral("services"), services},
-            {QStringLiteral("resources"), resources},
-            {QStringLiteral("fingerprints"), fingerprintsToJson(list.fingerprints)}};
+            {QStringLiteral("resources"), resources}};
 }
 
 std::optional<ServiceList> serviceListFromJson(const QJsonObject& json, QString* why, bool strict)
@@ -289,6 +274,11 @@ std::optional<ServiceList> serviceListFromJson(const QJsonObject& json, QString*
             service.lines.append({.ports = line.value(QStringLiteral("ports")).toString().trimmed(),
                                   .protocol = protocol.value_or(ServiceProtocol::Tcp)});
         }
+        bool known = true;
+        service.steps = stepsFromJson(object.value(QStringLiteral("conversation")).toArray(), &known);
+        if (!known && strict) {
+            return fail(tr("The service \"%1\" has a conversation step that is not known.").arg(service.name));
+        }
         if (const QString problem = service.problem(); strict && !problem.isEmpty()) {
             return fail(tr("The service \"%1\" is not right: %2").arg(service.name, problem));
         }
@@ -313,7 +303,6 @@ std::optional<ServiceList> serviceListFromJson(const QJsonObject& json, QString*
         }
         list.resources.append(resource);
     }
-    list.fingerprints = fingerprintsFromJson(json.value(QStringLiteral("fingerprints")).toArray());
     return list;
 }
 
@@ -420,99 +409,9 @@ ServiceList overwriteServiceList(ServiceList mine, const ServiceList& file, QHas
     return joinServices(std::move(mine), file, renamed, true);
 }
 
-QByteArray exportFile(ServiceList list, const QJsonArray& profiles)
+QByteArray exportFile(const ServiceList& list, const QJsonArray& profiles)
 {
-    list.fingerprints.removeIf([&list](const Fingerprint& fingerprint) { return servicesUsing(list, fingerprint.key).isEmpty(); });
     return scanSetupFile(list, profiles);
-}
-
-void takeFingerprints(ServiceList& mine, ServiceList& file)
-{
-    for (ServiceEntry& service : file.services) {
-        const Fingerprint* theirs = file.fingerprint(fingerprintOfType(service.type));
-        if (theirs == nullptr) {
-            continue;
-        }
-        const auto same = std::find_if(mine.fingerprints.cbegin(), mine.fingerprints.cend(), [theirs](const Fingerprint& each) {
-            return each.key == theirs->key || each.name.compare(theirs->name, Qt::CaseInsensitive) == 0;
-        });
-        if (same != mine.fingerprints.cend()) {
-            service.type = fingerprintType(same->key);
-        } else {
-            mine.fingerprints.append(*theirs);
-        }
-    }
-}
-
-QByteArray fingerprintFile(const QList<Fingerprint>& fingerprints)
-{
-    const QJsonObject file{{QStringLiteral("program"), programName},
-                           {QStringLiteral("format"), fileFormat},
-                           {QStringLiteral("fingerprints"), fingerprintsToJson(fingerprints)}};
-    return QJsonDocument(file).toJson(QJsonDocument::Indented);
-}
-
-std::optional<QList<Fingerprint>> readFingerprintFile(const QByteArray& bytes, QString* why)
-{
-    const auto fail = [why](const QString& reason) {
-        if (why != nullptr) {
-            *why = reason;
-        }
-        return std::nullopt;
-    };
-    QJsonParseError error{};
-    const QJsonDocument document = QJsonDocument::fromJson(bytes, &error);
-    if (error.error != QJsonParseError::NoError || !document.isObject()) {
-        return fail(tr("The file is not a list of fingerprints: it is not a JSON file, or it is damaged."));
-    }
-    const QJsonObject file = document.object();
-    if (file.value(QStringLiteral("program")).toString() != programName) {
-        return fail(tr("The file is not a list of fingerprints exported by Chrono IP Scanner."));
-    }
-    if (file.value(QStringLiteral("format")).toInt() > fileFormat) {
-        return fail(tr("The file was made by another version of Chrono IP Scanner, in a form this version cannot read."));
-    }
-    const QList<Fingerprint> fingerprints = fingerprintsFromJson(file.value(QStringLiteral("fingerprints")).toArray());
-    if (fingerprints.isEmpty()) {
-        return fail(tr("The file holds no fingerprints."));
-    }
-    return fingerprints;
-}
-
-namespace {
-
-int joinFingerprints(ServiceList& mine, const QList<Fingerprint>& theirs, bool overwrite)
-{
-    int joined = 0;
-    for (Fingerprint fingerprint : theirs) {
-        if (!fingerprint.problem().isEmpty()) {
-            continue;
-        }
-        const auto same = std::find_if(mine.fingerprints.begin(), mine.fingerprints.end(), [&fingerprint](const Fingerprint& each) {
-            return each.key == fingerprint.key || each.name.compare(fingerprint.name, Qt::CaseInsensitive) == 0;
-        });
-        if (same == mine.fingerprints.end()) {
-            mine.fingerprints.append(fingerprint);
-            ++joined;
-        } else if (overwrite) {
-            fingerprint.key = same->key;
-            *same = fingerprint;
-            ++joined;
-        }
-    }
-    return joined;
-}
-
-} // namespace
-
-int addFingerprints(ServiceList& mine, const QList<Fingerprint>& theirs)
-{
-    return joinFingerprints(mine, theirs, false);
-}
-
-int overwriteFingerprints(ServiceList& mine, const QList<Fingerprint>& theirs)
-{
-    return joinFingerprints(mine, theirs, true);
 }
 
 QByteArray scanSetupFile(const ServiceList& list, const QJsonArray& profiles)

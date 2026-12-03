@@ -23,9 +23,10 @@
 #include <QStandardPaths>
 
 // --- Version ------------------------------------------------------------
-// default_data.cpp 1.1.70
+// default_data.cpp 1.2.73
 
 // --- Version history ----------------------------------------------------
+// v1.2.73: Only the services file: no fingerprints file (D-016)
 // v1.1.70: personalDataFolder and copyDefaultFiles
 // v1.1.69: Initial release
 
@@ -60,12 +61,6 @@ std::optional<ScanSetupFile> defaultServices(QString* why)
     return bytes ? readScanSetupFile(*bytes, why) : std::nullopt;
 }
 
-std::optional<QList<Fingerprint>> defaultFingerprints(QString* why)
-{
-    const std::optional<QByteArray> bytes = readData(QStringLiteral("fingerprints.json"), why);
-    return bytes ? readFingerprintFile(*bytes, why) : std::nullopt;
-}
-
 QString personalDataFolder()
 {
     const QString named = qEnvironmentVariable("CHRONO_IP_SCANNER_DOCUMENTS");
@@ -83,7 +78,7 @@ void copyDefaultFiles()
     if (!QDir().mkpath(target.path())) {
         return;
     }
-    for (const QString& name : {QStringLiteral("services.json"), QStringLiteral("fingerprints.json")}) {
+    for (const QString& name : {QStringLiteral("services.json")}) {
         const QString copy = target.filePath(name);
         if (!QFile::exists(copy) && QFile::copy(QDir(defaultDataFolder()).filePath(name), copy)) {
             // The package installs it read-only for others; the person's copy is the person's to change.

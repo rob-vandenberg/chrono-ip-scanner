@@ -26,9 +26,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// fingerprint.h 1.1.69
+// fingerprint.h 1.2.73
 
 // --- Version history ----------------------------------------------------
+// v1.2.73: A fingerprint is a service with a conversation: the steps travel with the service (stepsToJson, stepsFromJson)
 // v1.1.69: A fingerprint has a service type: the language its conversation speaks
 // v1.1.68: No built-in fingerprints
 // v1.1.65: Default ports
@@ -54,8 +55,8 @@ struct FingerprintStep
     bool operator==(const FingerprintStep&) const = default;
 };
 
-// A conversation that tells a service apart from every other (REQUIREMENTS.md, B10.6): it matches when every step
-// succeeds, from the first to the last.
+// A service's conversation as the scan holds it (REQUIREMENTS.md, B10.6): a fingerprint is a service with a
+// conversation (the owner, 3 December 2026, D-016); it matches when every step succeeds, from the first to the last.
 struct Fingerprint
 {
     QString key{}; // never changes, also when the fingerprint is renamed
@@ -75,16 +76,13 @@ constexpr int longestWait = 60; // seconds
 QString commandWord(FingerprintStep::Command command);
 std::optional<FingerprintStep::Command> commandFromWord(const QString& word);
 
-// The service type of a service recognized by the fingerprint, and back; empty when the type is no fingerprint.
-QString fingerprintType(const QString& fingerprintKey);
-QString fingerprintOfType(const QString& serviceType);
-
 // Whether the checks of one inspection block (ACCEPT, REJECT, AND and OR lines) all succeed on the reply: AND and OR
 // start a group, the block starts as AND, every group must succeed; upper and lower case do not count.
 bool inspectionPasses(const QList<FingerprintStep>& block, const QString& reply);
 
-QJsonArray fingerprintsToJson(const QList<Fingerprint>& fingerprints);
-// Fingerprints without a key, without a name or with a command not known are left out.
-QList<Fingerprint> fingerprintsFromJson(const QJsonArray& json);
+// A service's conversation in files: [{"command", "text"}]. `known` is false when a command is not known; that step
+// is left out.
+QJsonArray stepsToJson(const QList<FingerprintStep>& steps);
+QList<FingerprintStep> stepsFromJson(const QJsonArray& json, bool* known = nullptr);
 
 } // namespace chrono_ip_scanner

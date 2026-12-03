@@ -547,3 +547,16 @@ deleted with their rows; a deleted one is ticked by no profile and not scanned; 
 checking the owner's steps on a copy of his settings: Import into an empty list left out HTTP 8080 and HTTPS 8443
 (matched by name to the HTTP just added from the same file); a name now matches only what was there before. Tests:
 test_service_list, test_service_settings (Ctrl+A, Delete, Restore Defaults, rename, move), test_profile_settings.
+
+## 3 December 2026: A fingerprint is a service with a conversation (1.2.73)
+
+Changelist AI, D-016. ServiceEntry carries its conversation (steps); ServiceList has no fingerprint list; the
+fingerprint service types, typeName's "Missing fingerprint", servicesUsing, takeFingerprints and the fingerprint
+files are gone. data/services.json holds the 20 conversations on their services (Exim: SMTP); data/fingerprints.json
+deleted (CMake, package check, first-run copy). requestsOf asks a service with steps as a fingerprint, named after
+the service. The service window: "Fingerprint >>" on its own line below the ports, "N steps" beside it, the
+conversation (ConversationEditor, from the fingerprint window's steps editor) in a frame below; the window grows by
+the frame's height. The info pane shows the conversation. Settings: no Fingerprints section. Version 1.2 (the owner).
+Tests: test_fingerprint, test_scan_profiles, test_service_list, test_service_settings (the fold),
+test_settings_window; test_fingerprint_settings deleted. Checked as a user: Exim's and MySQL's windows closed and
+opened (scratchpad/user-check/fold-run).

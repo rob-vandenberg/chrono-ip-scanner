@@ -53,9 +53,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.1.72
+// test_service_settings.cpp 1.2.73
 
 // --- Version history ----------------------------------------------------
+// v1.2.73: A fingerprint is a service whose conversation opens below its ports; no Fingerprints section (D-016)
 // v1.1.72: The Windows resources' group is one of the list's groups
 // v1.1.70: Space ticks all chosen services when one of them is not
 // v1.1.69: The services of the program's file; Import adds only; Restore Defaults reads the file; no predefined
@@ -190,6 +191,7 @@ private slots:
     void restore_defaults_overwrites_what_the_file_holds_and_keeps_the_rest();
     void delete_stored_data_brings_back_the_programs_files();
     void every_row_the_windows_resources_too_is_deleted_renamed_moved_and_restored();
+    void a_fingerprint_is_a_service_whose_conversation_opens_below_its_ports();
 
 private:
     ProfilesSection* section(SettingsWindow& window) const;
@@ -233,7 +235,7 @@ void TestServiceSettings::the_section_is_profiles_services_and_services_is_gone(
     for (int at = 0; at < sidebar->count(); ++at) {
         names.append(sidebar->item(at)->text());
     }
-    QCOMPARE(names, QStringList({"General", "Performance", "Profiles, Services", "Fingerprints", "Misc"}));
+    QCOMPARE(names, QStringList({"General", "Performance", "Profiles, Services", "Misc"}));
 }
 
 void TestServiceSettings::the_grid_shows_the_groups_then_the_services_outside_them()
@@ -959,6 +961,45 @@ void TestServiceSettings::every_row_the_windows_resources_too_is_deleted_renamed
     kept = readServiceList(*m_settings);
     QCOMPARE(kept.resource(QStringLiteral("shares"))->name, QStringLiteral("Shares"));
     QCOMPARE(kept.resource(QStringLiteral("shares"))->group, QStringLiteral("web"));
+}
+
+void TestServiceSettings::a_fingerprint_is_a_service_whose_conversation_opens_below_its_ports()
+{
+    // The owner, 3 December 2026 (D-016, Q87-Q92): "Fingerprint >>" below the ports, "3 steps" beside it, the
+    // conversation in a frame right below the button, which stays where it is.
+    const ScanSetup setup = defaultSetup();
+    const ServiceEntry exim = *setup.services.service(QStringLiteral("exim"));
+    ServiceWindow window(exim, setup.services, setup.profiles);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto* fold = window.findChild<QPushButton*>(QStringLiteral("fingerprint"));
+    auto* steps = window.findChild<QLabel*>(QStringLiteral("steps"));
+    auto* frame = window.findChild<QWidget*>(QStringLiteral("conversation"));
+    QVERIFY(fold != nullptr && steps != nullptr && frame != nullptr);
+    QCOMPARE(fold->text(), QStringLiteral("Fingerprint >>"));
+    QCOMPARE(steps->text(), exim.steps.size() == 1 ? QStringLiteral("1 step") : QStringLiteral("%1 steps").arg(exim.steps.size()));
+    QVERIFY(frame->isHidden());
+    const int top = fold->mapTo(&window, QPoint(0, 0)).y();
+    fold->click();
+    QVERIFY(frame->isVisible());
+    QCOMPARE(fold->text(), QStringLiteral("Fingerprint <<"));
+    QCOMPARE(fold->mapTo(&window, QPoint(0, 0)).y(), top);
+    QVERIFY(frame->mapTo(&window, QPoint(0, 0)).y() > top);
+    // Service type lists the types only, no fingerprints.
+    QCOMPARE(fieldOf(&window, QStringLiteral("name"))->text(), QStringLiteral("Exim"));
+    QCOMPARE(window.findChild<QComboBox*>(QStringLiteral("type"))->count(), serviceTypes().size());
+    // A step changed is the service's: OK keeps it.
+    auto* first = window.findChild<QLineEdit*>(QStringLiteral("text-0"));
+    QVERIFY(first != nullptr);
+    first->setText(QStringLiteral("EHLO test"));
+    emit first->textEdited(first->text());
+    QCOMPARE(window.service().steps.first().text, QStringLiteral("EHLO test"));
+    QVERIFY(okOf(&window)->isEnabled());
+    window.reject();
+    // A plain service: nothing beside the button.
+    ServiceWindow plain(*setup.services.service(QStringLiteral("mysql")), setup.services, setup.profiles);
+    QVERIFY(plain.findChild<QLabel*>(QStringLiteral("steps"))->text().isEmpty());
+    QVERIFY(plain.service().steps.isEmpty());
 }
 
 QTEST_MAIN(TestServiceSettings)

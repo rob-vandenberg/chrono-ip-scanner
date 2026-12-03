@@ -48,9 +48,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.1.70
+// test_settings_window.cpp 1.2.73
 
 // --- Version history ----------------------------------------------------
+// v1.2.73: No Fingerprints section (D-016)
 // v1.1.70: Restore Defaults asks first and leaves no message; the icons follow the program's theme
 // v1.1.66: Frames at 105% only (the smallest size on the test screen)
 // v1.1.64: The spacing standard: 18 beside the sidebar, 24 above the buttons, 6 between them; dropdowns open below
@@ -90,7 +91,7 @@ private slots:
     void the_main_window_keeps_its_own_size_when_scaled();
     void the_settings_window_comes_back_at_its_place();
     void options_opens_one_settings_window();
-    void the_sections_are_general_performance_profiles_services_fingerprints_and_misc();
+    void the_sections_are_general_performance_profiles_services_and_misc();
     void high_accuracy_is_ticked_at_the_first_start();
     void ok_keeps_performance_and_misc();
     void the_speed_sets_how_many_addresses_are_asked_at_once();
@@ -306,7 +307,7 @@ void TestSettingsWindow::options_opens_one_settings_window()
     first->reject();
 }
 
-void TestSettingsWindow::the_sections_are_general_performance_profiles_services_fingerprints_and_misc()
+void TestSettingsWindow::the_sections_are_general_performance_profiles_services_and_misc()
 {
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
     auto* sidebar = window.findChild<QListWidget*>();
@@ -314,7 +315,7 @@ void TestSettingsWindow::the_sections_are_general_performance_profiles_services_
     for (int row = 0; row < sidebar->count(); ++row) {
         names.append(sidebar->item(row)->text());
     }
-    QCOMPARE(names, QStringList({"General", "Performance", "Profiles, Services", "Fingerprints", "Misc"}));
+    QCOMPARE(names, QStringList({"General", "Performance", "Profiles, Services", "Misc"}));
 }
 
 void TestSettingsWindow::high_accuracy_is_ticked_at_the_first_start()

@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.1.72.
+Version 1.2.73.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -55,6 +55,9 @@ visible in both. From 1.1.71 Import gives a profile that is already there the ti
 services come back ticked. From 1.1.72 the Windows resources rows act like every other row: deleted (Ctrl+A
 and Delete empty the list), renamed, moved, dragged, sorted, exported, imported and restored; they are kept in the
 list and in data/services.json; Import brings in both HTTP and both HTTPS of the file.
+From 1.2.73 a fingerprint is a service with a conversation (D-016): one list, one service window (the conversation
+behind "Fingerprint >>" below the ports), one info pane and one file, data/services.json; the Fingerprints section and
+data/fingerprints.json are gone, and a recognized row reads "SMTP (25) Exim" with the service's own name.
 The application requirements in Part A are the finished version of 30 November 2026; the Help menu and the About box
 follow them (D-005).
 From 1.1.67 the columns of Profiles, Services start at the shares the owner measured in his own list.

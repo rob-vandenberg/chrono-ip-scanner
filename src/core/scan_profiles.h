@@ -28,9 +28,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// scan_profiles.h 1.1.72
+// scan_profiles.h 1.2.73
 
 // --- Version history ----------------------------------------------------
+// v1.2.73: defaultSetup reads one file (D-016)
 // v1.1.72: A profile ticks a Windows resource by its key; a deleted one is ticked by none
 // v1.1.71: addNewProfiles adds the missing ticks to a profile that is there
 // v1.1.69: The first run reads the program's files (defaultSetup); All services a profile like the others
@@ -84,11 +85,11 @@ struct ScanSetup
     void forgetGoneServices();
 };
 
-// The services, fingerprints and profiles of the program's files (default_data.h), as at the first run; `read`
-// tells whether both files could be read.
+// The services and profiles of the program's file (default_data.h), as at the first run; `read` tells whether it
+// could be read.
 ScanSetup defaultSetup(bool* read = nullptr);
 // Reads both; when the settings file holds none (the first run, or after Delete stored data), defaultSetup(),
-// which is written at once when both files could be read.
+// which is written at once when the file could be read.
 ScanSetup readScanSetup(QSettings& settings);
 void writeScanSetup(QSettings& settings, const ScanSetup& setup);
 

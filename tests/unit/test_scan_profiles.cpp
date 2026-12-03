@@ -29,9 +29,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// test_scan_profiles.cpp 1.1.71
+// test_scan_profiles.cpp 1.2.73
 
 // --- Version history ----------------------------------------------------
+// v1.2.73: The conversations are the services' own (D-016)
 // v1.1.71: Import gives a profile that is there the ticks it lacks
 // v1.1.70: The first run copies the program's files to the person's folder, where Import opens
 // v1.1.69: The profiles of the program's file; the first run; All services a profile like the others
@@ -78,7 +79,7 @@ private slots:
         QCOMPARE(standard->services, QStringList({"http", "https", "ftp"}));
         // All services starts with every service of the file ticked.
         QCOMPARE(defaults.profile(allServicesProfileKey)->services.size(), defaults.services.services.size());
-        QVERIFY(defaults.services.fingerprint(QStringLiteral("exim")) != nullptr);
+        QVERIFY(!defaults.services.service(QStringLiteral("exim"))->steps.isEmpty());
     }
 
     void a_profile_asks_its_ticked_services()
@@ -88,7 +89,7 @@ private slots:
                  QStringList({"HTTP 80", "HTTPS 443", "FTP 21"}));
         qsizetype ports = 0;
         for (const ServiceEntry& service : defaults.services.services) {
-            ports += requestsOf(service, defaults.services.fingerprints).size();
+            ports += requestsOf(service).size();
         }
         QCOMPARE(requestsFor(*defaults.profile(allServicesProfileKey), defaults.services).size(), ports);
         QVERIFY(requestsFor(*defaults.profile(QStringLiteral("quick")), defaults.services).isEmpty());
@@ -102,7 +103,10 @@ private slots:
         ScanSetup setup = readScanSetup(settings);
         QVERIFY(holdsServiceList(settings));
         QCOMPARE(setup.profiles.size(), 9);
-        QCOMPARE(setup.services.fingerprints.size(), 20);
+        // The 20 services with a conversation (D-016).
+        QCOMPARE(std::count_if(setup.services.services.cbegin(), setup.services.services.cend(),
+                               [](const ServiceEntry& each) { return !each.steps.isEmpty(); }),
+                 20);
         // What the person changed stays: the files are not read again.
         setup.services.services.clear();
         setup.forgetGoneServices();
@@ -120,7 +124,7 @@ private slots:
         // Nothing is kept then: the next start, with the files back, reads them.
         QVERIFY(!holdsServiceList(fresh));
         QCOMPARE(readScanSetup(fresh).profiles.size(), 9);
-        // Only the fingerprints file missing: nothing is kept either.
+        // The services file alone is all there is: it is kept (D-016).
         QTemporaryDir half;
         QVERIFY(QFile::copy(QDir(QString::fromUtf8(data)).filePath(QStringLiteral("services.json")),
                             half.filePath(QStringLiteral("services.json"))));
@@ -128,7 +132,7 @@ private slots:
         QSettings third(half.filePath(QStringLiteral("third.conf")), QSettings::IniFormat);
         readScanSetup(third);
         qputenv("CHRONO_IP_SCANNER_DATA", data);
-        QVERIFY(!holdsServiceList(third));
+        QVERIFY(holdsServiceList(third));
     }
 
     void the_first_run_copies_the_programs_files_to_the_persons_folder()
@@ -151,12 +155,18 @@ private slots:
         QCOMPARE(importFolder(), mine);
         QVERIFY(own.open(QIODevice::ReadOnly));
         QCOMPARE(own.readAll(), QByteArray("mine"));
-        QFile copy(QDir(mine).filePath(QStringLiteral("fingerprints.json")));
+        // A folder without it gets the program's file, the person's to change; there is no fingerprints file (D-016).
+        QTemporaryDir other;
+        qputenv("CHRONO_IP_SCANNER_DOCUMENTS", other.path().toUtf8());
+        QSettings again(other.filePath(QStringLiteral("again.conf")), QSettings::IniFormat);
+        readScanSetup(again);
+        QFile copy(QDir(other.path()).filePath(QStringLiteral("services.json")));
         QVERIFY(copy.open(QIODevice::ReadOnly));
-        QFile original(QDir(defaultDataFolder()).filePath(QStringLiteral("fingerprints.json")));
+        QFile original(QDir(defaultDataFolder()).filePath(QStringLiteral("services.json")));
         QVERIFY(original.open(QIODevice::ReadOnly));
         QCOMPARE(copy.readAll(), original.readAll());
         QVERIFY(copy.permissions() & QFile::WriteOwner);
+        QVERIFY(!QFile::exists(QDir(other.path()).filePath(QStringLiteral("fingerprints.json"))));
     }
 
     void the_chosen_profile_falls_back_to_default()

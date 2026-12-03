@@ -25,9 +25,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// fingerprint.cpp 1.1.69
+// fingerprint.cpp 1.2.73
 
 // --- Version history ----------------------------------------------------
+// v1.2.73: stepsToJson and stepsFromJson in place of the fingerprints' own lists; no fingerprint service types
 // v1.1.69: The service type in JSON
 // v1.1.68: No built-in fingerprints
 // v1.1.65: Default ports, also in JSON
@@ -41,7 +42,6 @@ namespace {
 
 using Command = FingerprintStep::Command;
 
-const QString typePrefix = QStringLiteral("fingerprint:");
 
 QString tr(const char* text)
 {
@@ -125,16 +125,6 @@ std::optional<Command> commandFromWord(const QString& word)
     return std::nullopt;
 }
 
-QString fingerprintType(const QString& fingerprintKey)
-{
-    return typePrefix + fingerprintKey;
-}
-
-QString fingerprintOfType(const QString& serviceType)
-{
-    return serviceType.startsWith(typePrefix) ? serviceType.mid(typePrefix.size()) : QString();
-}
-
 bool inspectionPasses(const QList<FingerprintStep>& block, const QString& reply)
 {
     Command mode = Command::And;
@@ -165,64 +155,30 @@ bool inspectionPasses(const QList<FingerprintStep>& block, const QString& reply)
     return groupPasses();
 }
 
-QJsonArray fingerprintsToJson(const QList<Fingerprint>& fingerprints)
+QJsonArray stepsToJson(const QList<FingerprintStep>& steps)
 {
     QJsonArray list;
-    for (const Fingerprint& fingerprint : fingerprints) {
-        QJsonArray steps;
-        for (const FingerprintStep& step : fingerprint.steps) {
-            steps.append(QJsonObject{{QStringLiteral("command"), commandWord(step.command)},
-                                     {QStringLiteral("text"), step.text}});
-        }
-        QJsonArray ports;
-        for (const PortLine& line : fingerprint.ports) {
-            ports.append(QJsonObject{{QStringLiteral("ports"), line.ports},
-                                     {QStringLiteral("protocol"), protocolText(line.protocol)}});
-        }
-        list.append(QJsonObject{{QStringLiteral("key"), fingerprint.key},
-                                {QStringLiteral("name"), fingerprint.name},
-                                {QStringLiteral("type"), fingerprint.type},
-                                {QStringLiteral("ports"), ports},
-                                {QStringLiteral("steps"), steps}});
+    for (const FingerprintStep& step : steps) {
+        list.append(QJsonObject{{QStringLiteral("command"), commandWord(step.command)}, {QStringLiteral("text"), step.text}});
     }
     return list;
 }
 
-QList<Fingerprint> fingerprintsFromJson(const QJsonArray& json)
+QList<FingerprintStep> stepsFromJson(const QJsonArray& json, bool* known)
 {
-    QList<Fingerprint> fingerprints;
-    for (const QJsonValue& value : json) {
-        const QJsonObject object = value.toObject();
-        Fingerprint fingerprint{.key = object.value(QStringLiteral("key")).toString(),
-                                .name = object.value(QStringLiteral("name")).toString().trimmed(),
-                                .steps = {},
-                                .ports = {},
-                                .type = object.value(QStringLiteral("type")).toString()};
-        bool known = true;
-        for (const QJsonValue& entry : object.value(QStringLiteral("steps")).toArray()) {
-            const QJsonObject step = entry.toObject();
-            const std::optional<Command> command = commandFromWord(step.value(QStringLiteral("command")).toString());
-            known = known && command.has_value();
-            if (command) {
-                fingerprint.steps.append({.command = *command, .text = step.value(QStringLiteral("text")).toString()});
+    QList<FingerprintStep> steps;
+    for (const QJsonValue& entry : json) {
+        const QJsonObject step = entry.toObject();
+        const std::optional<Command> command = commandFromWord(step.value(QStringLiteral("command")).toString());
+        if (!command) {
+            if (known != nullptr) {
+                *known = false;
             }
+            continue;
         }
-        // A line with a protocol not known, or ports that are not right, is left out.
-        for (const QJsonValue& entry : object.value(QStringLiteral("ports")).toArray()) {
-            const QJsonObject line = entry.toObject();
-            const QString ports = line.value(QStringLiteral("ports")).toString().trimmed();
-            const auto protocol = protocolFromText(line.value(QStringLiteral("protocol")).toString());
-            if (protocol && readPortList(ports).isValid()) {
-                fingerprint.ports.append({.ports = ports, .protocol = *protocol});
-            }
-        }
-        const bool taken = std::any_of(fingerprints.cbegin(), fingerprints.cend(),
-                                       [&fingerprint](const Fingerprint& each) { return each.key == fingerprint.key; });
-        if (known && !taken && !fingerprint.key.isEmpty() && !fingerprint.name.isEmpty()) {
-            fingerprints.append(fingerprint);
-        }
+        steps.append({.command = *command, .text = step.value(QStringLiteral("text")).toString()});
     }
-    return fingerprints;
+    return steps;
 }
 
 } // namespace chrono_ip_scanner

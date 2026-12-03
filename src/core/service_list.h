@@ -31,9 +31,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// service_list.h 1.1.72
+// service_list.h 1.2.73
 
 // --- Version history ----------------------------------------------------
+// v1.2.73: A fingerprint is a service with a conversation: steps on the service, no fingerprint list, no fingerprint files
 // v1.1.72: The Windows resources are rows of the list: kept, deleted, moved, renamed, imported and restored
 // v1.1.69: No catalogue, no predefined group; Import only adds, Restore Defaults overwrites; holdsServiceList
 // v1.1.68: No built-in fingerprints: no removed ones kept, no addPredefinedFingerprint
@@ -66,9 +67,14 @@ struct ServiceEntry
     QString group{}; // the key of its group; empty for a service outside any group
     QList<PortLine> lines{};
     QString type = QStringLiteral("generic"); // its service type: how it is asked (service_type.h)
+    // Its conversation (B10.6): a fingerprint is a service with a conversation (the owner, D-016); empty for none.
+    QList<FingerprintStep> steps{};
 
-    // Why the service cannot be asked for (no name, ports that are not right); empty when it can.
+    // Why the service cannot be asked for (no name, ports that are not right, a conversation that cannot be held);
+    // empty when it can.
     QString problem() const;
+    // Its conversation as the scan holds it, named after the service.
+    Fingerprint conversation() const;
     // The lowest port of its lines; 0 when none is right.
     quint16 lowestPort() const;
 };
@@ -91,10 +97,8 @@ struct ServiceList
 {
     QList<ServiceGroupEntry> groups{};
     QList<ServiceEntry> services{};
-    QList<Fingerprint> fingerprints{};
     QList<ResourceEntry> resources{};
 
-    const Fingerprint* fingerprint(const QString& key) const;
     const ResourceEntry* resource(const QString& key) const;
     QList<ResourceEntry> resourcesIn(const QString& groupKey) const;
 
@@ -107,13 +111,11 @@ struct ServiceList
 
 // A key for a group or service of the person's own.
 QString newServiceKey();
-// A service type's name for people: a fingerprint's own name, "Missing fingerprint" when the list no longer has it.
-QString typeName(const QString& type, const ServiceList& list);
-// The names of the services recognized by the fingerprint, sorted.
-QStringList servicesUsing(const ServiceList& list, const QString& fingerprintKey);
+// A service type's name for people.
+QString typeName(const QString& type);
 
 // The list as JSON: {"groups": [{"key", "name"}], "services": [{"key", "name", "group", "type", "ports": [{"ports",
-// "protocol"}]}]}.
+// "protocol"}], "conversation": [{"command", "text"}]}], "resources": [{"key", "name", "group"}]}.
 QJsonObject serviceListToJson(const ServiceList& list);
 // Nothing when it is not such a list; `why` then says what is wrong. Not `strict`: a service that is not right is
 // kept as it is (the settings file); `strict`: it makes the list wrong (a file to import).
@@ -128,22 +130,10 @@ ServiceList addServiceList(ServiceList mine, const ServiceList& added, QHash<QSt
 ServiceList overwriteServiceList(ServiceList mine, const ServiceList& file, QHash<QString, QString>* renamed = nullptr);
 
 // The list with its profiles as one text: {"program": "Chrono IP Scanner", "format": 3, "groups", "services",
-// "fingerprints", "profiles"}; every fingerprint (to compare two lists).
+// "resources", "profiles"}.
 QByteArray scanSetupFile(const ServiceList& list, const QJsonArray& profiles);
-// The file Export... and Save profile... write: as scanSetupFile, with only the fingerprints the services use.
-QByteArray exportFile(ServiceList list, const QJsonArray& profiles);
-// The file's fingerprints its services use join `mine` where it does not have them (by key, or by name in any letter
-// case); the file's services then name them as `mine` does. Nothing of `mine` is changed or removed.
-void takeFingerprints(ServiceList& mine, ServiceList& file);
-// The file Export fingerprints... writes: {"program": "Chrono IP Scanner", "format": 3, "fingerprints"}.
-QByteArray fingerprintFile(const QList<Fingerprint>& fingerprints);
-// The fingerprints of such a file, or of a services file; nothing when it is neither, and `why` says what is wrong.
-std::optional<QList<Fingerprint>> readFingerprintFile(const QByteArray& bytes, QString* why);
-// Import fingerprints... (B10.6): only the fingerprints `mine` does not have (by key, or by name in any letter case)
-// are added, nothing is overwritten. How many came in.
-int addFingerprints(ServiceList& mine, const QList<Fingerprint>& theirs);
-// Restore Defaults (B10.6): as addFingerprints, but the file's fingerprint overwrites the one that is the same.
-int overwriteFingerprints(ServiceList& mine, const QList<Fingerprint>& theirs);
+// The file Export... and Save profile... write: as scanSetupFile.
+QByteArray exportFile(const ServiceList& list, const QJsonArray& profiles);
 struct ScanSetupFile
 {
     ServiceList services{};

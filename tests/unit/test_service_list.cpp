@@ -24,9 +24,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_service_list.cpp 1.1.72
+// test_service_list.cpp 1.2.73
 
 // --- Version history ----------------------------------------------------
+// v1.2.73: Exim is SMTP with a conversation; Import and Restore Defaults carry conversations (D-016)
 // v1.1.72: The Windows resources are in the program's file, in a group of their own
 // v1.1.69: The services of the program's file; Import adds only, Restore Defaults overwrites; no catalogue, nothing of
 //          older versions
@@ -72,11 +73,10 @@ private slots:
         QCOMPARE(list.service(QStringLiteral("mysql"))->type, QStringLiteral("generic"));
         QCOMPARE(list.service(QStringLiteral("dns"))->lines.first().protocol, ServiceProtocol::TcpAndUdp);
         QCOMPARE(list.service(QStringLiteral("exim"))->group, QStringLiteral("email"));
-        QCOMPARE(list.service(QStringLiteral("exim"))->type, fingerprintType(QStringLiteral("exim")));
+        // Exim is SMTP with a conversation (D-016).
+        QCOMPARE(list.service(QStringLiteral("exim"))->type, QStringLiteral("smtp"));
+        QVERIFY(!list.service(QStringLiteral("exim"))->steps.isEmpty());
         QVERIFY(namesIn(list, {}).isEmpty());
-        const std::optional<QList<Fingerprint>> fingerprints = defaultFingerprints();
-        QVERIFY(fingerprints.has_value());
-        QCOMPARE(fingerprints->size(), 20);
     }
 
     void import_adds_only_and_restore_defaults_overwrites()
@@ -101,16 +101,16 @@ private slots:
         QCOMPARE(restored.service(QStringLiteral("smtp"))->lines.first().ports, QStringLiteral("25"));
         QVERIFY(restored.service(QStringLiteral("pop3")) != nullptr);
         QVERIFY(namesIn(restored, QStringLiteral("email")).contains(QStringLiteral("Mail panel")));
-        // Fingerprints the same way: Import keeps mine, Restore Defaults puts the file's back.
-        ServiceList prints;
-        Fingerprint exim = defaultFingerprints()->last();
-        QCOMPARE(exim.key, QStringLiteral("exim"));
-        exim.ports.clear();
-        prints.fingerprints = {exim};
-        QCOMPARE(addFingerprints(prints, *defaultFingerprints()), 19);
-        QVERIFY(prints.fingerprint(QStringLiteral("exim"))->ports.isEmpty());
-        QCOMPARE(overwriteFingerprints(prints, *defaultFingerprints()), 20);
-        QCOMPARE(prints.fingerprint(QStringLiteral("exim"))->ports.first().ports, QStringLiteral("25, 465, 587"));
+        // A conversation the same way: Import keeps mine, Restore Defaults puts the file's back.
+        ServiceList withMine = file;
+        for (ServiceEntry& each : withMine.services) {
+            if (each.key == QLatin1String("exim")) {
+                each.steps = {{FingerprintStep::Command::Accept, QStringLiteral("mine")}};
+            }
+        }
+        QCOMPARE(addServiceList(withMine, file).service(QStringLiteral("exim"))->steps.first().text, QStringLiteral("mine"));
+        QCOMPARE(overwriteServiceList(withMine, file).service(QStringLiteral("exim"))->steps,
+                 file.service(QStringLiteral("exim"))->steps);
     }
 
     void the_list_goes_through_json_and_back()

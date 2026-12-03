@@ -69,9 +69,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.1.72
+// section_profiles.cpp 1.2.73
 
 // --- Version history ----------------------------------------------------
+// v1.2.73: Service type shows the type only: a fingerprint is a service with a conversation (D-016)
 // v1.1.72: The Windows resources are rows of the list's own groups: deleted, edited (renamed), moved, dragged,
 //          exported, sorted and opened like any row; several groups deleted with their rows
 // v1.1.70: A click on a group only chooses it; Select and Deselect; Space ticks all or none of the chosen rows; the
@@ -229,7 +230,7 @@ int firstPort(const QString& ports)
 }
 
 // A service's ports and protocols, each line's in the order of its lines: one protocol when they are all the same.
-QStringList columns(const ServiceEntry& service, const ServiceList& list)
+QStringList columns(const ServiceEntry& service)
 {
     QStringList ports;
     QStringList protocols;
@@ -245,7 +246,7 @@ QStringList columns(const ServiceEntry& service, const ServiceList& list)
         }
     }
     const QString separator = QStringLiteral(", ");
-    return {service.name, ports.join(separator), protocols.join(separator), typeName(service.type, list)};
+    return {service.name, ports.join(separator), protocols.join(separator), typeName(service.type)};
 }
 
 // A row of the list. A click on a header sorts the rows inside each group; the top rows keep their own order both
@@ -831,7 +832,7 @@ void ProfilesSection::buildTree()
         return item;
     };
     const auto addService = [&](QTreeWidgetItem* parent, const ServiceEntry& service) {
-        QTreeWidgetItem* item = serviceItem(parent, service.key, columns(service, m_draft->services()),
+        QTreeWidgetItem* item = serviceItem(parent, service.key, columns(service),
                                             profile->services.contains(service.key));
         item->setData(portsColumn, portRole, service.lines.isEmpty() ? 0 : firstPort(service.lines.first().ports));
     };

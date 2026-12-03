@@ -6,9 +6,10 @@
 # Copyright (C) 2026 Rob Vandenberg
 #
 # --- Version ------------------------------------------------------------
-# package-check.sh 1.0.1
+# package-check.sh 1.0.2
 #
 # --- Version history ----------------------------------------------------
+# v1.0.2: Only data/services.json: the conversations are in it
 # v1.0.1: The program's own files: data/services.json and data/fingerprints.json
 # v1.0.0: Initial: the checks of this project's own, moved from build-release.sh: the fonts' licence and the Samba tools
 #
@@ -17,7 +18,7 @@
 set -u
 
 [ -f /opt/chrono-ip-scanner/licences/noto-fonts/OFL.txt ] || { echo "THE FONTS LICENCE IS MISSING"; exit 1; }
-for file in services.json fingerprints.json; do
+for file in services.json; do
     [ -s "/opt/chrono-ip-scanner/data/$file" ] || { echo "THE PROGRAM'S FILE data/$file IS MISSING"; exit 1; }
 done
 command -v smbclient >/dev/null && command -v net >/dev/null || { echo "THE SAMBA TOOLS ARE MISSING"; exit 1; }

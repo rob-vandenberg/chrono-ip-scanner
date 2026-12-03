@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 1.1.66
+# src/ui/CMakeLists.txt 1.2.73
 
 # --- Version history ----------------------------------------------------
+# v1.2.73: conversation_editor in place of section_fingerprints and fingerprint_window (D-016)
 # v1.1.66: window_spacing, name_dialog, window_place, info_pane
 # v1.1.65: port_lines_editor
 # v1.1.61: section_fingerprints and fingerprint_window
@@ -108,9 +109,7 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     settings/section_general.cpp
     settings/section_general.h
     settings/section_scanning.cpp
-    settings/section_fingerprints.cpp
-    settings/section_fingerprints.h
-    settings/fingerprint_window.cpp
+    settings/conversation_editor.cpp
     settings/info_pane.cpp
     settings/info_pane.h
     name_dialog.cpp
@@ -121,7 +120,7 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     window_spacing.h
     settings/port_lines_editor.cpp
     settings/port_lines_editor.h
-    settings/fingerprint_window.h
+    settings/conversation_editor.h
     settings/section_profiles.cpp
     settings/section_profiles.h
     settings/section_scanning.h

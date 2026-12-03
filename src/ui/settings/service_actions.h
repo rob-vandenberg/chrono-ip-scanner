@@ -21,9 +21,10 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// service_actions.h 1.1.72
+// service_actions.h 1.2.73
 
 // --- Version history ----------------------------------------------------
+// v1.2.73: The conversations come with the services (D-016)
 // v1.1.72: A Windows resource's row ("#" and its key) is renamed, deleted, moved and exported like a service's;
 //          several rows and groups deleted at once
 // v1.1.69: Import only adds; restoreDefaults; no predefined group, no Restore predefined services
@@ -85,7 +86,7 @@ signals:
 private:
     // The service ticked in exactly these profiles.
     void keepProfiles(const QString& service, const QStringList& ticked);
-    // The file's groups, services, fingerprints and profiles into the draft: added, or overwriting what is the same.
+    // The file's groups, services (with their conversations) and profiles into the draft: added, or overwriting what is the same.
     void join(const ScanSetupFile& read, bool overwrite);
 
     ScanSetupDraft& m_draft;

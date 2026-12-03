@@ -18,39 +18,41 @@
 #pragma once
 
 #include "fingerprint.h"
-#include "settings/port_lines_editor.h"
 
-#include <QDialog>
-#include <QStringList>
+#include <QList>
+#include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// fingerprint_window.h 1.1.69
+// conversation_editor.h 1.2.73
 
 // --- Version history ----------------------------------------------------
-// v1.1.69: Service type
-// v1.1.65: Default ports; square buttons; the tab order
-// v1.1.61: Initial release
+// v1.2.73: The conversation of a service (D-016): the steps editor of the former fingerprint window
+// v1.1.69: Service type: the language the conversation speaks
+// v1.1.61: Initial release (fingerprint_window.h)
 
-class QComboBox;
-class QDialogButtonBox;
-class QLineEdit;
 class QVBoxLayout;
 
 namespace chrono_ip_scanner {
 
-// New... and Edit... of Settings > Fingerprints (REQUIREMENTS.md, B10.6): the name and the conversation, one step per
-// line. OK keeps it only when it can be held; otherwise it says why.
-class FingerprintWindow : public QDialog
+// A service's conversation, one step per line (REQUIREMENTS.md, B10.6): the command, its text (WAIT a number of
+// seconds, AND and OR none) and buttons to move the step up or down, add a step below it and remove it.
+class ConversationEditor : public QWidget
 {
     Q_OBJECT
 
 public:
-    // `takenNames`: the names of the other fingerprints, which this one may not have.
-    FingerprintWindow(const Fingerprint& fingerprint, const QStringList& takenNames, QWidget* parent = nullptr);
+    explicit ConversationEditor(QWidget* parent = nullptr);
 
-    Fingerprint fingerprint() const;
+    // The steps to show; none shows one empty step to start from.
+    void setSteps(const QList<FingerprintStep>& steps);
+    // The steps; none while only one empty step stands there (no conversation).
+    QList<FingerprintStep> steps() const;
+    // The fields in the order Tab goes through them.
+    QList<QWidget*> fields() const { return m_stepFields; }
 
-    void accept() override;
+signals:
+    // The person changed the steps; `rebuilt` when the lines were made anew (the tab order then changes).
+    void changed(bool rebuilt);
 
 private:
     void buildSteps(int focusLine = -1);
@@ -58,16 +60,9 @@ private:
     void removeStep(int at);
     void moveStep(int at, int by);
     void setCommand(int at, FingerprintStep::Command command);
-    void orderTabs();
 
-    Fingerprint m_fingerprint;
-    QStringList m_taken;
-    QLineEdit* m_name;
-    QComboBox* m_type; // the service type its conversation speaks
-    PortLinesEditor* m_ports;
-    QDialogButtonBox* m_buttons = nullptr;
-    QList<QWidget*> m_stepFields; // the steps' fields in the order Tab goes through them
-    QWidget* m_steps;
+    QList<FingerprintStep> m_steps;
+    QList<QWidget*> m_stepFields;
     QVBoxLayout* m_lines;
 };
 

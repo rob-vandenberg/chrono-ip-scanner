@@ -36,9 +36,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_actions.cpp 1.1.72
+// service_actions.cpp 1.2.73
 
 // --- Version history ----------------------------------------------------
+// v1.2.73: The conversations come with their services: no fingerprints to take (D-016)
 // v1.1.72: A Windows resource's row is renamed, deleted, moved and exported like a service's; several rows and groups
 //          deleted at once
 // v1.1.70: Import services... opens in the person's folder of the program's files
@@ -394,11 +395,10 @@ QString ServiceActions::restoreDefaults()
 void ServiceActions::join(const ScanSetupFile& read, bool overwrite)
 {
     // Import adds only what is not there yet; Restore Defaults overwrites what the file holds; the rest stays
-    // (B10.4). The file's fingerprints join where mine lacks them.
+    // (B10.4); each service comes with its conversation.
     QHash<QString, QString> renamed;
     ServiceList mine = m_draft.services();
     ServiceList theirs = read.services;
-    takeFingerprints(mine, theirs);
     m_draft.setServices(overwrite ? overwriteServiceList(mine, theirs, &renamed) : addServiceList(mine, theirs, &renamed));
     // The file's profiles, ticking the services by the keys they have now.
     if (!read.profiles.isEmpty()) {

@@ -34,9 +34,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_scanning.cpp 1.1.69
+// section_scanning.cpp 1.2.73
 
 // --- Version history ----------------------------------------------------
+// v1.2.73: Delete stored data names no fingerprints: they are services (D-016)
 // v1.1.69: Delete stored data: the services, profiles and fingerprints come back from the program's files
 // v1.1.68: Delete stored data no longer promises fingerprints back
 // v1.1.61: Delete stored data names the fingerprints
@@ -175,9 +176,8 @@ void MiscSection::deleteStoredData()
     // A dialog box asks first: what goes cannot be brought back (B10.5).
     const auto answer = QMessageBox::question(
         this, tr("Delete stored data"),
-        tr("Delete the favorites, the names and comments you gave devices, the ranges scanned, and your services, "
-           "profiles and fingerprints? The predefined services, profiles and fingerprints come back from the program's "
-           "files. This cannot be undone."),
+        tr("Delete the favorites, the names and comments you gave devices, the ranges scanned, and your services and "
+           "profiles? The predefined services and profiles come back from the program's file. This cannot be undone."),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (answer != QMessageBox::Yes) {
         return;

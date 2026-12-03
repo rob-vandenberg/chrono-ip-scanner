@@ -18,22 +18,26 @@
 #pragma once
 
 #include "service_list.h"
+#include "settings/conversation_editor.h"
 #include "settings/port_lines_editor.h"
 
 #include <QHash>
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// service_editor.h 1.1.65
+// service_editor.h 1.2.73
 
 // --- Version history ----------------------------------------------------
+// v1.2.73: The conversation below the ports, behind "Fingerprint >>" (D-016); no fingerprints in Service type
 // v1.1.65: Group, Name, Service type, Ports; a type fills its default ports; the tab order
 // v1.1.61: The fingerprints in Service type
 // v1.0.48: The fields of the service's window
 // v1.0.35: Initial release
 
 class QComboBox;
+class QFrame;
 class QLabel;
+class QPushButton;
 class QLineEdit;
 
 namespace chrono_ip_scanner {
@@ -65,7 +69,10 @@ signals:
 
 private:
     void fillGroups(const ServiceList& list);
-    void fillTypes(const ServiceList& list);
+    void fillTypes();
+    // Opens or closes the conversation below the button; the window grows or shrinks with it.
+    void showConversation(bool open);
+    void showSteps();
     void buildLines(int focusLine = -1);
     void orderTabs();
     void takeLines();
@@ -85,6 +92,10 @@ private:
     QList<PortLine> m_filled;                       // the lines the program filled in, which a type may replace
     QWidget* m_after = nullptr;
     QLabel* m_problem;
+    QPushButton* m_fold;                // "Fingerprint >>": opens and closes the conversation (the owner, Q87-Q92)
+    QLabel* m_steps;                    // "3 steps" beside it; empty for none
+    QFrame* m_frame;                    // the conversation's frame, right below the button
+    ConversationEditor* m_conversation;
 };
 
 } // namespace chrono_ip_scanner

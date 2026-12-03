@@ -34,9 +34,11 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_fingerprint.cpp 1.1.69
+// test_fingerprint.cpp 1.2.73
 
 // --- Version history ----------------------------------------------------
+// v1.2.73: A fingerprint is a service with a conversation (D-016): the conversation's JSON, a service that keeps it,
+//          the service's name when recognized; no fingerprint lists or files
 // v1.1.69: The service type; the row of a fingerprint's port, recognized or not; Import keeps what is there
 // v1.1.68: No built-in fingerprints; the ones 1.1.60 to 1.1.67 came with leave a stored list once
 // v1.1.65: Default ports in JSON and on every predefined fingerprint
@@ -215,40 +217,36 @@ private slots:
         QVERIFY(!nameless.problem().isEmpty());
     }
 
-    void fingerprints_go_into_json_and_come_back()
+    void a_conversation_goes_into_json_and_comes_back()
     {
-        Fingerprint one = fingerprint({{Command::Send, "HELO"}, {Command::Or, {}}, {Command::Accept, "a"},
-                                       {Command::Reject, "b"}, {Command::Wait, "5"}, {Command::Get, "/x"}});
-        one.type = QStringLiteral("smtp");
-        QCOMPARE(fingerprintsFromJson(fingerprintsToJson({one})), QList<Fingerprint>({one}));
-        // Default ports, with their protocols.
-        Fingerprint ported = one;
-        ported.ports = {{.ports = "8096, 8920", .protocol = ServiceProtocol::Tcp}, {.ports = "7359", .protocol = ServiceProtocol::Udp}};
-        QCOMPARE(fingerprintsFromJson(fingerprintsToJson({ported})), QList<Fingerprint>({ported}));
-        // Wrong ports in a file are left out.
-        QJsonArray bad = fingerprintsToJson({ported});
-        QJsonObject first = bad.at(0).toObject();
-        first.insert(QStringLiteral("ports"), QJsonArray{QJsonObject{{"ports", "70000"}, {"protocol", "TCP"}}});
-        bad.replace(0, first);
-        QVERIFY(fingerprintsFromJson(bad).first().ports.isEmpty());
-        // A command this version does not know leaves the fingerprint out.
-        QJsonArray json = fingerprintsToJson({one});
-        QJsonObject object = json.at(0).toObject();
-        object.insert(QStringLiteral("steps"), QJsonArray{QJsonObject{{"command", "POST"}, {"text", "/"}}});
-        json.replace(0, object);
-        QVERIFY(fingerprintsFromJson(json).isEmpty());
-        QCOMPARE(fingerprintOfType(fingerprintType(QStringLiteral("nextcloud"))), QStringLiteral("nextcloud"));
-        QVERIFY(fingerprintOfType(QStringLiteral("https")).isEmpty());
+        const QList<FingerprintStep> steps{{Command::Send, "HELO"}, {Command::Or, {}}, {Command::Accept, "a"},
+                                           {Command::Reject, "b"}, {Command::Wait, "5"}, {Command::Get, "/x"}};
+        bool known = true;
+        QCOMPARE(stepsFromJson(stepsToJson(steps), &known), steps);
+        QVERIFY(known);
+        // A command this version does not know is left out, and said so.
+        QVERIFY(stepsFromJson(QJsonArray{QJsonObject{{"command", "POST"}, {"text", "/"}}}, &known).isEmpty());
+        QVERIFY(!known);
     }
 
-    void the_service_list_keeps_its_fingerprints()
+    void a_service_keeps_its_conversation()
     {
+        // A fingerprint is a service with a conversation (the owner, D-016).
         ServiceList list;
-        list.fingerprints.append(fingerprint({{Command::Accept, "x"}}));
+        list.services.append({.key = "exim", .name = "Exim", .group = {}, .lines = {{.ports = "25"}}, .type = "smtp",
+                              .steps = {{Command::Send, "EHLO scanner"}, {Command::Accept, "Exim"}}});
         const std::optional<ServiceList> back = serviceListFromJson(serviceListToJson(list), nullptr);
         QVERIFY(back.has_value());
-        QCOMPARE(back->fingerprints, list.fingerprints);
-        QVERIFY(back->fingerprint(QStringLiteral("test")) != nullptr);
+        QCOMPARE(back->services.first().steps, list.services.first().steps);
+        QCOMPARE(back->services.first().conversation().name, QStringLiteral("Exim"));
+        // Export and Import carry it.
+        const std::optional<ScanSetupFile> read = readScanSetupFile(exportFile(list, {}), nullptr);
+        QVERIFY(read.has_value());
+        QCOMPARE(read->services.services.first().steps, list.services.first().steps);
+        // A conversation that cannot be held makes the service not right.
+        ServiceEntry wrong = list.services.first();
+        wrong.steps = {{Command::Send, "HELO"}};
+        QVERIFY(!wrong.problem().isEmpty());
     }
 
     void nextcloud_and_owncloud_are_told_apart()
@@ -274,75 +272,6 @@ private slots:
         QVERIFY(inspectionPasses(steps(QStringLiteral("nextcloud")), nextcloud));
         QVERIFY(!inspectionPasses(steps(QStringLiteral("owncloud")), nextcloud));
     }
-
-    void a_fingerprints_file_is_read_back_and_import_keeps_one_of_the_same_name()
-    {
-        Fingerprint mine = fingerprint({{Command::Accept, "old"}});
-        mine.key = QStringLiteral("mine");
-        mine.name = QStringLiteral("Example");
-        Fingerprint theirs = fingerprint({{Command::Accept, "new"}});
-        theirs.key = QStringLiteral("theirs");
-        theirs.name = QStringLiteral("EXAMPLE");
-        Fingerprint other = fingerprint({{Command::Accept, "x"}});
-        other.key = QStringLiteral("other");
-        other.name = QStringLiteral("Other");
-        const std::optional<QList<Fingerprint>> read = readFingerprintFile(fingerprintFile({theirs, other}), nullptr);
-        QVERIFY(read.has_value());
-        ServiceList list;
-        list.fingerprints = {mine};
-        QCOMPARE(addFingerprints(list, *read), 1);
-        QCOMPARE(list.fingerprints.size(), 2);
-        // The same name: mine stays as it is; Import only adds (the owner, 2 December 2026).
-        QCOMPARE(list.fingerprint(QStringLiteral("mine"))->steps, mine.steps);
-        QVERIFY(list.fingerprint(QStringLiteral("other")) != nullptr);
-        // A services file is read too; anything else changes nothing and says why.
-        ServiceList withOne;
-        withOne.fingerprints = {other};
-        withOne.services.append({.key = "s", .name = "S", .group = {}, .lines = {{.ports = "80"}},
-                                 .type = fingerprintType(QStringLiteral("other"))});
-        QVERIFY(readFingerprintFile(exportFile(withOne, {}), nullptr).has_value());
-        QString why;
-        QVERIFY(!readFingerprintFile("not json", &why).has_value());
-        QVERIFY(!why.isEmpty());
-    }
-
-    void a_file_carries_the_fingerprints_its_services_use_and_import_adds_the_missing_ones()
-    {
-        ServiceList list;
-        Fingerprint used = fingerprint({{Command::Accept, "x"}});
-        used.key = QStringLiteral("used");
-        used.name = QStringLiteral("Used");
-        Fingerprint unused = used;
-        unused.key = QStringLiteral("unused");
-        unused.name = QStringLiteral("Unused");
-        list.fingerprints = {used, unused};
-        list.services.append({.key = "s", .name = "Service", .group = {}, .lines = {{.ports = "80"}},
-                              .type = fingerprintType(QStringLiteral("used"))});
-        const std::optional<ScanSetupFile> read = readScanSetupFile(exportFile(list, {}), nullptr);
-        QVERIFY(read.has_value());
-        QCOMPARE(read->services.fingerprints, QList<Fingerprint>({used}));
-        // Mine has a fingerprint of the same name under another key: the file's service takes mine.
-        ServiceList mine;
-        Fingerprint same = used;
-        same.key = QStringLiteral("mine");
-        same.name = QStringLiteral("USED");
-        mine.fingerprints = {same};
-        ServiceList theirs = read->services;
-        takeFingerprints(mine, theirs);
-        QCOMPARE(mine.fingerprints.size(), 1);
-        QCOMPARE(theirs.services.first().type, fingerprintType(QStringLiteral("mine")));
-        // Mine without it: it joins, and the service keeps naming it.
-        ServiceList empty;
-        theirs = read->services;
-        takeFingerprints(empty, theirs);
-        QCOMPARE(empty.fingerprints, QList<Fingerprint>({used}));
-        QCOMPARE(theirs.services.first().type, fingerprintType(QStringLiteral("used")));
-        // A file of format 2, from before fingerprints, is no longer read (the owner: no older versions).
-        QByteArray former = exportFile(list, {});
-        former.replace("\"format\": 3", "\"format\": 2");
-        QVERIFY(!readScanSetupFile(former, nullptr).has_value());
-    }
-
     void a_conversation_with_greeting_send_and_reply_matches_its_server()
     {
         const ScriptServer server("220 mail.test ESMTP Testmail\r\n", mailRules);
@@ -443,13 +372,13 @@ private slots:
         other.key = QStringLiteral("other");
         other.name = QStringLiteral("Other");
         other.steps = {{Command::Get, "/status.php"}, {Command::Accept, "not in the answer"}};
-        const QList<Fingerprint> fingerprints{cloud, other};
         const QString ports = QString::number(server.port());
+        // A fingerprint is a service with a conversation (D-016): the service's name shows when it is recognized.
         const ServiceEntry recognized{.key = "cloud", .name = "My cloud", .group = {}, .lines = {{.ports = ports}},
-                                      .type = fingerprintType(QStringLiteral("test"))};
+                                      .type = "https", .steps = cloud.steps};
         const ServiceEntry unrecognized{.key = "other", .name = "Other", .group = {}, .lines = {{.ports = ports}},
-                                        .type = fingerprintType(QStringLiteral("other"))};
-        const QList<ServiceRequest> requests = requestsOf(recognized, fingerprints) + requestsOf(unrecognized, fingerprints);
+                                        .type = "https", .steps = other.steps};
+        const QList<ServiceRequest> requests = requestsOf(recognized) + requestsOf(unrecognized);
         QCOMPARE(requests.size(), 2);
         QList<QList<DeviceService>> early;
         const QList<DeviceService> found =
@@ -461,15 +390,13 @@ private slots:
         QCOMPARE(serviceHeading(early.first().first()), QStringLiteral("HTTPS (%1)").arg(ports));
         // Recognized: the fingerprint is added to that row, the web type as the port answered (plain here).
         QCOMPARE(found.size(), 2);
-        QCOMPARE(serviceHeading(found.at(0)), QStringLiteral("HTTP (%1) Test").arg(ports));
+        QCOMPARE(serviceHeading(found.at(0)), QStringLiteral("HTTP (%1) My cloud").arg(ports));
         QCOMPARE(found.at(0).kind, DeviceService::Kind::Http);
         // Not recognized: the plain row stays (the owner, 2 December 2026).
         QCOMPARE(serviceHeading(found.at(1)), QStringLiteral("HTTPS (%1)").arg(ports));
         QVERIFY(found.at(1).recognized.isEmpty());
         // A port with a type of its own takes that type: 465 is SMTPS whatever the fingerprint speaks.
         QCOMPARE(typeForPort(465).name, QStringLiteral("SMTPS"));
-        // A fingerprint the list does not have asks nothing.
-        QVERIFY(requestsOf(recognized, {}).isEmpty());
     }
 
 };

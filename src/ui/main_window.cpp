@@ -45,9 +45,10 @@
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.1.69
+// main_window.cpp 1.2.73
 
 // --- Version history ----------------------------------------------------
+// v1.2.73: No Fingerprints section to load after Delete stored data (D-016)
 // v1.1.69: Delete stored data brings back the program's files at once
 // v1.0.47: Delete stored data shows the predefined services in Profiles, Services
 // v1.0.41: The label Profile: in front of the Profile dropdown, as the owner drew it
@@ -375,7 +376,7 @@ SettingsWindow* MainWindow::showSettings()
         if (auto* misc = qobject_cast<MiscSection*>(m_settingsWindow->section(settings_sections::misc))) {
             connect(misc, &MiscSection::storedDataDeleted, this, [this] {
                 m_favoritesModel->clear();
-                // The services, profiles and fingerprints are back from the program's files: the sections show that at
+                // The services and profiles are back from the program's file: the section shows that at
                 // once (the first-run import, B10.4).
                 if (SettingsSection* services = m_settingsWindow->section(settings_sections::profiles)) {
                     services->load();

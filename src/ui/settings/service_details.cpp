@@ -24,9 +24,10 @@
 #include <QPalette>
 
 // --- Version ------------------------------------------------------------
-// service_details.cpp 1.1.69
+// service_details.cpp 1.2.73
 
 // --- Version history ----------------------------------------------------
+// v1.2.73: The conversation of a service with one (D-016)
 // v1.1.69: All services a profile like the others
 // v1.1.61: A fingerprint's name as Service type
 // v1.1.60: The line of a fingerprint
@@ -75,7 +76,7 @@ QString askLine(ServiceAsk ask)
     case ServiceAsk::Empty:
         return tr("Sends an empty datagram; shown only when it answers.");
     case ServiceAsk::Fingerprint:
-        return tr("Holds the fingerprint's conversation; shown only when every step succeeds.");
+        return tr("When every step succeeds, the service's name shows after its port.");
     }
     return {};
 }
@@ -93,10 +94,17 @@ QString ofService(const ServiceEntry& service, const ServiceList& list, const QL
     for (const PortLine& line : service.lines) {
         text += QStringLiteral("%1 %2<br>").arg(line.ports.trimmed().toHtmlEscaped(), protocolText(line.protocol));
     }
-    const ServiceAsk ask = fingerprintOfType(service.type).isEmpty() ? serviceType(service.type).ask
-                                                                      : ServiceAsk::Fingerprint;
     text += heading(tr("Service type"));
-    text += typeName(service.type, list).toHtmlEscaped() + QStringLiteral("<br>") + grey(askLine(ask), palette);
+    text += typeName(service.type).toHtmlEscaped() + QStringLiteral("<br>")
+            + grey(askLine(serviceType(service.type).ask), palette);
+    // A service with a conversation is a fingerprint (D-016): its conversation, step by step.
+    if (!service.steps.isEmpty()) {
+        text += heading(tr("Fingerprint"));
+        for (const FingerprintStep& step : service.steps) {
+            text += QStringLiteral("%1 %2<br>").arg(commandWord(step.command), step.text.toHtmlEscaped());
+        }
+        text += grey(askLine(ServiceAsk::Fingerprint), palette);
+    }
     text += heading(tr("In profiles"));
     QStringList ticking;
     for (const ScanProfile& profile : sortedProfiles(profiles)) {

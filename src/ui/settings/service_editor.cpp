@@ -22,6 +22,8 @@
 
 #include <QComboBox>
 #include <QFormLayout>
+#include <QFrame>
+#include <QPushButton>
 #include <QGridLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -30,9 +32,11 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_editor.cpp 1.1.65
+// service_editor.cpp 1.2.73
 
 // --- Version history ----------------------------------------------------
+// v1.2.73: A fingerprint is a service with a conversation (D-016): "Fingerprint >>" below the ports opens it in a
+//          frame; Service type lists the types only
 // v1.1.65: Group, Name, Service type, Ports; a type fills its default ports; the tab order; the port lines shared
 // v1.1.61: Service type lists the fingerprints after the types
 // v1.0.48: No red line for an empty Ports field: the window's OK waits
@@ -56,6 +60,10 @@ ServiceEditor::ServiceEditor(QWidget* parent)
     , m_type(new QComboBox)
     , m_ports(new PortLinesEditor)
     , m_problem(new QLabel)
+    , m_fold(new QPushButton)
+    , m_steps(new QLabel)
+    , m_frame(new QFrame)
+    , m_conversation(new ConversationEditor)
 {
     m_name->setObjectName(QStringLiteral("name"));
     m_group->setObjectName(QStringLiteral("group"));
@@ -68,14 +76,50 @@ ServiceEditor::ServiceEditor(QWidget* parent)
     red.setColor(QPalette::WindowText, QColor(0xd3, 0x2f, 0x2f));
     m_problem->setPalette(red);
 
-    auto* form = new QFormLayout(this);
+    auto* layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    auto* form = new QFormLayout;
     form->setContentsMargins(0, 0, 0, 0);
+    layout->addLayout(form);
     // Top to bottom as Tab goes (the owner, 2 December 2026): the type before the ports it fills.
     form->addRow(tr("Group:"), m_group);
     form->addRow(tr("Name:"), m_name);
     form->addRow(tr("Service type:"), m_type);
     form->addRow(tr("Ports:"), m_ports);
     form->addRow(QString(), m_problem);
+    // The conversation (the owner, 3 December 2026, Q87-Q92): out of the way behind a button of its own line, "3
+    // steps" beside it when there is one; opened, in a frame right below the button, which stays where it is.
+    m_fold->setObjectName(QStringLiteral("fingerprint"));
+    m_steps->setObjectName(QStringLiteral("steps"));
+    m_steps->setForegroundRole(QPalette::PlaceholderText);
+    m_frame->setObjectName(QStringLiteral("conversation"));
+    m_frame->setFrameShape(QFrame::StyledPanel);
+    auto* explanation = new QLabel(
+        tr("The conversation with the port, from top to bottom; every step must succeed. ACCEPT and REJECT check the "
+           "last reply, all of them unless an OR line comes first; SEND and GET start a new reply. When it succeeds, the "
+           "service's name shows after its port."));
+    explanation->setWordWrap(true);
+    auto* inside = new QVBoxLayout(m_frame);
+    inside->addWidget(explanation);
+    inside->addWidget(m_conversation);
+    auto* foldLine = new QHBoxLayout;
+    foldLine->setContentsMargins(0, 0, 0, 0);
+    foldLine->addWidget(m_fold);
+    foldLine->addWidget(m_steps);
+    foldLine->addStretch(1);
+    layout->addSpacing(fontMetrics().height() / 2);
+    layout->addLayout(foldLine);
+    layout->addWidget(m_frame);
+    connect(m_fold, &QPushButton::clicked, this, [this] { showConversation(m_frame->isHidden()); });
+    connect(m_conversation, &ConversationEditor::changed, this, [this](bool rebuilt) {
+        m_service.steps = m_conversation->steps();
+        showSteps();
+        if (rebuilt) {
+            orderTabs();
+        }
+        changed();
+    });
+    showConversation(false);
 
     connect(m_name, &QLineEdit::textEdited, this, [this](const QString& text) {
         m_service.name = text;
@@ -126,6 +170,10 @@ void ServiceEditor::orderTabs()
     // ports, protocol and button, then what follows the editor.
     QList<QWidget*> order{m_group, m_name, m_type};
     order += m_ports->fields();
+    order.append(m_fold);
+    if (!m_frame->isHidden()) {
+        order += m_conversation->fields();
+    }
     if (m_after != nullptr) {
         order.append(m_after);
     }
@@ -143,7 +191,7 @@ void ServiceEditor::fillGroups(const ServiceList& list)
     }
 }
 
-void ServiceEditor::fillTypes(const ServiceList& list)
+void ServiceEditor::fillTypes()
 {
     m_type->clear();
     m_defaultPorts.clear();
@@ -153,23 +201,26 @@ void ServiceEditor::fillTypes(const ServiceList& list)
             m_defaultPorts.insert(type.key, {{.ports = QString::number(type.port), .protocol = type.protocol}});
         }
     }
-    // The fingerprints (B10.6) after the types, by name; a service of one the list lost keeps it, named so.
-    QList<Fingerprint> fingerprints = list.fingerprints;
-    std::ranges::sort(fingerprints, [](const Fingerprint& one, const Fingerprint& other) {
-        return QString::compare(one.name, other.name, Qt::CaseInsensitive) < 0;
-    });
-    if (!fingerprints.isEmpty()) {
-        m_type->insertSeparator(m_type->count());
+}
+
+void ServiceEditor::showConversation(bool open)
+{
+    const bool was = m_frame->isVisible();
+    m_frame->setVisible(open);
+    m_fold->setText(open ? tr("Fingerprint <<") : tr("Fingerprint >>"));
+    orderTabs();
+    // The window grows by the conversation's height, and shrinks back by it: the rest keeps its room.
+    QWidget* top = window();
+    if (top != this && top->isVisible() && open != was) {
+        const int height = m_frame->sizeHint().height() + layout()->spacing();
+        top->resize(top->width(), top->height() + (open ? height : -height));
     }
-    for (const Fingerprint& fingerprint : fingerprints) {
-        m_type->addItem(fingerprint.name, fingerprintType(fingerprint.key));
-        if (!noPorts(fingerprint.ports)) {
-            m_defaultPorts.insert(fingerprintType(fingerprint.key), fingerprint.ports);
-        }
-    }
-    if (!fingerprintOfType(m_service.type).isEmpty() && m_type->findData(m_service.type) < 0) {
-        m_type->addItem(typeName(m_service.type, list), m_service.type);
-    }
+}
+
+void ServiceEditor::showSteps()
+{
+    const qsizetype count = m_service.steps.size();
+    m_steps->setText(count == 0 ? QString() : count == 1 ? tr("1 step") : tr("%1 steps").arg(count));
 }
 
 void ServiceEditor::showService(const ServiceEntry& service, const ServiceList& list)
@@ -182,12 +233,14 @@ void ServiceEditor::showService(const ServiceEntry& service, const ServiceList& 
     m_typeChosen = m_service.type != QLatin1String("generic");
     m_protocolChosen = !m_service.lines.first().ports.isEmpty();
     fillGroups(list);
-    fillTypes(list);
+    fillTypes();
     m_group->setCurrentIndex(std::max(m_group->findData(m_service.group), 0));
     m_name->setText(m_service.name);
-    const bool fingerprinted = !fingerprintOfType(m_service.type).isEmpty();
-    m_type->setCurrentIndex(
-        std::max(m_type->findData(fingerprinted ? m_service.type : serviceType(m_service.type).key), 0));
+    m_type->setCurrentIndex(std::max(m_type->findData(serviceType(m_service.type).key), 0));
+    // Closed at first, also with a conversation: "3 steps" beside the button says it is there.
+    m_conversation->setSteps(m_service.steps);
+    showSteps();
+    showConversation(false);
     setEnabled(true);
     buildLines();
     showProblem();
@@ -198,7 +251,10 @@ void ServiceEditor::showNothing(const ServiceList& list)
     m_service = {};
     m_filled.clear();
     fillGroups(list);
-    fillTypes(list);
+    fillTypes();
+    m_conversation->setSteps({});
+    showSteps();
+    showConversation(false);
     m_name->clear();
     m_type->setCurrentIndex(0);
     m_service.lines = {{.ports = {}, .protocol = ServiceProtocol::Tcp}};
@@ -238,6 +294,10 @@ void ServiceEditor::showProblem()
         if (const PortList list = readPortList(line.ports); !list.isValid()) {
             problem = list.error;
         }
+    }
+    // A conversation that cannot be held says why, as a wrong port does.
+    if (problem.isEmpty() && !m_service.steps.isEmpty()) {
+        problem = m_service.conversation().problem();
     }
     m_problem->setText(problem);
     m_problem->setVisible(!problem.isEmpty());

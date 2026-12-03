@@ -28,9 +28,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// scan_profiles.cpp 1.1.72
+// scan_profiles.cpp 1.2.73
 
 // --- Version history ----------------------------------------------------
+// v1.2.73: The conversations are the services' own: no fingerprints to read, take or carry (D-016)
 // v1.1.72: A deleted Windows resource is ticked by no profile; Save profile writes the Windows resources it ticks
 // v1.1.71: Import adds the file's ticks a profile of the same name does not have
 // v1.1.70: The first run also copies the program's files to the person's Documents folder
@@ -124,18 +125,14 @@ ScanSetup defaultSetup(bool* read)
 {
     ScanSetup setup;
     const std::optional<ScanSetupFile> file = defaultServices();
-    const std::optional<QList<Fingerprint>> fingerprints = defaultFingerprints();
     if (read != nullptr) {
-        *read = file.has_value() && fingerprints.has_value();
+        *read = file.has_value();
     }
     if (file) {
         setup.services = file->services;
         setup.profiles = profilesFromJson(file->profiles);
     } else {
         setup.profiles = profilesFromJson({});
-    }
-    if (fingerprints) {
-        addFingerprints(setup.services, *fingerprints);
     }
     setup.forgetGoneServices();
     return setup;
@@ -144,7 +141,7 @@ ScanSetup defaultSetup(bool* read)
 ScanSetup readScanSetup(QSettings& settings)
 {
     if (!holdsServiceList(settings)) {
-        // The first run, also after Delete stored data: the program's own files, once (B10.4). When one of them
+        // The first run, also after Delete stored data: the program's own file, once (B10.4). When it
         // cannot be read (a broken installation) nothing is kept, so the next start tries again.
         bool read = false;
         const ScanSetup setup = defaultSetup(&read);
@@ -192,7 +189,7 @@ QList<ServiceRequest> requestsFor(const ScanProfile& profile, const ServiceList&
     QList<ServiceRequest> requests;
     for (const ServiceEntry& service : services.services) {
         if (profile.services.contains(service.key)) {
-            requests.append(requestsOf(service, services.fingerprints));
+            requests.append(requestsOf(service));
         }
     }
     return requests;
@@ -309,7 +306,6 @@ QByteArray profileFile(const ScanProfile& profile, const ServiceList& services)
             ticked.groups.append(*group);
         }
     }
-    ticked.fingerprints = services.fingerprints;
     return exportFile(ticked, profilesToJson({profile}));
 }
 
@@ -343,7 +339,6 @@ ScanSetup loadProfiles(ScanSetup mine, const ProfileFile& file, QString* firstKe
 {
     QHash<QString, QString> renamed;
     ServiceList theirs = file.services;
-    takeFingerprints(mine.services, theirs);
     mine.services = addServiceList(mine.services, theirs, &renamed);
     QList<ScanProfile> added;
     for (ScanProfile profile : file.profiles) {

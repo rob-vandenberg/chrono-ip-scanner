@@ -83,8 +83,7 @@ All chrono programs share a similar Settings window:
    window keeps its size and place and opens centred the first time, a dialog box is fixed and centred, the spacing
    standard) holds in every window and dialog box except the main window, Qt's message boxes included; the name
    window (New group, Rename group, New profile, Rename profile) is a dialog box of our own. Sizes at 100%, the title
-   bar included, scaled: Settings first 960 by 640, at least 720 by 640; the fingerprint window first 520 by 560, at
-   least 520 by 560 (the owner, 2 December 2026). The About box's licence text flows in paragraphs and wraps with the
+   bar included, scaled: Settings first 960 by 640, at least 720 by 640; (the owner, 2 December 2026). The About box's licence text flows in paragraphs and wraps with the
    window.
 4. **Restore Defaults** first asks "Restore the defaults of <section>? Everything will be overwritten.", with Restore
    Defaults and Cancel (Cancel is what Enter chooses); Cancel changes nothing. No message follows it (the owner,
@@ -341,13 +340,14 @@ The miscellaneous toolbar, from left to right:
 7. A device row with more to show has an arrow; opened, it shows one row per service found (the services chosen in
    profile, B10.3 and B10.4) and one row per shared folder and printer. A
    service row reads the service's name and port, then what the server tells about itself where it tells something:
-   "SMTP (25), ESMTP Postfix", "HTTP (80), Apache/2", "Home Assistant (8123)". The row of a service of a
-   fingerprint (B10.6) reads the service type, the port, then the fingerprint when its conversation recognized it,
+   "SMTP (25), ESMTP Postfix", "HTTP (80), Apache/2", "Home Assistant (8123)". The row of a service with a
+   conversation (a fingerprint, B10.6) reads the service type, the port, then the service's name when its conversation
+   recognized it,
    then what the server tells about itself (the owner, 2 December 2026): "SMTP (25) Exim", "SMTPS (465) Exim",
    "HTTPS (443) Nextcloud, Apache". The type is the port's own type (465 is SMTPS); a port without one takes the
-   fingerprint's service type ("HTTPS (2222) DirectAdmin"); a conversation that asked for a web page (GET) reads
+   service's type ("HTTPS (2222) DirectAdmin"); a conversation that asked for a web page (GET) reads
    HTTPS or HTTP the way the port was talked to, with the web icon and Tools. The row appears as soon as the port is
-   found open; the fingerprint is added to that same row when the conversation succeeds; when it does not, the row
+   found open; the service's name is added to that same row when the conversation succeeds; when it does not, the row
    stays as it is: "SMTP (25)". Each ticked service has its own row: a person who ticks both SMTP and Exim gets two.
    For a service of a range of ports,
    each port that answered has its own row. A port asked on TCP and UDP that answers on both is one row. The Details
@@ -528,8 +528,13 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       starts here), the Service type, one or more lines of ports (`22, 25, 8876-8889`: 1 to 65535, a range from low
       to high, no empty part), each with its protocol (TCP, UDP or TCP+UDP), [+] for another line and [×] to
       remove one (small square buttons with a frame), and "In profiles:", every profile with a tick (All services
-      too; a new service starts in no profile). Tab and Shift+Tab follow that order. Choosing a
-      Service type fills its default ports (a built-in type its usual port, a fingerprint its default ports) while
+      too; a new service starts in no profile). Between the ports and "In profiles:" the button "Fingerprint >>" on a
+      line of its own, with "1 step" or "3 steps" in grey right of it when the service has a conversation and nothing
+      when it has none; it opens the conversation (B10.6) in a frame right below the button, which then reads
+      "Fingerprint <<" and stays where it is; the window grows by the conversation's height and shrinks back when it
+      closes. It is closed each time the window opens (the owner, 3 December 2026). Tab and Shift+Tab follow that
+      order. Choosing a
+      Service type fills its usual port while
       the lines are empty or hold only what the program filled in; ports the person typed are never replaced. OK stays greyed until the service is right; a wrong port shows a short hint. Cancel leaves the
       service as it was.
    2. Delete asks first, and says in how many profiles the service is ticked.
@@ -539,15 +544,13 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
    4. The Service type is the language the service speaks, which decides how it is asked, on whatever port it
       stands: Generic (only whether something answers; on UDP an empty datagram, shown only when it answers), HTTP,
       HTTPS (the server's name), SMTP, Submission, POP3, IMAP, SSH, FTP (the server's greeting), SMTPS, POP3S, IMAPS,
-      Telnet, RDP, VNC, FTPS, and DNS, NTP, SNMP, mDNS, UPnP (a real question on UDP), and every fingerprint of
-      B10.6 (the service is found only when its conversation succeeds on a TCP port). Typing a usual port proposes
+      Telnet, RDP, VNC, FTPS, and DNS, NTP, SNMP, mDNS, UPnP (a real question on UDP); no fingerprints: a
+      fingerprint is a service with a conversation (B10.6). Typing a usual port proposes
       its type (25 gives SMTP) and its protocol, until the person picks a type. HTTP, HTTPS, FTP, SSH, Telnet and RDP
       open as Tools does, at the port that answered.
    5. Export services... writes the services, the groups and the profiles to a JSON file, proposed as
       `chrono-ip-scanner-services.json`: `{"program": "Chrono IP Scanner", "format": 3, "groups", "services",
-      "fingerprints", "profiles"}`, with the fingerprints (B10.6) the services use; Save profile... writes them too.
-      Import services... and Load profile... add the file's fingerprints that the list does not have (the same key,
-      or the same name in any letter case, counts as had), and never remove or change the person's own. Import
+      "resources", "profiles"}`, each service with its conversation; Save profile... writes them too. Import
       services... adds only what the list does not have yet and overwrites nothing (the owner, 2 December 2026): a
       group of the same key or name and a service of the same key (else of the same name in the same group) stay as
       they are; a profile of the same key or name keeps its ticks and gets the file's ticks it does not have, so
@@ -557,22 +560,22 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       that are the same; the person's others stay. Everything here counts after OK; Cancel takes it back.
    7. Only alive devices are asked, as many ports at the same time as the Scanning speed (B10.2) leaves room for.
    8. The program's own files (the owner, 2 December 2026; D-015): `data/services.json` (the groups, the services
-      and the profiles, in the format of Export services...) and `data/fingerprints.json` (B10.6), beside the
-      program, in the package at `/opt/chrono-ip-scanner/data/`. Nothing of them is in the code. They are imported
+      with their conversations, the Windows resources and the profiles, in the format of Export services...), beside
+      the program, in the package at `/opt/chrono-ip-scanner/data/`. Nothing of them is in the code. They are imported
       once, at the first start, when the settings file holds no services; again only by the person's action
       (Restore Defaults, Import..., or Delete stored data, after which the next read is a first start). A person who
-      deleted a service or fingerprint gets it back by importing the same file. A new version of these files needs
+      deleted a service gets it back by importing the same file. A new version of these files needs
       no new code and keeps the version number; an earlier settings file is not changed by it. Without the files
       the program starts with what it could read (without the services file: an empty Default) and keeps nothing,
       so the next start reads them again. No settings or files of older versions are read. The first start also
-      copies both files to the folder `chrono-ip-scanner` in the person's Documents folder (whatever the desktop
-      calls it), where a person looks; a file already there is kept. Import services... and Import fingerprints...
-      open in that folder (the owner, 2 December 2026).
+      copies the file to the folder `chrono-ip-scanner` in the person's Documents folder (whatever the desktop
+      calls it), where a person looks; a file already there is kept. Import services... opens in that
+      folder (the owner, 2 December 2026).
 5. **Misc:** SSH, Telnet, FTP client and HTTP client, each a field with a "..." button to choose the program;
    Alternate background color in tables; NetBIOS names charset (a dropdown, US English at the first start); Delete
    stored data, which, after a confirmation, removes the stored favorites, names, comments and ranges, and the
-   services, profiles and fingerprints, which come back from the program's files (B10.4, item 8).
-6. **Fingerprints** (the owner, 2 December 2026; D-014): a fingerprint tells one program apart from every other by
+   services and profiles, which come back from the program's file (B10.4, item 8).
+6. **Fingerprints** (the owner, 2 December 2026; D-014, D-016): a fingerprint tells one program apart from every other by
    a conversation with the port, which must succeed from its first step to its last.
    1. The steps, one per line, each a command and its text: SEND (sends the text as one line; the line ending is
       added), GET (asks for a web page, "/status.php"; the program adds the address, the port and the rest of the
@@ -587,36 +590,17 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       answers that way, else plain, whatever its number; any certificate is accepted; a redirect is not followed
       (the port it points to is asked itself). Each step waits at most as long as the scan waits for a service; the
       first step that fails ends the conversation: not this program. The port's row appears as soon as the port is
-      found open; the fingerprint is added to it when the conversation succeeds (B6.7).
-   4. A fingerprint needs a name and at least one ACCEPT or REJECT; a GET's page starts with "/".
-   5. The fingerprints are kept with the services. A fingerprint is a service with a conversation (the owner): it
-      has a service type, the language its conversation speaks (SMTP for Exim, HTTPS for Nextcloud).
-   6. The section, between Profiles, Services and Misc: a line on what a fingerprint is, the (i) button, the three dots (their menu
-      inside the window) with "Import fingerprints..." (such a file or a services file; only the fingerprints the
-      list does not have, by key or by name in any letter case, are added, nothing is overwritten; a file that
-      cannot be read changes nothing and says why) and "Export fingerprints..." (all of them, proposed as
-      `chrono-ip-scanner-fingerprints.json`: `{"program": "Chrono IP Scanner", "format": 3, "fingerprints"}`), a grid of the fingerprints (Name, Ports, Protocol, Steps; sorted by a
-      click on a heading; the columns keep their shares) with an info pane right of it as in Profiles, Services (open
-      the first time, then as left; it shows the chosen fingerprint as text: name, service type, default ports,
-      conversation, the services that use it), and New..., Edit... and Delete below it. A double-click edits.
-   7. The fingerprint's window: Name, Service type (the language of the conversation), Default ports (lines of ports with their protocol, [+] and [×], as a
-      service's; they fill a service's ports when it takes this fingerprint; exported and imported with it), a short
-      line on how a conversation is read, and the conversation, one step
-      per line: the command, its text (WAIT a number of seconds, AND and OR none), and buttons to move the step up
-      or down, add a step below it and remove it. The checks of an AND or OR group stand indented. OK keeps it only
-      when it can be held and its name is not taken (upper and lower case alike), and otherwise says why.
-   8. Delete of a fingerprint that a service's Service type names is refused, with a message naming those
-      services; otherwise it asks first. Everything here counts after OK; Cancel takes it back (the same list as
-      Profiles, Services). Restore Defaults reads the program's fingerprints file again: its fingerprints overwrite
-      the ones of the same key or name; the person's others stay. Delete stored data removes every fingerprint; they
-      come back from the program's file.
-   9. The service window's Service type lists the fingerprints after the types, by name; a service of a fingerprint
-      that is gone shows "Missing fingerprint" and is not asked.
-   10. No fingerprint is in the code (the owner, 2 December 2026): they come from the program's file
-       `data/fingerprints.json` (B10.4, item 8), from a file the person imports, or are made with New.... The file
-       holds 20: Cockpit, cPanel, DirectAdmin, Emby, Exim (25, 465, 587), Grafana, Home Assistant, Immich, Jellyfin,
-       Nextcloud, Node-RED, ownCloud, Plex, Plesk, Portainer, Proxmox VE, Synology DSM, UniFi Network, Webmin and
-       WHM; the services file holds a service of each, in Control Panels, Home Servers and (Exim) Email.
+      found open; the service's name is added to it when the conversation succeeds (B6.7).
+   4. A conversation needs at least one ACCEPT or REJECT; a GET's page starts with "/".
+   5. A fingerprint is a service with a conversation (the owner, 3 December 2026; D-016): no separate list, section,
+      window or file. The service's own Service type is the language its conversation speaks (SMTP for Exim, HTTPS
+      for Nextcloud), its own ports are where it is asked, and its name shows after the port when it is recognized.
+      Its conversation is edited in the service window (B10.4.1), shown in the info pane, and kept, exported,
+      imported, restored and deleted with the service. A conversation of only one empty SEND step is none.
+   6. The program's file `data/services.json` (B10.4, item 8) holds 20 services with a conversation: Cockpit,
+      cPanel, DirectAdmin, Emby, Exim (SMTP on 25, 465, 587), Grafana, Home Assistant, Immich, Jellyfin, Nextcloud,
+      Node-RED, ownCloud, Plex, Plesk, Portainer, Proxmox VE, Synology DSM, UniFi Network, Webmin and WHM, in Control
+      Panels, Home Servers and (Exim) Email. None is in the code.
 
 ## B11. Left out
 

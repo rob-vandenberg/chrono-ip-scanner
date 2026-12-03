@@ -39,9 +39,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// service_probe.cpp 1.1.69
+// service_probe.cpp 1.2.73
 
 // --- Version history ----------------------------------------------------
+// v1.2.73: A service with a conversation is asked as a fingerprint, by its own name (D-016)
 // v1.1.69: A fingerprint's row shows its port's type as soon as the port is open, the fingerprint added when recognized
 // v1.1.60: Fingerprints: a port recognized by its conversation stands in for its HTTP or HTTPS row
 // v1.0.36: chosenServices is gone: the profiles choose (scan_profiles.h)
@@ -354,7 +355,7 @@ void askUdp(quint32 address, const QList<ServiceRequest>& requests, const std::v
 
 } // namespace
 
-QList<ServiceRequest> requestsOf(const ServiceEntry& service, const QList<Fingerprint>& fingerprints)
+QList<ServiceRequest> requestsOf(const ServiceEntry& service)
 {
     QList<ServiceRequest> requests;
     if (!service.problem().isEmpty()) {
@@ -362,15 +363,10 @@ QList<ServiceRequest> requestsOf(const ServiceEntry& service, const QList<Finger
     }
     const ServiceType& type = serviceType(service.type);
     ServiceRequest each{.name = service.name.trimmed(), .kind = type.kind, .ask = type.ask};
-    if (const QString key = fingerprintOfType(service.type); !key.isEmpty()) {
-        const auto found = std::find_if(fingerprints.cbegin(), fingerprints.cend(),
-                                        [&key](const Fingerprint& fingerprint) { return fingerprint.key == key; });
-        if (found == fingerprints.cend()) {
-            return requests;
-        }
-        each.kind = serviceType(found->type).kind;
+    // A service with a conversation is a fingerprint (D-016): the conversation recognizes it, by its own name.
+    if (!service.steps.isEmpty()) {
         each.ask = ServiceAsk::Fingerprint;
-        each.fingerprint = *found;
+        each.fingerprint = service.conversation();
     }
     for (const PortLine& line : service.lines) {
         for (const quint16 port : readPortList(line.ports).ports()) {
