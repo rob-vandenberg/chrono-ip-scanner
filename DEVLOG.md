@@ -596,3 +596,8 @@ of the frame, more room below them. Test: test_service_settings. Checked by eye.
 
 Changelist AN, no reviewers (the owner). The frame has no stretch; a stretch below it takes a taller window's room,
 above OK and Cancel (the owner's screenshot). Test: test_service_settings (the frame keeps its height).
+
+## 3 December 2026: Service window 640 wide (1.2.79)
+
+Changelist AO, no reviewers (sizes only). 640 wide at 100%; the fields' column stretches, the profiles keep 222 px
+(scaled); 16 above the Fingerprint button and 8 below it (spacer items), 12 beside it. Test: test_service_settings.

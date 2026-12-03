@@ -35,9 +35,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_editor.cpp 1.2.78
+// service_editor.cpp 1.2.79
 
 // --- Version history ----------------------------------------------------
+// v1.2.79: 640 wide: the fields take the extra width, the profiles keep theirs; the Fingerprint button 4 lower
 // v1.2.78: The frame keeps its content's height; more room goes below it
 // v1.2.77: Opens with the conversation; the window's height measured for its width; the steps stay at the top
 // v1.2.76: The owner's layout: the window's part beside the fields; the Fingerprint line and the conversation below over the full width, the conversation the one part that grows; closed, the window's height is its content's
@@ -91,7 +92,7 @@ ServiceEditor::ServiceEditor(QWidget* parent)
     m_top = new QHBoxLayout;
     auto* form = new QFormLayout;
     form->setContentsMargins(0, 0, 0, 0);
-    m_top->addLayout(form, 3);
+    m_top->addLayout(form, 1);
     layout->addLayout(m_top);
     // Top to bottom as Tab goes (the owner, 2 December 2026): the type before the ports it fills.
     form->addRow(tr("Group:"), m_group);
@@ -120,14 +121,23 @@ ServiceEditor::ServiceEditor(QWidget* parent)
     foldLine->addWidget(m_fold);
     foldLine->addWidget(m_steps);
     foldLine->addStretch(1);
+    // The button 4 lower than the parts' 12 apart, the frame where it was: 16 above the button, 8 below it (the owner).
+    auto* aboveFold = new QSpacerItem(0, 0, QSizePolicy::Minimum, QSizePolicy::Fixed);
+    auto* belowFold = new QSpacerItem(0, 0, QSizePolicy::Minimum, QSizePolicy::Fixed);
+    layout->addItem(aboveFold);
     layout->addLayout(foldLine);
+    layout->addItem(belowFold);
     layout->addWidget(m_frame);
     // The frame keeps its content's height; more room goes below it, above OK and Cancel (the owner, 3 December 2026).
     layout->addStretch(1);
-    // The spacing standard (APPLICATION-REQUIREMENTS.md, section 2.5): 12 between the parts and inside the frame, 18
-    // between the columns, 6 between rows that belong together; all scaled.
-    whenScaled(this, [this, layout, form, inside] {
-        layout->setSpacing(scaledSize(12));
+    // The spacing standard (APPLICATION-REQUIREMENTS.md, section 2.5): 12 inside the frame, 18 between the columns, 6
+    // between rows that belong together; around the Fingerprint line 16 and 8 (the owner); all scaled.
+    whenScaled(this, [this, layout, form, inside, aboveFold, belowFold, foldLine] {
+        layout->setSpacing(0);
+        foldLine->setSpacing(scaledSize(12));
+        aboveFold->changeSize(0, scaledSize(16), QSizePolicy::Minimum, QSizePolicy::Fixed);
+        belowFold->changeSize(0, scaledSize(8), QSizePolicy::Minimum, QSizePolicy::Fixed);
+        layout->invalidate();
         m_top->setSpacing(scaledSize(18));
         form->setVerticalSpacing(scaledSize(6));
         inside->setContentsMargins(scaledSize(12), scaledSize(12), scaledSize(12), scaledSize(12));
@@ -275,7 +285,9 @@ void ServiceEditor::resizeEvent(QResizeEvent* event)
 
 void ServiceEditor::setBeside(QWidget* beside)
 {
-    m_top->addWidget(beside, 2);
+    // The profiles keep their width and only move right as the window widens; the fields take the rest (the owner).
+    m_top->addWidget(beside, 0);
+    whenScaled(beside, [beside] { beside->setFixedWidth(scaledSize(222)); });
 }
 
 void ServiceEditor::showOwnConversation()

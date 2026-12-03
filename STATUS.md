@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.2.78.
+Version 1.2.79.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -66,6 +66,7 @@ From 1.2.76 (the owner's mockup) the profiles stand beside the fields, the conve
 the one part that grows in height, and the window is about 600 wide.
 From 1.2.77 a service with a conversation opens with it showing; its step rows are as high as their buttons.
 From 1.2.78 the conversation keeps its content's height; a taller window gives the room below it.
+From 1.2.79 the window opens 640 wide; more width goes to the fields, the profiles keep theirs.
 The application requirements in Part A are the finished version of 30 November 2026; the Help menu and the About box
 follow them (D-005).
 From 1.1.67 the columns of Profiles, Services start at the shares the owner measured in his own list.

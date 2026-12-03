@@ -84,7 +84,7 @@ All chrono programs share a similar Settings window:
    standard) holds in every window and dialog box except the main window, Qt's message boxes included; the name
    window (New group, Rename group, New profile, Rename profile) is a dialog box of our own. Sizes at 100%, the title
    bar included, scaled: Settings first 960 by 640, at least 720 by 640 (the owner, 2 December 2026); the service
-   window first about 600 wide, as high as it needs (the owner, 3 December 2026). The About box's licence text flows in paragraphs and wraps with the
+   window first 640 wide, as high as it needs (the owner, 3 December 2026). The About box's licence text flows in paragraphs and wraps with the
    window.
 4. **Restore Defaults** first asks "Restore the defaults of <section>? Everything will be overwritten.", with Restore
    Defaults and Cancel (Cancel is what Enter chooses); Cancel changes nothing. No message follows it (the owner,
@@ -536,8 +536,9 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       when it has none; it opens the conversation (B10.6) in a frame right below the button, which then reads
       "Fingerprint <<<" and stays where it is; the conversation fills the whole width and keeps its content's height; when the
       window is made taller, the room goes below it, above OK and Cancel (the owner); closed, the window is as high as its content and changes only in width. The window opens
-      about 600 wide at 100%; the help text above the steps wraps at the frame's edge; a step's fields are as high as its buttons. Spacing
-      as the standard: 12 around and between the parts, 18 between the columns, 6 between rows (the owner,
+      640 wide at 100%, as high as its content; more width goes to the fields, the profiles keep their width; the help text above the steps wraps at the frame's edge; a step's fields are as high as its buttons. Spacing
+      as the standard: 12 around and between the parts (16 above the Fingerprint button and 8 below it), 18 between
+      the columns, 6 between rows (the owner,
       3 December 2026). When every line of ports is UDP the button reads "Fingerprint", greyed, with "A conversation requires
       TCP" in grey beside it; an open conversation folds away, its steps are kept, and a TCP line brings them back. The window opens with it showing when the service has a conversation, closed when it has none (the owner,
       3 December 2026). Tab and Shift+Tab follow that

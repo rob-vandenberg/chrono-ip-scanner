@@ -53,9 +53,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.2.78
+// test_service_settings.cpp 1.2.79
 
 // --- Version history ----------------------------------------------------
+// v1.2.79: A wider window widens the fields, not the profiles
 // v1.2.78: A taller window keeps the frame's height
 // v1.2.77: A service with a conversation opens with it showing
 // v1.2.76: The profiles beside the fields, the conversation below over the full width; only it grows
@@ -1009,6 +1010,13 @@ void TestServiceSettings::a_fingerprint_is_a_service_whose_conversation_opens_be
     QCOMPARE(profiles->height(), fieldsHeight);
     // The frame keeps its content's height; the room goes below it (the owner).
     QCOMPARE(frame->height(), frameHeight);
+    // A wider window: the fields take the room, the profiles keep their width (the owner).
+    const int profilesWidth = profiles->width();
+    const int nameWidth = fieldOf(&window, QStringLiteral("name"))->width();
+    window.resize(window.width() + 100, window.height());
+    QApplication::processEvents();
+    QCOMPARE(profiles->width(), profilesWidth);
+    QVERIFY(fieldOf(&window, QStringLiteral("name"))->width() > nameWidth);
     bool label = false;
     for (const QLabel* each : window.findChildren<QLabel*>()) {
         label = label || each->text() == QLatin1String("Used in these profiles:");

@@ -51,3 +51,4 @@ says; the release script runs at the end, when the owner says.
 | AL | 1.2.76 | Service window: profiles beside the fields, the conversation below over the full width, the one part that grows; about 600 wide | **done** |
 | AM | 1.2.77 | Opens with the conversation when there is one; step rows as high as their buttons, packed at the top | **done** |
 | AN | 1.2.78 | The conversation keeps its height; more room goes below it, above OK and Cancel | **done** |
+| AO | 1.2.79 | Service window 640 wide; the fields take the extra width; the Fingerprint button 4 lower | **done** |

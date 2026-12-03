@@ -28,9 +28,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_window.cpp 1.2.77
+// service_window.cpp 1.2.79
 
 // --- Version history ----------------------------------------------------
+// v1.2.79: 640 wide at 100%
 // v1.2.77: A service with a conversation opens with it showing
 // v1.2.76: The profiles beside the fields, the conversation below over the full width; about 600 wide
 // v1.2.75: Two columns: the fields and the conversation left, "Used in these profiles:" right; about 800 wide
@@ -85,8 +86,8 @@ ServiceWindow::ServiceWindow(const ServiceEntry& service, const ServiceList& lis
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     showOk();
-    // About 600 wide at 100%; as high as its content, the conversation closed (the owner, 3 December 2026).
-    resize(scaledSize(600), height());
+    // 640 wide at 100%; as high as its content, the conversation closed (the owner, 3 December 2026).
+    resize(scaledSize(640), height());
     m_editor->foldConversation();
     // Once the window stands at its kept (closed) size, a service with a conversation opens it and grows to fit.
     QMetaObject::invokeMethod(m_editor, &ServiceEditor::showOwnConversation, Qt::QueuedConnection);
