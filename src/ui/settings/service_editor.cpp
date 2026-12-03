@@ -32,9 +32,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_editor.cpp 1.2.74
+// service_editor.cpp 1.2.75
 
 // --- Version history ----------------------------------------------------
+// v1.2.75: "Fingerprint >>>" and "<<<"; the window grows only by what the conversation needs beside the profiles
 // v1.2.74: Only UDP lines: "Fingerprint" greyed, "A conversation requires TCP" beside it, the steps kept
 // v1.2.73: A fingerprint is a service with a conversation (D-016): "Fingerprint >>" below the ports opens it in a
 //          frame; Service type lists the types only
@@ -213,6 +214,11 @@ void ServiceEditor::fillTypes()
     }
 }
 
+void ServiceEditor::foldConversation()
+{
+    showConversation(false);
+}
+
 bool ServiceEditor::onTcp() const
 {
     // No lines yet counts as TCP: a new service starts on TCP.
@@ -227,16 +233,26 @@ void ServiceEditor::showConversation(bool open)
     const bool tcp = onTcp();
     open = open && tcp;
     const bool was = m_frame->isVisible();
+    QWidget* top = window();
+    const int before = top->height();
     m_frame->setVisible(open);
     m_fold->setEnabled(tcp);
-    m_fold->setText(!tcp ? tr("Fingerprint") : open ? tr("Fingerprint <<") : tr("Fingerprint >>"));
+    m_fold->setText(!tcp ? tr("Fingerprint") : open ? tr("Fingerprint <<<") : tr("Fingerprint >>>"));
     showSteps();
     orderTabs();
-    // The window grows by the conversation's height, and shrinks back by it: the rest keeps its room.
-    QWidget* top = window();
+    // The window grows only by what the conversation needs beyond the room beside the profiles, and gives that back.
     if (top != this && top->isVisible() && open != was) {
-        const int height = m_frame->sizeHint().height() + layout()->spacing();
-        top->resize(top->width(), top->height() + (open ? height : -height));
+        if (open) {
+            top->layout()->activate();
+            const int needed = top->layout()->totalHeightForWidth(top->width());
+            // Qt may already have grown the window for the frame: all of it, measured from before, is given back.
+            top->resize(top->width(), std::max(top->height(), needed > 0 ? needed : top->sizeHint().height()));
+            m_grown = std::max(0, top->height() - before);
+        } else {
+            // Qt's layout keeps the window at least as high as its content needs.
+            top->resize(top->width(), top->height() - m_grown);
+            m_grown = 0;
+        }
     }
 }
 

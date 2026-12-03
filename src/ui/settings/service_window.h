@@ -23,9 +23,10 @@
 #include <QDialog>
 
 // --- Version ------------------------------------------------------------
-// service_window.h 1.0.48
+// service_window.h 1.2.75
 
 // --- Version history ----------------------------------------------------
+// v1.2.75: done folds the conversation before the window goes
 // v1.0.48: In profiles:, every profile with a tick
 // v1.0.47: Initial release
 
@@ -49,6 +50,10 @@ public:
     ServiceEntry service() const;
     // The keys of the profiles ticked in "In profiles:"; All services is not among them.
     QStringList tickedProfiles() const;
+
+public:
+    // Folds the conversation first, so the kept size is that of a closed one.
+    void done(int result) override;
 
 private:
     void showOk();

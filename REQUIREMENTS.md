@@ -83,7 +83,8 @@ All chrono programs share a similar Settings window:
    window keeps its size and place and opens centred the first time, a dialog box is fixed and centred, the spacing
    standard) holds in every window and dialog box except the main window, Qt's message boxes included; the name
    window (New group, Rename group, New profile, Rename profile) is a dialog box of our own. Sizes at 100%, the title
-   bar included, scaled: Settings first 960 by 640, at least 720 by 640; (the owner, 2 December 2026). The About box's licence text flows in paragraphs and wraps with the
+   bar included, scaled: Settings first 960 by 640, at least 720 by 640 (the owner, 2 December 2026); the service
+   window first about 800 wide, as high as it needs (the owner, 3 December 2026). The About box's licence text flows in paragraphs and wraps with the
    window.
 4. **Restore Defaults** first asks "Restore the defaults of <section>? Everything will be overwritten.", with Restore
    Defaults and Cancel (Cancel is what Enter chooses); Cancel changes nothing. No message follows it (the owner,
@@ -528,12 +529,14 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       2026): Group ("(No group)" or a group; a new service gets the group of the chosen row), Name (the cursor
       starts here), the Service type, one or more lines of ports (`22, 25, 8876-8889`: 1 to 65535, a range from low
       to high, no empty part), each with its protocol (TCP, UDP or TCP+UDP), [+] for another line and [×] to
-      remove one (small square buttons with a frame), and "In profiles:", every profile with a tick (All services
-      too; a new service starts in no profile). Between the ports and "In profiles:" the button "Fingerprint >>" on a
+      remove one (small square buttons with a frame), and, in a column of its own right of these fields from the top
+      down to OK and Cancel, "Used in these profiles:", every profile with a tick (All services
+      too; a new service starts in no profile). Below the ports the button "Fingerprint >>>" on a
       line of its own, with "1 step" or "3 steps" in grey right of it when the service has a conversation and nothing
       when it has none; it opens the conversation (B10.6) in a frame right below the button, which then reads
-      "Fingerprint <<" and stays where it is; the window grows by the conversation's height and shrinks back when it
-      closes. When every line of ports is UDP the button reads "Fingerprint", greyed, with "A conversation requires
+      "Fingerprint <<<" and stays where it is; the window grows only by what the conversation needs beyond the
+      height of the profiles beside it, and gives that back when it closes. The window opens about 800 wide at 100%;
+      the help text above the steps wraps with its width (the owner, 3 December 2026). When every line of ports is UDP the button reads "Fingerprint", greyed, with "A conversation requires
       TCP" in grey beside it; an open conversation folds away, its steps are kept, and a TCP line brings them back. It is closed each time the window opens (the owner, 3 December 2026). Tab and Shift+Tab follow that
       order. Choosing a
       Service type fills its usual port while

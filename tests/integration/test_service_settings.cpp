@@ -53,9 +53,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.2.73
+// test_service_settings.cpp 1.2.75
 
 // --- Version history ----------------------------------------------------
+// v1.2.75: The service window in two columns; "Fingerprint >>>"
 // v1.2.73: A fingerprint is a service whose conversation opens below its ports; no Fingerprints section (D-016)
 // v1.1.72: The Windows resources' group is one of the list's groups
 // v1.1.70: Space ticks all chosen services when one of them is not
@@ -976,15 +977,30 @@ void TestServiceSettings::a_fingerprint_is_a_service_whose_conversation_opens_be
     auto* steps = window.findChild<QLabel*>(QStringLiteral("steps"));
     auto* frame = window.findChild<QWidget*>(QStringLiteral("conversation"));
     QVERIFY(fold != nullptr && steps != nullptr && frame != nullptr);
-    QCOMPARE(fold->text(), QStringLiteral("Fingerprint >>"));
+    QCOMPARE(fold->text(), QStringLiteral("Fingerprint >>>"));
     QCOMPARE(steps->text(), exim.steps.size() == 1 ? QStringLiteral("1 step") : QStringLiteral("%1 steps").arg(exim.steps.size()));
     QVERIFY(frame->isHidden());
     const int top = fold->mapTo(&window, QPoint(0, 0)).y();
+    // Opened and closed once, the window has its settled closed height; opening again and closing gives it back.
+    fold->click();
+    fold->click();
+    const int closedHeight = window.height();
     fold->click();
     QVERIFY(frame->isVisible());
-    QCOMPARE(fold->text(), QStringLiteral("Fingerprint <<"));
+    QCOMPARE(fold->text(), QStringLiteral("Fingerprint <<<"));
     QCOMPARE(fold->mapTo(&window, QPoint(0, 0)).y(), top);
     QVERIFY(frame->mapTo(&window, QPoint(0, 0)).y() > top);
+    // Two columns (the owner): the profiles right of the fields, under "Used in these profiles:".
+    auto* profiles = window.findChild<QListWidget*>(QStringLiteral("profiles"));
+    QVERIFY(profiles->mapTo(&window, QPoint(0, 0)).x() > frame->mapTo(&window, QPoint(frame->width(), 0)).x());
+    bool label = false;
+    for (const QLabel* each : window.findChildren<QLabel*>()) {
+        label = label || each->text() == QLatin1String("Used in these profiles:");
+    }
+    QVERIFY(label);
+    // Closed with the conversation open, the window keeps the height of a closed one (a reviewer).
+    window.done(QDialog::Rejected);
+    QCOMPARE(window.height(), closedHeight);
     // Service type lists the types only, no fingerprints.
     QCOMPARE(fieldOf(&window, QStringLiteral("name"))->text(), QStringLiteral("Exim"));
     QCOMPARE(window.findChild<QComboBox*>(QStringLiteral("type"))->count(), serviceTypes().size());
@@ -995,7 +1011,6 @@ void TestServiceSettings::a_fingerprint_is_a_service_whose_conversation_opens_be
     emit first->textEdited(first->text());
     QCOMPARE(window.service().steps.first().text, QStringLiteral("EHLO test"));
     QVERIFY(okOf(&window)->isEnabled());
-    window.reject();
     // A plain service: nothing beside the button.
     ServiceWindow plain(*setup.services.service(QStringLiteral("mysql")), setup.services, setup.profiles);
     QVERIFY(plain.findChild<QLabel*>(QStringLiteral("steps"))->text().isEmpty());

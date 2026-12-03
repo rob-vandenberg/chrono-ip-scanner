@@ -569,3 +569,10 @@ XML keeps it (not-recognized). The service window greys "Fingerprint" with "A co
 line is UDP, keeping the steps; requestsOf asks a UDP line as its type. P10 (dark Sample text in the font window)
 was no fault: the text is light (#e6e9ec); the check had opened the window at 6 points. Tests: test_fingerprint,
 test_device_export, test_service_settings. Checked by eye: the row in both themes (scratchpad/user-check).
+
+## 3 December 2026: The service window in two columns (1.2.75)
+
+Changelist AK, from the owner's own mockup. ServiceWindow: the editor left, "Used in these profiles:" and the list
+right, from the top down to OK and Cancel; about 800 wide at 100%; its place kept under service-window/place (the
+narrow window's stored size is not taken). "Fingerprint >>>" and "<<<"; opening the conversation grows the window
+only by what the left column needs beyond the profiles. Test: test_service_settings. Checked by eye in both themes.

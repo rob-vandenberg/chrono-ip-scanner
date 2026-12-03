@@ -47,3 +47,4 @@ says; the release script runs at the end, when the owner says.
 | AH | 1.1.72 | The Windows resources rows act like every row (delete, rename, move, drag, sort, export, import, restore); Import brings in both HTTP and both HTTPS | **done** |
 | AI | 1.2.73 | A fingerprint is a service with a conversation: one list, one window ("Fingerprint >>" below the ports), one info pane, one file; no Fingerprints section, no fingerprints.json | **done** |
 | AJ | 1.2.74 | "not recognized" after a conversation that does not match; Fingerprint greyed on UDP only | **done** |
+| AK | 1.2.75 | The service window in two columns; "Used in these profiles:"; "Fingerprint >>>"; about 800 wide | **done** |

@@ -25,9 +25,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// service_editor.h 1.2.74
+// service_editor.h 1.2.75
 
 // --- Version history ----------------------------------------------------
+// v1.2.75: m_grown
 // v1.2.74: onTcp
 // v1.2.73: The conversation below the ports, behind "Fingerprint >>" (D-016); no fingerprints in Service type
 // v1.1.65: Group, Name, Service type, Ports; a type fills its default ports; the tab order
@@ -61,6 +62,9 @@ public:
     // The service as the fields hold it now.
     ServiceEntry service() const { return m_service; }
     void focusName();
+    // Closes the conversation and gives back the room it took: before the window goes, so its kept size is that of a
+    // closed conversation.
+    void foldConversation();
     // What Tab goes to after the last line of ports.
     void setTabAfter(QWidget* next);
 
@@ -100,6 +104,7 @@ private:
     QLabel* m_steps;                    // "3 steps" beside it; empty for none
     QFrame* m_frame;                    // the conversation's frame, right below the button
     ConversationEditor* m_conversation;
+    int m_grown = 0; // what opening the conversation added to the window's height
 };
 
 } // namespace chrono_ip_scanner

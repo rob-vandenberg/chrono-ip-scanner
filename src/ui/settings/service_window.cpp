@@ -17,6 +17,7 @@
 
 #include "settings/service_window.h"
 #include "window_spacing.h"
+#include "settings/program_scale.h"
 
 #include "settings/service_editor.h"
 
@@ -24,12 +25,14 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QPushButton>
+#include <QHBoxLayout>
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_window.cpp 1.1.69
+// service_window.cpp 1.2.75
 
 // --- Version history ----------------------------------------------------
+// v1.2.75: Two columns: the fields and the conversation left, "Used in these profiles:" right; about 800 wide
 // v1.1.69: All services a profile like the others: its tick can be changed
 // v1.1.66: The spacing standard (12 around, 24 above the buttons)
 // v1.1.65: Tab from the ports to the profiles, OK and Cancel
@@ -47,10 +50,20 @@ ServiceWindow::ServiceWindow(const ServiceEntry& service, const ServiceList& lis
     setWindowTitle(service.key.isEmpty() ? tr("New service") : tr("Edit service"));
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     m_ok = buttons->button(QDialogButtonBox::Ok);
+    // Two columns (the owner, 3 December 2026): the fields and the conversation left, the profiles right, from the top
+    // down to OK and Cancel.
     auto* layout = new QVBoxLayout(this);
-    layout->addWidget(m_editor);
+    auto* columns = new QHBoxLayout;
+    auto* left = new QVBoxLayout;
+    left->addWidget(m_editor);
+    left->addStretch(1);
+    auto* right = new QVBoxLayout;
+    columns->addLayout(left, 3);
+    columns->addLayout(right, 2);
+    whenScaled(this, [columns] { columns->setSpacing(scaledSize(18)); });
+    layout->addLayout(columns, 1);
     // Every profile with a tick, All services too (a profile like the others). A new service starts in no profile.
-    layout->addWidget(new QLabel(tr("In profiles:")));
+    right->addWidget(new QLabel(tr("Used in these profiles:")));
     m_profiles->setObjectName(QStringLiteral("profiles"));
     m_profiles->setSelectionMode(QAbstractItemView::NoSelection);
     for (const ScanProfile& profile : sortedProfiles(profiles)) {
@@ -60,7 +73,7 @@ ServiceWindow::ServiceWindow(const ServiceEntry& service, const ServiceList& lis
         item->setCheckState(on ? Qt::Checked : Qt::Unchecked);
         item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsUserCheckable);
     }
-    layout->addWidget(m_profiles, 1);
+    right->addWidget(m_profiles, 1);
     layout->addWidget(buttons);
     // 12 pixels around, 24 above the buttons (APPLICATION-REQUIREMENTS.md, section 2.5).
     applySpacingStandard(layout);
@@ -73,6 +86,15 @@ ServiceWindow::ServiceWindow(const ServiceEntry& service, const ServiceList& lis
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     showOk();
+    // About 800 wide at 100%: the steps show their whole text, the help text wraps with the width.
+    resize(scaledSize(800), sizeHint().height());
+}
+
+void ServiceWindow::done(int result)
+{
+    // The window's kept size is always that of the closed conversation: it opens closed (B10.4.1).
+    m_editor->foldConversation();
+    QDialog::done(result);
 }
 
 ServiceEntry ServiceWindow::service() const

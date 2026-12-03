@@ -36,9 +36,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_actions.cpp 1.2.73
+// service_actions.cpp 1.2.75
 
 // --- Version history ----------------------------------------------------
+// v1.2.75: The two-column service window keeps its place under a key of its own: the narrow window's size is not taken
 // v1.2.73: The conversations come with their services: no fingerprints to take (D-016)
 // v1.1.72: A Windows resource's row is renamed, deleted, moved and exported like a service's; several rows and groups
 //          deleted at once
@@ -79,7 +80,7 @@ void ServiceActions::newService(const QString& group)
 {
     ServiceWindow window({.key = {}, .name = {}, .group = group, .lines = {}, .type = QStringLiteral("generic")},
                          m_draft.services(), m_draft.profiles(), m_parent);
-    new WindowPlace(&window, m_draft.settings(), QStringLiteral("service-window/geometry"));
+    new WindowPlace(&window, m_draft.settings(), QStringLiteral("service-window/place"));
     if (window.exec() != QDialog::Accepted) {
         return;
     }
@@ -100,7 +101,7 @@ void ServiceActions::editService(const QString& key)
     }
     ServiceWindow window(*found, m_draft.services(), m_draft.profiles(), m_parent);
     // Its size and place as it was left (APPLICATION-REQUIREMENTS.md, section 2.2).
-    new WindowPlace(&window, m_draft.settings(), QStringLiteral("service-window/geometry"));
+    new WindowPlace(&window, m_draft.settings(), QStringLiteral("service-window/place"));
     if (window.exec() != QDialog::Accepted) {
         return;
     }
