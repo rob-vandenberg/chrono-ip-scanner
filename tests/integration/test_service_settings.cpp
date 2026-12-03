@@ -56,9 +56,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.2.85
+// test_service_settings.cpp 1.2.87
 
 // --- Version history ----------------------------------------------------
+// v1.2.87: The rightmost of OK, Apply and Cancel ends where Search ends, whichever the desktop puts there
 // v1.2.85: The empty "Choose…" step; the conversation's message below the frame, a toggle
 // v1.2.84: [+] in a window without spare room grows it one row
 // v1.2.83: From 9 steps on the steps scroll and the window keeps its height
@@ -849,11 +850,15 @@ void TestServiceSettings::the_layout_lines_up_and_the_closed_pane_opens_from_its
     };
     const QRect sidebar = place(window.findChild<QListWidget*>());
     const QRect search = place(profiles->findChild<QLineEdit*>());
-    const QRect cancel = place(button(QStringLiteral("Cancel")));
+    // The rightmost of OK, Apply and Cancel, in whatever order the desktop puts them.
+    QRect cancel;
+    for (const QPushButton* each : window.findChild<QDialogButtonBox*>()->findChildren<QPushButton*>()) {
+        cancel = place(each).right() > cancel.right() ? place(each) : cancel;
+    }
     // The sidebar from the Profile: button's top to the New button's bottom (the owner, 2 December 2026).
     QVERIFY(std::abs(sidebar.top() - place(button(QStringLiteral("Profile:"))).top()) <= 1);
     QVERIFY(std::abs(sidebar.bottom() - place(button(QStringLiteral("New"))).bottom()) <= 1);
-    // Cancel and the list end where Search ends; a margin of 12 pixels at 100% on all four sides (Part A, section 5,
+    // The last button and the list end where Search ends; a margin of 12 pixels at 100% on all four sides (Part A, section 5,
     // item 3).
     QCOMPARE(cancel.right(), search.right());
     QCOMPARE(sidebar.left(), scaledSize(12));

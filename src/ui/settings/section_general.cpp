@@ -32,9 +32,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_general.cpp 0.0.29
+// section_general.cpp 1.2.87
 
 // --- Version history ----------------------------------------------------
+// v1.2.87: After Apply, Cancel puts back the theme and the scale as they were applied
 // v0.0.29: Check for updates: Daily, Weekly, Monthly, Never
 // v0.0.3: Initial release, adapted from Chrono Rename
 
@@ -144,6 +145,9 @@ void GeneralSection::apply()
     m_appearance.setLanguage(m_language->currentData().toString());
     m_appearance.save();
     m_settings.setValue(update_settings::frequency, m_updates->currentData().toInt());
+    // Settings may stay open (Apply): Cancel then puts back what is saved now.
+    m_themeBefore = m_appearance.theme();
+    m_scaleBefore = m_appearance.scale();
 }
 
 void GeneralSection::showDefaults()

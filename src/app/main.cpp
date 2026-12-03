@@ -26,9 +26,10 @@
 #include <QTranslator>
 
 // --- Version ------------------------------------------------------------
-// main.cpp 0.0.21
+// main.cpp 1.2.87
 
 // --- Version history ----------------------------------------------------
+// v1.2.87: --dark and --light: the theme of this run
 // v0.0.21: --reset: a start as if freshly installed
 // v0.0.3: The theme, the scaling and the language before the first window
 // v0.0.2: Initial release: -nograb, one running program, the settings, the translation
@@ -54,8 +55,9 @@ int main(int argc, char* argv[])
     QSettings settings;
     // --reset: as if freshly installed; only the running program may do it, so after the check above.
     chrono_ip_scanner::resetWhenAsked(settings, ownArguments);
-    // The theme, the scaling and the language of Settings > General, before the first window.
-    chrono_ip_scanner::Appearance appearance(settings);
+    // The theme, the scaling and the language of Settings > General, before the first window; --dark or --light
+    // chooses the theme of this run.
+    chrono_ip_scanner::Appearance appearance(settings, chrono_ip_scanner::themeAsked(ownArguments));
     // US English is the program's own text; another language only when its translation exists.
     QTranslator translator;
     if (translator.load(QStringLiteral(":/i18n/chrono-ip-scanner_%1").arg(appearance.language()))) {

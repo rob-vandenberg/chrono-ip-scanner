@@ -34,9 +34,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// appearance.cpp 1.1.70
+// appearance.cpp 1.2.87
 
 // --- Version history ----------------------------------------------------
+// v1.2.87: A theme asked for on the command line wins over the stored one, without being stored
 // v1.1.70: The icons follow the program's theme: Breeze in the light one, Breeze Dark in the dark one
 // v0.0.3: Initial release, adapted from Chrono Rename
 
@@ -77,10 +78,10 @@ void showIcons(bool dark)
 
 } // namespace
 
-Appearance::Appearance(QSettings& settings, QObject* parent)
+Appearance::Appearance(QSettings& settings, std::optional<Theme> asked, QObject* parent)
     : QObject(parent)
     , m_settings(settings)
-    , m_theme(themeFromName(keptValue(settings, themeField).toString()))
+    , m_theme(asked.value_or(themeFromName(keptValue(settings, themeField).toString())))
     , m_language(languageOf(settings))
 {
     if (qobject_cast<ScaledStyle*>(QApplication::style()) == nullptr) {

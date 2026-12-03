@@ -27,6 +27,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QDialogButtonBox>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
@@ -45,12 +46,14 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include <algorithm>
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.2.73
+// test_settings_window.cpp 1.2.87
 
 // --- Version history ----------------------------------------------------
+// v1.2.87: Apply saves as OK does and keeps the window open; the buttons in the desktop's order
 // v1.2.73: No Fingerprints section (D-016)
 // v1.1.70: Restore Defaults asks first and leaves no message; the icons follow the program's theme
 // v1.1.66: Frames at 105% only (the smallest size on the test screen)
@@ -97,10 +100,13 @@ private slots:
     void the_speed_sets_how_many_addresses_are_asked_at_once();
     void the_lists_follow_alternate_background_color();
     void restore_defaults_asks_first_and_cancel_changes_nothing();
+    void apply_saves_like_ok_and_keeps_the_window_open();
     void the_icons_follow_the_programs_theme_not_the_desktops();
 
 private:
     void choose(SettingsWindow& window, const QString& theme) const;
+    // OK, Apply and Cancel from left to right, in whatever order the desktop puts them.
+    static QList<QPushButton*> buttonsLeftToRight(const SettingsWindow& window);
 
     std::unique_ptr<QTemporaryDir> m_folder;
     std::unique_ptr<QSettings> m_settings;
@@ -133,6 +139,14 @@ void TestSettingsWindow::choose(SettingsWindow& window, const QString& theme) co
     }
 }
 
+QList<QPushButton*> TestSettingsWindow::buttonsLeftToRight(const SettingsWindow& window)
+{
+    QList<QPushButton*> buttons = window.findChild<QDialogButtonBox*>()->findChildren<QPushButton*>();
+    std::sort(buttons.begin(), buttons.end(),
+              [](const QPushButton* one, const QPushButton* other) { return one->x() < other->x(); });
+    return buttons;
+}
+
 void TestSettingsWindow::it_opens_on_general_with_the_name_and_the_version()
 {
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
@@ -151,19 +165,14 @@ void TestSettingsWindow::the_window_has_a_margin_of_12_pixels_on_every_side()
     const auto place = [&window](const QWidget* widget) {
         return QRect(widget->mapTo(&window, QPoint(0, 0)), widget->size());
     };
-    QPushButton* cancel = nullptr;
-    for (QPushButton* each : window.findChildren<QPushButton*>()) {
-        if (each->text() == QStringLiteral("Cancel")) {
-            cancel = each;
-        }
-    }
-    QVERIFY(cancel != nullptr);
+    // The rightmost of OK, Apply and Cancel, whichever the desktop puts there.
+    QPushButton* cancel = buttonsLeftToRight(window).last();
     const QRect sidebar = place(window.findChild<QListWidget*>());
     QCOMPARE(sidebar.left(), scaledSize(12));
     QCOMPARE(sidebar.top(), scaledSize(12));
     QCOMPARE(window.width() - 1 - place(cancel).right(), scaledSize(12));
     QCOMPARE(window.height() - 1 - place(cancel).bottom(), scaledSize(12));
-    // The General section's content ends where Cancel ends.
+    // The General section's content ends where the last button ends.
     SettingsSection* general = window.section(settings_sections::general);
     const int contentRight = place(general).right() - general->layout()->contentsMargins().right();
     QCOMPARE(contentRight, place(cancel).right());
@@ -367,20 +376,19 @@ void TestSettingsWindow::the_spacing_standard_holds_beside_the_sidebar_and_aroun
     const QRect sidebar = place(window.findChild<QListWidget*>());
     const QRect section = place(window.section(settings_sections::general));
     QPushButton* restore = nullptr;
-    QPushButton* ok = nullptr;
-    QPushButton* cancel = nullptr;
     for (QPushButton* each : window.findChildren<QPushButton*>()) {
-        const QString text = each->text().remove(QLatin1Char('&'));
-        restore = text == QLatin1String("Restore Defaults") ? each : restore;
-        ok = text == QLatin1String("OK") ? each : ok;
-        cancel = text == QLatin1String("Cancel") ? each : cancel;
+        restore = each->text().remove(QLatin1Char('&')) == QLatin1String("Restore Defaults") ? each : restore;
     }
-    QVERIFY(restore != nullptr && ok != nullptr && cancel != nullptr);
+    QVERIFY(restore != nullptr);
     QCOMPARE(section.left() - sidebar.right() - 1, 18);
-    // Restore Defaults where the section starts, OK and Cancel at the right, 6 apart, 24 below the section.
+    // Restore Defaults where the section starts, OK, Apply and Cancel at the right, 6 apart, 24 below the section.
     QCOMPARE(place(restore).left(), section.left());
-    QCOMPARE(place(cancel).left() - place(ok).right() - 1, 6);
-    QCOMPARE(place(ok).top() - section.bottom() - 1, 24);
+    const QList<QPushButton*> buttons = buttonsLeftToRight(window);
+    QCOMPARE(buttons.size(), 3);
+    for (qsizetype index = 1; index < buttons.size(); ++index) {
+        QCOMPARE(place(buttons[index]).left() - place(buttons[index - 1]).right() - 1, 6);
+    }
+    QCOMPARE(place(buttons.first()).top() - section.bottom() - 1, 24);
 }
 
 void TestSettingsWindow::a_dropdown_opens_below_its_box()
@@ -510,6 +518,34 @@ void TestSettingsWindow::the_icons_follow_the_programs_theme_not_the_desktops()
     QCOMPARE(QIcon::themeName(), QStringLiteral("breeze"));
     m_appearance->setTheme(Theme::Dark);
     QCOMPARE(QIcon::themeName(), QStringLiteral("breeze-dark"));
+}
+
+void TestSettingsWindow::apply_saves_like_ok_and_keeps_the_window_open()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    // OK, Apply and Cancel are there, in the desktop's order.
+    QDialogButtonBox* box = window.findChild<QDialogButtonBox*>();
+    QPushButton* apply = box->button(QDialogButtonBox::Apply);
+    QVERIFY(box->button(QDialogButtonBox::Ok) != nullptr && apply != nullptr
+            && box->button(QDialogButtonBox::Cancel) != nullptr);
+    QVERIFY(apply->isEnabled());
+    // Apply saves what is shown, as OK does, and the window stays open.
+    QSignalSpy applied(&window, &SettingsWindow::applied);
+    choose(window, QStringLiteral("Dark"));
+    apply->click();
+    QCOMPARE(applied.count(), 1);
+    QVERIFY(window.isVisible());
+    QCOMPARE(m_settings->value(QStringLiteral("appearance/theme")).toString(), QStringLiteral("dark"));
+    // Nothing changed since Apply: Esc closes at once, without asking.
+    QVERIFY(!window.section(settings_sections::general)->hasChanges());
+    // A change after Apply: Cancel takes back only that one.
+    choose(window, QStringLiteral("Light"));
+    QCOMPARE(m_appearance->theme(), Theme::Light);
+    window.reject();
+    QCOMPARE(m_appearance->theme(), Theme::Dark);
+    QCOMPARE(m_settings->value(QStringLiteral("appearance/theme")).toString(), QStringLiteral("dark"));
 }
 
 QTEST_MAIN(TestSettingsWindow)

@@ -48,9 +48,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.1.70
+// settings_window.cpp 1.2.87
 
 // --- Version history ----------------------------------------------------
+// v1.2.87: Apply, where the desktop puts it: what OK does, without closing
 // v1.1.70: Restore Defaults asks first; no message after it
 // v1.1.66: First 960 by 640, smallest 720 by 640, the title bar included
 // v1.1.64: 18 pixels between the sidebar and the section, 24 above the buttons, Restore Defaults at the left
@@ -99,12 +100,14 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
     m_sidebar->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
     m_sidebar->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    // OK, Apply and Cancel in the order of the desktop's own dialogs.
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Apply | QDialogButtonBox::Cancel);
     auto* restore = new QPushButton(tr("Restore Defaults"));
 
     // The spacing standard (APPLICATION-REQUIREMENTS.md, section 2.5, and its picture): 12 pixels at 100% on all
     // four sides, 18 between the sidebar and the section, 24 above the buttons, 6 between two buttons; all scaled.
-    // The buttons stand under the section: Restore Defaults where its content starts, OK and Cancel where it ends.
+    // The buttons stand under the section: Restore Defaults where its content starts, OK, Apply and Cancel where it
+    // ends.
     auto* bottom = new QHBoxLayout;
     bottom->addWidget(restore);
     bottom->addStretch(1);
@@ -131,6 +134,7 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
     connect(m_sidebar, &QListWidget::currentRowChanged, m_pages, &QStackedWidget::setCurrentIndex);
     connect(buttons, &QDialogButtonBox::accepted, this, &SettingsWindow::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &SettingsWindow::reject);
+    connect(buttons->button(QDialogButtonBox::Apply), &QPushButton::clicked, this, &SettingsWindow::apply);
     connect(restore, &QPushButton::clicked, this, &SettingsWindow::restoreDefaults);
     // After every widget has its new font, in whatever order they get it.
     connect(&context.appearance, &Appearance::scaleChanged, this, &SettingsWindow::fitToScale);
@@ -187,15 +191,25 @@ void SettingsWindow::restoreDefaults()
 
 void SettingsWindow::accept()
 {
+    if (apply()) {
+        QDialog::accept();
+    }
+}
+
+bool SettingsWindow::apply()
+{
     for (SettingsSection* section : std::as_const(m_sections)) {
         if (!section->finishEditing()) {
-            return;
+            return false;
         }
     }
     for (SettingsSection* section : std::as_const(m_sections)) {
         section->apply();
+        // What is saved now is what Esc compares with.
+        section->rememberFields();
     }
-    QDialog::accept();
+    emit applied();
+    return true;
 }
 
 void SettingsWindow::reject()

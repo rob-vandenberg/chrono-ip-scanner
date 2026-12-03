@@ -45,9 +45,10 @@
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.2.73
+// main_window.cpp 1.2.87
 
 // --- Version history ----------------------------------------------------
+// v1.2.87: Apply in Settings puts the settings in use, as OK does
 // v1.2.73: No Fingerprints section to load after Delete stored data (D-016)
 // v1.1.69: Delete stored data brings back the program's files at once
 // v1.0.47: Delete stored data shows the predefined services in Profiles, Services
@@ -373,6 +374,7 @@ SettingsWindow* MainWindow::showSettings()
         m_settingsWindow->setAttribute(Qt::WA_DeleteOnClose);
         connect(m_settingsWindow, &QObject::destroyed, this, [this] { m_settingsWindow = nullptr; });
         connect(m_settingsWindow, &QDialog::finished, this, &MainWindow::applySettings);
+        connect(m_settingsWindow, &SettingsWindow::applied, this, &MainWindow::applySettings);
         if (auto* misc = qobject_cast<MiscSection*>(m_settingsWindow->section(settings_sections::misc))) {
             connect(misc, &MiscSection::storedDataDeleted, this, [this] {
                 m_favoritesModel->clear();

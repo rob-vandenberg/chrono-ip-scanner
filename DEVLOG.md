@@ -653,3 +653,12 @@ a hidden wrapped message no longer leaves room above OK. Tests: test_service_set
 Changelist AV. showProfile keeps the profile shown under "profiles/shown" at once (OK or Cancel); load() opens with
 it while it exists, else with the main window's chosen profile. Test: test_profile_settings
 (the_section_opens_with_the_profile_last_shown_there).
+
+## 3 December 2026: Theme options and Apply in Settings (1.2.87)
+
+Changelist AW. themeAsked (app_setup.cpp) reads --dark and --light, the last one winning; Appearance shows that
+theme for the run without storing it. Settings has Apply in the button box with OK and Cancel, in the desktop's
+order: SettingsWindow::apply does what OK does without closing, renews what Esc and Cancel compare with, and emits
+applied, which the main window puts in use. Tests: test_program_start
+(the_theme_options_choose_the_theme_at_the_start), test_settings_window
+(apply_saves_like_ok_and_keeps_the_window_open); the layout checks take the rightmost button, whichever it is.

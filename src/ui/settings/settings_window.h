@@ -26,9 +26,10 @@ class QKeyEvent;
 class QShowEvent;
 
 // --- Version ------------------------------------------------------------
-// settings_window.h 1.1.70
+// settings_window.h 1.2.87
 
 // --- Version history ----------------------------------------------------
+// v1.2.87: Apply: what OK does, without closing
 // v1.1.70: No message label
 // v1.1.66: First size and smallest size with the title bar included
 // v1.0.51: keyPressEvent: Enter never presses OK, Esc asks first when something was changed
@@ -41,8 +42,9 @@ class QStackedWidget;
 namespace chrono_ip_scanner {
 
 // The settings: the sections as a list on the left, the fields of the chosen
-// one on the right. Everything waits for OK, except the theme and the scale,
-// which are seen at once and which Cancel puts back.
+// one on the right. Everything waits for OK or Apply, except the theme and the
+// scale, which are seen at once and which Cancel puts back as they were at the
+// last Apply.
 class SettingsWindow : public QDialog
 {
     Q_OBJECT
@@ -58,6 +60,12 @@ public:
 
     void accept() override;
     void reject() override;
+    // What OK does, without closing: false when the person chose to stay with an edit not saved yet.
+    bool apply();
+
+signals:
+    // Apply saved the settings: what shows them puts them in use, as after OK.
+    void applied();
 
 protected:
     void done(int result) override;

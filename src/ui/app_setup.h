@@ -17,16 +17,20 @@
 
 #pragma once
 
+#include "settings/theme.h"
+
 #include <QByteArray>
 #include <QString>
 #include <QStringList>
 
+#include <optional>
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// app_setup.h 0.0.21
+// app_setup.h 1.2.87
 
 // --- Version history ----------------------------------------------------
+// v1.2.87: --dark and --light: the theme of this run
 // v0.0.21: --reset: a start as if freshly installed
 // v0.0.2: Initial release, adapted from Chrono Rename
 
@@ -46,6 +50,13 @@ inline constexpr const char* resetOption = "--reset";
 // With --reset among the program's own arguments, every stored setting and every stored piece of data is removed
 // before anything reads them; from then on everything is recorded again as normal. Tells whether it reset.
 bool resetWhenAsked(QSettings& settings, const QStringList& arguments);
+
+// The options that start the program in the dark or the light theme for this run only (REQUIREMENTS.md, Part A).
+inline constexpr const char* darkOption = "--dark";
+inline constexpr const char* lightOption = "--light";
+
+// The theme the program's own arguments ask for: the last of --dark and --light; none without either.
+std::optional<Theme> themeAsked(const QStringList& arguments);
 
 // The switch that keeps Qt from grabbing the keyboard and mouse for an open dropdown, menu or pop-up (L-9).
 inline constexpr const char* noGrabSwitch = "-nograb";

@@ -22,10 +22,13 @@
 
 #include <QObject>
 
+#include <optional>
+
 // --- Version ------------------------------------------------------------
-// appearance.h 0.0.3
+// appearance.h 1.2.87
 
 // --- Version history ----------------------------------------------------
+// v1.2.87: A theme asked for on the command line wins over the stored one, without being stored
 // v0.0.3: Initial release, adapted from Chrono Rename
 
 class QSettings;
@@ -39,8 +42,9 @@ class Appearance : public QObject
     Q_OBJECT
 
 public:
-    // Puts what the settings say in use, and follows the system's theme while that is chosen.
-    explicit Appearance(QSettings& settings, QObject* parent = nullptr);
+    // Puts what the settings say in use, and follows the system's theme while that is chosen. A theme asked for
+    // (--dark, --light) is shown instead of the stored one; it is stored only when the settings are saved.
+    explicit Appearance(QSettings& settings, std::optional<Theme> asked = std::nullopt, QObject* parent = nullptr);
 
     Theme theme() const { return m_theme; }
     void setTheme(Theme theme);

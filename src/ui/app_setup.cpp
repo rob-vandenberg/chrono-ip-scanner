@@ -27,9 +27,10 @@
 #include <QSettings>
 
 // --- Version ------------------------------------------------------------
-// app_setup.cpp 1.1.66
+// app_setup.cpp 1.2.87
 
 // --- Version history ----------------------------------------------------
+// v1.2.87: --dark and --light: the theme of this run
 // v1.1.66: Message boxes keep the spacing standard
 // v0.0.21: --reset: a start as if freshly installed
 // v0.0.2: Initial release, adapted from Chrono Rename
@@ -97,6 +98,19 @@ bool resetWhenAsked(QSettings& settings, const QStringList& arguments)
     settings.clear();
     settings.sync();
     return true;
+}
+
+std::optional<Theme> themeAsked(const QStringList& arguments)
+{
+    std::optional<Theme> asked;
+    for (const QString& each : arguments.mid(1)) {
+        if (each == QLatin1String(darkOption)) {
+            asked = Theme::Dark;
+        } else if (each == QLatin1String(lightOption)) {
+            asked = Theme::Light;
+        }
+    }
+    return asked;
 }
 
 } // namespace chrono_ip_scanner

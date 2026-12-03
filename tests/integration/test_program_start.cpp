@@ -32,9 +32,10 @@
 #include <QUuid>
 
 // --- Version ------------------------------------------------------------
-// test_program_start.cpp 0.0.21
+// test_program_start.cpp 1.2.87
 
 // --- Version history ----------------------------------------------------
+// v1.2.87: --dark and --light choose the theme of this run
 // v0.0.21: The owner's first-start size; --reset starts as if freshly installed
 // v0.0.18: The title carries the version
 // v0.0.5: The first size is the reference program's, grown with the desktop's text
@@ -144,6 +145,35 @@ private slots:
         chrono_ip_scanner::MainWindow window(settings, appearance);
         QCOMPARE(window.size(), QSize(chrono_ip_scanner::scaledSize(1092), chrono_ip_scanner::scaledSize(697)));
         QCOMPARE(window.favorites().rowCount(), 0);
+    }
+
+    void the_theme_options_choose_the_theme_at_the_start()
+    {
+        using chrono_ip_scanner::Theme;
+        using chrono_ip_scanner::themeAsked;
+        const QString program = QStringLiteral("chrono-ip-scanner");
+        QVERIFY(!themeAsked({program}).has_value());
+        QCOMPARE(themeAsked({program, QStringLiteral("--dark")}), Theme::Dark);
+        QCOMPARE(themeAsked({program, QStringLiteral("--light")}), Theme::Light);
+        // The last of the two wins; --reset beside it changes nothing.
+        QCOMPARE(themeAsked({program, QStringLiteral("--light"), QStringLiteral("--reset"), QStringLiteral("--dark")}),
+                 Theme::Dark);
+        QTemporaryDir folder;
+        QVERIFY(folder.isValid());
+        QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
+        settings.setValue(QStringLiteral("appearance/theme"), QStringLiteral("light"));
+        {
+            // Without an option, the stored theme.
+            chrono_ip_scanner::Appearance appearance(settings);
+            QCOMPARE(appearance.theme(), Theme::Light);
+        }
+        {
+            // With one, its theme for this run, and the stored theme stays as it was.
+            chrono_ip_scanner::Appearance appearance(settings, Theme::Dark);
+            QCOMPARE(appearance.theme(), Theme::Dark);
+            QCOMPARE(settings.value(QStringLiteral("appearance/theme")).toString(), QStringLiteral("light"));
+            appearance.setTheme(Theme::System);
+        }
     }
 
     void a_damaged_kept_size_gives_the_first_size()

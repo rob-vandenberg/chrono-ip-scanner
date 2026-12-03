@@ -52,6 +52,16 @@ resizable.
    the scan ranges, Settings > General, every window's size and place, the columns and the toolbars.
 3. From then on everything is recorded again as normal.
 
+### 3.2 Choosing the theme: `--dark` and `--light`
+
+1. Started with `--dark`, the program shows the dark theme; with `--light`, the light theme; whatever Settings >
+   General says (the owner, 3 December 2026). When both are given, the last one wins. With `--reset` the reset comes
+   first, then the theme.
+2. It holds for that run only: the stored theme is not changed. Settings > General shows the option's theme as chosen;
+   pressing OK or Apply there stores it, as it stores whatever is shown.
+3. When the program is already running, a second start only brings it to the front (section 1); the option does
+   nothing then.
+
 ---
 
 ## 4. Dialog boxes
@@ -78,7 +88,8 @@ All chrono programs share a similar Settings window:
    edge, and the buttons 12 pixels from the bottom edge (the owner, 2 December 2026). The spacing standard of
    APPLICATION-REQUIREMENTS.md, section 2.5, holds in it (the owner, 2 December 2026): 18 pixels between the sidebar
    and the section, 24 above the buttons, 6 between two buttons that belong together; Restore Defaults stands at
-   the left, where the section starts, OK and Cancel at the right. Every dropdown of the program opens below its
+   the left, where the section starts, OK, Apply and Cancel at the right, in the order of the desktop's own dialogs
+   (the owner, 3 December 2026). Every dropdown of the program opens below its
    box (unless the screen has no room there). Section 2 of the application requirements (window or dialog box, a
    window keeps its size and place and opens centred the first time, a dialog box is fixed and centred, the spacing
    standard) holds in every window and dialog box except the main window, Qt's message boxes included; the name
@@ -89,6 +100,9 @@ All chrono programs share a similar Settings window:
 4. **Restore Defaults** first asks "Restore the defaults of <section>? Everything will be overwritten.", with Restore
    Defaults and Cancel (Cancel is what Enter chooses); Cancel changes nothing. No message follows it (the owner,
    2 December 2026).
+5. **Apply** does exactly what OK does, and leaves the window open (the owner, 3 December 2026): it saves every
+   section and puts it in use, and asks first about an edit not saved yet, as OK does. It is never greyed. After it,
+   Cancel takes back only what changed since that Apply, and OK saves the rest and closes.
 
 ### 5.1 General section
 
