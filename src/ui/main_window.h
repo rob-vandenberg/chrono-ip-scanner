@@ -23,9 +23,10 @@
 #include <QMainWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 1.2.91
+// main_window.h 1.2.92
 
 // --- Version history ----------------------------------------------------
+// v1.2.92: placeLists
 // v1.2.91: View > Fit columns
 // v1.2.90: Show unrecognized; the Details pane on a handle, with (i), Print and Save on the tab bar
 // v1.2.89: scanAddresses can empty the list first
@@ -47,6 +48,7 @@ class QComboBox;
 class QLineEdit;
 class QProgressBar;
 class QSettings;
+class QHBoxLayout;
 class QTabWidget;
 class QToolButton;
 class QToolBar;
@@ -154,6 +156,8 @@ public:
     // The devices chosen in the list in front, each once.
     QList<Device> selectedDevices() const;
     DetailsPane* detailsPane() const;
+    // The frame line round the tab pages, in the tab widget; for the tests too.
+    QRect tabPane() const;
     void addToFavorites(const QList<Device>& devices);
     // The right-click menu of a row of the list in front (B7).
     QMenu* menuFor(const QModelIndex& index);
@@ -177,6 +181,8 @@ private:
     void makeToolbars();
     void makeCentre();
     void placeParts();
+    // The list 12 pixels inside its tab page's frame on every side.
+    void placeLists();
     void showTab();
     void showStatus();
     void showListActions();
@@ -239,6 +245,7 @@ private:
     DetailsPane* m_resultsDetails = nullptr;
     DetailsPane* m_favoritesDetails = nullptr;
     InfoPane* m_resultsPane = nullptr;
+    QList<QHBoxLayout*> m_pageLayouts; // the Results and Favorites pages
     InfoPane* m_favoritesPane = nullptr;
     QToolButton* m_detailsButton = nullptr; // (i) on the tab bar
     QToolButton* m_detailsPrint = nullptr;

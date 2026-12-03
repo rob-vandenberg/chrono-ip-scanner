@@ -43,15 +43,18 @@
 #include <QSettings>
 #include <QSplitter>
 #include <QStatusBar>
+#include <QStyle>
+#include <QStyleOptionTabWidgetFrame>
 #include <QTabBar>
 #include <QTabWidget>
 #include <QToolButton>
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.2.91
+// main_window.cpp 1.2.92
 
 // --- Version history ----------------------------------------------------
+// v1.2.92: 12 pixels from the tab page's frame to the list on every side
 // v1.2.91: View > Fit columns
 // v1.2.90: Show unrecognized; the Details pane on a handle, opened by (i) on the tab bar with Print and Save
 // v1.2.87: Apply in Settings puts the settings in use, as OK does
@@ -97,11 +100,9 @@ constexpr int profileGap = 24;      // between the dropdown and the Search box
 const QString editProfiles = QStringLiteral("#edit");
 constexpr int tabsLeft = 2;
 constexpr int tabsTop = 32;
-// The list's frame inside its tab page.
-constexpr int listLeft = 6;
-constexpr int listTop = 8;
-constexpr int listRight = 12;
-constexpr int listBottom = 6;
+// From the tab page's frame line to the list's frame line on every side, in the program's pixels (the owner,
+// 3 December 2026).
+constexpr int listGap = 12;
 
 } // namespace
 
@@ -224,10 +225,9 @@ void MainWindow::makeCentre()
                                   [] { return placedSize(352); });
         (isFavoritesPage ? m_favoritesPane : m_resultsPane) = pane;
         layout->addWidget(pane->splitter(), 1);
-        whenScaled(layout, [layout] {
-            layout->setContentsMargins(placedSize(listLeft), placedSize(listTop), placedSize(listRight),
-                                       placedSize(listBottom));
-        });
+        m_pageLayouts.append(layout);
+        // Where the tab widget puts its page decides the margins round the list.
+        page->installEventFilter(this);
         m_tabs->addTab(page, name);
     }
     for (DeviceListModel* model : {m_resultsModel, m_favoritesModel}) {
@@ -258,13 +258,59 @@ void MainWindow::makeCentre()
     m_tabs->tabBar()->installEventFilter(this);
     // At the start the range box has the keyboard focus, so the range can be typed at once (the owner).
     m_rangeBox->setFocus();
-    whenScaled(this, [this] { placeParts(); });
+    whenScaled(this, [this] {
+        placeParts();
+        placeLists();
+    });
+}
+
+QRect MainWindow::tabPane() const
+{
+    // The frame the style draws round the tab pages, asked as the tab widget asks it: with the tab bar and the
+    // corner buttons.
+    QStyleOptionTabWidgetFrame option;
+    option.initFrom(m_tabs);
+    option.shape = m_tabs->tabBar()->shape();
+    option.lineWidth = m_tabs->style()->pixelMetric(QStyle::PM_DefaultFrameWidth, nullptr, m_tabs);
+    option.tabBarSize = m_tabs->tabBar()->sizeHint();
+    option.tabBarRect = m_tabs->tabBar()->geometry();
+    option.selectedTabRect = m_tabs->tabBar()->tabRect(m_tabs->currentIndex()).translated(option.tabBarRect.topLeft());
+    if (QWidget* corner = m_tabs->cornerWidget(Qt::TopRightCorner); corner != nullptr && corner->isVisible()) {
+        option.rightCornerWidgetSize = corner->sizeHint();
+    }
+    return m_tabs->style()->subElementRect(QStyle::SE_TabWidgetTabPane, &option, m_tabs);
+}
+
+void MainWindow::placeLists()
+{
+    // 12 pixels from the tab page's frame line to the list's, on every side: what the style puts between its frame
+    // and the page is taken off (the owner, 3 December 2026).
+    const QRect pane = tabPane();
+    const int line = m_tabs->style()->pixelMetric(QStyle::PM_DefaultFrameWidth, nullptr, m_tabs);
+    QWidget* shown = m_tabs->currentWidget();
+    if (shown == nullptr) {
+        return;
+    }
+    const QRect page(shown->mapTo(m_tabs, QPoint(0, 0)), shown->size());
+    const int gap = scaledSize(listGap);
+    const QMargins margins(std::max(gap - (page.left() - pane.left() - line), 0),
+                           std::max(gap - (page.top() - pane.top() - line), 0),
+                           std::max(gap - (pane.right() - line - page.right()), 0),
+                           std::max(gap - (pane.bottom() - line - page.bottom()), 0));
+    for (QHBoxLayout* layout : m_pageLayouts) {
+        layout->setContentsMargins(margins);
+    }
 }
 
 bool MainWindow::eventFilter(QObject* watched, QEvent* event)
 {
     if (watched == m_centre && (event->type() == QEvent::Resize || event->type() == QEvent::LayoutRequest)) {
         placeParts();
+        placeLists();
+    }
+    if (m_tabs != nullptr && watched == m_tabs->currentWidget()
+        && (event->type() == QEvent::Resize || event->type() == QEvent::Move)) {
+        placeLists();
     }
     if (watched == m_tabs->tabBar()) {
         return acceptsResultsDrop(event);

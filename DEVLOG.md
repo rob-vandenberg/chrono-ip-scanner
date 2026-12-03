@@ -701,3 +701,12 @@ shown column. Unticked, the own widths come back. Tests: test_main_window (fit_c
 the first-start widths as shares and as own widths). Reviewers, 4 rounds: the shares in one unit (parts of the
 width); a column hidden or shown is no drag; the last column's right edge, the list's edge, snaps back; a column
 hidden at the first start gets its first-start width, not 0.
+
+## 3 December 2026: 12 pixels around the list (1.2.92)
+
+Changelist BB, from the owner's red squares. The list's margins in its tab page were reference-program pixels times
+the desktop font's ratio (6, 8, 12, 6). MainWindow::placeLists now sets each side so that 12 program pixels lie
+between the tab page's frame line (tabPane(), asked of the style with the tab bar and the corner buttons, as the tab
+widget asks it) and the list's frame line, whatever the style puts between frame and page; it runs when the page
+moves or resizes and when the scale changes. Test: test_main_window (the_list_stands_12_pixels_inside_its_tab, at
+100% and 200%). No reviewers: a change of looks only (G-9.3).

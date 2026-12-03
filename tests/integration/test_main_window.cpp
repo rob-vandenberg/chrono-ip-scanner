@@ -41,6 +41,8 @@
 #include <QTemporaryDir>
 #include <QToolBar>
 #include <QStyle>
+#include <QStyleOptionTabWidgetFrame>
+#include <QLayout>
 #include <QTabBar>
 #include <QTableWidget>
 #include <QSplitter>
@@ -51,9 +53,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.2.91
+// test_main_window.cpp 1.2.92
 
 // --- Version history ----------------------------------------------------
+// v1.2.92: 12 pixels around the list
 // v1.2.91: Fit columns
 // v1.2.90: Show unrecognized; the Details pane's (i), strip, handle, Print and Save; its columns
 // v1.0.57: The Expand/Collapse button in the lists' header; Status as much wider as its cell; the status icon
@@ -120,6 +123,7 @@ private slots:
     void the_rows_are_the_owners_height_with_larger_icons();
     void the_first_start_has_the_owners_size_and_column_widths();
     void fit_columns_fills_the_list_and_is_remembered();
+    void the_list_stands_12_pixels_inside_its_tab();
     void the_windows_open_centred_on_the_main_window_the_first_time();
     void the_tabs_and_the_scan_word_scale_once();
     void ok_and_cancel_carry_our_own_icons();
@@ -817,6 +821,28 @@ void TestMainWindow::the_print_and_save_buttons_stand_on_the_tab_bar()
     QVERIFY(print->isEnabled());
     QVERIFY(m_window->detailsPane()->findChildren<QToolButton*>().isEmpty());
     m_window->hide();
+}
+
+void TestMainWindow::the_list_stands_12_pixels_inside_its_tab()
+{
+    // From the tab page's frame line to the list's frame line, 12 pixels on every side (the owner, 3 December 2026),
+    // at 100% and at 200%.
+    for (const int scale : {100, 200}) {
+        m_appearance->setScale(scale);
+        MainWindow window(*m_settings, *m_appearance);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QTabWidget* tabs = window.tabs();
+        const QRect pane = window.tabPane();
+        const int line = tabs->style()->pixelMetric(QStyle::PM_DefaultFrameWidth, nullptr, tabs);
+        auto* split = window.currentView()->parentWidget();
+        const QRect list(split->mapTo(tabs, QPoint(0, 0)), split->size());
+        QCOMPARE(list.left() - (pane.left() + line), scaledSize(12));
+        QCOMPARE(list.top() - (pane.top() + line), scaledSize(12));
+        QCOMPARE((pane.right() - line) - list.right(), scaledSize(12));
+        QCOMPARE((pane.bottom() - line) - list.bottom(), scaledSize(12));
+    }
+    m_appearance->setScale(100);
 }
 
 QTEST_MAIN(TestMainWindow)

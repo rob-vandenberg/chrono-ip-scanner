@@ -64,3 +64,4 @@ says; the release script runs at the end, when the owner says.
 | AY | 1.2.89 | Scan and Scan from file empty the Results list when the scan starts; the favorites and Rescan keep theirs | **done** |
 | AZ | 1.2.90 | View > Show unrecognized; the Details pane on a handle, opened by (i) on the tab bar, with Print and Save there; its columns resizable and remembered | **done** |
 | BA | 1.2.91 | View > Fit columns: the shown columns fill the list's width, each keeping its share; ticked at the first start | **done** |
+| BB | 1.2.92 | The list 12 pixels inside its tab page's frame on all four sides | **done** |
