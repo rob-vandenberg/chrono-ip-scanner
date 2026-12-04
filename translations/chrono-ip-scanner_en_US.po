@@ -1,0 +1,146 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Language: en_US\n"
+"X-Qt-Contexts: true\n"
+
+#. %1 is the number of the group's services that this profile ticks
+#, qt-format
+msgctxt "ServiceDetails|"
+msgid "%n service(s), %1 ticked in this profile"
+msgid_plural "%n service(s), %1 ticked in this profile"
+msgstr[0] "%n service, %1 ticked in this profile"
+msgstr[1] "%n services, %1 ticked in this profile"
+
+#, qt-format
+msgctxt "ServiceDetails|"
+msgid "%n row(s) selected"
+msgid_plural "%n row(s) selected"
+msgstr[0] "%n row selected"
+msgstr[1] "%n rows selected"
+
+#, qt-format
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "%n hour(s)"
+msgid_plural "%n hour(s)"
+msgstr[0] "%n hour"
+msgstr[1] "%n hours"
+
+#, qt-format
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "%n minute(s)"
+msgid_plural "%n minute(s)"
+msgstr[0] "%n minute"
+msgstr[1] "%n minutes"
+
+#. %n is the number of ports, %1 the number of addresses (as "%n address(es)"), %2 the time
+#, qt-format
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid ""
+"This scan asks %n port(s) on every device that answers, of %1, and can take "
+"up to about %2. Scan anyway?"
+msgid_plural ""
+"This scan asks %n port(s) on every device that answers, of %1, and can take "
+"up to about %2. Scan anyway?"
+msgstr[0] ""
+"This scan asks %n port on every device that answers, of %1, and can take up "
+"to about %2. Scan anyway?"
+msgstr[1] ""
+"This scan asks %n ports on every device that answers, of %1, and can take up "
+"to about %2. Scan anyway?"
+
+#, qt-format
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "%n address(es)"
+msgid_plural "%n address(es)"
+msgstr[0] "%n address"
+msgstr[1] "%n addresses"
+
+#, qt-format
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "%n service(s) were added to Settings > Services."
+msgid_plural "%n service(s) were added to Settings > Services."
+msgstr[0] "%n service was added to Settings > Services."
+msgstr[1] "%n services were added to Settings > Services."
+
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "Delete the service \"%1\"? It is ticked in %n profile(s)."
+msgid_plural "Delete the service \"%1\"? It is ticked in %n profile(s)."
+msgstr[0] "Delete the service \"%1\"? It is ticked in %n profile."
+msgstr[1] "Delete the service \"%1\"? It is ticked in %n profiles."
+
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "Delete \"%1\"? It is ticked in %n profile(s)."
+msgid_plural "Delete \"%1\"? It is ticked in %n profile(s)."
+msgstr[0] "Delete \"%1\"? It is ticked in %n profile."
+msgstr[1] "Delete \"%1\"? It is ticked in %n profiles."
+
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "Delete the %n chosen service(s)?"
+msgid_plural "Delete the %n chosen service(s)?"
+msgstr[0] "Delete the %n chosen service?"
+msgstr[1] "Delete the %n chosen services?"
+
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "Delete the %n chosen row(s)?"
+msgid_plural "Delete the %n chosen row(s)?"
+msgstr[0] "Delete the %n chosen row?"
+msgstr[1] "Delete the %n chosen rows?"
+
+#. %1 is the number of rows; %n is the number of groups
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "Delete the %1 chosen rows and %n group(s)?"
+msgid_plural "Delete the %1 chosen rows and %n group(s)?"
+msgstr[0] "Delete the %1 chosen rows and %n group?"
+msgstr[1] "Delete the %1 chosen rows and %n groups?"
+
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "%n of them are ticked in profiles."
+msgid_plural "%n of them are ticked in profiles."
+msgstr[0] "%n of them is ticked in a profile."
+msgstr[1] "%n of them are ticked in profiles."
+
+#. %1 is the name of the group
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "The group \"%1\" still holds %n service(s)."
+msgid_plural "The group \"%1\" still holds %n service(s)."
+msgstr[0] "The group \"%1\" still holds %n service."
+msgstr[1] "The group \"%1\" still holds %n services."
+
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "The group \"%1\" still holds %n row(s)."
+msgid_plural "The group \"%1\" still holds %n row(s)."
+msgstr[0] "The group \"%1\" still holds %n row."
+msgstr[1] "The group \"%1\" still holds %n rows."
+
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "%n service(s) exported."
+msgid_plural "%n service(s) exported."
+msgstr[0] "%n service exported."
+msgstr[1] "%n services exported."
+
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "%n service(s) read from the file."
+msgid_plural "%n service(s) read from the file."
+msgstr[0] "%n service read from the file."
+msgstr[1] "%n services read from the file."
+
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceEditor|"
+msgid "%n step(s)"
+msgid_plural "%n step(s)"
+msgstr[0] "%n step"
+msgstr[1] "%n steps"

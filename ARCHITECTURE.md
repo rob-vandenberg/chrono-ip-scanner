@@ -9,6 +9,14 @@ build`).
 3. `src/app/main.cpp`: the start: `-nograb`, single instance, the settings file
    (`~/.config/chrono-ip-scanner/chrono-ip-scanner.conf`), the translation, the main window.
 4. `cmake/`: the shared warnings (errors) and the Poedit translation build (`update_translations`).
+   `translations/` holds the US English template (`chrono-ip-scanner.ts`, Qt's format, and `chrono-ip-scanner.pot`,
+   Poedit's), made by `update_translations` and made again with every change of a text, before its commit, so it
+   always matches the code; and one `chrono-ip-scanner_<language>.po` per language. `chrono-ip-scanner_en_US.po`
+   holds only the US English singular and plural of every count (`%n`). Every `.po` is compiled into the window
+   library under `:/i18n`; `setUpApplication` installs US English, `main.cpp` another language after it.
+   Every text a person sees goes through `tr()` (or `QCoreApplication::translate` with a fixed context outside a
+   class), one whole sentence with `%1` where values go in, `%n` for a count; never a `tr()` of one's own, which
+   `lupdate` cannot find. Machine-read texts (settings keys, file formats, protocol words) are never translated.
 5. `tests/unit/` and `tests/integration/`: Qt Test, offscreen, 20 seconds at most each.
 6. `src/ui/settings/`: taken from Chrono Rename (the owner, Q7). `program_scale`, `scaled_style`, `scaled_sizes`,
    `exact_font` scale the whole UI from 50% to 200% (REQUIREMENTS.md, Part A section 7); `appearance` and `theme`

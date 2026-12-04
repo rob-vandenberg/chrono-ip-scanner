@@ -29,9 +29,10 @@
 #include <QStandardPaths>
 
 // --- Version ------------------------------------------------------------
-// device_tools.cpp 1.2.105
+// device_tools.cpp 1.3.109
 
 // --- Version history ----------------------------------------------------
+// v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.105: Windows (D-017): a console window, ping -t, tracert, mstsc, shares as \\address\share
 // v1.0.34: SSH, Telnet and RDP open at the port that answered
 // v1.0.32: toolFor; a service on its own port opens at that port
@@ -40,11 +41,6 @@
 namespace chrono_ip_scanner {
 
 namespace {
-
-QString tr(const char* text)
-{
-    return QCoreApplication::translate("DeviceTools", text);
-}
 
 void tell(QWidget* parent, const QString& text)
 {
@@ -155,7 +151,9 @@ void explore(const Device& device, const QString& share, QWidget* parent)
     const QUrl url(shareAddress(device, share));
 #endif
     if (!QDesktopServices::openUrl(url)) {
-        tell(parent, tr("No file manager could open %1.").arg(shareAddress(device, share)));
+        //: %1 is the address of the shared folder
+        tell(parent,
+             QCoreApplication::translate("DeviceTools", "No file manager could open %1.").arg(shareAddress(device, share)));
     }
 }
 
@@ -225,23 +223,29 @@ void runTool(DeviceTool tool, const Device& device, QSettings& settings, QWidget
             }
         }
         if (!started) {
-            tell(parent, tr("No RDP program was found. Install one, for example FreeRDP or Remmina."));
+            tell(parent, QCoreApplication::translate("DeviceTools",
+                                                     "No RDP program was found. Install one, for example FreeRDP or Remmina."));
             return;
         }
         break;
     }
     case DeviceTool::WakeOnLan:
         if (device.mac.isEmpty()) {
-            tell(parent, tr("The MAC address of %1 is not known, so it cannot be woken.").arg(ip));
+            //: %1 is the IP address of the device
+            tell(parent, QCoreApplication::translate("DeviceTools", "The MAC address of %1 is not known, so it cannot be woken.")
+                             .arg(ip));
             return;
         }
         if (!sendWakeUp(device.mac)) {
-            tell(parent, tr("The wake-up packet for %1 could not be sent.").arg(device.mac));
+            //: %1 is the MAC address of the device
+            tell(parent,
+                 QCoreApplication::translate("DeviceTools", "The wake-up packet for %1 could not be sent.").arg(device.mac));
         }
         return;
     }
     if (!started) {
-        tell(parent, tr("The program for this could not be started. Check Settings > Misc, or install it."));
+        tell(parent, QCoreApplication::translate(
+                         "DeviceTools", "The program for this could not be started. Check Settings > Misc, or install it."));
     }
 }
 

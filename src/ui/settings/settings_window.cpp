@@ -48,9 +48,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.2.96
+// settings_window.cpp 1.3.109
 
 // --- Version history ----------------------------------------------------
+// v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.96: Apply is greyed while no change is pending
 // v1.2.87: Apply, where the desktop puts it: what OK does, without closing
 // v1.1.70: Restore Defaults asks first; no message after it
@@ -184,6 +185,7 @@ SettingsSection* SettingsWindow::section(const QString& id) const
 void SettingsWindow::restoreDefaults()
 {
     // Asked first, before anything changes (the owner, 2 December 2026); Cancel is what Enter and Esc choose.
+    //: %1 is the name of the section of the settings
     QMessageBox ask(QMessageBox::Warning, windowTitle(),
                     tr("Restore the defaults of %1? Everything will be overwritten.").arg(m_sidebar->currentItem()->text()),
                     QMessageBox::Cancel, this);

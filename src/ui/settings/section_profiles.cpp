@@ -69,9 +69,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.2.96
+// section_profiles.cpp 1.3.109
 
 // --- Version history ----------------------------------------------------
+// v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.96: changed() on every change of the services or profiles, for Apply
 // v1.2.90: The info pane through the shared InfoPane, as the main window's Details pane
 // v1.2.88: "Profile:" as text, with New, Rename and Delete as icon buttons after the dropdown (the owner's mockup)
@@ -584,6 +585,7 @@ void ProfilesSection::askLoadProfile()
             return;
         }
         if (const QString why = loadProfileFrom(path); !why.isEmpty()) {
+            //: %1 is why the file could not be loaded
             QMessageBox::warning(this, tr("Load profile"), tr("Nothing was loaded. %1").arg(why));
         }
     }
@@ -747,6 +749,7 @@ void ProfilesSection::showDefaults()
 {
     // The program's services file overwrites the groups, services and profiles it holds; the rest stays (B10.4).
     if (const QString why = m_actions->restoreDefaults(); !why.isEmpty()) {
+        //: %1 is why the defaults could not be read
         QMessageBox::warning(this, tr("Restore Defaults"), tr("Nothing was restored. %1").arg(why));
         return;
     }
@@ -1646,6 +1649,7 @@ QString ProfilesSection::saveProfileTo(const QString& path)
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly) || file.write(profileFile(*profile, m_draft->services())) < 0
         || !file.commit()) {
+        //: %1 is the file's path, %2 the system's reason
         return tr("The file %1 could not be written: %2").arg(QDir::toNativeSeparators(path), file.errorString());
     }
     return {};
@@ -1655,6 +1659,7 @@ QString ProfilesSection::loadProfileFrom(const QString& path)
 {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
+        //: %1 is the file's path, %2 the system's reason
         return tr("The file %1 could not be read: %2").arg(QDir::toNativeSeparators(path), file.errorString());
     }
     QString why;
@@ -1674,6 +1679,7 @@ QString ProfilesSection::loadProfileFrom(const QString& path)
     if (!taken.isEmpty()) {
         const QString question = taken.size() == 1
                                      ? tr("A profile named \"%1\" already exists. Replace it?").arg(taken.first())
+                                     //: %1 is the list of the profiles' names, each in quotes
                                      : tr("The profiles %1 already exist. Replace them?")
                                            .arg(QStringLiteral("\"%1\"").arg(taken.join(QStringLiteral("\", \""))));
         QMessageBox ask(QMessageBox::Question, tr("Load profile"), question, QMessageBox::Cancel, this);
@@ -1691,9 +1697,10 @@ QString ProfilesSection::loadProfileFrom(const QString& path)
     m_draft->setServices(loaded.services);
     m_draft->setProfiles(loaded.profiles);
     showProfile(first);
-    const QString services = added == 0   ? QString()
-                             : added == 1 ? tr("1 service was added to Settings > Services.")
-                                          : tr("%1 services were added to Settings > Services.").arg(added);
+    const QString services = added == 0
+                                 ? QString()
+                                 : tr("%n service(s) were added to Settings > Services.", nullptr,
+                                      static_cast<int>(added));
     m_note->setText(tr("Profile loaded.") + QLatin1Char(' ') + (services.isEmpty() ? QString() : services + QLatin1Char(' '))
                     + tr("OK keeps it; Cancel takes it back."));
     m_note->show();

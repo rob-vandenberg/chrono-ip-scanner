@@ -36,9 +36,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_actions.cpp 1.2.75
+// service_actions.cpp 1.3.109
 
 // --- Version history ----------------------------------------------------
+// v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.75: The two-column service window keeps its place under a key of its own: the narrow window's size is not taken
 // v1.2.73: The conversations come with their services: no fingerprints to take (D-016)
 // v1.1.72: A Windows resource's row is renamed, deleted, moved and exported like a service's; several rows and groups
@@ -186,11 +187,12 @@ void ServiceActions::deleteService(const QString& key)
     const int using_ = m_draft.setup().profilesUsing(key);
     // A service's question as it always was; a Windows resource's without the word "service".
     const bool service = !key.startsWith(QLatin1Char('#'));
-    const QString what = service ? tr("Delete the service \"%1\"?").arg(name) : tr("Delete \"%1\"?").arg(name);
-    const QString text = using_ == 0 ? what
-                                     : what + QLatin1Char(' ')
-                                           + (using_ == 1 ? tr("It is ticked in 1 profile.")
-                                                          : tr("It is ticked in %1 profiles.").arg(using_));
+    //: %1 is the name of the service or the row; %n is the number of profiles that tick it
+    const QString text = using_ == 0 ? (service ? tr("Delete the service \"%1\"?").arg(name)
+                                                : tr("Delete \"%1\"?").arg(name))
+                         : service ? tr("Delete the service \"%1\"? It is ticked in %n profile(s).", nullptr, using_)
+                                         .arg(name)
+                                   : tr("Delete \"%1\"? It is ticked in %n profile(s).", nullptr, using_).arg(name);
     if (QMessageBox::question(m_parent, service ? tr("Delete service") : tr("Delete"), text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
         != QMessageBox::Yes) {
         return;
@@ -229,13 +231,14 @@ void ServiceActions::deleteServices(const QStringList& keys, const QStringList& 
     const bool onlyServices = groups.isEmpty() && std::none_of(rows.cbegin(), rows.cend(), [](const QString& key) {
         return key.startsWith(QLatin1Char('#'));
     });
-    QString text = onlyServices ? tr("Delete the %1 chosen services?").arg(rows.size())
+    QString text = onlyServices ? tr("Delete the %n chosen service(s)?", nullptr, static_cast<int>(rows.size()))
                    : groups.isEmpty()
-                       ? tr("Delete the %1 chosen rows?").arg(rows.size())
-                       : tr("Delete the %1 chosen rows and %2 groups?").arg(rows.size()).arg(groups.size());
+                       ? tr("Delete the %n chosen row(s)?", nullptr, static_cast<int>(rows.size()))
+                       //: %1 is the number of rows; %n is the number of groups
+                       : tr("Delete the %1 chosen rows and %n group(s)?", nullptr, static_cast<int>(groups.size()))
+                             .arg(rows.size());
     if (ticked > 0) {
-        text += QLatin1Char(' ') + (ticked == 1 ? tr("1 of them is ticked in a profile.")
-                                                : tr("%1 of them are ticked in profiles.").arg(ticked));
+        text += QLatin1Char(' ') + tr("%n of them are ticked in profiles.", nullptr, static_cast<int>(ticked));
     }
     if (QMessageBox::question(m_parent, onlyServices ? tr("Delete services") : tr("Delete"), text,
                               QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
@@ -323,11 +326,13 @@ void ServiceActions::deleteGroup(const QString& key)
     const qsizetype count = services + m_draft.services().resourcesIn(key).size();
     if (count > 0) {
         QMessageBox::information(m_parent, tr("Delete group"),
-                                 (count == services
-                                      ? (count == 1 ? tr("The group \"%1\" still holds 1 service.").arg(group->name)
-                                                    : tr("The group \"%1\" still holds %2 services.").arg(group->name).arg(count))
-                                      : (count == 1 ? tr("The group \"%1\" still holds 1 row.").arg(group->name)
-                                                    : tr("The group \"%1\" still holds %2 rows.").arg(group->name).arg(count)))
+                                 //: %1 is the name of the group
+                                 (count == services ? tr("The group \"%1\" still holds %n service(s).", nullptr,
+                                                         static_cast<int>(count))
+                                                          .arg(group->name)
+                                                    : tr("The group \"%1\" still holds %n row(s).", nullptr,
+                                                         static_cast<int>(count))
+                                                          .arg(group->name))
                                      + QLatin1Char(' ') + tr("Move or delete them first."));
         return;
     }
@@ -357,10 +362,11 @@ QString ServiceActions::exportTo(const QString& path, const QStringList& only)
         || file.write(exportFile(list, only.isEmpty() ? profilesToJson(m_draft.profiles()) : QJsonArray()))
                < 0
         || !file.commit()) {
+        //: %1 is the file's path, %2 the system's reason
         return tr("The file %1 could not be written: %2").arg(QDir::toNativeSeparators(path), file.errorString());
     }
     const qsizetype exported = list.services.size();
-    emit message(exported == 1 ? tr("1 service exported.") : tr("%1 services exported.").arg(exported));
+    emit message(tr("%n service(s) exported.", nullptr, static_cast<int>(exported)));
     return {};
 }
 
@@ -368,6 +374,7 @@ QString ServiceActions::importFrom(const QString& path)
 {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
+        //: %1 is the file's path, %2 the system's reason
         return tr("The file %1 could not be read: %2").arg(QDir::toNativeSeparators(path), file.errorString());
     }
     QString why;
@@ -377,8 +384,8 @@ QString ServiceActions::importFrom(const QString& path)
     }
     join(*read, false);
     const qsizetype count = read->services.services.size();
-    emit message((count == 1 ? tr("1 service read from the file.") : tr("%1 services read from the file.").arg(count))
-                 + QLatin1Char(' ') + tr("OK keeps it; Cancel takes it back."));
+    emit message(tr("%n service(s) read from the file.", nullptr, static_cast<int>(count)) + QLatin1Char(' ')
+                 + tr("OK keeps it; Cancel takes it back."));
     return {};
 }
 
@@ -437,6 +444,7 @@ void ServiceActions::importServices()
         return;
     }
     if (const QString why = importFrom(path); !why.isEmpty()) {
+        //: %1 is why the file could not be imported
         QMessageBox::warning(m_parent, tr("Import services"), tr("Nothing was imported. %1").arg(why));
     }
 }

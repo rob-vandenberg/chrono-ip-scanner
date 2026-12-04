@@ -51,9 +51,10 @@
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.2.108
+// main_window.cpp 1.3.109
 
 // --- Version history ----------------------------------------------------
+// v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.108: The keys of Settings > Keyboard shortcuts are applied with the other settings
 // v1.2.102: The View ticks filter only the Results list; the Favorites list shows every favorite
 // v1.2.97: The View ticks Show alive, Only listening, Only recognized, Only unrecognized, Only silent
@@ -436,11 +437,15 @@ QString MainWindow::statusText() const
 {
     const DeviceListModel& model = m_scanned != nullptr ? *m_scanned : currentModel();
     // While a scan runs the percentage comes first (B9.2).
-    const QString percent = m_percent >= 0 ? tr("%1%, ").arg(m_percent) : QString();
-    return percent + tr("%1 alive, %2 dead, %3 unknown")
-        .arg(model.count(DeviceStatus::Alive))
-        .arg(model.count(DeviceStatus::Dead))
-        .arg(model.count(DeviceStatus::Unknown));
+    const int alive = model.count(DeviceStatus::Alive);
+    const int dead = model.count(DeviceStatus::Dead);
+    const int unknown = model.count(DeviceStatus::Unknown);
+    if (m_percent >= 0) {
+        //: %1 is the percentage of the scan done; %2, %3 and %4 are numbers of devices
+        return tr("%1%, %2 alive, %3 dead, %4 unknown").arg(m_percent).arg(alive).arg(dead).arg(unknown);
+    }
+    //: %1, %2 and %3 are numbers of devices
+    return tr("%1 alive, %2 dead, %3 unknown").arg(alive).arg(dead).arg(unknown);
 }
 
 void MainWindow::showStatus()

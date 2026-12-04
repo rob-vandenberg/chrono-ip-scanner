@@ -28,9 +28,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// details_pane.cpp 1.2.90
+// details_pane.cpp 1.3.109
 
 // --- Version history ----------------------------------------------------
+// v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.90: Print and Save on the main window's tab bar; the columns resizable and remembered
 // v1.0.32: Services with a name and a port; only the services the Tools open are links
 // v0.0.9: Initial release
@@ -178,7 +179,8 @@ QString DetailsPane::asText() const
         text += serviceText(service) + QLatin1Char('\n');
     }
     for (const DeviceShare& share : m_device->shares) {
-        text += (share.isPrinter ? tr("Printer") : tr("Shared folder")) + QStringLiteral(": ") + share.name + QLatin1Char('\n');
+        //: %1 is the name of the printer or the shared folder
+        text += (share.isPrinter ? tr("Printer: %1") : tr("Shared folder: %1")).arg(share.name) + QLatin1Char('\n');
     }
     return text;
 }

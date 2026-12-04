@@ -25,11 +25,13 @@
 #include <QFontDatabase>
 #include <QIcon>
 #include <QSettings>
+#include <QTranslator>
 
 // --- Version ------------------------------------------------------------
-// app_setup.cpp 1.2.87
+// app_setup.cpp 1.3.109
 
 // --- Version history ----------------------------------------------------
+// v1.3.109: The US English file installed for the program and the tests: the plural forms of the counts
 // v1.2.87: --dark and --light: the theme of this run
 // v1.1.66: Message boxes keep the spacing standard
 // v0.0.21: --reset: a start as if freshly installed
@@ -56,6 +58,12 @@ void setUpApplication()
     QFont font = QApplication::font();
     font.setFamily(QStringLiteral("Noto Sans"));
     QApplication::setFont(font);
+    // US English is the primary language (Part A section 6): the code holds its words, and its file holds the
+    // singular and plural of every count ("1 step", "3 steps"). Another language is installed after it and goes first.
+    static QTranslator usEnglish;
+    if (usEnglish.isEmpty() && usEnglish.load(QStringLiteral(":/i18n/chrono-ip-scanner_en_US"))) {
+        QApplication::installTranslator(&usEnglish);
+    }
 }
 
 QIcon programIcon()

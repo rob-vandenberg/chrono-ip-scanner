@@ -28,9 +28,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// scan_profiles.cpp 1.2.73
+// scan_profiles.cpp 1.3.109
 
 // --- Version history ----------------------------------------------------
+// v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.73: The conversations are the services' own: no fingerprints to read, take or carry (D-016)
 // v1.1.72: A deleted Windows resource is ticked by no profile; Save profile writes the Windows resources it ticks
 // v1.1.71: Import adds the file's ticks a profile of the same name does not have
@@ -49,11 +50,6 @@ namespace {
 
 const QString profilesKey = QStringLiteral("scan-setup/profiles");
 const QString chosenKey = QStringLiteral("scan-setup/chosen");
-
-QString tr(const char* text)
-{
-    return QCoreApplication::translate("ScanProfiles", text);
-}
 
 } // namespace
 
@@ -75,7 +71,7 @@ void ScanProfile::tickResource(const QString& resourceKey, bool on)
 ScanProfile defaultProfile()
 {
     // Only when a list has no Default: the program's file gives it its ticks.
-    return {.key = defaultProfileKey, .name = tr("Default")};
+    return {.key = defaultProfileKey, .name = QCoreApplication::translate("ScanProfiles", "Default")};
 }
 
 QList<ScanProfile> sortedProfiles(QList<ScanProfile> profiles)

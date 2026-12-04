@@ -26,9 +26,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_details.cpp 1.2.80
+// service_details.cpp 1.3.109
 
 // --- Version history ----------------------------------------------------
+// v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.80: "Fingerprint (off)" when it is switched off
 // v1.2.73: The conversation of a service with one (D-016)
 // v1.1.69: All services a profile like the others
@@ -39,11 +40,6 @@
 namespace chrono_ip_scanner::service_details {
 
 namespace {
-
-QString tr(const char* text)
-{
-    return QCoreApplication::translate("ServiceDetails", text);
-}
 
 QString grey(const QString& text, const QPalette& palette)
 {
@@ -61,25 +57,26 @@ QString askLine(ServiceAsk ask)
 {
     switch (ask) {
     case ServiceAsk::Connect:
-        return tr("Asked whether something answers on the port.");
+        return QCoreApplication::translate("ServiceDetails", "Asked whether something answers on the port.");
     case ServiceAsk::Greeting:
-        return tr("Reads the first line the server sends.");
+        return QCoreApplication::translate("ServiceDetails", "Reads the first line the server sends.");
     case ServiceAsk::Http:
     case ServiceAsk::Https:
     case ServiceAsk::Upnp:
-        return tr("Reads the name the server gives.");
+        return QCoreApplication::translate("ServiceDetails", "Reads the name the server gives.");
     case ServiceAsk::Dns:
-        return tr("Asks a name question.");
+        return QCoreApplication::translate("ServiceDetails", "Asks a name question.");
     case ServiceAsk::Ntp:
-        return tr("Asks the time.");
+        return QCoreApplication::translate("ServiceDetails", "Asks the time.");
     case ServiceAsk::Snmp:
-        return tr("Asks the device's description.");
+        return QCoreApplication::translate("ServiceDetails", "Asks the device's description.");
     case ServiceAsk::Mdns:
-        return tr("Asks which services the device announces.");
+        return QCoreApplication::translate("ServiceDetails", "Asks which services the device announces.");
     case ServiceAsk::Empty:
-        return tr("Sends an empty datagram; shown only when it answers.");
+        return QCoreApplication::translate("ServiceDetails", "Sends an empty datagram; shown only when it answers.");
     case ServiceAsk::Fingerprint:
-        return tr("When every step succeeds, the service's name shows after its port.");
+        return QCoreApplication::translate("ServiceDetails", 
+                                           "When every step succeeds, the service's name shows after its port.");
     }
     return {};
 }
@@ -92,12 +89,14 @@ QString ofService(const ServiceEntry& service, const ServiceList& list, const QL
     const ServiceGroupEntry* group = list.group(service.group);
     QString text = QStringLiteral("<p style=\"margin:0\"><b>%1</b><br>%2</p>")
                        .arg(service.name.toHtmlEscaped(),
-                            grey(group != nullptr ? group->name.toHtmlEscaped() : tr("(No group)"), palette));
-    text += heading(tr("Ports"));
+                            grey(group != nullptr ? group->name.toHtmlEscaped()
+                                                  : QCoreApplication::translate("ServiceDetails", "(No group)"),
+                                 palette));
+    text += heading(QCoreApplication::translate("ServiceDetails", "Ports"));
     for (const PortLine& line : service.lines) {
         text += QStringLiteral("%1 %2<br>").arg(line.ports.trimmed().toHtmlEscaped(), protocolText(line.protocol));
     }
-    text += heading(tr("Service type"));
+    text += heading(QCoreApplication::translate("ServiceDetails", "Service type"));
     text += typeName(service.type).toHtmlEscaped() + QStringLiteral("<br>")
             + grey(askLine(serviceType(service.type).ask), palette);
     // A service with a conversation is a fingerprint (D-016): its conversation, step by step.
@@ -105,13 +104,15 @@ QString ofService(const ServiceEntry& service, const ServiceList& list, const QL
         // Off when switched off, and on UDP only, where a conversation cannot run (B10.6).
         const bool tcp = std::any_of(service.lines.cbegin(), service.lines.cend(),
                                      [](const PortLine& line) { return line.protocol != ServiceProtocol::Udp; });
-        text += heading(service.fingerprintOn && tcp ? tr("Fingerprint") : tr("Fingerprint (off)"));
+        text += heading(service.fingerprintOn && tcp
+                            ? QCoreApplication::translate("ServiceDetails", "Fingerprint")
+                            : QCoreApplication::translate("ServiceDetails", "Fingerprint (off)"));
         for (const FingerprintStep& step : service.steps) {
             text += QStringLiteral("%1 %2<br>").arg(commandWord(step.command), step.text.toHtmlEscaped());
         }
         text += grey(askLine(ServiceAsk::Fingerprint), palette);
     }
-    text += heading(tr("In profiles"));
+    text += heading(QCoreApplication::translate("ServiceDetails", "In profiles"));
     QStringList ticking;
     for (const ScanProfile& profile : sortedProfiles(profiles)) {
         if (profile.services.contains(service.key)) {
@@ -119,7 +120,8 @@ QString ofService(const ServiceEntry& service, const ServiceList& list, const QL
                                .arg(profile.key.toHtmlEscaped(), profile.name.toHtmlEscaped()));
         }
     }
-    text += ticking.isEmpty() ? grey(tr("None"), palette) : ticking.join(QStringLiteral("<br>"));
+    text += ticking.isEmpty() ? grey(QCoreApplication::translate("ServiceDetails", "None"), palette)
+                              : ticking.join(QStringLiteral("<br>"));
     return text;
 }
 
@@ -127,26 +129,30 @@ QString ofGroup(const QString& name, int services, int ticked, const QPalette& p
 {
     return QStringLiteral("<p style=\"margin:0\"><b>%1</b><br>%2</p>")
         .arg(name.toHtmlEscaped(),
-             grey((services == 1 ? tr("1 service") : QCoreApplication::translate("ServiceDetails", "%1 services").arg(services))
-                      + QStringLiteral(", ")
-                      + QCoreApplication::translate("ServiceDetails", "%1 ticked in this profile").arg(ticked),
+             //: %1 is the number of the group's services that this profile ticks
+             grey(QCoreApplication::translate("ServiceDetails", "%n service(s), %1 ticked in this profile", nullptr,
+                                              services)
+                      .arg(ticked),
                   palette));
 }
 
 QString ofResource(const QString& name, const QPalette& palette)
 {
     return QStringLiteral("<p style=\"margin:0\"><b>%1</b><br>%2</p>")
-        .arg(name.toHtmlEscaped(), grey(tr("A Windows resource: asked of every device that shares files."), palette));
+        .arg(name.toHtmlEscaped(),
+             grey(QCoreApplication::translate("ServiceDetails",
+                                              "A Windows resource: asked of every device that shares files."),
+                  palette));
 }
 
 QString ofSeveral(int rows, const QPalette& palette)
 {
-    return grey(QCoreApplication::translate("ServiceDetails", "%1 rows selected").arg(rows), palette);
+    return grey(QCoreApplication::translate("ServiceDetails", "%n row(s) selected", nullptr, rows), palette);
 }
 
 QString ofNothing(const QPalette& palette)
 {
-    return grey(tr("Choose a service to see its details."), palette);
+    return grey(QCoreApplication::translate("ServiceDetails", "Choose a service to see its details."), palette);
 }
 
 } // namespace chrono_ip_scanner::service_details

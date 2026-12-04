@@ -864,3 +864,16 @@ item would do (Add to favorites on Results only, Delete on Favorites only, Resca
 a chosen device). Keys kept in [shortcuts] only where they differ from the defaults. Tests: test_keyboard_shortcuts
 (new), test_device_actions, test_main_window, test_settings_window. Reviewers: round 1 one finding (fixed), round 2
 nothing.
+
+## 5 December 2026: Every shown text translatable (1.3.109)
+
+Changelist BT and the owner's order of the same day. Part A section 6 (Poedit from the start) was a requirement from
+the beginning; S1 made the target update_translations but nothing ever ran it, and translations/ stayed empty. Now:
+three agents read every code file. Local tr() helpers outside classes in src/core (6 files), device_tools and
+service_details were invisible to lupdate: now QCoreApplication::translate. Joined sentences became one text with %1
+(the status bar, Printer: %1), counts %n strings (18). Print and export columns are matched by their names in one
+context, so a translation cannot drop a column. The shortcut page's menu words use the menus' own context.
+translations/: chrono-ip-scanner.ts and .pot (435 texts) and chrono-ip-scanner_en_US.po (the US English singular and
+plural of the 18 counts), compiled into the window library; setUpApplication installs US English for the program and
+the tests. Found: 1.2.108 shipped with test_service_settings failing (its sidebar list); fixed. Version 1.3 (the
+owner). Tests: all 22 pass; Windows compiles clean. Reviewers: round 1 nothing.

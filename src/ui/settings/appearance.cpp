@@ -34,9 +34,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// appearance.cpp 1.2.87
+// appearance.cpp 1.3.109
 
 // --- Version history ----------------------------------------------------
+// v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.87: A theme asked for on the command line wins over the stored one, without being stored
 // v1.1.70: The icons follow the program's theme: Breeze in the light one, Breeze Dark in the dark one
 // v0.0.3: Initial release, adapted from Chrono Rename
@@ -101,7 +102,7 @@ Appearance::Appearance(QSettings& settings, std::optional<Theme> asked, QObject*
 
 QList<Appearance::Language> Appearance::languages()
 {
-    return {{.code = QStringLiteral("en_US"), .name = QStringLiteral("English (United States)")}};
+    return {{.code = QStringLiteral("en_US"), .name = tr("English (United States)")}};
 }
 
 QString Appearance::languageOf(const QSettings& settings)

@@ -25,6 +25,7 @@
 #include "range_box.h"
 
 #include <QCheckBox>
+#include <QCoreApplication>
 #include <QFile>
 #include <QFileDialog>
 #include <QGridLayout>
@@ -38,9 +39,10 @@
 #include <QTextDocument>
 
 // --- Version ------------------------------------------------------------
-// main_window_files.cpp 0.0.22
+// main_window_files.cpp 1.3.109
 
 // --- Version history ----------------------------------------------------
+// v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v0.0.22: The print preview centred on the main window the first time
 // v0.0.11: Initial release: Save as, Scan from file, favorites kept and loaded, Print preview, Print
 
@@ -52,6 +54,10 @@ const QString favoritesKey = QStringLiteral("favorites/list");
 const QString previewKey = QStringLiteral("print-preview/geometry");
 // The largest ranges file read, so a wrong choice never reads a film into the range box.
 constexpr qint64 largestRangesFile = 1024 * 1024;
+// The columns' names as the export picks them (context DeviceExport), in the order of DeviceListModel::Column: the
+// list's own names are translated in a context of their own, so a translation never makes a column go missing.
+const char* const exportNames[DeviceListModel::ColumnCount] = {
+    "Status", "Name", "IP", "NetBIOS group", "Manufacturer", "MAC address", "User", "Date", "Comments"};
 
 QString documents()
 {
@@ -67,12 +73,14 @@ void MainWindow::makeFileActions()
     connect(a.saveSelected, &QAction::triggered, this, [this] { askSave(selectedDevices()); });
     connect(a.scanFromFile, &QAction::triggered, this, [this] {
         const QString path = QFileDialog::getOpenFileName(this, tr("Open"), documents(),
+                                                          //: Keep "(*.txt)" exactly: it chooses the files shown
                                                           tr("IP Scanner ranges (*.txt)"));
         if (!path.isEmpty() && readRanges(path)) {
             startScan();
         }
     });
     connect(a.loadFavorites, &QAction::triggered, this, [this] {
+        //: Keep "(*.xml)" exactly: it chooses the files shown
         const QString path = QFileDialog::getOpenFileName(this, tr("Open"), documents(), tr("Xml files (*.xml)"));
         if (!path.isEmpty() && !loadFavorites(path)) {
             QMessageBox::warning(this, windowTitle(), tr("%1 holds no favorites this program can read.").arg(path));
@@ -91,6 +99,7 @@ void MainWindow::makeFileActions()
         QPrinter printer(QPrinter::HighResolution);
         // A window: it can be resized, and comes back at its size and place (Part A, section 3).
         QPrintPreviewDialog preview(&printer, this);
+        //: %1 is the address ranges in the range box
         preview.setWindowTitle(tr("Print Preview: %1").arg(m_rangeBox->text()));
         preview.setWindowFlags(Qt::Window);
         if (!preview.restoreGeometry(m_settings.value(previewKey).toByteArray())) {
@@ -134,7 +143,7 @@ QStringList MainWindow::shownColumns() const
     QStringList shown;
     for (int column = 0; column < DeviceListModel::ColumnCount; ++column) {
         if (!currentView()->isColumnHidden(column)) {
-            shown.append(DeviceListModel::columnName(column));
+            shown.append(QCoreApplication::translate("DeviceExport", exportNames[column]));
         }
     }
     return shown;
@@ -154,7 +163,14 @@ void MainWindow::askSave(const QList<Device>& devices)
     QFileDialog dialog(this, tr("Save"), documents());
     dialog.setOption(QFileDialog::DontUseNativeDialog);
     dialog.setAcceptMode(QFileDialog::AcceptSave);
-    dialog.setNameFilters({tr("HTML (*.html)"), tr("XML (*.xml)"), tr("CSV (*.csv)")});
+    // The chosen filter is read back by its "(*.ext)" part, which every translation keeps.
+    //: Keep "(*.html)" exactly: the program reads it back
+    const QString html = tr("HTML (*.html)");
+    //: Keep "(*.xml)" exactly: the program reads it back
+    const QString xml = tr("XML (*.xml)");
+    //: Keep "(*.csv)" exactly: the program reads it back
+    const QString csv = tr("CSV (*.csv)");
+    dialog.setNameFilters({html, xml, csv});
     auto* comma = new QCheckBox(tr("Use comma as CSV delimiter"), &dialog);
     comma->setChecked(m_settings.value(QStringLiteral("save/comma"), false).toBool());
     if (auto* grid = qobject_cast<QGridLayout*>(dialog.layout())) {

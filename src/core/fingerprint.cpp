@@ -25,9 +25,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// fingerprint.cpp 1.2.85
+// fingerprint.cpp 1.3.109
 
 // --- Version history ----------------------------------------------------
+// v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.85: stepsProblem; "The conversation needs at least one ACCEPT or REJECT." (the owner, 3 December 2026)
 // v1.2.73: stepsToJson and stepsFromJson in place of the fingerprints' own lists; no fingerprint service types
 // v1.1.69: The service type in JSON
@@ -43,11 +44,6 @@ namespace {
 
 using Command = FingerprintStep::Command;
 
-
-QString tr(const char* text)
-{
-    return QCoreApplication::translate("Fingerprint", text);
-}
 
 struct CommandName
 {
@@ -70,7 +66,7 @@ bool isCheck(Command command)
 QString Fingerprint::problem() const
 {
     if (name.trimmed().isEmpty()) {
-        return tr("Give the fingerprint a name.");
+        return QCoreApplication::translate("Fingerprint", "Give the fingerprint a name.");
     }
     return stepsProblem(steps);
 }
@@ -78,7 +74,7 @@ QString Fingerprint::problem() const
 QString stepsProblem(const QList<FingerprintStep>& steps)
 {
     if (std::none_of(steps.cbegin(), steps.cend(), [](const FingerprintStep& step) { return isCheck(step.command); })) {
-        return tr("The conversation needs at least one ACCEPT or REJECT.");
+        return QCoreApplication::translate("Fingerprint", "The conversation needs at least one ACCEPT or REJECT.");
     }
     for (int at = 0; at < steps.size(); ++at) {
         const FingerprintStep& step = steps.at(at);
@@ -87,18 +83,26 @@ QString stepsProblem(const QList<FingerprintStep>& steps)
             bool number = false;
             const int seconds = step.text.trimmed().toInt(&number);
             if (!number || seconds < 1 || seconds > longestWait) {
-                return tr("Step %1: WAIT takes a number of seconds from 1 to %2.").arg(at + 1).arg(longestWait);
+                //: %1 is the step's number, %2 the longest wait in seconds
+                return QCoreApplication::translate("Fingerprint",
+                                                   "Step %1: WAIT takes a number of seconds from 1 to %2.")
+                    .arg(at + 1)
+                    .arg(longestWait);
             }
             break;
         }
         case Command::Get:
             if (!step.text.trimmed().startsWith(QLatin1Char('/'))) {
-                return tr("Step %1: GET takes a page that starts with \"/\", for example /status.php.").arg(at + 1);
+                return QCoreApplication::translate(
+                           "Fingerprint", "Step %1: GET takes a page that starts with \"/\", for example /status.php.")
+                    .arg(at + 1);
             }
             break;
         case Command::Reject:
             if (step.text.isEmpty()) {
-                return tr("Step %1: REJECT needs the text that must not be in the reply.").arg(at + 1);
+                return QCoreApplication::translate("Fingerprint",
+                                                   "Step %1: REJECT needs the text that must not be in the reply.")
+                    .arg(at + 1);
             }
             break;
         case Command::Send:

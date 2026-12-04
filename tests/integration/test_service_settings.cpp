@@ -56,9 +56,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.2.88
+// test_service_settings.cpp 1.3.109
 
 // --- Version history ----------------------------------------------------
+// v1.3.109: The Keyboard shortcuts section in the sidebar
 // v1.2.88: The sidebar starts at the top of the profile's dropdown
 // v1.2.87: The rightmost of OK, Apply and Cancel ends where Search ends, whichever the desktop puts there
 // v1.2.85: The empty "Choose…" step; the conversation's message below the frame, a toggle
@@ -251,7 +252,7 @@ void TestServiceSettings::the_section_is_profiles_services_and_services_is_gone(
     for (int at = 0; at < sidebar->count(); ++at) {
         names.append(sidebar->item(at)->text());
     }
-    QCOMPARE(names, QStringList({"General", "Performance", "Profiles, Services", "Misc"}));
+    QCOMPARE(names, QStringList({"General", "Performance", "Profiles, Services", "Misc", "Keyboard shortcuts"}));
 }
 
 void TestServiceSettings::the_grid_shows_the_groups_then_the_services_outside_them()

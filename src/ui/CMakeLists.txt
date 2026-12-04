@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 1.2.108
+# src/ui/CMakeLists.txt 1.3.109
 
 # --- Version history ----------------------------------------------------
+# v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 # v1.2.108: keyboard_shortcuts.cpp and .h, settings/section_shortcuts.cpp and .h (changelist BS)
 # v1.2.105: Windows (D-017): MSVC warnings, D-Bus on Linux only, the Windows libraries
 # v1.2.96: indented_menu_style.cpp and .h
@@ -244,3 +245,6 @@ qt_add_resources(chrono_ip_scanner_ui chrono_ip_scanner_assets
         "${PROJECT_SOURCE_DIR}/fonts/NotoSansMono-Regular.ttf"
 )
 chrono_ip_scanner_strict_warnings(chrono_ip_scanner_ui)
+
+# The translations inside the window library, so the program and the tests run with the same US English plural forms.
+chrono_ip_scanner_add_translations(chrono_ip_scanner_ui)

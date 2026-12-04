@@ -22,9 +22,10 @@
 #include <QXmlStreamWriter>
 
 // --- Version ------------------------------------------------------------
-// device_export.cpp 1.2.97
+// device_export.cpp 1.3.109
 
 // --- Version history ----------------------------------------------------
+// v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.74: A service keeps the conversation that did not match
 // v1.2.97: ports-asked="yes"/"no" on a device; a file without it: asked when the device has rows
 // v1.1.69: A service keeps the fingerprint that recognized it
@@ -35,22 +36,17 @@ namespace chrono_ip_scanner {
 
 namespace {
 
-QString tr(const char* text)
-{
-    return QCoreApplication::translate("DeviceExport", text);
-}
-
 QString statusText(DeviceStatus status)
 {
     switch (status) {
     case DeviceStatus::Alive:
-        return tr("On");
+        return QCoreApplication::translate("DeviceExport", "On");
     case DeviceStatus::Dead:
-        return tr("Off");
+        return QCoreApplication::translate("DeviceExport", "Off");
     case DeviceStatus::Unknown:
         break;
     }
-    return tr("Unknown");
+    return QCoreApplication::translate("DeviceExport", "Unknown");
 }
 
 QString statusKey(DeviceStatus status)
@@ -105,15 +101,15 @@ QString csvField(const QString& text, QChar separator)
 QList<ExportColumn> exportColumns(const QStringList& shown)
 {
     const QList<ExportColumn> all = {
-        {tr("Status"), [](const Device& d) { return statusText(d.status); }},
-        {tr("Name"), [](const Device& d) { return shownName(d); }},
-        {tr("IP"), [](const Device& d) { return d.address.toString(); }},
-        {tr("NetBIOS group"), [](const Device& d) { return d.netbiosGroup; }},
-        {tr("Manufacturer"), [](const Device& d) { return d.manufacturer; }},
-        {tr("MAC address"), [](const Device& d) { return d.mac; }},
-        {tr("User"), [](const Device& d) { return d.user; }},
-        {tr("Date"), [](const Device& d) { return d.date; }},
-        {tr("Comments"), [](const Device& d) { return d.comment; }},
+        {QCoreApplication::translate("DeviceExport", "Status"), [](const Device& d) { return statusText(d.status); }},
+        {QCoreApplication::translate("DeviceExport", "Name"), [](const Device& d) { return shownName(d); }},
+        {QCoreApplication::translate("DeviceExport", "IP"), [](const Device& d) { return d.address.toString(); }},
+        {QCoreApplication::translate("DeviceExport", "NetBIOS group"), [](const Device& d) { return d.netbiosGroup; }},
+        {QCoreApplication::translate("DeviceExport", "Manufacturer"), [](const Device& d) { return d.manufacturer; }},
+        {QCoreApplication::translate("DeviceExport", "MAC address"), [](const Device& d) { return d.mac; }},
+        {QCoreApplication::translate("DeviceExport", "User"), [](const Device& d) { return d.user; }},
+        {QCoreApplication::translate("DeviceExport", "Date"), [](const Device& d) { return d.date; }},
+        {QCoreApplication::translate("DeviceExport", "Comments"), [](const Device& d) { return d.comment; }},
     };
     if (shown.isEmpty()) {
         return all;
@@ -155,7 +151,9 @@ QString toHtml(const QList<Device>& devices, const QList<ExportColumn>& columns,
             detail(serviceHeading(service), service.banner);
         }
         for (const DeviceShare& share : device.shares) {
-            detail(share.isPrinter ? tr("Printer") : tr("Shared folder"), share.name);
+            detail(share.isPrinter ? QCoreApplication::translate("DeviceExport", "Printer")
+                                   : QCoreApplication::translate("DeviceExport", "Shared folder"),
+                   share.name);
         }
     }
     return html + QStringLiteral("</table>\n</body></html>\n");
@@ -295,7 +293,7 @@ QByteArray toCsv(const QList<Device>& devices, const QList<ExportColumn>& column
         headings.append(csvField(column.heading, separator));
     }
     // A CSV line has no room under it: the services stand in a last column of their own.
-    headings.append(csvField(tr("Services"), separator));
+    headings.append(csvField(QCoreApplication::translate("DeviceExport", "Services"), separator));
     lines.append(headings.join(separator));
     for (const Device& device : devices) {
         QStringList fields;

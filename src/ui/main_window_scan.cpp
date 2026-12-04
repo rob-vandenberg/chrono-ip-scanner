@@ -36,9 +36,10 @@
 #include <QTabWidget>
 
 // --- Version ------------------------------------------------------------
-// main_window_scan.cpp 1.2.108
+// main_window_scan.cpp 1.3.109
 
 // --- Version history ----------------------------------------------------
+// v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.108: Rescan greyed while a scan runs, for its key as for the menu
 // v1.2.89: Scan empties the Results list when the scan starts
 // v1.2.97: A device keeps whether its ports were asked; a favorite that does not answer a Results scan is dead
@@ -135,14 +136,14 @@ void MainWindow::scanAddresses(const QList<quint32>& addresses, DeviceListModel*
     // A scan that can take long asks first (B5.7).
     const int seconds = estimatedSeconds(static_cast<int>(addresses.size()), options);
     if (seconds > longScan) {
-        const QString time = seconds >= 2 * 3600 ? tr("%1 hours").arg(seconds / 3600)
-                                                 : tr("%1 minutes").arg((seconds + 59) / 60);
+        const QString time = seconds >= 2 * 3600 ? tr("%n hour(s)", nullptr, seconds / 3600)
+                                                 : tr("%n minute(s)", nullptr, (seconds + 59) / 60);
         QMessageBox ask(QMessageBox::Question, tr("Scan"),
-                        tr("This scan asks %1 ports on every device that answers, of %2, and can take up to about %3. "
-                           "Scan anyway?")
-                            .arg(options.services.size())
-                            .arg(addresses.size() == 1 ? tr("1 address") : tr("%1 addresses").arg(addresses.size()))
-                            .arg(time),
+                        //: %n is the number of ports, %1 the number of addresses (as "%n address(es)"), %2 the time
+                        tr("This scan asks %n port(s) on every device that answers, of %1, and can take up to about %2. "
+                           "Scan anyway?",
+                           nullptr, static_cast<int>(options.services.size()))
+                            .arg(tr("%n address(es)", nullptr, static_cast<int>(addresses.size())), time),
                         QMessageBox::Cancel, this);
         QPushButton* scan = ask.addButton(tr("Scan"), QMessageBox::AcceptRole);
         ask.setDefaultButton(scan);

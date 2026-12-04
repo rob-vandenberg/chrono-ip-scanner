@@ -23,19 +23,15 @@
 #include <QSet>
 
 // --- Version ------------------------------------------------------------
-// ip_ranges.cpp 0.0.6
+// ip_ranges.cpp 1.3.109
 
 // --- Version history ----------------------------------------------------
+// v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v0.0.6: Initial release
 
 namespace chrono_ip_scanner {
 
 namespace {
-
-QString tr(const char* text)
-{
-    return QCoreApplication::translate("IpRanges", text);
-}
 
 bool parseAddress(const QString& text, quint32& address)
 {
@@ -90,7 +86,7 @@ ParsedRanges parseRanges(const QString& input)
             bool isNumber = false;
             const int prefix = part.mid(slash + 1).toInt(&isNumber);
             if (!isNumber || prefix < 0 || prefix > 32 || !parseAddress(part.left(slash), first)) {
-                result.error = tr("\"%1\" is not an IP address range.").arg(part);
+                result.error = QCoreApplication::translate("IpRanges", "\"%1\" is not an IP address range.").arg(part);
                 return result;
             }
             const QStringList ends = networkRange(first, prefix).split(QLatin1Char('-'));
@@ -100,7 +96,7 @@ ParsedRanges parseRanges(const QString& input)
             const QString start = part.left(dash);
             const QString end = part.mid(dash + 1);
             if (!parseAddress(start, first)) {
-                result.error = tr("\"%1\" is not an IP address range.").arg(part);
+                result.error = QCoreApplication::translate("IpRanges", "\"%1\" is not an IP address range.").arg(part);
                 return result;
             }
             bool isNumber = false;
@@ -108,7 +104,7 @@ ParsedRanges parseRanges(const QString& input)
             if (isNumber && lastByte >= 0 && lastByte <= 255) {
                 last = (first & 0xFFFFFF00U) | static_cast<quint32>(lastByte);
             } else if (!parseAddress(end, last)) {
-                result.error = tr("\"%1\" is not an IP address range.").arg(part);
+                result.error = QCoreApplication::translate("IpRanges", "\"%1\" is not an IP address range.").arg(part);
                 return result;
             }
             if (last < first) {
@@ -116,18 +112,22 @@ ParsedRanges parseRanges(const QString& input)
             }
         } else {
             if (!parseAddress(part, first)) {
-                result.error = tr("\"%1\" is not an IP address.").arg(part);
+                result.error = QCoreApplication::translate("IpRanges", "\"%1\" is not an IP address.").arg(part);
                 return result;
             }
             last = first;
         }
         if (last - first >= static_cast<quint32>(largestScan)) {
-            result.error = tr("\"%1\" holds more than %2 addresses.").arg(part).arg(largestScan);
+            //: %1 is what was typed, %2 the largest number of addresses
+            result.error = QCoreApplication::translate("IpRanges", "\"%1\" holds more than %2 addresses.")
+                               .arg(part)
+                               .arg(largestScan);
             return result;
         }
         for (quint32 address = first;; ++address) {
             if (!add(address)) {
-                result.error = tr("The ranges hold more than %1 addresses.").arg(largestScan);
+                result.error =
+                    QCoreApplication::translate("IpRanges", "The ranges hold more than %1 addresses.").arg(largestScan);
                 return result;
             }
             if (address == last) {
@@ -136,7 +136,8 @@ ParsedRanges parseRanges(const QString& input)
         }
     }
     if (result.addresses.isEmpty() && result.error.isEmpty()) {
-        result.error = tr("Type the IP addresses to scan, for example %1.").arg(QStringLiteral("192.0.2.1-100"));
+        result.error = QCoreApplication::translate("IpRanges", "Type the IP addresses to scan, for example %1.")
+                           .arg(QStringLiteral("192.0.2.1-100"));
     }
     return result;
 }

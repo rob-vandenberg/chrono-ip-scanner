@@ -82,3 +82,4 @@ says; the release script runs at the end, when the owner says.
 | BQ | 1.2.106 | A self-contained Windows program: no console window, the icon in the program file (D-017) | **done** |
 | BR | 1.2.107 | Every frame line at every program scale, on Windows too (pixel ratio 1) | **done** |
 | BS | 1.2.108 | Settings > Keyboard shortcuts: every action can have keys, several each; Help > Keyboard shortcuts... (D-018) | **done** |
+| BT | 1.3.109 | Every shown text translatable (%1, %n); the US English template (.ts, .pot) and plural file (Part A section 6, missed since S1) | **done** |

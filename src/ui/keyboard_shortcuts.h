@@ -22,9 +22,10 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// keyboard_shortcuts.h 1.2.108
+// keyboard_shortcuts.h 1.3.109
 
 // --- Version history ----------------------------------------------------
+// v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.108: Initial release: every action can have keys, several each (changelist BS, D-018)
 
 class QSettings;
@@ -38,7 +39,8 @@ struct ShortcutAction
     QString id;
     const char* heading;    // QT_TRANSLATE_NOOP("KeyboardShortcuts", ...)
     const char* subheading; // under the heading, or empty
-    const char* words;      // QT_TRANSLATE_NOOP("MainWindow", ...): the words of its menu item
+    const char* words;      // QT_TRANSLATE_NOOP("chrono_ip_scanner::MainWindow", ...): its menu item's words, in the
+                            // menus' own context, so one translation serves both
     QList<QKeySequence> defaults;
 };
 

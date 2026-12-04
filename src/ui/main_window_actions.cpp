@@ -43,9 +43,10 @@
 #endif
 
 // --- Version ------------------------------------------------------------
-// main_window_actions.cpp 1.2.108
+// main_window_actions.cpp 1.3.109
 
 // --- Version history ----------------------------------------------------
+// v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.108: The Copy items are actions; a key does what the menu item would do (changelist BS)
 // v1.2.105: Windows (D-017): shutdown through Windows' own shutdown.exe, as the named user
 // v1.2.90: The (i) on the tab bar opens the Details pane with the View tick; Print and Save beside it
@@ -95,6 +96,7 @@ void runInBackground(const ToolCommand& command, const QString& address, QWidget
         if (status != QProcess::NormalExit || code != 0) {
             const QString answer = toolText(process->readAllStandardError() + process->readAllStandardOutput()).trimmed();
             QMessageBox::warning(parent, QStringLiteral("Chrono IP Scanner"),
+                                 //: %1 is the IP address of the computer, %2 the answer of the shutdown tool
                                  MainWindow::tr("%1 did not accept it.\n\n%2").arg(address, answer));
         }
         process->deleteLater();
@@ -193,6 +195,7 @@ void MainWindow::makeDeviceActions()
                     }
                     if (!refused.isEmpty()) {
                         QMessageBox::warning(window, QStringLiteral("Chrono IP Scanner"),
+                                             //: %1 is the IP address of the computer, %2 the answer of Windows
                                              tr("%1 did not accept it.\n\n%2").arg(request.address, refused));
                         return;
                     }

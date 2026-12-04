@@ -34,9 +34,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_shortcuts.cpp 1.2.108
+// section_shortcuts.cpp 1.3.109
 
 // --- Version history ----------------------------------------------------
+// v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.108: Initial release: Settings > Keyboard shortcuts, as Chrono Viewer's page (changelist BS, D-018)
 
 namespace chrono_ip_scanner {
@@ -88,6 +89,7 @@ CatchKeyDialog::CatchKeyDialog(const QString& actionWords, QWidget* parent)
 {
     setWindowTitle(tr("Press the new key"));
     auto* layout = new QVBoxLayout(this);
+    //: %1 is the name of an action
     auto* says = new QLabel(tr("Press a key for \"%1\"").arg(actionWords));
     says->setTextFormat(Qt::PlainText);
     says->setWordWrap(true);
@@ -161,7 +163,7 @@ bool ShortcutsSection::hasChanges() const
 QString ShortcutsSection::wordsOf(const QString& id) const
 {
     const ShortcutAction* action = shortcutAction(id);
-    return action != nullptr ? QCoreApplication::translate("MainWindow", action->words) : id;
+    return action != nullptr ? QCoreApplication::translate("chrono_ip_scanner::MainWindow", action->words) : id;
 }
 
 QString ShortcutsSection::placeOf(const QString& id) const
@@ -224,6 +226,7 @@ bool ShortcutsSection::mayTake(const QString& id, const QKeySequence& key)
     QMessageBox asking(QMessageBox::Question, tr("Keyboard shortcuts"), tr("This key has already been assigned"),
                        QMessageBox::Ok | QMessageBox::Cancel, this);
     asking.setObjectName(QStringLiteral("key-already-assigned"));
+    //: %1 is the key; %2 and %3 are actions, each with its headings
     asking.setInformativeText(tr("%1 is assigned to \"%2\". Reassign it to \"%3\"?")
                                   .arg(key.toString(QKeySequence::NativeText), placeOf(taken), placeOf(id)));
     asking.setDefaultButton(QMessageBox::Cancel);
@@ -275,7 +278,7 @@ void ShortcutsSection::showRows()
                 grid->addWidget(label, row++, 0, 1, 4);
             }
         }
-        auto* words = new QLabel(QCoreApplication::translate("MainWindow", action.words));
+        auto* words = new QLabel(QCoreApplication::translate("chrono_ip_scanner::MainWindow", action.words));
         words->setObjectName(QStringLiteral("words-") + action.id);
         words->setContentsMargins(subheading.isEmpty() ? indent : 2 * indent, 0, 0, 0);
         grid->addWidget(words, row, 0);
@@ -293,7 +296,8 @@ void ShortcutsSection::showRows()
             auto* shown = new QLabel(key.toString(QKeySequence::NativeText));
             shown->setObjectName(QStringLiteral("key-%1-%2").arg(action.id).arg(at));
             grid->addWidget(shown, row + static_cast<int>(at), 1);
-            QToolButton* remove = squareButton(QStringLiteral("×"), QStringLiteral("remove-%1-%2").arg(action.id).arg(at));
+            QToolButton* remove =
+                squareButton(QStringLiteral("×"), QStringLiteral("remove-%1-%2").arg(action.id).arg(at));
             connect(remove, &QToolButton::clicked, this, [this, id = action.id, key] { removeKey(id, key); });
             grid->addWidget(remove, row + static_cast<int>(at), 2);
         }

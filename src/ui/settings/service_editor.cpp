@@ -38,9 +38,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_editor.cpp 1.2.85
+// service_editor.cpp 1.3.109
 
 // --- Version history ----------------------------------------------------
+// v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.85: The conversation's message below its frame, shown exactly while no step is ACCEPT or REJECT (Q101);
 //          every inner layout measured before the height is set
 // v1.2.84: The height is read before the smallest height grows: a window without spare room grows one row, not two
@@ -414,7 +415,7 @@ void ServiceEditor::showSteps()
         return;
     }
     const qsizetype count = m_service.steps.size();
-    m_steps->setText(count == 0 ? QString() : count == 1 ? tr("1 step") : tr("%1 steps").arg(count));
+    m_steps->setText(count == 0 ? QString() : tr("%n step(s)", nullptr, static_cast<int>(count)));
 }
 
 void ServiceEditor::showService(const ServiceEntry& service, const ServiceList& list)

@@ -25,19 +25,15 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// port_list.cpp 1.0.32
+// port_list.cpp 1.3.109
 
 // --- Version history ----------------------------------------------------
+// v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.0.32: Initial release
 
 namespace chrono_ip_scanner {
 
 namespace {
-
-QString tr(const char* text)
-{
-    return QCoreApplication::translate("PortList", text);
-}
 
 // A port: only digits, 1 to 65535.
 std::optional<quint16> readPort(const QString& text)
@@ -88,32 +84,36 @@ PortList readPortList(const QString& text)
 {
     PortList list;
     if (text.trimmed().isEmpty()) {
-        list.error = tr("Type one or more ports, for example 22, 25, 8876-8889.");
+        list.error = QCoreApplication::translate("PortList", "Type one or more ports, for example 22, 25, 8876-8889.");
         return list;
     }
     const QStringList parts = text.split(QLatin1Char(','));
     for (const QString& raw : parts) {
         const QString part = raw.trimmed();
         if (part.isEmpty()) {
-            list.error = tr("There is an empty place between two commas, or a comma at the end.");
+            list.error = QCoreApplication::translate("PortList",
+                                                     "There is an empty place between two commas, or a comma at the end.");
             list.ranges.clear();
             return list;
         }
         const QStringList ends = part.split(QLatin1Char('-'));
         if (ends.size() > 2) {
-            list.error = tr("\"%1\" is not a port or a range of ports.").arg(part);
+            list.error = QCoreApplication::translate("PortList", "\"%1\" is not a port or a range of ports.").arg(part);
             list.ranges.clear();
             return list;
         }
         const std::optional<quint16> first = readPort(ends.first().trimmed());
         const std::optional<quint16> last = ends.size() == 2 ? readPort(ends.last().trimmed()) : first;
         if (!first || !last) {
-            list.error = tr("\"%1\" is not a port: ports run from 1 to 65535.").arg(part);
+            list.error =
+                QCoreApplication::translate("PortList", "\"%1\" is not a port: ports run from 1 to 65535.").arg(part);
             list.ranges.clear();
             return list;
         }
         if (*first > *last) {
-            list.error = tr("The range \"%1\" runs backwards: write the lower port first.").arg(part);
+            list.error = QCoreApplication::translate("PortList",
+                                                     "The range \"%1\" runs backwards: write the lower port first.")
+                             .arg(part);
             list.ranges.clear();
             return list;
         }

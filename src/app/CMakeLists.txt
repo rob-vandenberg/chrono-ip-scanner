@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/app/CMakeLists.txt 1.2.106
+# src/app/CMakeLists.txt 1.3.109
 
 # --- Version history ----------------------------------------------------
+# v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 # v1.2.106: A window program, never a console one; the icon in the Windows program file
 # v1.2.73: Only data/services.json: the conversations are in it (D-016)
 # v1.1.69: The program's files data/services.json and data/fingerprints.json beside it
@@ -45,4 +46,3 @@ add_custom_command(TARGET chrono-ip-scanner POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:chrono-ip-scanner>/data"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${chrono_ip_scanner_data} "$<TARGET_FILE_DIR:chrono-ip-scanner>/data")
 install(FILES ${chrono_ip_scanner_data} DESTINATION data)
-chrono_ip_scanner_add_translations(chrono-ip-scanner)

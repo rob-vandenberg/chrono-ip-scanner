@@ -30,9 +30,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_list.cpp 1.2.85
+// service_list.cpp 1.3.109
 
 // --- Version history ----------------------------------------------------
+// v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.85: The conversation counts in problem() only where it runs, on a TCP line (a reviewer)
 // v1.2.80: "fingerprint": on or off, on when a file does not say
 // v1.2.73: A service carries its conversation; no fingerprint list, no fingerprint files, no fingerprint service types
@@ -58,11 +59,6 @@ const QString listKey = QStringLiteral("scan-setup/services");
 const QString programName = QStringLiteral("Chrono IP Scanner");
 constexpr int fileFormat = 3;
 
-QString tr(const char* text)
-{
-    return QCoreApplication::translate("ServiceList", text);
-}
-
 bool byName(const QString& one, const QString& other)
 {
     const int compared = one.compare(other, Qt::CaseInsensitive);
@@ -74,10 +70,10 @@ bool byName(const QString& one, const QString& other)
 QString ServiceEntry::problem() const
 {
     if (name.trimmed().isEmpty()) {
-        return tr("Give the service a name.");
+        return QCoreApplication::translate("ServiceList", "Give the service a name.");
     }
     if (lines.isEmpty()) {
-        return tr("Give the service one or more ports.");
+        return QCoreApplication::translate("ServiceList", "Give the service one or more ports.");
     }
     for (const PortLine& line : lines) {
         if (const PortList list = readPortList(line.ports); !list.isValid()) {
@@ -254,7 +250,7 @@ std::optional<ServiceList> serviceListFromJson(const QJsonObject& json, QString*
         return std::nullopt;
     };
     if (!json.value(QStringLiteral("services")).isArray()) {
-        return fail(tr("It holds no list of services."));
+        return fail(QCoreApplication::translate("ServiceList", "It holds no list of services."));
     }
     ServiceList list;
     for (const QJsonValue& value : json.value(QStringLiteral("groups")).toArray()) {
@@ -262,7 +258,8 @@ std::optional<ServiceList> serviceListFromJson(const QJsonObject& json, QString*
         ServiceGroupEntry group{.key = object.value(QStringLiteral("key")).toString(),
                                 .name = object.value(QStringLiteral("name")).toString().trimmed()};
         if (group.key.isEmpty() || group.name.isEmpty() || list.group(group.key) != nullptr) {
-            return fail(tr("Group %1 has no name or no key of its own.").arg(list.groups.size() + 1));
+            return fail(QCoreApplication::translate("ServiceList", "Group %1 has no name or no key of its own.")
+                            .arg(list.groups.size() + 1));
         }
         list.groups.append(group);
     }
@@ -280,7 +277,9 @@ std::optional<ServiceList> serviceListFromJson(const QJsonObject& json, QString*
             const QJsonObject line = entry.toObject();
             const std::optional<ServiceProtocol> protocol = protocolFromText(line.value(QStringLiteral("protocol")).toString());
             if (!protocol && strict) {
-                return fail(tr("The service \"%1\" has a protocol that is not TCP, UDP or TCP+UDP.").arg(service.name));
+                return fail(QCoreApplication::translate("ServiceList",
+                                                        "The service \"%1\" has a protocol that is not TCP, UDP or TCP+UDP.")
+                                .arg(service.name));
             }
             service.lines.append({.ports = line.value(QStringLiteral("ports")).toString().trimmed(),
                                   .protocol = protocol.value_or(ServiceProtocol::Tcp)});
@@ -289,10 +288,14 @@ std::optional<ServiceList> serviceListFromJson(const QJsonObject& json, QString*
         service.steps = stepsFromJson(object.value(QStringLiteral("conversation")).toArray(), &known);
         service.fingerprintOn = object.value(QStringLiteral("fingerprint")).toBool(true);
         if (!known && strict) {
-            return fail(tr("The service \"%1\" has a conversation step that is not known.").arg(service.name));
+            return fail(QCoreApplication::translate("ServiceList",
+                                                    "The service \"%1\" has a conversation step that is not known.")
+                            .arg(service.name));
         }
         if (const QString problem = service.problem(); strict && !problem.isEmpty()) {
-            return fail(tr("The service \"%1\" is not right: %2").arg(service.name, problem));
+            //: %1 is the service's name, %2 what is wrong with it
+            return fail(QCoreApplication::translate("ServiceList", "The service \"%1\" is not right: %2")
+                            .arg(service.name, problem));
         }
         if (!service.group.isEmpty() && list.group(service.group) == nullptr) {
             service.group.clear();
@@ -325,10 +328,13 @@ ServiceList readServiceList(const QSettings& settings)
     // A list kept before the Windows resources were kept in it still shows them, in their own group.
     if (!stored.isEmpty() && !stored.contains(QStringLiteral("resources"))) {
         if (list.group(resourcesGroupKey) == nullptr) {
-            list.groups.append({.key = resourcesGroupKey, .name = tr("Windows resources")});
+            list.groups.append(
+                {.key = resourcesGroupKey, .name = QCoreApplication::translate("ServiceList", "Windows resources")});
         }
-        const QString names[] = {tr("Shared folders and printers"), tr("NetBIOS group"), tr("Active user name"),
-                                 tr("Date, time, time zone")};
+        const QString names[] = {QCoreApplication::translate("ServiceList", "Shared folders and printers"),
+                                 QCoreApplication::translate("ServiceList", "NetBIOS group"),
+                                 QCoreApplication::translate("ServiceList", "Active user name"),
+                                 QCoreApplication::translate("ServiceList", "Date, time, time zone")};
         for (int at = 0; at < 4; ++at) {
             list.resources.append({.key = resourceKeys.at(at), .name = names[at], .group = resourcesGroupKey});
         }
@@ -446,20 +452,27 @@ std::optional<ScanSetupFile> readScanSetupFile(const QByteArray& bytes, QString*
     QJsonParseError error{};
     const QJsonDocument document = QJsonDocument::fromJson(bytes, &error);
     if (error.error != QJsonParseError::NoError || !document.isObject()) {
-        return fail(tr("The file is not a list of services: it is not a JSON file, or it is damaged."));
+        return fail(QCoreApplication::translate(
+            "ServiceList", "The file is not a list of services: it is not a JSON file, or it is damaged."));
     }
     const QJsonObject file = document.object();
     if (file.value(QStringLiteral("program")).toString() != programName) {
-        return fail(tr("The file is not a list of services exported by Chrono IP Scanner."));
+        //: %1 is the program's name
+        return fail(QCoreApplication::translate("ServiceList", "The file is not a list of services exported by %1.")
+                        .arg(programName));
     }
     const int format = file.value(QStringLiteral("format")).toInt();
     if (format != fileFormat) {
-        return fail(tr("The file was made by another version of Chrono IP Scanner, in a form this version cannot read."));
+        //: %1 is the program's name
+        return fail(QCoreApplication::translate(
+                        "ServiceList", "The file was made by another version of %1, in a form this version cannot read.")
+                        .arg(programName));
     }
     QString reason;
     const std::optional<ServiceList> list = serviceListFromJson(file, &reason);
     if (!list) {
-        return fail(tr("The file is damaged. %1").arg(reason));
+        //: %1 is what is wrong with the file
+        return fail(QCoreApplication::translate("ServiceList", "The file is damaged. %1").arg(reason));
     }
     return ScanSetupFile{.services = *list, .profiles = file.value(QStringLiteral("profiles")).toArray()};
 }
