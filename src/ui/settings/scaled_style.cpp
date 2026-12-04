@@ -33,9 +33,11 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 1.2.98
+// scaled_style.cpp 1.2.107
 
 // --- Version history ----------------------------------------------------
+// v1.2.107: Every frame line at every scale: the middle of the 100% edge pixels lands on the middle of the real ones;
+//           the tab pane's frame drawn, and the pane and its page placed, at their real size
 // v1.2.98: A menu item marked by indentMenuItem() is drawn its steps in (the View menu's Only ticks)
 // v1.1.64: Every dropdown opens below its box
 // v1.0.59: The frames of lists and text boxes drawn and placed at their real size
@@ -202,18 +204,22 @@ public:
         m_factorWas = scaledFactor;
         m_mappingWas = scaledMapping;
 
-        // The 100% rectangle is laid exactly onto the real one, across
-        // and down each by its own measure: by the bare percentage, the
-        // rounding of the 100% rectangle drew a control a pixel or more
-        // larger than its place, and its right and bottom edge were cut off.
+        // The 100% rectangle is laid onto the real one, across and down
+        // each by its own measure: by the bare percentage, the rounding of
+        // the 100% rectangle drew a control a pixel or more larger than its
+        // place, and its right and bottom edge were cut off. The middle of
+        // its first and last pixel lands on the middle of the real first and
+        // last pixel, so a frame line on its edge is drawn on a whole pixel
+        // inside the control: stretched edge to edge, it fell between two
+        // pixels at a screen ratio of 1, blended or cut off.
         QTransform mapping = QTransform::fromScale(factor, factor);
         const QRect real = m_atFullSize.real();
         const QRect atFullSize = m_atFullSize.atFullSize();
-        if (atFullSize.width() > 0 && atFullSize.height() > 0) {
-            const double across = static_cast<double>(real.width()) / atFullSize.width();
-            const double down = static_cast<double>(real.height()) / atFullSize.height();
-            mapping = QTransform(across, 0, 0, down, real.x() - atFullSize.x() * across,
-                                 real.y() - atFullSize.y() * down);
+        if (atFullSize.width() > 1 && atFullSize.height() > 1 && real.width() > 1 && real.height() > 1) {
+            const double across = (real.width() - 1.0) / (atFullSize.width() - 1.0);
+            const double down = (real.height() - 1.0) / (atFullSize.height() - 1.0);
+            mapping = QTransform(across, 0, 0, down, real.x() + 0.5 - (atFullSize.x() + 0.5) * across,
+                                 real.y() + 0.5 - (atFullSize.y() + 0.5) * down);
         }
         scaledWords = &m_words;
         scaledFactor = factor;
@@ -264,6 +270,9 @@ bool isDrawnDirectly(QStyle::PrimitiveElement element)
     // The frames of lists and text boxes too: drawn at 100% into an enlarged painter, their right and bottom lines
     // fell outside the box at most scales and were cut off (the owner's screenshot of 1.0.58).
     case QStyle::PE_Frame:
+    // The tab pane's frame likewise: its one-pixel pen, reduced or enlarged with the painter, was drawn lighter
+    // below 100% and two pixels wide above it, at a screen ratio of 1 (the owner's screenshots on Windows).
+    case QStyle::PE_FrameTabWidget:
     case QStyle::PE_PanelLineEdit:
     case QStyle::PE_FrameLineEdit:
     case QStyle::PE_PanelItemViewItem:
@@ -320,6 +329,10 @@ bool isPlacedDirectly(QStyle::SubElement element)
     // last column and row were cut off (the owner's screenshot of 1.0.58).
     case QStyle::SE_ShapedFrameContents:
     case QStyle::SE_FrameContents:
+    // The tab pane and its page likewise: rounded outward, the pane stood a pixel past the tab widget on the right at
+    // scales like 85%, and its right line was cut off.
+    case QStyle::SE_TabWidgetTabPane:
+    case QStyle::SE_TabWidgetTabContents:
     case QStyle::SE_ItemViewItemCheckIndicator:
     case QStyle::SE_ItemViewItemDecoration:
     case QStyle::SE_ItemViewItemText:

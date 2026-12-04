@@ -58,9 +58,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.2.103
+// test_main_window.cpp 1.2.107
 
 // --- Version history ----------------------------------------------------
+// v1.2.107: The tab pane keeps its left and right frame line at every scale
 // v1.2.103: The layered Only ticks: a level filters once a tick right under it is on
 // v1.2.102: Only listening covers the rows without a fingerprint; the Favorites list is never filtered
 // v1.2.101: The shortcuts of the Show and Only ticks
@@ -142,6 +143,7 @@ private slots:
     void the_list_shows_no_tooltips();
     void the_windows_open_centred_on_the_main_window_the_first_time();
     void the_tabs_and_the_scan_word_scale_once();
+    void the_tab_pane_keeps_its_frame_lines_at_every_scale();
     void ok_and_cancel_carry_our_own_icons();
     void results_can_be_dragged_onto_the_favorites_tab();
     void the_dragged_rows_are_30_percent_opaque();
@@ -525,6 +527,83 @@ void TestMainWindow::the_tabs_and_the_scan_word_scale_once()
         const int needed = scan->iconSize().width() * 18 / 24 + 4 + scan->fontMetrics().horizontalAdvance(scan->text());
         QVERIFY2(last - first + 1 >= needed * 85 / 100,
                  qPrintable(QStringLiteral("%1%: ink %2 of %3").arg(scale).arg(last - first + 1).arg(needed)));
+    }
+    m_appearance->setScale(100);
+}
+
+// The tab pane's left and right frame line, on one row halfway down the pane: the first and the last pixel that
+// differ from the pane's face, with their colours.
+struct PaneFrame
+{
+    int left = -1;
+    int right = -1;
+    QColor leftColour;
+    QColor rightColour;
+};
+
+static PaneFrame paneFrameOf(QTabWidget& tabs)
+{
+    const QImage drawn = tabs.grab().toImage();
+    const int y = tabs.tabBar()->height() + (drawn.height() - tabs.tabBar()->height()) / 2;
+    const QColor face = drawn.pixelColor(drawn.width() / 2, tabs.tabBar()->height() + 4);
+    const auto differs = [&](int x) {
+        const QColor colour = drawn.pixelColor(x, y);
+        return std::abs(colour.red() - face.red()) + std::abs(colour.green() - face.green())
+                   + std::abs(colour.blue() - face.blue())
+               > 12;
+    };
+    PaneFrame frame;
+    for (int x = 0; x < 20 && frame.left < 0; ++x) {
+        if (differs(x)) {
+            frame.left = x;
+            frame.leftColour = drawn.pixelColor(x, y);
+        }
+    }
+    for (int x = drawn.width() - 1; x >= drawn.width() - 20 && frame.right < 0; --x) {
+        if (differs(x)) {
+            frame.right = drawn.width() - 1 - x;
+            frame.rightColour = drawn.pixelColor(x, y);
+        }
+    }
+    return frame;
+}
+
+static bool sameColour(const QColor& one, const QColor& other)
+{
+    return std::abs(one.red() - other.red()) <= 8 && std::abs(one.green() - other.green()) <= 8
+           && std::abs(one.blue() - other.blue()) <= 8;
+}
+
+void TestMainWindow::the_tab_pane_keeps_its_frame_lines_at_every_scale()
+{
+    // The style draws at 100% into a painter scaled by the program's scale: at a screen ratio of 1 a frame line
+    // fell between two pixels, and was blended or cut off at 85, 90 and 95%.
+    PaneFrame atFullSize;
+    for (const int scale : {100, 80, 85, 90, 95, 105, 110, 115}) {
+        m_appearance->setScale(scale);
+        MainWindow window(*m_settings, *m_appearance);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        const PaneFrame frame = paneFrameOf(*window.tabs());
+        if (scale == 100) {
+            atFullSize = frame;
+            QVERIFY(frame.left >= 0 && frame.right >= 0);
+            continue;
+        }
+        const QString what = QStringLiteral("%1%: left at %2 (%3), right at %4 (%5); at 100%: %6 (%7), %8 (%9)")
+                                 .arg(scale)
+                                 .arg(frame.left)
+                                 .arg(frame.leftColour.name())
+                                 .arg(frame.right)
+                                 .arg(frame.rightColour.name())
+                                 .arg(atFullSize.left)
+                                 .arg(atFullSize.leftColour.name())
+                                 .arg(atFullSize.right)
+                                 .arg(atFullSize.rightColour.name());
+        QVERIFY2(frame.left == atFullSize.left && sameColour(frame.leftColour, atFullSize.leftColour),
+                 qPrintable(what));
+        QVERIFY2(frame.right == atFullSize.right && sameColour(frame.rightColour, atFullSize.rightColour),
+                 qPrintable(what));
     }
     m_appearance->setScale(100);
 }

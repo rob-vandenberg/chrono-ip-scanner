@@ -841,3 +841,14 @@ scan_profiles, device_export, scan, shutdown, update, device_actions, main_windo
 Changelist BQ. The owner: the program opened with a console window on Windows, unlike every other chrono program.
 Checked: the .exe was a console program (PE subsystem 3) and carried no icon. Now WIN32_EXECUTABLE ON and
 packaging/chrono-ip-scanner.rc with the icon, as Chrono Vault and Chrono Viewer have. Test: test_program_start.
+
+## 5 December 2026: Every frame line at every scale (1.2.107)
+
+Changelist BR. The owner: on Windows the tab pane's frame lines came and went per step of the program's scale.
+Verified causes, at a screen ratio of 1: the pane's rectangle, asked at 100% and rounded outward, stood a pixel past
+the tab widget, so its right line was cut off; the frame's one-pixel pen shrank or grew with the scaled painter, so it
+was drawn lighter below 100% and two pixels wide above. Now the tab pane and its page are placed, and its frame
+drawn, at their real size, as the frames of lists already were; and the scaled painter puts the middle of the 100%
+edge pixels on the middle of the real ones, so the edge lines of other controls land inside them. Test:
+the_tab_pane_keeps_its_frame_lines_at_every_scale (80-115%), passing on Linux and on the Windows twin; also
+test_main_window, test_settings_window, test_service_settings, test_profile_settings.

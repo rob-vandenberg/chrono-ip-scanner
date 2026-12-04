@@ -80,3 +80,4 @@ says; the release script runs at the end, when the owner says.
 | BO | 1.2.104 | The Windows twin set up: folder, delivery, build.bat, the Inno Setup script (D-017) | **done** |
 | BP | 1.2.105 | Chrono IP Scanner on Windows up to the setup: ping, port scan, MAC table, shares, date, shutdown, Tools, updater (D-017) | **done** |
 | BQ | 1.2.106 | A self-contained Windows program: no console window, the icon in the program file (D-017) | **done** |
+| BR | 1.2.107 | Every frame line at every program scale, on Windows too (pixel ratio 1) | **done** |
