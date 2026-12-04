@@ -26,9 +26,10 @@ class QKeyEvent;
 class QShowEvent;
 
 // --- Version ------------------------------------------------------------
-// settings_window.h 1.2.87
+// settings_window.h 1.2.96
 
 // --- Version history ----------------------------------------------------
+// v1.2.96: showApply: Apply greyed while no change is pending
 // v1.2.87: Apply: what OK does, without closing
 // v1.1.70: No message label
 // v1.1.66: First size and smallest size with the title bar included
@@ -36,6 +37,7 @@ class QShowEvent;
 // v0.0.3: Initial release, adapted from Chrono Rename
 
 class QListWidget;
+class QPushButton;
 class QScrollArea;
 class QStackedWidget;
 
@@ -77,6 +79,8 @@ protected:
 
 private:
     void fitSidebar();
+    // Apply is enabled while a section has a change that is not saved yet.
+    void showApply();
     void fitToScale();
     void resizeToScale();
     void keepSmallest();
@@ -87,6 +91,7 @@ private:
     QStackedWidget* m_pages;
     QStringList m_ids;
     QList<SettingsSection*> m_sections;
+    QPushButton* m_apply = nullptr;
     QSizeF m_sizeAtFullScale; // the person's own, as it is at 100%
     QSize m_givenSize;        // the one given for a scale, which is not the person's
     bool m_fitting = false;

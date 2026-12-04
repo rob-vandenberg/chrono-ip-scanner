@@ -22,9 +22,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// device_filter_model.cpp 1.2.90
+// device_filter_model.cpp 1.2.96
 
 // --- Version history ----------------------------------------------------
+// v1.2.96: Show listening (recognized, unrecognized), Show silent, Show dead, Show unknown; every row shown
 // v1.2.90: View > Show unrecognized
 // v0.0.5: Initial release
 
@@ -38,41 +39,74 @@ DeviceFilterModel::DeviceFilterModel(QObject* parent)
     setDynamicSortFilter(true);
 }
 
-void DeviceFilterModel::setShown(DeviceStatus status, bool shown)
+void DeviceFilterModel::setShown(Kind kind, bool shown)
 {
     beginFilterChange();
-    switch (status) {
-    case DeviceStatus::Alive:
-        m_showAlive = shown;
+    switch (kind) {
+    case Kind::Listening:
+        m_showListening = shown;
         break;
-    case DeviceStatus::Dead:
+    case Kind::Recognized:
+        m_showRecognized = shown;
+        break;
+    case Kind::Unrecognized:
+        m_showUnrecognized = shown;
+        break;
+    case Kind::Silent:
+        m_showSilent = shown;
+        break;
+    case Kind::Dead:
         m_showDead = shown;
         break;
-    case DeviceStatus::Unknown:
+    case Kind::Unknown:
         m_showUnknown = shown;
         break;
     }
     endFilterChange(Direction::Rows);
 }
 
-bool DeviceFilterModel::isShown(DeviceStatus status) const
+bool DeviceFilterModel::isShown(Kind kind) const
 {
-    switch (status) {
-    case DeviceStatus::Alive:
-        return m_showAlive;
-    case DeviceStatus::Dead:
+    switch (kind) {
+    case Kind::Listening:
+        return m_showListening;
+    case Kind::Recognized:
+        return m_showRecognized;
+    case Kind::Unrecognized:
+        return m_showUnrecognized;
+    case Kind::Silent:
+        return m_showSilent;
+    case Kind::Dead:
         return m_showDead;
-    case DeviceStatus::Unknown:
+    case Kind::Unknown:
         break;
     }
     return m_showUnknown;
 }
 
-void DeviceFilterModel::setUnrecognizedShown(bool shown)
+bool DeviceFilterModel::shows(const Device& device) const
 {
-    beginFilterChange();
-    m_showUnrecognized = shown;
-    endFilterChange(Direction::Rows);
+    switch (device.status) {
+    case DeviceStatus::Dead:
+        return m_showDead;
+    case DeviceStatus::Unknown:
+        return m_showUnknown;
+    case DeviceStatus::Alive:
+        break;
+    }
+    // Listening: a scanned port answered, so the device has a row under it; silent: none (the owner, 4 December 2026).
+    if (device.services.isEmpty() && device.shares.isEmpty()) {
+        return m_showSilent;
+    }
+    if (!m_showListening) {
+        return false;
+    }
+    if (!m_showRecognized && !m_showUnrecognized) {
+        return true;
+    }
+    const auto any = [&device](auto has) { return std::any_of(device.services.cbegin(), device.services.cend(), has); };
+    return (m_showRecognized && any([](const DeviceService& service) { return !service.recognized.isEmpty(); }))
+           || (m_showUnrecognized && any([](const DeviceService& service) { return !service.unrecognized.isEmpty(); }));
 }
 
 void DeviceFilterModel::setSearchText(const QString& text)
@@ -88,26 +122,14 @@ bool DeviceFilterModel::filterAcceptsRow(int sourceRow, const QModelIndex& sourc
     if (model == nullptr) {
         return false;
     }
-    // The rows under a device come and go with it; a "not recognized" service row only while Show unrecognized is
-    // ticked (B3.4). The services come first, then the shares.
+    // The rows under a device come and go with it.
     if (sourceParent.isValid()) {
-        if (m_showUnrecognized || sourceParent.row() >= model->devices().size()) {
-            return true;
-        }
-        const QList<DeviceService>& services = model->devices().at(sourceParent.row()).services;
-        return sourceRow >= services.size() || services.at(sourceRow).unrecognized.isEmpty();
+        return true;
     }
     if (sourceRow >= model->devices().size()) {
         return false;
     }
-    const Device& device = model->devices().at(sourceRow);
-    if (!isShown(device.status)) {
-        return false;
-    }
-    // A device found only through services that were not recognized is hidden with them (the owner).
-    if (!m_showUnrecognized && !device.services.isEmpty() && device.shares.isEmpty()
-        && std::all_of(device.services.cbegin(), device.services.cend(),
-                       [](const DeviceService& service) { return !service.unrecognized.isEmpty(); })) {
+    if (!shows(model->devices().at(sourceRow))) {
         return false;
     }
     if (m_search.isEmpty()) {

@@ -19,7 +19,9 @@
 
 #include "about_box.h"
 #include "device_view.h"
+#include "device_filter_model.h"
 #include "fixed_places.h"
+#include "indented_menu_style.h"
 #include "settings/program_scale.h"
 #include "settings/scaled_sizes.h"
 #include "toolbar_icon.h"
@@ -31,10 +33,14 @@
 #include <QToolButton>
 #include <QUrl>
 
+#include <tuple>
+
 // --- Version ------------------------------------------------------------
-// main_window_menus.cpp 1.2.91
+// main_window_menus.cpp 1.2.96
 
 // --- Version history ----------------------------------------------------
+// v1.2.96: View > Show listening (Show recognized, Show unrecognized one step in), Show silent; Expand all and
+//          Collapse all set the list's sticky Expand/Collapse toggle
 // v1.2.91: View > Fit columns
 // v1.2.90: View > Show unrecognized
 // v0.0.29: The About box checks for an update through the window's updater
@@ -95,12 +101,19 @@ void MainWindow::makeActions()
                           QKeySequence(QKeyCombination(Qt::ControlModifier | Qt::KeypadModifier, Qt::Key_Plus)));
     a.collapseAll = command(this, tr("Collapse all"), QStringLiteral("collapse-all"),
                             QKeySequence(QKeyCombination(Qt::ControlModifier | Qt::KeypadModifier, Qt::Key_Minus)));
-    a.showAlive = tick(this, tr("Show alive"), m_settings.value(QStringLiteral("view/show-alive"), true).toBool());
+    // Show alive is split into listening and silent (the owner, 4 December 2026): a list kept before keeps what it
+    // showed.
+    const bool alive = m_settings.value(QStringLiteral("view/show-alive"), true).toBool();
+    a.showListening = tick(this, tr("Show listening"),
+                           m_settings.value(QStringLiteral("view/show-listening"), alive).toBool());
+    a.showRecognized = tick(this, tr("Show recognized"),
+                            m_settings.value(QStringLiteral("view/listening-recognized"), false).toBool());
+    a.showUnrecognized = tick(this, tr("Show unrecognized"),
+                              m_settings.value(QStringLiteral("view/listening-unrecognized"), false).toBool());
+    a.showSilent = tick(this, tr("Show silent"), m_settings.value(QStringLiteral("view/show-silent"), alive).toBool());
     a.showDead = tick(this, tr("Show dead"), m_settings.value(QStringLiteral("view/show-dead"), true).toBool());
     a.showUnknown = tick(this, tr("Show unknown"),
                          m_settings.value(QStringLiteral("view/show-unknown"), false).toBool());
-    a.showUnrecognized = tick(this, tr("Show unrecognized"),
-                              m_settings.value(QStringLiteral("view/show-unrecognized"), false).toBool());
     a.showMiscToolbar = tick(this, tr("Show miscellaneous toolbar"), true);
     a.showActionToolbar = tick(this, tr("Show action toolbar"), false);
     a.lockToolbars = tick(this, tr("Lock toolbars"), m_settings.value(QStringLiteral("view/lock-toolbars"), true).toBool());
@@ -131,23 +144,29 @@ void MainWindow::makeActions()
     connect(a.options, &QAction::triggered, this, [this] { showSettings(); });
     connect(a.supportPage, &QAction::triggered, this, [] { QDesktopServices::openUrl(QUrl(supportPage)); });
     connect(a.about, &QAction::triggered, this, [this] { showAbout(); });
-    connect(a.expandAll, &QAction::triggered, this, [this] { currentView()->expandAll(); });
-    connect(a.collapseAll, &QAction::triggered, this, [this] { currentView()->collapseAll(); });
-    const std::pair<QAction*, DeviceStatus> filters[] = {
-        {a.showAlive, DeviceStatus::Alive}, {a.showDead, DeviceStatus::Dead}, {a.showUnknown, DeviceStatus::Unknown}};
-    for (const auto& [action, status] : filters) {
-        connect(action, &QAction::toggled, this, [this, status](bool shown) {
-            setShown(status, shown);
-            const QString key = status == DeviceStatus::Alive  ? QStringLiteral("view/show-alive")
-                                : status == DeviceStatus::Dead ? QStringLiteral("view/show-dead")
-                                                               : QStringLiteral("view/show-unknown");
+    connect(a.expandAll, &QAction::triggered, this, [this] { currentView()->setExpandAll(true); });
+    connect(a.collapseAll, &QAction::triggered, this, [this] { currentView()->setExpandAll(false); });
+    using Kind = DeviceFilterModel::Kind;
+    const std::tuple<QAction*, Kind, QString> filters[] = {
+        {a.showListening, Kind::Listening, QStringLiteral("view/show-listening")},
+        {a.showRecognized, Kind::Recognized, QStringLiteral("view/listening-recognized")},
+        {a.showUnrecognized, Kind::Unrecognized, QStringLiteral("view/listening-unrecognized")},
+        {a.showSilent, Kind::Silent, QStringLiteral("view/show-silent")},
+        {a.showDead, Kind::Dead, QStringLiteral("view/show-dead")},
+        {a.showUnknown, Kind::Unknown, QStringLiteral("view/show-unknown")}};
+    for (const auto& [action, kind, key] : filters) {
+        connect(action, &QAction::toggled, this, [this, kind, key](bool shown) {
+            setShown(kind, shown);
             m_settings.setValue(key, shown);
         });
     }
-    connect(a.showUnrecognized, &QAction::toggled, this, [this](bool shown) {
-        setUnrecognizedShown(shown);
-        m_settings.setValue(QStringLiteral("view/show-unrecognized"), shown);
-    });
+    // Recognized and unrecognized narrow the listening devices: greyed while those are not shown.
+    const auto narrowing = [a](bool listening) {
+        a.showRecognized->setEnabled(listening);
+        a.showUnrecognized->setEnabled(listening);
+    };
+    connect(a.showListening, &QAction::toggled, this, narrowing);
+    narrowing(a.showListening->isChecked());
 }
 
 AboutBox* MainWindow::showAbout()
@@ -178,13 +197,21 @@ void MainWindow::makeMenus()
     file->addAction(a.exit);
 
     QMenu* view = menuBar()->addMenu(tr("&View"));
+    // Show recognized and Show unrecognized one step in under Show listening (the owner's mockup).
+    auto* indented = new IndentedMenuStyle;
+    indented->setParent(view);
+    view->setStyle(indented);
+    indentMenuItem(a.showRecognized);
+    indentMenuItem(a.showUnrecognized);
     view->addAction(a.expandAll);
     view->addAction(a.collapseAll);
     view->addSeparator();
-    view->addAction(a.showAlive);
+    view->addAction(a.showListening);
+    view->addAction(a.showRecognized);
+    view->addAction(a.showUnrecognized);
+    view->addAction(a.showSilent);
     view->addAction(a.showDead);
     view->addAction(a.showUnknown);
-    view->addAction(a.showUnrecognized);
     view->addSeparator();
     view->addAction(a.showMiscToolbar);
     view->addAction(a.showActionToolbar);

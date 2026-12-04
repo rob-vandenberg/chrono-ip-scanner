@@ -20,6 +20,7 @@
 #include "main_window.h"
 #include "settings/appearance.h"
 #include "settings/program_scale.h"
+#include "settings/scan_setup_draft.h"
 #include "settings/section_scanning.h"
 #include "settings/settings_section_registry.h"
 #include "settings/settings_window.h"
@@ -50,9 +51,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.2.87
+// test_settings_window.cpp 1.2.96
 
 // --- Version history ----------------------------------------------------
+// v1.2.96: Apply is greyed while no change is pending
 // v1.2.87: Apply saves as OK does and keeps the window open; the buttons in the desktop's order
 // v1.2.73: No Fingerprints section (D-016)
 // v1.1.70: Restore Defaults asks first and leaves no message; the icons follow the program's theme
@@ -101,6 +103,7 @@ private slots:
     void the_lists_follow_alternate_background_color();
     void restore_defaults_asks_first_and_cancel_changes_nothing();
     void apply_saves_like_ok_and_keeps_the_window_open();
+    void apply_is_greyed_without_pending_changes();
     void the_icons_follow_the_programs_theme_not_the_desktops();
 
 private:
@@ -530,7 +533,6 @@ void TestSettingsWindow::apply_saves_like_ok_and_keeps_the_window_open()
     QPushButton* apply = box->button(QDialogButtonBox::Apply);
     QVERIFY(box->button(QDialogButtonBox::Ok) != nullptr && apply != nullptr
             && box->button(QDialogButtonBox::Cancel) != nullptr);
-    QVERIFY(apply->isEnabled());
     // Apply saves what is shown, as OK does, and the window stays open.
     QSignalSpy applied(&window, &SettingsWindow::applied);
     choose(window, QStringLiteral("Dark"));
@@ -546,6 +548,55 @@ void TestSettingsWindow::apply_saves_like_ok_and_keeps_the_window_open()
     window.reject();
     QCOMPARE(m_appearance->theme(), Theme::Dark);
     QCOMPARE(m_settings->value(QStringLiteral("appearance/theme")).toString(), QStringLiteral("dark"));
+}
+
+void TestSettingsWindow::apply_is_greyed_without_pending_changes()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QPushButton* apply = window.findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Apply);
+    // Nothing changed yet.
+    QVERIFY(!apply->isEnabled());
+    // A change enables it; set back, it is greyed again.
+    const QString before = m_appearance->theme() == Theme::Dark ? QStringLiteral("Dark")
+                           : m_appearance->theme() == Theme::Light ? QStringLiteral("Light")
+                                                                   : QStringLiteral("Follow the system");
+    choose(window, QStringLiteral("Dark") == before ? QStringLiteral("Light") : QStringLiteral("Dark"));
+    QVERIFY(apply->isEnabled());
+    choose(window, before);
+    QVERIFY(!apply->isEnabled());
+    // Applied: greyed until the next change.
+    choose(window, QStringLiteral("Dark") == before ? QStringLiteral("Light") : QStringLiteral("Dark"));
+    apply->click();
+    QVERIFY(!apply->isEnabled());
+    // Restore Defaults shows defaults that differ from what is saved: Apply is enabled.
+    window.showSection(settings_sections::general);
+    QTimer::singleShot(0, [] {
+        auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+        QVERIFY(box != nullptr);
+        for (QAbstractButton* each : box->buttons()) {
+            if (each->text().remove(QLatin1Char('&')) == QStringLiteral("Restore Defaults")) {
+                each->click();
+            }
+        }
+    });
+    for (QPushButton* each : window.findChildren<QPushButton*>()) {
+        if (each->text() == QLatin1String("Restore Defaults")) {
+            each->click();
+        }
+    }
+    QVERIFY(apply->isEnabled());
+    apply->click();
+    QVERIFY(!apply->isEnabled());
+    // A change in Profiles, Services (the services and profiles being edited) enables it too.
+    const std::shared_ptr<ScanSetupDraft> draft = ScanSetupDraft::shared(*m_settings);
+    QList<ScanProfile> profiles = draft->profiles();
+    QVERIFY(!profiles.isEmpty());
+    profiles.first().shares = !profiles.first().shares;
+    draft->setProfiles(profiles);
+    QVERIFY(apply->isEnabled());
+    window.reject();
 }
 
 QTEST_MAIN(TestSettingsWindow)

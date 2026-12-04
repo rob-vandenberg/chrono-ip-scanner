@@ -22,9 +22,10 @@
 #include <QTreeView>
 
 // --- Version ------------------------------------------------------------
-// device_view.h 1.2.93
+// device_view.h 1.2.96
 
 // --- Version history ----------------------------------------------------
+// v1.2.96: setExpandAll and expandsAll: Expand/Collapse is a sticky toggle
 // v1.2.93: A chosen row under a device marked across the whole row
 // v1.2.91: View > Fit columns: the columns share the list's width
 // v1.0.57: The Expand/Collapse button in the header's corner
@@ -61,8 +62,10 @@ public:
     QPixmap dragPicture(QPoint* hotSpot) const;
     // The Expand/Collapse button in the header's corner (B6, item 10); for the tests too.
     QToolButton* expandCollapseButton() const { return m_toggle; }
-    // One device row shown closed: every device row shown opens; else they all close.
-    void toggleRows();
+    // The sticky Expand/Collapse toggle (B6, item 10): on, every device is open, also those that come later; off,
+    // every device is closed. Remembered per list; View > Expand all and Collapse all set it too.
+    void setExpandAll(bool on);
+    bool expandsAll() const;
 
 protected:
     void startDrag(Qt::DropActions supportedActions) override;
@@ -74,7 +77,7 @@ private:
     void showColumnMenu(const QPoint& at);
     void spanDetailRows(const QModelIndex& parent, int first, int last);
     // Greyed while no device shown has an arrow.
-    void showToggle();
+    void openNewRows(const QModelIndex& parent, int first, int last);
     // The shown columns set to their shares of the list's width.
     void fitColumns();
     // A column dragged while the columns fit: its neighbour gives or takes the room, and the shares are kept.

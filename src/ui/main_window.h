@@ -17,15 +17,17 @@
 
 #pragma once
 
+#include "device_filter_model.h"
 #include "device.h"
 #include "scanner.h"
 
 #include <QMainWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 1.2.92
+// main_window.h 1.2.96
 
 // --- Version history ----------------------------------------------------
+// v1.2.96: The View ticks Show listening, recognized, unrecognized, silent, dead and unknown
 // v1.2.92: placeLists
 // v1.2.91: View > Fit columns
 // v1.2.90: Show unrecognized; the Details pane on a handle, with (i), Print and Save on the tab bar
@@ -57,7 +59,6 @@ namespace chrono_ip_scanner {
 
 class AboutBox;
 class Appearance;
-class DeviceFilterModel;
 class DeviceListModel;
 class DetailsPane;
 class InfoPane;
@@ -78,10 +79,12 @@ struct MainActions
     QAction* exit = nullptr;
     QAction* expandAll = nullptr;
     QAction* collapseAll = nullptr;
-    QAction* showAlive = nullptr;
+    QAction* showListening = nullptr;
+    QAction* showRecognized = nullptr;
+    QAction* showUnrecognized = nullptr;
+    QAction* showSilent = nullptr;
     QAction* showDead = nullptr;
     QAction* showUnknown = nullptr;
-    QAction* showUnrecognized = nullptr;
     QAction* showMiscToolbar = nullptr;
     QAction* showActionToolbar = nullptr;
     QAction* lockToolbars = nullptr;
@@ -186,8 +189,7 @@ private:
     void showTab();
     void showStatus();
     void showListActions();
-    void setShown(DeviceStatus status, bool shown);
-    void setUnrecognizedShown(bool shown);
+    void setShown(DeviceFilterModel::Kind kind, bool shown);
     DeviceListModel& currentModel() const;
     void makeScan();
     void showProbed(const ProbeResult& result);

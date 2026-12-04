@@ -69,9 +69,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.2.90
+// section_profiles.cpp 1.2.96
 
 // --- Version history ----------------------------------------------------
+// v1.2.96: changed() on every change of the services or profiles, for Apply
 // v1.2.90: The info pane through the shared InfoPane, as the main window's Details pane
 // v1.2.88: "Profile:" as text, with New, Rename and Delete as icon buttons after the dropdown (the owner's mockup)
 // v1.2.86: Opens with the profile last shown here (the owner, 3 December 2026)
@@ -628,6 +629,9 @@ void ProfilesSection::connectList()
     m_tree->installEventFilter(this);
     connect(m_draft.get(), &ScanSetupDraft::servicesChanged, this, &ProfilesSection::buildTree);
     connect(m_draft.get(), &ScanSetupDraft::profilesChanged, this, [this] { fillChoice(shownProfile()); });
+    // Apply follows the draft: hasChanges() compares it with what is saved.
+    connect(m_draft.get(), &ScanSetupDraft::servicesChanged, this, &SettingsSection::changed);
+    connect(m_draft.get(), &ScanSetupDraft::profilesChanged, this, &SettingsSection::changed);
 }
 
 bool ProfilesSection::eventFilter(QObject* watched, QEvent* event)

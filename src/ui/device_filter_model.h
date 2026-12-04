@@ -22,16 +22,18 @@
 #include <QSortFilterProxyModel>
 
 // --- Version ------------------------------------------------------------
-// device_filter_model.h 1.2.90
+// device_filter_model.h 1.2.96
 
 // --- Version history ----------------------------------------------------
+// v1.2.96: Show listening (recognized, unrecognized), Show silent, Show dead, Show unknown; every row shown
 // v1.2.90: View > Show unrecognized
 // v0.0.5: Initial release
 
 namespace chrono_ip_scanner {
 
-// What the list shows of its devices: View > Show alive, Show dead and Show unknown (B3.4), the service rows that
-// were not recognized with View > Show unrecognized (B3.4), and the text in the Search box (B5.6). Sorts by the column clicked, the IP column by number (B6.3).
+// What the list shows of its devices (B3.4): View > Show listening, with Show recognized and Show unrecognized under it
+// narrowing it, Show silent, Show dead and Show unknown; and the text in the Search box (B5.6). A device that is shown
+// shows all its rows. Sorts by the column clicked, the IP column by number (B6.3).
 class DeviceFilterModel : public QSortFilterProxyModel
 {
     Q_OBJECT
@@ -39,21 +41,27 @@ class DeviceFilterModel : public QSortFilterProxyModel
 public:
     explicit DeviceFilterModel(QObject* parent = nullptr);
 
-    void setShown(DeviceStatus status, bool shown);
-    bool isShown(DeviceStatus status) const;
+    // The kinds of device the View menu shows or hides. An alive device with a scanned port open (a row under it) is
+    // listening, one without is silent. Recognized and Unrecognized narrow the listening devices to those with such a
+    // service; neither on: every listening device.
+    enum class Kind { Listening, Recognized, Unrecognized, Silent, Dead, Unknown };
+    void setShown(Kind kind, bool shown);
+    bool isShown(Kind kind) const;
     void setSearchText(const QString& text);
-    // Off hides every "not recognized" service row, and a device whose rows are all such rows.
-    void setUnrecognizedShown(bool shown);
 
 protected:
     bool filterAcceptsRow(int sourceRow, const QModelIndex& sourceParent) const override;
     bool lessThan(const QModelIndex& left, const QModelIndex& right) const override;
 
 private:
-    bool m_showAlive = true;
+    bool shows(const Device& device) const;
+
+    bool m_showListening = true;
+    bool m_showRecognized = false;
+    bool m_showUnrecognized = false;
+    bool m_showSilent = true;
     bool m_showDead = true;
     bool m_showUnknown = false;
-    bool m_showUnrecognized = true;
     QString m_search;
 };
 

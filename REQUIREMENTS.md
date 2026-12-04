@@ -101,7 +101,8 @@ All chrono programs share a similar Settings window:
    Defaults and Cancel (Cancel is what Enter chooses); Cancel changes nothing. No message follows it (the owner,
    2 December 2026).
 5. **Apply** does exactly what OK does, and leaves the window open (the owner, 3 December 2026): it saves every
-   section and puts it in use, and asks first about an edit not saved yet, as OK does. It is never greyed. After it,
+   section and puts it in use, and asks first about an edit not saved yet, as OK does. It is greyed while no change
+   is pending (the owner, 4 December 2026): a change in any section enables it, setting it back greys it again. After it,
    Cancel takes back only what changed since that Apply, and OK saves the rest and closes.
 
 ### 5.1 General section
@@ -284,19 +285,25 @@ installed with an installer.
 | Menu | Items (shortcut) |
 |---|---|
 | File | Scan from file... · Load favorites... · Save as... (Ctrl+S) · Print preview... · Print... (Ctrl+P) · Exit (Ctrl+F4) |
-| View | Expand all (Ctrl+Num +) · Collapse all (Ctrl+Num -) · Show alive · Show dead · Show unknown · Show unrecognized · Show miscellaneous toolbar · Show action toolbar · Lock toolbars · Fit columns · Show the Details pane |
+| View | Expand all (Ctrl+Num +) · Collapse all (Ctrl+Num -) · Show listening · Show recognized · Show unrecognized · Show silent · Show dead · Show unknown · Show miscellaneous toolbar · Show action toolbar · Lock toolbars · Fit columns · Show the Details pane |
 | Settings | Options... |
 | Help | Open the support page · About... (F1) |
 
 1. Separators stand where the reference program has them: File after Scan from file, after Save as and after
-   Print; View after Collapse all, after Show unrecognized, after Show action toolbar and after Fit columns.
+   Print; View after Collapse all, after Show unknown, after Show action toolbar and after Fit columns.
 2. Save as, Print preview and Print are greyed while the list is empty; so are Expand all and Collapse all.
-3. Show alive, Show dead, Show miscellaneous toolbar, Lock toolbars and Fit columns are ticked at the first start; Show unknown,
-   Show unrecognized, Show action toolbar and Show the Details pane are not. Every tick is remembered.
-4. Show alive, Show dead and Show unknown show or hide the devices of that status in the list. Show unrecognized (our
-   own addition, the owner, 3 December 2026) shows or hides the service rows that were not recognized (B6.7); a
-   device whose only services were not recognized is hidden with them. The status bar, Save as and printing are not
-   changed by it.
+3. Show listening, Show silent, Show dead, Show miscellaneous toolbar, Lock toolbars and Fit columns are ticked at the
+   first start; Show recognized, Show unrecognized, Show unknown, Show action toolbar and Show the Details pane are not.
+   Every tick is remembered; a Show alive kept by an earlier version becomes Show listening and Show silent.
+4. The Show ticks choose which devices the list shows (our own addition, the owner, 4 December 2026); each tick adds
+   its kind of device, in both lists:
+   1. Show listening: the alive devices with at least one scanned port open (a row under them).
+   2. Show recognized and Show unrecognized stand one step in under Show listening and narrow it: with either ticked,
+      only the listening devices with a recognized service, or with a service that was not recognized (B6.7), or
+      both when both are ticked. They are greyed while Show listening is not ticked.
+   3. Show silent: the alive devices without a scanned port open.
+   4. Show dead and Show unknown: the devices of that status.
+   A device that is shown shows all its rows. The status bar, Save as and printing are not changed by the ticks.
 4a. The Details pane stands right of the list, as the info pane of Settings > Profiles, Services (B10.3.1, item 13):
    an (i) button at the far right of the tab bar opens and closes it, with View > Show the Details pane; a handle
    between list and pane (8 pixels wide to the mouse, five dots) drags it wider or narrower and closes it when dragged
@@ -346,7 +353,7 @@ The miscellaneous toolbar, from left to right:
 7. Between the range box and the Search box stand the label "Profile:" and the Profile dropdown (our own addition),
    as narrow as the owner drew it, with room for "Network devices": what every device is asked (B10.3). It lists
    Default, then the other profiles by name, then All services, then "Edit profiles...", which
-   opens Settings at Profiles. The choice is remembered and is used by Scan, Rescan, Scan from file and the
+   opens Settings at Profiles. The list shows up to 16 rows before it scrolls (the owner, 4 December 2026). The choice is remembered and is used by Scan, Rescan, Scan from file and the
    favorites; it is greyed while a scan runs. A scan that can take longer than five minutes (every address alive,
    every port silent) first asks "This scan asks N ports on every device that answers, of M addresses, and can take
    up to about T. Scan anyway?" with Scan and Cancel.
@@ -392,9 +399,11 @@ The miscellaneous toolbar, from left to right:
    between starts.
 10. A button in the header's corner, above the fold arrows, in a header cell of its own, with the icon of two
     triangles (one up, one down) and the tooltip "Expand/Collapse", as in Settings > Profiles, Services (the owner,
-    2 December 2026). When a device row shown is closed, it opens every device row shown; else it closes them all.
-    Only the devices shown count (the Search box, Show alive, Show dead, Show unknown, Show unrecognized). It is greyed while no device
-    shown has an arrow. The Status header starts right of it; the Status column is as much wider as the cell. The
+    2 December 2026). It is a sticky toggle (the owner, 4 December 2026), drawn pressed in while it is on, as the
+    eye in Settings > Profiles, Services: on, every device is open, also a device that comes into the list later or
+    gets its first rows later; off, every device is closed. A device folded by hand changes only that device. View >
+    Expand all turns it on and Collapse all turns it off. It is remembered per list, off at the first start, and can
+    be clicked with an empty list. The Status header starts right of it; the Status column is as much wider as the cell. The
     status icon stands centred under the word Status (the owner). The Results and the Favorites tab each have their
     own.
 

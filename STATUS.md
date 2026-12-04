@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.2.95.
+Version 1.2.96.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -85,6 +85,10 @@ From 1.2.92 the list stands 12 pixels inside its tab page's frame on every side.
 From 1.2.93 a chosen row under a device is blue across the whole row.
 From 1.2.94 Scan right after Stop starts at once.
 From 1.2.95 the device list shows no tooltips.
+From 1.2.96 View > Show alive and the row-level Show unrecognized are replaced by Show listening (with Show recognized
+and Show unrecognized one step in, narrowing it), Show silent, Show dead and Show unknown; the list's Expand/Collapse
+button is a sticky toggle, remembered per list; Apply in Settings is greyed while no change is pending; the Profile
+dropdown shows up to 16 rows.
 The application requirements in Part A are the finished version of 30 November 2026; the Help menu and the About box
 follow them (D-005).
 From 1.1.67 the columns of Profiles, Services start at the shares the owner measured in his own list.

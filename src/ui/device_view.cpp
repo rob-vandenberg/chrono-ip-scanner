@@ -41,10 +41,11 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// device_view.cpp 1.2.93
+// device_view.cpp 1.2.96
 
 // --- Version history ----------------------------------------------------
 // v1.2.93: A chosen row under a device marked across the whole row, as a device row
+// v1.2.96: Expand/Collapse is a sticky toggle: on, every device is open, new ones too; remembered per list
 // v1.2.91: View > Fit columns: the columns share the list's width, a dragged edge moves its neighbour
 // v1.2.74: "not recognized" at the end of a service's row drawn grey
 // v1.0.57: The Expand/Collapse button in the header's corner; the Status column as much wider as its cell; the
@@ -176,12 +177,14 @@ DeviceView::DeviceView(DeviceListModel& model, DeviceFilterModel& filter, QSetti
     whenScaled(this, [this] { setIconSize(QSize(scaledSize(rowIconPixels), scaledSize(rowIconPixels))); });
 
     // The Expand/Collapse button in the header's corner, above the fold arrows (B6, item 10).
-    auto* top = new ExpandCollapseHeader(this, false);
+    // It stays pressed in while it is on, as the eye in Settings > Profiles, Services (the owner, 4 December 2026).
+    auto* top = new ExpandCollapseHeader(this, false, true);
     setHeader(top);
     m_toggle = top->button();
     m_toggle->setToolTip(tr("Expand/Collapse"));
     m_toggle->setIcon(toolbarIcon(QStringLiteral("expand-collapse")));
-    connect(m_toggle, &QToolButton::clicked, this, &DeviceView::toggleRows);
+    m_toggle->setChecked(m_settings.value(m_group + QStringLiteral("/expand-all"), false).toBool());
+    connect(m_toggle, &QToolButton::clicked, this, &DeviceView::setExpandAll);
     top->setSectionsMovable(false);
     top->setDefaultAlignment(Qt::AlignCenter);
     top->setStretchLastSection(false);
@@ -238,12 +241,17 @@ DeviceView::DeviceView(DeviceListModel& model, DeviceFilterModel& filter, QSetti
         const int side = style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, this);
         m_toggle->setIconSize({side, side});
     });
-    for (const auto signal : {&QAbstractItemModel::rowsInserted, &QAbstractItemModel::rowsRemoved}) {
-        connect(&m_filter, signal, this, &DeviceView::showToggle);
+    // While the toggle is on, a device that comes into the list, or gets its first rows, opens; one folded by hand
+    // stays folded.
+    connect(&m_filter, &QAbstractItemModel::rowsInserted, this, &DeviceView::openNewRows);
+    connect(&m_filter, &QAbstractItemModel::modelReset, this, [this] {
+        if (m_toggle->isChecked()) {
+            expandAll();
+        }
+    });
+    if (m_toggle->isChecked()) {
+        expandAll();
     }
-    connect(&m_filter, &QAbstractItemModel::modelReset, this, &DeviceView::showToggle);
-    connect(&m_filter, &QAbstractItemModel::layoutChanged, this, &DeviceView::showToggle);
-    showToggle();
 
     connect(&m_filter, &QAbstractItemModel::rowsInserted, this, &DeviceView::spanDetailRows);
     connect(&m_filter, &QAbstractItemModel::layoutChanged, this, [this] {
@@ -260,30 +268,32 @@ DeviceView::DeviceView(DeviceListModel& model, DeviceFilterModel& filter, QSetti
     });
 }
 
-void DeviceView::showToggle()
+void DeviceView::setExpandAll(bool on)
 {
-    bool anyArrow = false;
-    for (int row = 0; row < m_filter.rowCount() && !anyArrow; ++row) {
-        anyArrow = m_filter.rowCount(m_filter.index(row, 0)) > 0;
-    }
-    m_toggle->setEnabled(anyArrow);
+    m_toggle->setChecked(on);
+    m_settings.setValue(m_group + QStringLiteral("/expand-all"), on);
+    on ? expandAll() : collapseAll();
 }
 
-void DeviceView::toggleRows()
+bool DeviceView::expandsAll() const
 {
-    // Only the devices shown: what the search or the Show ticks hide stays as it is. One closed: all open; all open:
-    // all closed.
-    QList<QModelIndex> devices;
-    bool anyClosed = false;
-    for (int row = 0; row < m_filter.rowCount(); ++row) {
-        const QModelIndex device = m_filter.index(row, 0);
-        if (m_filter.rowCount(device) > 0) {
-            devices.append(device);
-            anyClosed = anyClosed || !isExpanded(device);
-        }
+    return m_toggle->isChecked();
+}
+
+void DeviceView::openNewRows(const QModelIndex& parent, int first, int last)
+{
+    if (!m_toggle->isChecked()) {
+        return;
     }
-    for (const QModelIndex& device : devices) {
-        setExpanded(device, anyClosed);
+    if (!parent.isValid()) {
+        for (int row = first; row <= last; ++row) {
+            setExpanded(m_filter.index(row, 0), true);
+        }
+        return;
+    }
+    // A device's first rows: it opens; a device that already had rows keeps how it was left.
+    if (!parent.parent().isValid() && first == 0 && m_filter.rowCount(parent) == last + 1) {
+        setExpanded(parent, true);
     }
 }
 

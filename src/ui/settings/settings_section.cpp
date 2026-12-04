@@ -36,9 +36,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_section.cpp 1.1.64
+// settings_section.cpp 1.2.96
 
 // --- Version history ----------------------------------------------------
+// v1.2.96: watchFields: changed() on every change of a field
 // v1.1.64: No left margin either: the window keeps 18 pixels between the sidebar and the section
 // v1.0.58: No right margin of its own: the window's margin ends the section
 // v1.0.51: hasChanges, for Esc
@@ -141,6 +142,28 @@ QHash<const QWidget*, QVariant> SettingsSection::fieldValues() const
         values.insert(box, box->text());
     }
     return values;
+}
+
+void SettingsSection::watchFields()
+{
+    // The same fields fieldValues() compares.
+    for (QLineEdit* field : findChildren<QLineEdit*>()) {
+        connect(field, &QLineEdit::textChanged, this, &SettingsSection::changed);
+    }
+    for (QAbstractButton* button : findChildren<QAbstractButton*>()) {
+        if (button->isCheckable()) {
+            connect(button, &QAbstractButton::toggled, this, &SettingsSection::changed);
+        }
+    }
+    for (QComboBox* box : findChildren<QComboBox*>()) {
+        connect(box, &QComboBox::currentIndexChanged, this, &SettingsSection::changed);
+    }
+    for (QAbstractSlider* slider : findChildren<QAbstractSlider*>()) {
+        if (qobject_cast<QScrollBar*>(slider) == nullptr) {
+            connect(slider, &QAbstractSlider::valueChanged, this, &SettingsSection::changed);
+        }
+    }
+    // A spin box's text is a line edit of its own, watched above.
 }
 
 void SettingsSection::rememberFields()

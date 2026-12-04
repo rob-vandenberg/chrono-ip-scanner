@@ -68,3 +68,4 @@ says; the release script runs at the end, when the owner says.
 | BC | 1.2.93 | A chosen row under a device is blue across the whole row | **done** |
 | BD | 1.2.94 | Scan right after Stop starts at once; the window never waits for the stopped scan | **done** |
 | BE | 1.2.95 | No tooltips in the device list | **done** |
+| BF | 1.2.96 | View > Show listening (recognized, unrecognized), silent, dead, unknown; sticky Expand/Collapse; Apply greyed without changes; Profile dropdown of 16 rows | **done** |

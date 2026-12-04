@@ -51,9 +51,11 @@
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.2.92
+// main_window.cpp 1.2.96
 
 // --- Version history ----------------------------------------------------
+// v1.2.96: The Profile dropdown shows up to 16 rows; the View ticks Show listening, recognized, unrecognized,
+//          silent, dead and unknown
 // v1.2.92: 12 pixels from the tab page's frame to the list on every side
 // v1.2.91: View > Fit columns
 // v1.2.90: Show unrecognized; the Details pane on a handle, opened by (i) on the tab bar with Print and Save
@@ -94,6 +96,7 @@ constexpr int boxHeight = 26;
 constexpr int searchWidth = 183;
 // The label Profile: and the Profile dropdown between them, as the owner drew them (his drawing of 1.0.40).
 constexpr int profileWidth = 124;
+constexpr int profileRows = 16;     // rows the Profile dropdown shows before it scrolls
 constexpr int profileLabelGap = 26; // between the range box and the label
 constexpr int labelGap = 7;         // between the label and the dropdown
 constexpr int profileGap = 24;      // between the dropdown and the Search box
@@ -117,10 +120,13 @@ MainWindow::MainWindow(QSettings& settings, Appearance& appearance, QWidget* par
     makeMenus();
     makeToolbars();
     makeCentre();
-    setShown(DeviceStatus::Alive, m_actions.showAlive->isChecked());
-    setShown(DeviceStatus::Dead, m_actions.showDead->isChecked());
-    setShown(DeviceStatus::Unknown, m_actions.showUnknown->isChecked());
-    setUnrecognizedShown(m_actions.showUnrecognized->isChecked());
+    using Kind = DeviceFilterModel::Kind;
+    setShown(Kind::Listening, m_actions.showListening->isChecked());
+    setShown(Kind::Recognized, m_actions.showRecognized->isChecked());
+    setShown(Kind::Unrecognized, m_actions.showUnrecognized->isChecked());
+    setShown(Kind::Silent, m_actions.showSilent->isChecked());
+    setShown(Kind::Dead, m_actions.showDead->isChecked());
+    setShown(Kind::Unknown, m_actions.showUnknown->isChecked());
     // View > Fit columns, in both lists (B3).
     const auto fit = [this](bool on) {
         m_resultsView->setFitColumns(on);
@@ -167,6 +173,8 @@ void MainWindow::makeCentre()
     m_profileLabel = new QLabel(tr("Profile:"), m_centre);
     m_profileLabel->setBuddy(m_profile);
     m_profile->setToolTip(tr("What every device is asked: the profile, set in Settings > Profiles"));
+    // Every profile and "Edit profiles..." without scrolling, up to 16 rows (the owner, 4 December 2026).
+    m_profile->setMaxVisibleItems(profileRows);
     m_search = new QLineEdit(m_centre);
     m_search->setPlaceholderText(tr("Search"));
     m_search->addAction(toolbarIcon(QStringLiteral("search")), QLineEdit::TrailingPosition);
@@ -458,16 +466,10 @@ void MainWindow::applySettings()
     m_favoritesView->setUserAndDateAvailable(userOrDate);
 }
 
-void MainWindow::setShown(DeviceStatus status, bool shown)
+void MainWindow::setShown(DeviceFilterModel::Kind kind, bool shown)
 {
-    m_resultsFilter->setShown(status, shown);
-    m_favoritesFilter->setShown(status, shown);
-}
-
-void MainWindow::setUnrecognizedShown(bool shown)
-{
-    m_resultsFilter->setUnrecognizedShown(shown);
-    m_favoritesFilter->setUnrecognizedShown(shown);
+    m_resultsFilter->setShown(kind, shown);
+    m_favoritesFilter->setShown(kind, shown);
 }
 
 SettingsWindow* MainWindow::showSettings()

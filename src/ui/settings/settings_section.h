@@ -25,9 +25,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// settings_section.h 1.0.51
+// settings_section.h 1.2.96
 
 // --- Version history ----------------------------------------------------
+// v1.2.96: changed() and watchFields(), so Apply follows every change
 // v1.0.51: hasChanges, for Esc
 // v1.0.35: finishEditing and keepsOnCancel, for an edit not saved yet
 // v0.0.3: Initial release, adapted from Chrono Rename
@@ -74,6 +75,12 @@ public:
     virtual bool hasChanges() const;
     // The fields as load() left them, for hasChanges().
     void rememberFields();
+    // Emits changed() whenever one of the section's fields changes.
+    void watchFields();
+
+signals:
+    // Something shown in the section changed; hasChanges() says whether it differs from what is saved.
+    void changed();
 
 protected:
     // The rows stand under each other in it, with the room below them.

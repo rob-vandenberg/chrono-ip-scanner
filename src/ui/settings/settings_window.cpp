@@ -48,9 +48,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.2.87
+// settings_window.cpp 1.2.96
 
 // --- Version history ----------------------------------------------------
+// v1.2.96: Apply is greyed while no change is pending
 // v1.2.87: Apply, where the desktop puts it: what OK does, without closing
 // v1.1.70: Restore Defaults asks first; no message after it
 // v1.1.66: First 960 by 640, smallest 720 by 640, the title bar included
@@ -88,6 +89,8 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
         SettingsSection* section = entry.create(context);
         section->load();
         section->rememberFields();
+        section->watchFields();
+        connect(section, &SettingsSection::changed, this, &SettingsWindow::showApply);
         auto* area = new QScrollArea;
         area->setWidgetResizable(true);
         area->setFrameShape(QFrame::NoFrame);
@@ -134,7 +137,10 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
     connect(m_sidebar, &QListWidget::currentRowChanged, m_pages, &QStackedWidget::setCurrentIndex);
     connect(buttons, &QDialogButtonBox::accepted, this, &SettingsWindow::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &SettingsWindow::reject);
-    connect(buttons->button(QDialogButtonBox::Apply), &QPushButton::clicked, this, &SettingsWindow::apply);
+    m_apply = buttons->button(QDialogButtonBox::Apply);
+    connect(m_apply, &QPushButton::clicked, this, &SettingsWindow::apply);
+    // Nothing to apply yet (the owner, 4 December 2026).
+    showApply();
     connect(restore, &QPushButton::clicked, this, &SettingsWindow::restoreDefaults);
     // After every widget has its new font, in whatever order they get it.
     connect(&context.appearance, &Appearance::scaleChanged, this, &SettingsWindow::fitToScale);
@@ -208,8 +214,19 @@ bool SettingsWindow::apply()
         // What is saved now is what Esc compares with.
         section->rememberFields();
     }
+    showApply();
     emit applied();
     return true;
+}
+
+void SettingsWindow::showApply()
+{
+    // Before the buttons exist, a section that changes while it is built has nothing to show yet.
+    if (m_apply == nullptr) {
+        return;
+    }
+    m_apply->setEnabled(std::any_of(m_sections.cbegin(), m_sections.cend(),
+                                    [](const SettingsSection* section) { return section->hasChanges(); }));
 }
 
 void SettingsWindow::reject()

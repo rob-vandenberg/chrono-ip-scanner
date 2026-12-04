@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.2.95 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.2.96 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
 # CMakeLists.txt 1.2.95
 
 # --- Version history ----------------------------------------------------
+# v1.2.96: View filters, sticky Expand/Collapse, Apply greyed without changes, Profile dropdown of 16 rows (changelist BF)
 # v1.2.95: No tooltips in the device list (changelist BE)
 # v1.2.94: Scan right after Stop starts at once (changelist BD)
 # v1.2.93: The full blue band under a device (changelist BC)

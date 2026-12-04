@@ -31,6 +31,7 @@
 #include "settings/pane_splitter.h"
 
 #include <QAbstractProxyModel>
+#include <QComboBox>
 #include <QHeaderView>
 #include <QLineEdit>
 #include <QMenu>
@@ -53,9 +54,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.2.95
+// test_main_window.cpp 1.2.96
 
 // --- Version history ----------------------------------------------------
+// v1.2.96: The six Show ticks, the sticky Expand/Collapse toggle, the Profile dropdown of 16 rows
 // v1.2.95: No tooltips in the list; the full blue band under a device
 // v1.2.92: 12 pixels around the list
 // v1.2.91: Fit columns
@@ -114,7 +116,7 @@ private slots:
     void an_empty_list_greys_what_needs_devices();
     void the_status_bar_counts_alive_dead_and_unknown();
     void the_favorites_tab_greys_the_range_box();
-    void show_alive_dead_and_unknown_filter_the_list();
+    void show_silent_dead_and_unknown_filter_the_list();
     void search_shows_only_matching_devices();
     void the_ip_column_sorts_by_number();
     void netbios_group_user_and_date_are_hidden_at_first();
@@ -136,7 +138,9 @@ private slots:
     void the_header_button_expands_and_collapses_the_devices_shown();
     void the_status_icon_is_centred_under_its_word();
     void the_details_columns_are_resizable_and_remembered();
-    void show_unrecognized_hides_the_not_recognized_rows();
+    void the_show_ticks_choose_listening_recognized_unrecognized_and_silent();
+    void show_alive_kept_before_becomes_listening_and_silent();
+    void the_profile_dropdown_shows_16_rows();
     void the_details_pane_opens_from_the_i_the_strip_and_the_menu();
     void the_print_and_save_buttons_stand_on_the_tab_bar();
 
@@ -171,7 +175,8 @@ void TestMainWindow::the_menus_are_those_of_the_reference_program()
              QStringList({"Scan from file...", "-", "Load favorites...", "Save as...", "-", "Print preview...",
                           "Print...", "-", "Exit"}));
     QCOMPARE(texts(menus.at(1)->menu()->actions()),
-             QStringList({"Expand all", "Collapse all", "-", "Show alive", "Show dead", "Show unknown", "Show unrecognized", "-",
+             QStringList({"Expand all", "Collapse all", "-", "Show listening", "Show recognized", "Show unrecognized", "Show silent", "Show dead",
+                          "Show unknown", "-",
                           "Show miscellaneous toolbar", "Show action toolbar", "-", "Lock toolbars", "Fit columns", "-",
                           "Show the Details pane"}));
     QCOMPARE(texts(menus.at(2)->menu()->actions()), QStringList({"Options..."}));
@@ -181,7 +186,9 @@ void TestMainWindow::the_menus_are_those_of_the_reference_program()
     QCOMPARE(a.print->shortcut(), QKeySequence(Qt::CTRL | Qt::Key_P));
     QCOMPARE(a.exit->shortcut(), QKeySequence(Qt::CTRL | Qt::Key_F4));
     QCOMPARE(a.about->shortcut(), QKeySequence(Qt::Key_F1));
-    QVERIFY(a.showAlive->isChecked() && a.showDead->isChecked() && !a.showUnknown->isChecked());
+    // At the first start: listening, silent and dead shown, as Show alive and Show dead were.
+    QVERIFY(a.showListening->isChecked() && a.showSilent->isChecked() && a.showDead->isChecked());
+    QVERIFY(!a.showRecognized->isChecked() && !a.showUnrecognized->isChecked() && !a.showUnknown->isChecked());
     QVERIFY(a.lockToolbars->isChecked());
 }
 
@@ -237,7 +244,7 @@ void TestMainWindow::the_favorites_tab_greys_the_range_box()
     QCOMPARE(m_window->rangeBox()->text(), QStringLiteral("192.0.2.1-254"));
 }
 
-void TestMainWindow::show_alive_dead_and_unknown_filter_the_list()
+void TestMainWindow::show_silent_dead_and_unknown_filter_the_list()
 {
     m_window->results().putDevice(device(QStringLiteral("192.0.2.5"), DeviceStatus::Alive));
     m_window->results().putDevice(device(QStringLiteral("192.0.2.6"), DeviceStatus::Dead));
@@ -246,9 +253,10 @@ void TestMainWindow::show_alive_dead_and_unknown_filter_the_list()
     QCOMPARE(shown->rowCount(), 2);
     m_window->actions().showUnknown->setChecked(true);
     QCOMPARE(shown->rowCount(), 3);
-    m_window->actions().showAlive->setChecked(false);
+    // The alive device has no row under it: it is silent.
+    m_window->actions().showSilent->setChecked(false);
     QCOMPARE(shown->rowCount(), 2);
-    QCOMPARE(m_settings->value(QStringLiteral("view/show-alive")).toBool(), false);
+    QCOMPARE(m_settings->value(QStringLiteral("view/show-silent")).toBool(), false);
 }
 
 void TestMainWindow::search_shows_only_matching_devices()
@@ -607,22 +615,20 @@ void TestMainWindow::the_header_button_expands_and_collapses_the_devices_shown()
         m_window->tabs()->setCurrentIndex(tab);
         QToolButton* button = m_window->currentView()->expandCollapseButton();
         QCOMPARE(button->toolTip(), QStringLiteral("Expand/Collapse"));
-        // Greyed with an empty list.
-        QVERIFY(!button->isEnabled());
+        // A sticky toggle, off at the first start, and clickable with an empty list.
+        QVERIFY(button->isCheckable());
+        QVERIFY(!button->isChecked());
+        QVERIFY(button->isEnabled());
     }
     m_window->tabs()->setCurrentIndex(0);
     DeviceView* view = m_window->currentView();
     QToolButton* button = view->expandCollapseButton();
-    // A device without an arrow does not count.
-    m_window->results().putDevice(device(QStringLiteral("192.0.2.5"), DeviceStatus::Alive, QStringLiteral("plain")));
-    QVERIFY(!button->isEnabled());
-    for (const QString& name : {QStringLiteral("printer"), QStringLiteral("laptop")}) {
-        Device one = device(name == QStringLiteral("printer") ? QStringLiteral("192.0.2.6") : QStringLiteral("192.0.2.7"),
-                            DeviceStatus::Alive, name);
+    const auto withService = [](const QString& address, const QString& name) {
+        Device one = device(address, DeviceStatus::Alive, name);
         one.services = {{.name = QStringLiteral("HTTP"), .kind = DeviceService::Kind::Http, .port = 80, .banner = {}}};
-        m_window->results().putDevice(one);
-    }
-    QVERIFY(button->isEnabled());
+        return one;
+    };
+    m_window->results().putDevice(withService(QStringLiteral("192.0.2.6"), QStringLiteral("printer")));
     QAbstractItemModel* shown = view->model();
     const auto opened = [&] {
         QStringList names;
@@ -634,23 +640,35 @@ void TestMainWindow::the_header_button_expands_and_collapses_the_devices_shown()
         }
         return names;
     };
-    // One closed: all open; all open: all closed.
-    view->setExpanded(shown->index(1, 0), true);
+    // On: every device opens, and a device that comes later opens too.
     button->click();
+    QVERIFY(button->isChecked());
+    QCOMPARE(opened(), QStringList({QStringLiteral("printer")}));
+    m_window->results().putDevice(withService(QStringLiteral("192.0.2.7"), QStringLiteral("laptop")));
     QCOMPARE(opened(), QStringList({QStringLiteral("printer"), QStringLiteral("laptop")}));
+    // A device that gets its first rows later opens then.
+    m_window->results().putDevice(device(QStringLiteral("192.0.2.8"), DeviceStatus::Alive, QStringLiteral("nas")));
+    m_window->results().putDevice(withService(QStringLiteral("192.0.2.8"), QStringLiteral("nas")));
+    QCOMPARE(opened(), QStringList({QStringLiteral("printer"), QStringLiteral("laptop"), QStringLiteral("nas")}));
+    // Folded by hand: only that device; the toggle stays on.
+    view->setExpanded(shown->index(0, 0), false);
+    QVERIFY(button->isChecked());
+    QCOMPARE(opened(), QStringList({QStringLiteral("laptop"), QStringLiteral("nas")}));
+    // Remembered per list.
+    QCOMPARE(m_settings->value(QStringLiteral("results/expand-all")).toBool(), true);
+    QVERIFY(!m_settings->value(QStringLiteral("favorites/expand-all"), false).toBool());
+    // Off: every device closes.
     button->click();
+    QVERIFY(!button->isChecked());
     QCOMPARE(opened(), QStringList());
-    // While a search is typed in, only the devices shown.
-    m_window->searchBox()->setText(QStringLiteral("LAP"));
-    QCOMPARE(shown->rowCount(), 1);
-    button->click();
-    m_window->searchBox()->clear();
-    QCOMPARE(opened(), QStringList({QStringLiteral("laptop")}));
-    // A search that shows no device with an arrow greys the button.
-    m_window->searchBox()->setText(QStringLiteral("plain"));
-    QVERIFY(!button->isEnabled());
-    m_window->searchBox()->clear();
-    QVERIFY(button->isEnabled());
+    // View > Expand all and Collapse all set the toggle.
+    m_window->actions().expandAll->trigger();
+    QVERIFY(button->isChecked());
+    QCOMPARE(opened().size(), 3);
+    m_window->actions().collapseAll->trigger();
+    QVERIFY(!button->isChecked());
+    QCOMPARE(opened(), QStringList());
+    view->setExpandAll(true);
 
     // The Status column is widened once: kept widths from now on already hold the cell.
     view->keepColumns();
@@ -658,6 +676,8 @@ void TestMainWindow::the_header_button_expands_and_collapses_the_devices_shown()
     m_window.reset();
     m_window = std::make_unique<MainWindow>(*m_settings, *m_appearance);
     QCOMPARE(m_window->currentView()->header()->sectionSize(DeviceListModel::Status), status);
+    // The toggle is remembered after a restart.
+    QVERIFY(m_window->currentView()->expandsAll());
 }
 
 void TestMainWindow::the_status_icon_is_centred_under_its_word()
@@ -721,31 +741,69 @@ void TestMainWindow::the_details_columns_are_resizable_and_remembered()
     m_window->hide();
 }
 
-void TestMainWindow::show_unrecognized_hides_the_not_recognized_rows()
+void TestMainWindow::the_show_ticks_choose_listening_recognized_unrecognized_and_silent()
 {
-    // Rows that were not recognized are hidden at the first start, with a device that has nothing else.
-    Device mixed = device(QStringLiteral("192.0.2.20"), DeviceStatus::Alive);
-    mixed.services = {{.kind = DeviceService::Kind::Https, .port = 443, .banner = {}, .unrecognized = QStringLiteral("Nextcloud")},
-                      {.kind = DeviceService::Kind::Http, .port = 80, .banner = QStringLiteral("Apache/2")}};
-    Device onlyUnrecognized = device(QStringLiteral("192.0.2.21"), DeviceStatus::Alive);
-    onlyUnrecognized.services = {{.kind = DeviceService::Kind::Https, .port = 443, .banner = {}, .unrecognized = QStringLiteral("Immich")}};
-    Device plain = device(QStringLiteral("192.0.2.22"), DeviceStatus::Alive);
-    for (const Device& each : {mixed, onlyUnrecognized, plain}) {
+    Device both = device(QStringLiteral("192.0.2.20"), DeviceStatus::Alive);
+    both.services = {{.kind = DeviceService::Kind::Https, .port = 443, .banner = {}, .recognized = QStringLiteral("Nextcloud")},
+                     {.kind = DeviceService::Kind::Https, .port = 443, .banner = {}, .unrecognized = QStringLiteral("ownCloud")}};
+    Device recognized = device(QStringLiteral("192.0.2.21"), DeviceStatus::Alive);
+    recognized.services = {{.kind = DeviceService::Kind::Https, .port = 2283, .banner = {}, .recognized = QStringLiteral("Immich")}};
+    Device unrecognized = device(QStringLiteral("192.0.2.22"), DeviceStatus::Alive);
+    unrecognized.services = {{.kind = DeviceService::Kind::Https, .port = 8096, .banner = {}, .unrecognized = QStringLiteral("Emby")}};
+    Device plain = device(QStringLiteral("192.0.2.23"), DeviceStatus::Alive);
+    plain.services = {{.kind = DeviceService::Kind::Http, .port = 80, .banner = QStringLiteral("Apache/2")}};
+    Device silent = device(QStringLiteral("192.0.2.24"), DeviceStatus::Alive);
+    for (const Device& each : {both, recognized, unrecognized, plain, silent}) {
         m_window->results().putDevice(each);
     }
-    QVERIFY(!m_window->actions().showUnrecognized->isChecked());
+    const MainActions& a = m_window->actions();
     QAbstractItemModel* shown = m_window->currentView()->model();
-    QCOMPARE(shown->rowCount(), 2);
-    QCOMPARE(shown->index(0, 2).data().toString(), QStringLiteral("192.0.2.20"));
-    QCOMPARE(shown->rowCount(shown->index(0, 0)), 1);
-    QCOMPARE(shown->index(1, 2).data().toString(), QStringLiteral("192.0.2.22"));
-    // Ticked, every row is back, and the tick is remembered.
-    m_window->actions().showUnrecognized->setChecked(true);
-    QCOMPARE(shown->rowCount(), 3);
+    const auto addresses = [shown] {
+        QStringList found;
+        for (int row = 0; row < shown->rowCount(); ++row) {
+            found.append(shown->index(row, DeviceListModel::Ip).data().toString().section(QLatin1Char('.'), 3));
+        }
+        return found;
+    };
+    // All alive devices: listening and silent; every row of a device shown.
+    QCOMPARE(addresses(), QStringList({"20", "21", "22", "23", "24"}));
     QCOMPARE(shown->rowCount(shown->index(0, 0)), 2);
-    QCOMPARE(m_settings->value(QStringLiteral("view/show-unrecognized")).toBool(), true);
+    // Only the true results.
+    a.showSilent->setChecked(false);
+    a.showRecognized->setChecked(true);
+    QCOMPARE(addresses(), QStringList({"20", "21"}));
+    QCOMPARE(shown->rowCount(shown->index(0, 0)), 2);
+    // Every device where a conversation ran.
+    a.showUnrecognized->setChecked(true);
+    QCOMPARE(addresses(), QStringList({"20", "21", "22"}));
+    // Only unrecognized.
+    a.showRecognized->setChecked(false);
+    QCOMPARE(addresses(), QStringList({"20", "22"}));
+    // Machines that are on but run none of the services; the narrowing ticks are greyed.
+    a.showListening->setChecked(false);
+    a.showSilent->setChecked(true);
+    QVERIFY(!a.showRecognized->isEnabled() && !a.showUnrecognized->isEnabled());
+    QCOMPARE(addresses(), QStringList({"24"}));
+    a.showListening->setChecked(true);
+    QVERIFY(a.showRecognized->isEnabled());
+    QCOMPARE(m_settings->value(QStringLiteral("view/listening-unrecognized")).toBool(), true);
+    QCOMPARE(m_settings->value(QStringLiteral("view/listening-recognized")).toBool(), false);
     // The status bar counts devices as before.
-    QCOMPARE(m_window->statusText(), QStringLiteral("3 alive, 0 dead, 0 unknown"));
+    QCOMPARE(m_window->statusText(), QStringLiteral("5 alive, 0 dead, 0 unknown"));
+}
+
+void TestMainWindow::show_alive_kept_before_becomes_listening_and_silent()
+{
+    m_window.reset();
+    m_settings->setValue(QStringLiteral("view/show-alive"), false);
+    m_window = std::make_unique<MainWindow>(*m_settings, *m_appearance);
+    QVERIFY(!m_window->actions().showListening->isChecked());
+    QVERIFY(!m_window->actions().showSilent->isChecked());
+}
+
+void TestMainWindow::the_profile_dropdown_shows_16_rows()
+{
+    QCOMPARE(m_window->profileBox()->maxVisibleItems(), 16);
 }
 
 void TestMainWindow::the_details_pane_opens_from_the_i_the_strip_and_the_menu()

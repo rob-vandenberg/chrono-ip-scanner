@@ -734,3 +734,15 @@ scan's running checks have ended (State::running). Test: test_scan
 Changelist BE. Since 0.0.5 the device model gave every cell its own text as a tooltip (a shared folder its
 remark); the owner: "Remove them". DeviceListModel::data no longer answers Qt::ToolTipRole; a share's remark stays in
 its Properties window. Test: test_main_window (the_list_shows_no_tooltips). No reviewers (G-9.3).
+
+## 4 December 2026: View filters, sticky Expand/Collapse, Apply greyed, Profile dropdown of 16 rows (1.2.96)
+
+Changelist BF. (1) The Profile dropdown showed Qt's default of 10 rows, so 9 profiles, the separator and "Edit
+profiles..." needed a scroll bar; now 16 (the owner). (2) Settings: each section emits changed() when a field (or, in
+Profiles, Services, the draft) changes; the window enables Apply while a section's hasChanges() is true. (3) The
+Expand/Collapse button is a checkable cell drawn pressed in, as the eye; on, every device opens, also those that come
+or get their first rows later; remembered as results/expand-all and favorites/expand-all; View > Expand all and
+Collapse all set it. (4) The View ticks, worked out with the owner: Show listening (a scanned port open), with Show
+recognized and Show unrecognized one step in narrowing it (IndentedMenuStyle draws them indented), Show silent, Show
+dead, Show unknown; every shown device shows all its rows; an old Show alive carries over to listening and silent.
+Tests: test_main_window, test_settings_window, test_profile_settings, test_service_settings. Reviewer round 1: clean.

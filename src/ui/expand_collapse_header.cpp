@@ -23,9 +23,10 @@
 #include <QTreeView>
 
 // --- Version ------------------------------------------------------------
-// expand_collapse_header.cpp 1.0.57
+// expand_collapse_header.cpp 1.2.96
 
 // --- Version history ----------------------------------------------------
+// v1.2.96: A sticky Expand/Collapse button, drawn pressed in while it is on, as the push cell
 // v1.0.57: Initial release: the header of Settings > Profiles, Services, shared with the device lists
 
 namespace chrono_ip_scanner {
@@ -50,13 +51,17 @@ protected:
 
 } // namespace
 
-ExpandCollapseHeader::ExpandCollapseHeader(QTreeView* tree, bool withPushCell)
+ExpandCollapseHeader::ExpandCollapseHeader(QTreeView* tree, bool withPushCell, bool stickyButton)
     : QHeaderView(Qt::Horizontal, tree)
     , m_tree(tree)
-    , m_button(new QToolButton(this))
+    , m_button(stickyButton ? new CellButton(this) : new QToolButton(this))
 {
     m_button->setAutoRaise(true);
     m_button->setFocusPolicy(Qt::NoFocus);
+    if (stickyButton) {
+        m_button->setCheckable(true);
+        connect(m_button, &QToolButton::toggled, viewport(), [this] { viewport()->update(); });
+    }
     if (withPushCell) {
         m_push = new CellButton(this);
         m_push->setCheckable(true);
@@ -105,13 +110,20 @@ void ExpandCollapseHeader::paintSection(QPainter* painter, const QRect& rect, in
     QStyleOptionHeader bare = option;
     bare.text.clear();
     bare.sortIndicator = QStyleOptionHeader::None;
-    // The button cells are never pressed with the first section; only the push cell, by its own state.
+    // The button cells are never pressed with the first section; only by their own state.
     QStyleOptionHeader corner = bare;
     corner.state &= ~(QStyle::State_Sunken | QStyle::State_On | QStyle::State_MouseOver);
     const int cells = m_push != nullptr ? 2 : 1;
     const int cell = qMin(m_tree->indentation(), rect.width() / 2);
     corner.rect = QRect(rect.left(), rect.top(), cell, rect.height());
+    if (m_button->isChecked()) {
+        corner.state |= QStyle::State_Sunken | QStyle::State_On;
+    }
     style()->drawControl(QStyle::CE_Header, &corner, painter, this);
+    if (m_button->isChecked()) {
+        // Pressed in as the push cell is.
+        painter->fillRect(corner.rect.adjusted(0, 0, -1, -1), palette().color(QPalette::Button).darker(125));
+    }
     if (m_push != nullptr) {
         QStyleOptionHeader pushed = corner;
         pushed.rect = QRect(rect.left() + cell, rect.top(), cell, rect.height());

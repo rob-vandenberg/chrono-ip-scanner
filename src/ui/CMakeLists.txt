@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 1.2.88
+# src/ui/CMakeLists.txt 1.2.96
 
 # --- Version history ----------------------------------------------------
+# v1.2.96: indented_menu_style.cpp and .h
 # v1.2.88: The icons of the profile's New, Rename and Delete buttons
 # v1.2.83: The chat icon of the Conversation column
 # v1.2.73: conversation_editor in place of section_fingerprints and fingerprint_window (D-016)
@@ -67,6 +68,8 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     device_list_model.h
     expand_collapse_header.cpp
     expand_collapse_header.h
+    indented_menu_style.cpp
+    indented_menu_style.h
     device_view.cpp
     device_tools.cpp
     device_tools.h
