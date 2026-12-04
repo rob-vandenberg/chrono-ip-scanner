@@ -24,9 +24,10 @@
 #include <QList>
 
 // --- Version ------------------------------------------------------------
-// settings_section_registry.h 1.2.73
+// settings_section_registry.h 1.2.108
 
 // --- Version history ----------------------------------------------------
+// v1.2.108: The id of the Keyboard shortcuts section
 // v1.2.73: No Fingerprints section (D-016)
 // v1.1.61: Fingerprints
 // v1.0.47: Services is part of Profiles, Services
@@ -43,6 +44,7 @@ inline const QString general = QStringLiteral("general");
 inline const QString performance = QStringLiteral("performance");
 inline const QString profiles = QStringLiteral("profiles");
 inline const QString misc = QStringLiteral("misc");
+inline const QString shortcuts = QStringLiteral("shortcuts");
 } // namespace settings_sections
 
 struct SettingsSectionEntry

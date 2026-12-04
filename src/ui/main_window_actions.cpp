@@ -43,9 +43,10 @@
 #endif
 
 // --- Version ------------------------------------------------------------
-// main_window_actions.cpp 1.2.105
+// main_window_actions.cpp 1.2.108
 
 // --- Version history ----------------------------------------------------
+// v1.2.108: The Copy items are actions; a key does what the menu item would do (changelist BS)
 // v1.2.105: Windows (D-017): shutdown through Windows' own shutdown.exe, as the named user
 // v1.2.90: The (i) on the tab bar opens the Details pane with the View tick; Print and Save beside it
 // v1.0.32: Service rows: open HTTP, HTTPS, FTP, SSH, Telnet and RDP by double-click or menu; Copy address on every one
@@ -127,6 +128,21 @@ void MainWindow::makeDeviceActions()
     a.editComment = command(this, tr("Edit comment"));
     a.shutDown = command(this, tr("Shut down..."));
     a.abortShutDown = command(this, tr("Abort shut down"));
+    a.copyAll = command(this, tr("All"));
+    a.copyShares = command(this, tr("Shared folders"));
+    a.copyName = command(this, tr("Name"));
+    a.copyIp = command(this, tr("IP"));
+    a.copyGroup = command(this, tr("NetBIOS group"));
+    a.copyManufacturer = command(this, tr("Manufacturer"));
+    a.copyMac = command(this, tr("MAC address"));
+    const std::pair<QAction*, QString> copies[] = {
+        {a.copyAll, QStringLiteral("all")},   {a.copyShares, QStringLiteral("shares")},
+        {a.copyName, QStringLiteral("name")}, {a.copyIp, QStringLiteral("ip")},
+        {a.copyGroup, QStringLiteral("group")}, {a.copyManufacturer, QStringLiteral("manufacturer")},
+        {a.copyMac, QStringLiteral("mac")}};
+    for (const auto& [action, what] : copies) {
+        connect(action, &QAction::triggered, this, [this, what] { copy(what); });
+    }
 
     const std::pair<QAction*, DeviceTool> tools[] = {
         {a.ping, DeviceTool::Ping}, {a.tracert, DeviceTool::Tracert}, {a.telnet, DeviceTool::Telnet},
@@ -147,7 +163,13 @@ void MainWindow::makeDeviceActions()
         }
         scanAddresses(addresses, &currentModel());
     });
-    connect(a.addToFavorites, &QAction::triggered, this, [this] { addToFavorites(selectedDevices()); });
+    // A key does what the menu item would do: Add to favorites is on the Results tab only, Delete on the Favorites
+    // tab only (B7.5).
+    connect(a.addToFavorites, &QAction::triggered, this, [this] {
+        if (!isFavoritesShown()) {
+            addToFavorites(selectedDevices());
+        }
+    });
     connect(a.shutDown, &QAction::triggered, this, [this] {
         const QList<Device> chosen = selectedDevices();
         if (chosen.isEmpty()) {
@@ -189,6 +211,9 @@ void MainWindow::makeDeviceActions()
         }
     });
     connect(a.deleteFavorite, &QAction::triggered, this, [this] {
+        if (!isFavoritesShown()) {
+            return;
+        }
         for (const Device& device : selectedDevices()) {
             m_favoritesModel->removeDevice(m_favoritesModel->rowOf(device.address));
         }
@@ -343,8 +368,13 @@ void MainWindow::putKept(Device& device) const
 
 void MainWindow::copy(const QString& what)
 {
+    // Nothing chosen: the clipboard keeps what it has (a key with no device chosen).
+    const QList<Device> chosen = selectedDevices();
+    if (chosen.isEmpty()) {
+        return;
+    }
     QStringList lines;
-    for (const Device& device : selectedDevices()) {
+    for (const Device& device : chosen) {
         if (what == QLatin1String("all")) {
             lines.append(QStringList({shownName(device), device.address.toString(), device.netbiosGroup,
                                       device.manufacturer, device.mac, device.comment})
@@ -426,15 +456,15 @@ QMenu* MainWindow::menuFor(const QModelIndex& index)
     }
     menu->addSeparator();
     QMenu* copying = menu->addMenu(tr("Copy"));
-    copying->addAction(tr("All"), this, [this] { copy(QStringLiteral("all")); });
+    copying->addAction(a.copyAll);
     copying->addSeparator();
-    copying->addAction(tr("Shared folders"), this, [this] { copy(QStringLiteral("shares")); });
+    copying->addAction(a.copyShares);
     copying->addSeparator();
-    copying->addAction(tr("Name"), this, [this] { copy(QStringLiteral("name")); });
-    copying->addAction(tr("IP"), this, [this] { copy(QStringLiteral("ip")); });
-    copying->addAction(tr("NetBIOS group"), this, [this] { copy(QStringLiteral("group")); });
-    copying->addAction(tr("Manufacturer"), this, [this] { copy(QStringLiteral("manufacturer")); });
-    copying->addAction(tr("MAC address"), this, [this] { copy(QStringLiteral("mac")); });
+    copying->addAction(a.copyName);
+    copying->addAction(a.copyIp);
+    copying->addAction(a.copyGroup);
+    copying->addAction(a.copyManufacturer);
+    copying->addAction(a.copyMac);
     menu->addAction(a.rescan);
     menu->addAction(a.saveSelected);
     menu->addSeparator();
@@ -445,7 +475,6 @@ QMenu* MainWindow::menuFor(const QModelIndex& index)
     QMenu* advanced = menu->addMenu(tr("Advanced"));
     advanced->addAction(a.shutDown);
     advanced->addAction(a.abortShutDown);
-    a.rescan->setEnabled(!isScanning());
     return menu;
 }
 

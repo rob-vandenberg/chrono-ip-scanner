@@ -22,11 +22,15 @@
 #include "device_filter_model.h"
 #include "fixed_places.h"
 #include "indented_menu_style.h"
+#include "keyboard_shortcuts.h"
 #include "settings/program_scale.h"
 #include "settings/scaled_sizes.h"
+#include "settings/settings_section_registry.h"
+#include "settings/settings_window.h"
 #include "toolbar_icon.h"
 
 #include <QDesktopServices>
+#include <QHash>
 #include <QMenuBar>
 #include <QSettings>
 #include <QToolBar>
@@ -36,9 +40,10 @@
 #include <tuple>
 
 // --- Version ------------------------------------------------------------
-// main_window_menus.cpp 1.2.103
+// main_window_menus.cpp 1.2.108
 
 // --- Version history ----------------------------------------------------
+// v1.2.108: Every action takes its keys from Settings > Keyboard shortcuts; Help > Keyboard shortcuts... (changelist BS)
 // v1.2.103: Only recognized and Only unrecognized two steps in, under Only listening, and linked to it
 // v1.2.101: Shortcuts for Show alive, the Only ticks, Show dead and Show unknown
 // v1.2.100: The Only ticks side by side one step in under Show alive, no link between them
@@ -73,14 +78,12 @@ constexpr int buttonWidth = buttonHeight;
 // The Scan icon is larger than the others.
 constexpr int scanIconPixels = 32;
 
-QAction* command(QObject* owner, const QString& text, const QString& icon = {}, const QKeySequence& keys = {})
+// Its keys come from Settings > Keyboard shortcuts (applyKeys).
+QAction* command(QObject* owner, const QString& text, const QString& icon = {})
 {
     auto* action = new QAction(text, owner);
     if (!icon.isEmpty()) {
         action->setIcon(toolbarIcon(icon));
-    }
-    if (!keys.isEmpty()) {
-        action->setShortcut(keys);
     }
     return action;
 }
@@ -100,14 +103,12 @@ void MainWindow::makeActions()
     MainActions& a = m_actions;
     a.scanFromFile = command(this, tr("Scan from file..."));
     a.loadFavorites = command(this, tr("Load favorites..."), QStringLiteral("favorites"));
-    a.saveAs = command(this, tr("Save as..."), QStringLiteral("save"), QKeySequence(Qt::CTRL | Qt::Key_S));
+    a.saveAs = command(this, tr("Save as..."), QStringLiteral("save"));
     a.printPreview = command(this, tr("Print preview..."), QStringLiteral("print-preview"));
-    a.print = command(this, tr("Print..."), QStringLiteral("print"), QKeySequence(Qt::CTRL | Qt::Key_P));
-    a.exit = command(this, tr("Exit"), {}, QKeySequence(Qt::CTRL | Qt::Key_F4));
-    a.expandAll = command(this, tr("Expand all"), QStringLiteral("expand-all"),
-                          QKeySequence(QKeyCombination(Qt::ControlModifier | Qt::KeypadModifier, Qt::Key_Plus)));
-    a.collapseAll = command(this, tr("Collapse all"), QStringLiteral("collapse-all"),
-                            QKeySequence(QKeyCombination(Qt::ControlModifier | Qt::KeypadModifier, Qt::Key_Minus)));
+    a.print = command(this, tr("Print..."), QStringLiteral("print"));
+    a.exit = command(this, tr("Exit"));
+    a.expandAll = command(this, tr("Expand all"), QStringLiteral("expand-all"));
+    a.collapseAll = command(this, tr("Collapse all"), QStringLiteral("collapse-all"));
     // Show alive, narrowed by the Only ticks under it (the owner, 4 December 2026).
     a.showAlive = tick(this, tr("Show alive"), m_settings.value(QStringLiteral("view/show-alive"), true).toBool());
     a.onlyListening = tick(this, tr("Only listening"),
@@ -120,16 +121,6 @@ void MainWindow::makeActions()
     a.showDead = tick(this, tr("Show dead"), m_settings.value(QStringLiteral("view/show-dead"), true).toBool());
     a.showUnknown = tick(this, tr("Show unknown"),
                          m_settings.value(QStringLiteral("view/show-unknown"), false).toBool());
-    // The Show and Only ticks on Ctrl+Shift and their letter; Show unknown on Alt+Shift+U, as Only unrecognized has
-    // Ctrl+Shift+U (the owner, 4 December 2026).
-    const std::pair<QAction*, QKeyCombination> keys[] = {
-        {a.showAlive, Qt::CTRL | Qt::SHIFT | Qt::Key_A},        {a.onlyListening, Qt::CTRL | Qt::SHIFT | Qt::Key_L},
-        {a.onlyRecognized, Qt::CTRL | Qt::SHIFT | Qt::Key_R},   {a.onlyUnrecognized, Qt::CTRL | Qt::SHIFT | Qt::Key_U},
-        {a.onlySilent, Qt::CTRL | Qt::SHIFT | Qt::Key_S},       {a.showDead, Qt::CTRL | Qt::SHIFT | Qt::Key_D},
-        {a.showUnknown, Qt::ALT | Qt::SHIFT | Qt::Key_U}};
-    for (const auto& [action, key] : keys) {
-        action->setShortcut(QKeySequence(key));
-    }
     a.showMiscToolbar = tick(this, tr("Show miscellaneous toolbar"), true);
     a.showActionToolbar = tick(this, tr("Show action toolbar"), false);
     a.lockToolbars = tick(this, tr("Lock toolbars"), m_settings.value(QStringLiteral("view/lock-toolbars"), true).toBool());
@@ -138,7 +129,8 @@ void MainWindow::makeActions()
     a.showDetails = tick(this, tr("Show the Details pane"), false);
     a.options = command(this, tr("Options..."), QStringLiteral("options"));
     a.supportPage = command(this, tr("Open the support page"), QStringLiteral("support"));
-    a.about = command(this, tr("About..."), QStringLiteral("about"), QKeySequence(Qt::Key_F1));
+    a.keyboardShortcuts = command(this, tr("Keyboard shortcuts..."));
+    a.about = command(this, tr("About..."), QStringLiteral("about"));
     a.scan = command(this, tr("Scan"), QStringLiteral("scan"));
     a.pause = command(this, tr("Pause"), QStringLiteral("pause"));
     a.pause->setCheckable(true);
@@ -160,6 +152,8 @@ void MainWindow::makeActions()
     connect(a.options, &QAction::triggered, this, [this] { showSettings(); });
     connect(a.supportPage, &QAction::triggered, this, [] { QDesktopServices::openUrl(QUrl(supportPage)); });
     connect(a.about, &QAction::triggered, this, [this] { showAbout(); });
+    connect(a.keyboardShortcuts, &QAction::triggered, this,
+            [this] { showSettings()->showSection(settings_sections::shortcuts); });
     connect(a.expandAll, &QAction::triggered, this, [this] { currentView()->setExpandAll(true); });
     connect(a.collapseAll, &QAction::triggered, this, [this] { currentView()->setExpandAll(false); });
     using Kind = DeviceFilterModel::Kind;
@@ -255,6 +249,7 @@ void MainWindow::makeMenus()
 
     QMenu* help = menuBar()->addMenu(tr("&Help"));
     help->addAction(a.supportPage);
+    help->addAction(a.keyboardShortcuts);
     help->addAction(a.about);
 }
 
@@ -324,6 +319,85 @@ void MainWindow::makeToolbars()
     };
     lock(a.lockToolbars->isChecked());
     connect(a.lockToolbars, &QAction::toggled, this, lock);
+}
+
+QAction* MainWindow::actionNamed(const QString& id) const
+{
+    const MainActions& a = m_actions;
+    static const QHash<QString, QAction* MainActions::*> named = {
+        {QStringLiteral("scan_from_file"), &MainActions::scanFromFile},
+        {QStringLiteral("load_favorites"), &MainActions::loadFavorites},
+        {QStringLiteral("save_as"), &MainActions::saveAs},
+        {QStringLiteral("print_preview"), &MainActions::printPreview},
+        {QStringLiteral("print"), &MainActions::print},
+        {QStringLiteral("exit"), &MainActions::exit},
+        {QStringLiteral("expand_all"), &MainActions::expandAll},
+        {QStringLiteral("collapse_all"), &MainActions::collapseAll},
+        {QStringLiteral("show_alive"), &MainActions::showAlive},
+        {QStringLiteral("only_listening"), &MainActions::onlyListening},
+        {QStringLiteral("only_recognized"), &MainActions::onlyRecognized},
+        {QStringLiteral("only_unrecognized"), &MainActions::onlyUnrecognized},
+        {QStringLiteral("only_silent"), &MainActions::onlySilent},
+        {QStringLiteral("show_dead"), &MainActions::showDead},
+        {QStringLiteral("show_unknown"), &MainActions::showUnknown},
+        {QStringLiteral("show_misc_toolbar"), &MainActions::showMiscToolbar},
+        {QStringLiteral("show_action_toolbar"), &MainActions::showActionToolbar},
+        {QStringLiteral("lock_toolbars"), &MainActions::lockToolbars},
+        {QStringLiteral("fit_columns"), &MainActions::fitColumns},
+        {QStringLiteral("show_details"), &MainActions::showDetails},
+        {QStringLiteral("options"), &MainActions::options},
+        {QStringLiteral("support_page"), &MainActions::supportPage},
+        {QStringLiteral("keyboard_shortcuts"), &MainActions::keyboardShortcuts},
+        {QStringLiteral("about"), &MainActions::about},
+        {QStringLiteral("scan"), &MainActions::scan},
+        {QStringLiteral("pause"), &MainActions::pause},
+        {QStringLiteral("subnet_this"), &MainActions::subnetThis},
+        {QStringLiteral("subnet_class_c"), &MainActions::subnetClassC},
+        {QStringLiteral("explore"), &MainActions::explore},
+        {QStringLiteral("ping"), &MainActions::ping},
+        {QStringLiteral("tracert"), &MainActions::tracert},
+        {QStringLiteral("telnet"), &MainActions::telnet},
+        {QStringLiteral("ssh"), &MainActions::ssh},
+        {QStringLiteral("http"), &MainActions::http},
+        {QStringLiteral("https"), &MainActions::https},
+        {QStringLiteral("ftp"), &MainActions::ftp},
+        {QStringLiteral("rdp"), &MainActions::rdp},
+        {QStringLiteral("wake_on_lan"), &MainActions::wakeOnLan},
+        {QStringLiteral("copy_all"), &MainActions::copyAll},
+        {QStringLiteral("copy_shares"), &MainActions::copyShares},
+        {QStringLiteral("copy_name"), &MainActions::copyName},
+        {QStringLiteral("copy_ip"), &MainActions::copyIp},
+        {QStringLiteral("copy_group"), &MainActions::copyGroup},
+        {QStringLiteral("copy_manufacturer"), &MainActions::copyManufacturer},
+        {QStringLiteral("copy_mac"), &MainActions::copyMac},
+        {QStringLiteral("rescan"), &MainActions::rescan},
+        {QStringLiteral("save_selected"), &MainActions::saveSelected},
+        {QStringLiteral("add_to_favorites"), &MainActions::addToFavorites},
+        {QStringLiteral("delete_favorite"), &MainActions::deleteFavorite},
+        {QStringLiteral("rename"), &MainActions::rename},
+        {QStringLiteral("edit_comment"), &MainActions::editComment},
+        {QStringLiteral("shut_down"), &MainActions::shutDown},
+        {QStringLiteral("abort_shut_down"), &MainActions::abortShutDown}};
+    const auto found = named.constFind(id);
+    return found != named.cend() ? a.*(found.value()) : nullptr;
+}
+
+void MainWindow::applyKeys()
+{
+    for (const ActionKeys& one : storedKeys(m_settings)) {
+        QAction* action = actionNamed(one.id);
+        if (action == nullptr) {
+            continue;
+        }
+        // On the window itself too, so the keys of the commands that are only in the right-click menu or on a
+        // hidden toolbar work everywhere in it.
+        if (!QWidget::actions().contains(action)) {
+            addAction(action);
+        }
+        // The menu shows the first key (the owner, 5 December 2026).
+        action->setShortcuts(one.keys);
+        action->setShortcutContext(Qt::WindowShortcut);
+    }
 }
 
 } // namespace chrono_ip_scanner

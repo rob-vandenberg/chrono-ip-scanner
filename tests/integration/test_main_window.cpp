@@ -58,9 +58,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.2.107
+// test_main_window.cpp 1.2.108
 
 // --- Version history ----------------------------------------------------
+// v1.2.108: Help > Keyboard shortcuts... in the Help menu
 // v1.2.107: The tab pane keeps its left and right frame line at every scale
 // v1.2.103: The layered Only ticks: a level filters once a tick right under it is on
 // v1.2.102: Only listening covers the rows without a fingerprint; the Favorites list is never filtered
@@ -194,7 +195,7 @@ void TestMainWindow::the_menus_are_those_of_the_reference_program()
                           "Show miscellaneous toolbar", "Show action toolbar", "-", "Lock toolbars", "Fit columns", "-",
                           "Show the Details pane"}));
     QCOMPARE(texts(menus.at(2)->menu()->actions()), QStringList({"Options..."}));
-    QCOMPARE(texts(menus.at(3)->menu()->actions()), QStringList({"Open the support page", "About..."}));
+    QCOMPARE(texts(menus.at(3)->menu()->actions()), QStringList({"Open the support page", "Keyboard shortcuts...", "About..."}));
     const MainActions& a = m_window->actions();
     QCOMPARE(a.saveAs->shortcut(), QKeySequence(Qt::CTRL | Qt::Key_S));
     QCOMPARE(a.print->shortcut(), QKeySequence(Qt::CTRL | Qt::Key_P));

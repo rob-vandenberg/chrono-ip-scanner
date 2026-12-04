@@ -287,7 +287,7 @@ installed with an installer.
 | File | Scan from file... · Load favorites... · Save as... (Ctrl+S) · Print preview... · Print... (Ctrl+P) · Exit (Ctrl+F4) |
 | View | Expand all (Ctrl+Num +) · Collapse all (Ctrl+Num -) · Show alive (Ctrl+Shift+A) · Only listening (Ctrl+Shift+L) · Only recognized (Ctrl+Shift+R) · Only unrecognized (Ctrl+Shift+U) · Only silent (Ctrl+Shift+S) · Show dead (Ctrl+Shift+D) · Show unknown (Alt+Shift+U) · Show miscellaneous toolbar · Show action toolbar · Lock toolbars · Fit columns · Show the Details pane |
 | Settings | Options... |
-| Help | Open the support page · About... (F1) |
+| Help | Open the support page · Keyboard shortcuts... · About... (F1) |
 
 1. Separators stand where the reference program has them: File after Scan from file, after Save as and after
    Print; View after Collapse all, after Show unknown, after Show action toolbar and after Fit columns.
@@ -449,6 +449,9 @@ favorites · Rename · Edit comment · Advanced >. Separators after Tools, after
       Forced shutdown, Reboot; buttons Shutdown and Cancel. It shuts down or restarts a Windows computer through the
       Samba tools (on Windows through its own shutdown.exe, connected as the named user first).
    2. Abort shut down cancels a shutdown that is still counting down.
+8. Every item of this menu can have keys (B10.7). A key does what the menu item would do at that moment, for the
+   devices chosen in the list; where the item would not be in the menu, or greyed, the key does nothing (Add to
+   favorites on the Results tab only, Delete on the Favorites tab only, Rescan not while a scan runs).
 
 **A shared folder row:** Explore (bold) · Copy path · Properties. Copy path puts the share's address on the
 clipboard; Properties shows the share's details.
@@ -689,6 +692,21 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       cPanel, DirectAdmin, Emby, Exim (SMTP on 25, 465, 587), Grafana, Home Assistant, Immich, Jellyfin, Nextcloud,
       Node-RED, ownCloud, Plex, Plesk, Portainer, Proxmox VE, Synology DSM, UniFi Network, Webmin and WHM, in Control
       Panels, Home Servers and (Exim) Email. None is in the code.
+7. **Keyboard shortcuts** (the owner, 5 December 2026; D-018), as in Chrono Viewer and Chrono Vault, also opened by
+   Help > Keyboard shortcuts...:
+   1. Every action of the program can have keys: every item of the menus, the toolbar's Scan, Pause, IP and C, and
+      every item of a device row's right-click menu, Tools, Copy and Advanced included. One action may have several
+      keys; its menu item shows the first.
+   2. The rows stand under the headings File, View, Settings, Help, Toolbar and Right-click menu, with Tools, Copy
+      and Advanced under Right-click menu. A row shows the words of its menu item, each key on a line of its own
+      with a x button that takes that key away, and one + button that adds a key. An action without keys shows "no
+      key" in grey.
+   3. + opens a box that takes the next key pressed. Escape cancels it and is never taken; so does its Cancel button.
+   4. A key belongs to one action only. A key another action has is asked first: "This key has already been
+      assigned", naming both actions with their heading ("Right-click menu > Copy > IP"). OK takes that one key
+      from the other action, which keeps its other keys; Cancel changes nothing.
+   5. The keys of the menus at the first start are the ones of B3; every other action has none. Restore Defaults
+      puts them back. As in every section, nothing changes before OK or Apply.
 
 ## B11. Left out
 

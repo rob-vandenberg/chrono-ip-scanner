@@ -19,6 +19,7 @@
 #include "details_pane.h"
 #include "device_list_model.h"
 #include "device_view.h"
+#include "keyboard_shortcuts.h"
 #include "main_window.h"
 #include "settings/appearance.h"
 #include "share_properties.h"
@@ -35,9 +36,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_device_actions.cpp 1.0.32
+// test_device_actions.cpp 1.2.108
 
 // --- Version history ----------------------------------------------------
+// v1.2.108: A key of a Copy item copies the chosen device
 // v1.0.32: A service row: the service and Copy address
 // v0.0.9: Initial release
 
@@ -84,6 +86,7 @@ private slots:
     void add_to_favorites_copies_the_device();
     void a_given_name_and_comment_come_back_after_a_scan();
     void copy_puts_the_ip_on_the_clipboard();
+    void a_key_of_a_copy_item_copies_the_chosen_device();
     void the_details_pane_and_the_action_toolbar_follow_the_choice();
     void properties_is_a_dialog_box_that_scales();
 
@@ -215,6 +218,30 @@ void TestDeviceActions::a_given_name_and_comment_come_back_after_a_scan()
     Device kept = server();
     kept.givenName = settings.value(QStringLiteral("devices/00:11:22:33:44:55/name")).toString();
     QCOMPARE(shownName(kept), QStringLiteral("Upstairs NAS"));
+}
+
+void TestDeviceActions::a_key_of_a_copy_item_copies_the_chosen_device()
+{
+    // Copy > IP given Ctrl+Shift+I in Settings > Keyboard shortcuts: the key copies the chosen device (B10.7).
+    KeysNow keys = defaultKeys();
+    for (ActionKeys& one : keys) {
+        if (one.id == QLatin1String("copy_ip")) {
+            one.keys = {QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_I)};
+        }
+    }
+    storeKeys(*m_settings, keys);
+    m_window = std::make_unique<MainWindow>(*m_settings, *m_appearance);
+    m_window->results().putDevice(server());
+    m_window->show();
+    m_window->activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(m_window.get()));
+    QGuiApplication::clipboard()->setText(QStringLiteral("before"));
+    m_window->currentView()->setFocus();
+    QTest::keyClick(m_window->currentView(), Qt::Key_I, Qt::ControlModifier | Qt::ShiftModifier);
+    QCOMPARE(QGuiApplication::clipboard()->text(), QStringLiteral("before"));
+    m_window->currentView()->setCurrentIndex(firstRow());
+    QTest::keyClick(m_window->currentView(), Qt::Key_I, Qt::ControlModifier | Qt::ShiftModifier);
+    QCOMPARE(QGuiApplication::clipboard()->text(), QStringLiteral("192.0.2.11"));
 }
 
 void TestDeviceActions::copy_puts_the_ip_on_the_clipboard()

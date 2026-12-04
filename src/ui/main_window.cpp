@@ -51,9 +51,10 @@
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.2.102
+// main_window.cpp 1.2.108
 
 // --- Version history ----------------------------------------------------
+// v1.2.108: The keys of Settings > Keyboard shortcuts are applied with the other settings
 // v1.2.102: The View ticks filter only the Results list; the Favorites list shows every favorite
 // v1.2.97: The View ticks Show alive, Only listening, Only recognized, Only unrecognized, Only silent
 // v1.2.96: The Profile dropdown shows up to 16 rows; the View ticks Show listening, recognized, unrecognized,
@@ -459,6 +460,7 @@ void MainWindow::showListActions()
 
 void MainWindow::applySettings()
 {
+    applyKeys();
     const bool alternate = m_settings.value(scan_settings::alternateRows, false).toBool();
     m_resultsView->setAlternatingRowColors(alternate);
     m_favoritesView->setAlternatingRowColors(alternate);

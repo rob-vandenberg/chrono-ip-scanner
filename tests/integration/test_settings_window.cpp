@@ -51,9 +51,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.2.96
+// test_settings_window.cpp 1.2.108
 
 // --- Version history ----------------------------------------------------
+// v1.2.108: The Keyboard shortcuts section last in the sidebar
 // v1.2.96: Apply is greyed while no change is pending
 // v1.2.87: Apply saves as OK does and keeps the window open; the buttons in the desktop's order
 // v1.2.73: No Fingerprints section (D-016)
@@ -327,7 +328,7 @@ void TestSettingsWindow::the_sections_are_general_performance_profiles_services_
     for (int row = 0; row < sidebar->count(); ++row) {
         names.append(sidebar->item(row)->text());
     }
-    QCOMPARE(names, QStringList({"General", "Performance", "Profiles, Services", "Misc"}));
+    QCOMPARE(names, QStringList({"General", "Performance", "Profiles, Services", "Misc", "Keyboard shortcuts"}));
 }
 
 void TestSettingsWindow::high_accuracy_is_ticked_at_the_first_start()

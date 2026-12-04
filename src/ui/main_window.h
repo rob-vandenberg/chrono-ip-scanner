@@ -24,9 +24,10 @@
 #include <QMainWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 1.2.97
+// main_window.h 1.2.108
 
 // --- Version history ----------------------------------------------------
+// v1.2.108: The Copy items and Help > Keyboard shortcuts... as actions; every action's keys from the settings
 // v1.2.97: The View ticks Show alive, Only listening, Only recognized, Only unrecognized, Only silent
 // v1.2.96: The View ticks Show listening, recognized, unrecognized, silent, dead and unknown
 // v1.2.92: placeLists
@@ -118,6 +119,16 @@ struct MainActions
     QAction* editComment = nullptr;
     QAction* shutDown = nullptr;
     QAction* abortShutDown = nullptr;
+    // The right-click menu's Copy items, actions so they can have keys (B10.7).
+    QAction* copyAll = nullptr;
+    QAction* copyShares = nullptr;
+    QAction* copyName = nullptr;
+    QAction* copyIp = nullptr;
+    QAction* copyGroup = nullptr;
+    QAction* copyManufacturer = nullptr;
+    QAction* copyMac = nullptr;
+    // Help > Keyboard shortcuts...: Settings at its Keyboard shortcuts section.
+    QAction* keyboardShortcuts = nullptr;
 };
 
 // The main window (REQUIREMENTS.md, B2): menus, toolbars, the range box and Search, the Results and Favorites tabs
@@ -175,6 +186,9 @@ public:
     // The list in front as it prints: a table with the shown columns.
     QString printedList() const;
 
+    // The action of a name of keyboard_shortcuts.h, or nullptr.
+    QAction* actionNamed(const QString& id) const;
+
 protected:
     void closeEvent(QCloseEvent* event) override;
     bool eventFilter(QObject* watched, QEvent* event) override;
@@ -200,6 +214,8 @@ private:
     void showScanning(bool scanning);
     // What Settings > Misc changes in the window: alternate rows; the favorites after Delete stored data.
     void applySettings();
+    // Every action gets the keys of Settings > Keyboard shortcuts; its menu shows the first (B10.7).
+    void applyKeys();
     void makeDeviceActions();
     void showContextMenu(const QPoint& at);
     void showSelection();

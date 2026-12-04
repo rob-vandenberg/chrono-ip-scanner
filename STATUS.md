@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.2.107.
+Version 1.2.108.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -116,3 +116,7 @@ not recognized" row.
 The application requirements in Part A are the finished version of 30 November 2026; the Help menu and the About box
 follow them (D-005).
 From 1.1.67 the columns of Profiles, Services start at the shares the owner measured in his own list.
+
+From 1.2.108 every action of the program can have keys, several each, in Settings > Keyboard shortcuts (also opened
+by Help > Keyboard shortcuts...), as in Chrono Viewer and Chrono Vault: the rows under the headings of the menus, the
+toolbar and the right-click menu; a key in use is asked before it moves (D-018).

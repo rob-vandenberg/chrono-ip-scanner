@@ -852,3 +852,15 @@ drawn, at their real size, as the frames of lists already were; and the scaled p
 edge pixels on the middle of the real ones, so the edge lines of other controls land inside them. Test:
 the_tab_pane_keeps_its_frame_lines_at_every_scale (80-115%), passing on Linux and on the Windows twin; also
 test_main_window, test_settings_window, test_service_settings, test_profile_settings.
+
+## 5 December 2026: Keyboard shortcuts for every action (1.2.108)
+
+Changelist BS, D-018. Settings > Keyboard shortcuts, after Chrono Viewer's page: every action (53: the menus, the
+toolbar's Scan, Pause, IP and C, the right-click menu with its Tools, Copy and Advanced) under its heading, each key
+on its own line with x, one + per action; the key box takes the next key, Escape cancels it (as in Chrono Viewer);
+a key in use is asked first, naming both actions with their heading (round 1 found the bare words ambiguous: "IP",
+"Save as..."). Help > Keyboard shortcuts... opens the page. The Copy items became actions; a key does what the menu
+item would do (Add to favorites on Results only, Delete on Favorites only, Rescan not while scanning, nothing without
+a chosen device). Keys kept in [shortcuts] only where they differ from the defaults. Tests: test_keyboard_shortcuts
+(new), test_device_actions, test_main_window, test_settings_window. Reviewers: round 1 one finding (fixed), round 2
+nothing.

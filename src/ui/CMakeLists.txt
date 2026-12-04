@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 1.2.105
+# src/ui/CMakeLists.txt 1.2.108
 
 # --- Version history ----------------------------------------------------
+# v1.2.108: keyboard_shortcuts.cpp and .h, settings/section_shortcuts.cpp and .h (changelist BS)
 # v1.2.105: Windows (D-017): MSVC warnings, D-Bus on Linux only, the Windows libraries
 # v1.2.96: indented_menu_style.cpp and .h
 # v1.2.88: The icons of the profile's New, Rename and Delete buttons
@@ -93,6 +94,8 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     single_instance.cpp
     single_instance.h
     toolbar_icon.cpp
+    keyboard_shortcuts.cpp
+    keyboard_shortcuts.h
     toolbar_icon.h
     update_available_dialog.cpp
     update_available_dialog.h
@@ -115,6 +118,8 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     settings/section_general.cpp
     settings/section_general.h
     settings/section_scanning.cpp
+    settings/section_shortcuts.cpp
+    settings/section_shortcuts.h
     settings/conversation_editor.cpp
     settings/info_pane.cpp
     settings/info_pane.h

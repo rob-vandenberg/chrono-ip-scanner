@@ -36,9 +36,10 @@
 #include <QTabWidget>
 
 // --- Version ------------------------------------------------------------
-// main_window_scan.cpp 1.2.97
+// main_window_scan.cpp 1.2.108
 
 // --- Version history ----------------------------------------------------
+// v1.2.108: Rescan greyed while a scan runs, for its key as for the menu
 // v1.2.89: Scan empties the Results list when the scan starts
 // v1.2.97: A device keeps whether its ports were asked; a favorite that does not answer a Results scan is dead
 // v1.1.69: The open ports of the fingerprints show before their conversations end
@@ -220,6 +221,8 @@ void MainWindow::showScanning(bool scanning)
     m_actions.scan->setText(scanning ? tr("Stop") : tr("Scan"));
     m_actions.scan->setIcon(toolbarIcon(scanning ? QStringLiteral("stop") : QStringLiteral("scan")));
     m_actions.pause->setEnabled(scanning);
+    // Greyed in the right-click menu, and its key does nothing, while a scan runs.
+    m_actions.rescan->setEnabled(!scanning);
     if (!scanning) {
         m_actions.pause->setChecked(false);
     }
