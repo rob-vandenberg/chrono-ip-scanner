@@ -797,3 +797,12 @@ rows, because 1.2.100 made Only listening every open port (a miscommunication). 
 without a fingerprint (and shared folders); the four Only ticks never overlap; every open port is listening,
 recognized and unrecognized together. The View ticks no longer filter the Favorites list (its statuses are from the
 last scan; the owner thought his favorites were lost). Test: test_main_window. Reviewer round 1: clean.
+
+## 5 December 2026: The layered Only ticks (1.2.103)
+
+Changelist BM. The owner: the flat Only ticks toggled only "when in use", which never matched how he speaks of them.
+Back to the layered menu: Only listening and Only silent under Show alive, Only recognized and Only unrecognized under
+Only listening. A level filters only once a tick right under it is on: Show alive alone shows every alive device
+(Quick included); Only listening alone every open port; a fingerprint tick only the rows of its own kind (no plain
+rows, no shares: the difference from 1.2.99). A fingerprint tick ticks Only listening; unticking Only listening
+unticks both. Test: test_main_window.

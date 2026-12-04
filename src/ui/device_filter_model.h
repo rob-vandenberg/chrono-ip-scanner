@@ -22,9 +22,10 @@
 #include <QSortFilterProxyModel>
 
 // --- Version ------------------------------------------------------------
-// device_filter_model.h 1.2.102
+// device_filter_model.h 1.2.103
 
 // --- Version history ----------------------------------------------------
+// v1.2.103: The layered Only ticks: a level filters once a tick right under it is on
 // v1.2.102: Only listening covers the rows without a fingerprint only: the four Only ticks never overlap
 // v1.2.100: The Only ticks side by side, each adding its own rows: listening, recognized, unrecognized, silent
 // v1.2.99: Only recognized and Only unrecognized also hide the fingerprint rows of the unticked kind
@@ -61,9 +62,13 @@ protected:
 private:
     bool* tick(Kind kind);
     bool shows(const Device& device) const;
-    bool anyOnly() const;
-    // Whether the Only ticks show this row of a device.
+    // Only listening or Only silent: the ports filter.
+    bool portsFiltered() const;
+    // Only recognized or Only unrecognized: the fingerprints filter.
+    bool fingerprintsFiltered() const;
+    // Whether the Only ticks show this row of a device; a shared folder has no fingerprint.
     bool rowShown(const DeviceService& service) const;
+    bool shareShown() const;
 
     bool m_showAlive = true;
     bool m_onlyListening = false;

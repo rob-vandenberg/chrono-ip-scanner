@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.2.102.
+Version 1.2.103.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -104,6 +104,9 @@ From 1.2.101 they have shortcuts: Ctrl+Shift+A (Show alive), L, R, U, S, D (the 
 (Show unknown).
 From 1.2.102 Only listening covers only the open ports without a fingerprint, so no row is of two kinds; the View
 ticks filter only the Results list, and the Favorites list always shows every favorite.
+From 1.2.103 the Only ticks are layered: Only recognized and Only unrecognized two steps in under Only listening; a
+level filters only once a tick right under it is on, so Only listening alone shows every open port and a fingerprint
+tick shows only its own kind.
 The application requirements in Part A are the finished version of 30 November 2026; the Help menu and the About box
 follow them (D-005).
 From 1.1.67 the columns of Profiles, Services start at the shares the owner measured in his own list.

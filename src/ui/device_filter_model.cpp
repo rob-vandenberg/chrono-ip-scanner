@@ -22,9 +22,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// device_filter_model.cpp 1.2.102
+// device_filter_model.cpp 1.2.103
 
 // --- Version history ----------------------------------------------------
+// v1.2.103: The layered Only ticks: a level filters once a tick right under it is on
 // v1.2.102: Only listening covers the rows without a fingerprint only: the four Only ticks never overlap
 // v1.2.100: The Only ticks side by side, each adding its own rows: listening, recognized, unrecognized, silent
 // v1.2.99: Only recognized and Only unrecognized also hide the fingerprint rows of the unticked kind
@@ -89,37 +90,53 @@ bool DeviceFilterModel::shows(const Device& device) const
     if (!m_showAlive) {
         return false;
     }
-    // Each Only tick adds its own kind, and no kind is in two: listening the rows without a fingerprint (and shared
-    // folders), recognized and unrecognized the fingerprint rows that did or did not match, silent the devices whose
-    // ports were asked and none answered; none ticked: every alive device, a Quick result too (the owner,
-    // 4 December 2026).
-    if (!anyOnly()) {
+    // Layered (the owner, 5 December 2026): a level filters only once a tick right under it is on. Show alive alone:
+    // every alive device, a Quick result too; Only listening and Only silent: the devices with an open port, and those
+    // whose ports were asked and none answered; under Only listening, Only recognized and Only unrecognized: only the
+    // fingerprint rows of the ticked kind. The device shows while one of its rows shows.
+    if (!portsFiltered()) {
         return true;
     }
     if (device.services.isEmpty() && device.shares.isEmpty()) {
         return m_onlySilent && device.portsAsked;
     }
-    if (m_onlyListening && !device.shares.isEmpty()) {
+    if (shareShown() && !device.shares.isEmpty()) {
         return true;
     }
     return std::any_of(device.services.cbegin(), device.services.cend(),
                        [this](const DeviceService& service) { return rowShown(service); });
 }
 
-bool DeviceFilterModel::anyOnly() const
+bool DeviceFilterModel::portsFiltered() const
 {
-    return m_onlyListening || m_onlyRecognized || m_onlyUnrecognized || m_onlySilent;
+    return m_onlyListening || m_onlySilent;
+}
+
+bool DeviceFilterModel::fingerprintsFiltered() const
+{
+    return m_onlyRecognized || m_onlyUnrecognized;
 }
 
 bool DeviceFilterModel::rowShown(const DeviceService& service) const
 {
+    if (!m_onlyListening) {
+        return false;
+    }
+    if (!fingerprintsFiltered()) {
+        return true;
+    }
     if (!service.recognized.isEmpty()) {
         return m_onlyRecognized;
     }
     if (!service.unrecognized.isEmpty()) {
         return m_onlyUnrecognized;
     }
-    return m_onlyListening;
+    return false;
+}
+
+bool DeviceFilterModel::shareShown() const
+{
+    return m_onlyListening && !fingerprintsFiltered();
 }
 
 void DeviceFilterModel::setSearchText(const QString& text)
@@ -135,14 +152,13 @@ bool DeviceFilterModel::filterAcceptsRow(int sourceRow, const QModelIndex& sourc
     if (model == nullptr) {
         return false;
     }
-    // The rows under a device: with an Only tick, only the rows of a ticked kind; a shared folder with Only listening.
-    // The services come first, then the shares.
+    // The rows under a device follow the layered Only ticks. The services come first, then the shares.
     if (sourceParent.isValid()) {
-        if (!anyOnly() || sourceParent.row() >= model->devices().size()) {
+        if (!portsFiltered() || sourceParent.row() >= model->devices().size()) {
             return true;
         }
         const QList<DeviceService>& services = model->devices().at(sourceParent.row()).services;
-        return sourceRow < services.size() ? rowShown(services.at(sourceRow)) : m_onlyListening;
+        return sourceRow < services.size() ? rowShown(services.at(sourceRow)) : shareShown();
     }
     if (sourceRow >= model->devices().size()) {
         return false;

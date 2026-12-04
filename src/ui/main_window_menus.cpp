@@ -36,9 +36,10 @@
 #include <tuple>
 
 // --- Version ------------------------------------------------------------
-// main_window_menus.cpp 1.2.101
+// main_window_menus.cpp 1.2.103
 
 // --- Version history ----------------------------------------------------
+// v1.2.103: Only recognized and Only unrecognized two steps in, under Only listening, and linked to it
 // v1.2.101: Shortcuts for Show alive, the Only ticks, Show dead and Show unknown
 // v1.2.100: The Only ticks side by side one step in under Show alive, no link between them
 // v1.2.98: The View menu keeps the program's style; its Only ticks are indented by that style; never greyed:
@@ -192,8 +193,8 @@ void MainWindow::makeActions()
     };
     above(a.onlyListening, a.showAlive);
     above(a.onlySilent, a.showAlive);
-    above(a.onlyRecognized, a.showAlive);
-    above(a.onlyUnrecognized, a.showAlive);
+    above(a.onlyRecognized, a.onlyListening);
+    above(a.onlyUnrecognized, a.onlyListening);
 }
 
 AboutBox* MainWindow::showAbout()
@@ -224,11 +225,11 @@ void MainWindow::makeMenus()
     file->addAction(a.exit);
 
     QMenu* view = menuBar()->addMenu(tr("&View"));
-    // The Only ticks one step in, side by side, under Show alive (the owner, 4 December 2026);
-    // the program's own style draws the steps.
+    // Layered (the owner, 5 December 2026): Only listening and Only silent one step in under Show alive, Only
+    // recognized and Only unrecognized two steps in under Only listening; the program's own style draws the steps.
     indentMenuItem(a.onlyListening, 1);
-    indentMenuItem(a.onlyRecognized, 1);
-    indentMenuItem(a.onlyUnrecognized, 1);
+    indentMenuItem(a.onlyRecognized, 2);
+    indentMenuItem(a.onlyUnrecognized, 2);
     indentMenuItem(a.onlySilent, 1);
     view->addAction(a.expandAll);
     view->addAction(a.collapseAll);

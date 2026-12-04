@@ -58,9 +58,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.2.102
+// test_main_window.cpp 1.2.103
 
 // --- Version history ----------------------------------------------------
+// v1.2.103: The layered Only ticks: a level filters once a tick right under it is on
 // v1.2.102: Only listening covers the rows without a fingerprint; the Favorites list is never filtered
 // v1.2.101: The shortcuts of the Show and Only ticks
 // v1.2.100: The Only ticks side by side, each adding its own rows
@@ -787,35 +788,39 @@ void TestMainWindow::the_only_ticks_narrow_show_alive()
     // Show alive alone: every device that answered, the Quick one too, with all its rows.
     QCOMPARE(addresses(), QStringList({"20", "21", "22", "23", "24"}));
     QCOMPARE(rows(0), 2);
-    // Only Exim: Only recognized alone, which ticks nothing else; only the Exim row.
+    // Only listening alone: every open port, fingerprint rows too.
+    a.onlyListening->setChecked(true);
+    QCOMPARE(addresses(), QStringList({"20", "21", "22"}));
+    QCOMPARE(rows(0), 2);
+    // Only recognized: only the Exim rows; the plain row and the row that was not recognized go.
     a.onlyRecognized->setChecked(true);
-    QVERIFY(!a.onlyListening->isChecked());
     QCOMPARE(addresses(), QStringList({"20"}));
     QCOMPARE(rows(0), 1);
-    // Every SMTP server, Exim or not: recognized and unrecognized.
+    // Every SMTP server, Exim or not: recognized and unrecognized, still no plain row.
     a.onlyUnrecognized->setChecked(true);
     QCOMPARE(addresses(), QStringList({"20", "21"}));
+    QCOMPARE(rows(0), 1);
     // Only the servers that are not Exim.
     a.onlyRecognized->setChecked(false);
     QCOMPARE(addresses(), QStringList({"21"}));
-    // Only listening: only the rows without a fingerprint; no "not recognized" row with it (the owner's screenshot).
+    // Both fingerprint ticks off: every open port again.
     a.onlyUnrecognized->setChecked(false);
-    a.onlyListening->setChecked(true);
-    QCOMPARE(addresses(), QStringList({"20", "22"}));
-    QCOMPARE(rows(0), 1);
-    // Listening and recognized: the Exim row and the plain row, never the row that was not recognized.
-    a.onlyRecognized->setChecked(true);
-    QCOMPARE(addresses(), QStringList({"20", "22"}));
-    QCOMPARE(rows(0), 2);
-    // All three: every open port.
-    a.onlyUnrecognized->setChecked(true);
     QCOMPARE(addresses(), QStringList({"20", "21", "22"}));
-    // Only silent: asked, nothing answered; never the Quick one.
+    // Unticking Only listening unticks the ticks under it; Only recognized ticks Only listening again.
+    a.onlyRecognized->setChecked(true);
     a.onlyListening->setChecked(false);
+    QVERIFY(!a.onlyRecognized->isChecked() && !a.onlyUnrecognized->isChecked());
+    QCOMPARE(addresses(), QStringList({"20", "21", "22", "23", "24"}));
+    a.onlyRecognized->setChecked(true);
+    QVERIFY(a.onlyListening->isChecked());
     a.onlyRecognized->setChecked(false);
-    a.onlyUnrecognized->setChecked(false);
+    a.onlyListening->setChecked(false);
+    // Only silent: asked, nothing answered; never the Quick one.
     a.onlySilent->setChecked(true);
     QCOMPARE(addresses(), QStringList({"23"}));
+    // With Only listening: every device that was asked; the Quick one stays out.
+    a.onlyListening->setChecked(true);
+    QCOMPARE(addresses(), QStringList({"20", "21", "22", "23"}));
     a.onlyRecognized->setChecked(true);
     QCOMPARE(addresses(), QStringList({"20", "23"}));
     QCOMPARE(m_settings->value(QStringLiteral("view/only-silent")).toBool(), true);
@@ -831,7 +836,7 @@ void TestMainWindow::the_only_ticks_narrow_show_alive()
     QCOMPARE(addresses(), QStringList());
     QVERIFY(!a.onlySilent->isChecked() && !a.onlyRecognized->isChecked());
     a.onlyUnrecognized->setChecked(true);
-    QVERIFY(a.showAlive->isChecked() && !a.onlyListening->isChecked());
+    QVERIFY(a.showAlive->isChecked() && a.onlyListening->isChecked());
     QCOMPARE(addresses(), QStringList({"21"}));
     for (QAction* each : {a.showAlive, a.onlyListening, a.onlyRecognized, a.onlyUnrecognized, a.onlySilent}) {
         QVERIFY(each->isEnabled());
@@ -871,8 +876,8 @@ void TestMainWindow::the_view_menu_keeps_the_program_style_and_indents_the_only_
     const MainActions& a = m_window->actions();
     const int step = view->style()->pixelMetric(QStyle::PM_IndicatorWidth, nullptr, view)
                      + view->style()->pixelMetric(QStyle::PM_CheckBoxLabelSpacing, nullptr, view);
-    const std::pair<QAction*, int> levels[] = {{a.showAlive, 0}, {a.onlyListening, 1}, {a.onlyRecognized, 1},
-                                               {a.onlyUnrecognized, 1}, {a.onlySilent, 1}};
+    const std::pair<QAction*, int> levels[] = {{a.showAlive, 0}, {a.onlyListening, 1}, {a.onlyRecognized, 2},
+                                               {a.onlyUnrecognized, 2}, {a.onlySilent, 1}};
     for (const auto& [action, level] : levels) {
         QStyleOptionMenuItem item;
         item.rect = view->actionGeometry(action);
