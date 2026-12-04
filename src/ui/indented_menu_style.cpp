@@ -19,12 +19,14 @@
 
 #include <QAction>
 #include <QMenu>
+#include <QStyle>
 #include <QStyleOptionMenuItem>
 
 // --- Version ------------------------------------------------------------
-// indented_menu_style.cpp 1.2.97
+// indented_menu_style.cpp 1.2.98
 
 // --- Version history ----------------------------------------------------
+// v1.2.98: No style of its own: indentedMenuItem() for the program's style
 // v1.2.97: A step per level: the View menu's Only ticks one or two steps in
 // v1.2.96: Initial release: View > Show recognized and Show unrecognized one step in under Show listening
 
@@ -36,24 +38,24 @@ constexpr const char* indentedProperty = "chrono-indented";
 
 } // namespace
 
-void IndentedMenuStyle::drawControl(ControlElement element, const QStyleOption* option, QPainter* painter,
-                                    const QWidget* widget) const
+bool indentedMenuItem(const QStyle& style, const QStyleOption* option, const QWidget* widget,
+                      QStyleOptionMenuItem* moved)
 {
     const auto* menu = qobject_cast<const QMenu*>(widget);
     const auto* item = qstyleoption_cast<const QStyleOptionMenuItem*>(option);
-    if (element == CE_MenuItem && menu != nullptr && item != nullptr) {
-        const QAction* action = menu->actionAt(item->rect.center());
-        const int level = action != nullptr ? action->property(indentedProperty).toInt() : 0;
-        if (level > 0) {
-            QStyleOptionMenuItem moved(*item);
-            const int step = pixelMetric(PM_IndicatorWidth, nullptr, widget)
-                             + pixelMetric(PM_CheckBoxLabelSpacing, nullptr, widget);
-            moved.rect.setLeft(moved.rect.left() + level * step);
-            QProxyStyle::drawControl(element, &moved, painter, widget);
-            return;
-        }
+    if (menu == nullptr || item == nullptr) {
+        return false;
     }
-    QProxyStyle::drawControl(element, option, painter, widget);
+    const QAction* action = menu->actionAt(item->rect.center());
+    const int level = action != nullptr ? action->property(indentedProperty).toInt() : 0;
+    if (level <= 0) {
+        return false;
+    }
+    const int step = style.pixelMetric(QStyle::PM_IndicatorWidth, nullptr, widget)
+                     + style.pixelMetric(QStyle::PM_CheckBoxLabelSpacing, nullptr, widget);
+    *moved = *item;
+    moved->rect.setLeft(moved->rect.left() + level * step);
+    return true;
 }
 
 void indentMenuItem(QAction* action, int level)

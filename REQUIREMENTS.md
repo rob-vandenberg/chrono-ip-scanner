@@ -295,7 +295,9 @@ installed with an installer.
 3. Show alive, Show dead, Show miscellaneous toolbar, Lock toolbars and Fit columns are ticked at the first start; the
    Only ticks, Show unknown, Show action toolbar and Show the Details pane are not. Every tick is remembered.
 4. The Show ticks choose which devices the list shows, in both lists; the Only ticks narrow the tick above them and
-   stand one step in under it, greyed while that tick is off (our own addition, the owner, 4 December 2026):
+   stand one step in under it (our own addition, the owner, 4 December 2026). None is ever greyed: ticking an item
+   ticks the items above it (Only recognized ticks Only listening and Show alive); unticking one unticks the items
+   below it.
    1. Show alive: every device that answered.
    2. Only listening (one step in): the alive devices with at least one scanned port open (a row under them).
    3. Only recognized and Only unrecognized (two steps in, under Only listening): the listening devices with a

@@ -756,3 +756,13 @@ none answered": Device::portsAsked, set by the scanner when the profile's ports 
 written as ports-asked in the XML (older files: asked when the device has rows). A favorite that does not answer a
 Results scan is dead (showProbed checks the Favorites by address). Tests: test_main_window, test_scan,
 test_device_export. Reviewer round 1: clean.
+
+## 4 December 2026: View menu tick boxes, the tree never greyed (1.2.98)
+
+Changelist BH. The owner's screenshot of 1.2.97: the View menu's empty tick boxes were invisible again. Cause,
+verified with a scratch program: the per-menu IndentedMenuStyle, a QProxyStyle without a base, draws with a fresh
+QFusionStyle, not the program's ScaledStyle, so ScaledStyle's outline of the tick box (dark desktops) and its scaling
+were skipped. The indentation now lives in ScaledStyle::drawControl (indentedMenuItem()); the View menu keeps the
+program's style. Q147 (the owner): nothing greyed; ticking an item ticks the items above it, unticking one unticks
+those below. Reviewer round 1 asked to tidy ticks saved by 1.2.97 at start; the owner declined. Tests: test_main_window,
+test_settings_window. Open: Q148, whether Only recognized / Only unrecognized also filter the rows under a device.

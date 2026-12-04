@@ -23,6 +23,7 @@
 #include "device_view.h"
 #include "expand_collapse_header.h"
 #include "fixed_places.h"
+#include "indented_menu_style.h"
 #include "main_window.h"
 #include "range_box.h"
 #include "settings/appearance.h"
@@ -32,6 +33,9 @@
 
 #include <QAbstractProxyModel>
 #include <QComboBox>
+#include <QMenu>
+#include <QMenuBar>
+#include <QStyleOptionMenuItem>
 #include <QHeaderView>
 #include <QLineEdit>
 #include <QMenu>
@@ -54,9 +58,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.2.97
+// test_main_window.cpp 1.2.98
 
 // --- Version history ----------------------------------------------------
+// v1.2.98: The View menu keeps the program's style, which indents the Only ticks
 // v1.2.97: Show alive with the Only ticks under it; silent only when the ports were asked
 // v1.2.96: The six Show ticks, the sticky Expand/Collapse toggle, the Profile dropdown of 16 rows
 // v1.2.95: No tooltips in the list; the full blue band under a device
@@ -140,6 +145,7 @@ private slots:
     void the_status_icon_is_centred_under_its_word();
     void the_details_columns_are_resizable_and_remembered();
     void the_only_ticks_narrow_show_alive();
+    void the_view_menu_keeps_the_program_style_and_indents_the_only_ticks();
     void the_profile_dropdown_shows_16_rows();
     void the_details_pane_opens_from_the_i_the_strip_and_the_menu();
     void the_print_and_save_buttons_stand_on_the_tab_bar();
@@ -772,12 +778,9 @@ void TestMainWindow::the_only_ticks_narrow_show_alive()
     // Show alive alone: every device that answered, the Quick one too; every row of a device shown.
     QCOMPARE(addresses(), QStringList({"20", "21", "22", "23", "24", "25"}));
     QCOMPARE(shown->rowCount(shown->index(0, 0)), 2);
-    QVERIFY(!a.onlyRecognized->isEnabled());
-    // Only listening, then only the true results.
-    a.onlyListening->setChecked(true);
-    QCOMPARE(addresses(), QStringList({"20", "21", "22", "23"}));
-    QVERIFY(a.onlyRecognized->isEnabled());
+    // Only recognized alone ticks Only listening with it: only the true results. Nothing is ever greyed.
     a.onlyRecognized->setChecked(true);
+    QVERIFY(a.onlyListening->isChecked());
     QCOMPARE(addresses(), QStringList({"20", "21"}));
     QCOMPARE(shown->rowCount(shown->index(0, 0)), 2);
     // Both: every device where a conversation ran; then only unrecognized.
@@ -785,20 +788,52 @@ void TestMainWindow::the_only_ticks_narrow_show_alive()
     QCOMPARE(addresses(), QStringList({"20", "21", "22"}));
     a.onlyRecognized->setChecked(false);
     QCOMPARE(addresses(), QStringList({"20", "22"}));
+    // Unticking Only listening unticks the items under it; Only listening itself ticks nothing below it.
+    a.onlyListening->setChecked(false);
+    QVERIFY(!a.onlyUnrecognized->isChecked());
+    a.onlyListening->setChecked(true);
+    QVERIFY(!a.onlyRecognized->isChecked() && !a.onlyUnrecognized->isChecked());
+    QCOMPARE(addresses(), QStringList({"20", "21", "22", "23"}));
     // Only listening and Only silent: every device whose ports were asked, not the Quick one.
-    a.onlyUnrecognized->setChecked(false);
     a.onlySilent->setChecked(true);
     QCOMPARE(addresses(), QStringList({"20", "21", "22", "23", "24"}));
     a.onlyListening->setChecked(false);
     QCOMPARE(addresses(), QStringList({"24"}));
-    QVERIFY(!a.onlyRecognized->isEnabled());
-    // Show alive off greys every Only tick.
+    QCOMPARE(m_settings->value(QStringLiteral("view/only-silent")).toBool(), true);
+    // Show alive off unticks every Only tick; an Only tick ticks Show alive again.
     a.showAlive->setChecked(false);
     QCOMPARE(addresses(), QStringList());
-    QVERIFY(!a.onlyListening->isEnabled() && !a.onlySilent->isEnabled());
-    QCOMPARE(m_settings->value(QStringLiteral("view/only-silent")).toBool(), true);
+    QVERIFY(!a.onlySilent->isChecked());
+    a.onlyRecognized->setChecked(true);
+    QVERIFY(a.showAlive->isChecked() && a.onlyListening->isChecked());
+    QCOMPARE(addresses(), QStringList({"20", "21"}));
+    for (QAction* each : {a.showAlive, a.onlyListening, a.onlyRecognized, a.onlyUnrecognized, a.onlySilent}) {
+        QVERIFY(each->isEnabled());
+    }
     // The status bar counts devices as before.
     QCOMPARE(m_window->statusText(), QStringLiteral("6 alive, 0 dead, 0 unknown"));
+}
+
+void TestMainWindow::the_view_menu_keeps_the_program_style_and_indents_the_only_ticks()
+{
+    // With the program's own style the tick boxes keep their outline on a dark desktop, and the menu scales.
+    QMenu* view = m_window->menuBar()->actions().at(1)->menu();
+    QCOMPARE(view->style(), QApplication::style());
+    view->adjustSize();
+    const MainActions& a = m_window->actions();
+    const int step = view->style()->pixelMetric(QStyle::PM_IndicatorWidth, nullptr, view)
+                     + view->style()->pixelMetric(QStyle::PM_CheckBoxLabelSpacing, nullptr, view);
+    const std::pair<QAction*, int> levels[] = {{a.showAlive, 0}, {a.onlyListening, 1}, {a.onlyRecognized, 2},
+                                               {a.onlyUnrecognized, 2}, {a.onlySilent, 1}};
+    for (const auto& [action, level] : levels) {
+        QStyleOptionMenuItem item;
+        item.rect = view->actionGeometry(action);
+        QStyleOptionMenuItem moved;
+        QCOMPARE(indentedMenuItem(*view->style(), &item, view, &moved), level > 0);
+        if (level > 0) {
+            QCOMPARE(moved.rect.left(), item.rect.left() + level * step);
+        }
+    }
 }
 
 void TestMainWindow::the_profile_dropdown_shows_16_rows()

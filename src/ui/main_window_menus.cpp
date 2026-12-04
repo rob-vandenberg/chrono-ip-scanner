@@ -36,9 +36,11 @@
 #include <tuple>
 
 // --- Version ------------------------------------------------------------
-// main_window_menus.cpp 1.2.97
+// main_window_menus.cpp 1.2.98
 
 // --- Version history ----------------------------------------------------
+// v1.2.98: The View menu keeps the program's style; its Only ticks are indented by that style; never greyed:
+//          ticking an item ticks the items above it, unticking one unticks the items below it
 // v1.2.97: View > Show alive back on top, with Only listening (Only recognized, Only unrecognized) and Only silent
 //          one and two steps in, narrowing it
 // v1.2.96: View > Show listening (Show recognized, Show unrecognized one step in), Show silent; Expand all and
@@ -162,17 +164,24 @@ void MainWindow::makeActions()
             m_settings.setValue(key, shown);
         });
     }
-    // An Only tick narrows the tick above it: greyed while that one is off.
-    const auto narrowing = [a] {
-        const bool alive = a.showAlive->isChecked();
-        a.onlyListening->setEnabled(alive);
-        a.onlySilent->setEnabled(alive);
-        a.onlyRecognized->setEnabled(alive && a.onlyListening->isChecked());
-        a.onlyUnrecognized->setEnabled(alive && a.onlyListening->isChecked());
+    // Never greyed (the owner, 4 December 2026): ticking an item ticks the items above it; unticking one unticks the
+    // items below it, so the menu always shows what is filtered.
+    const auto above = [](QAction* lower, QAction* upper) {
+        connect(lower, &QAction::toggled, upper, [upper](bool on) {
+            if (on) {
+                upper->setChecked(true);
+            }
+        });
+        connect(upper, &QAction::toggled, lower, [lower](bool on) {
+            if (!on) {
+                lower->setChecked(false);
+            }
+        });
     };
-    connect(a.showAlive, &QAction::toggled, this, narrowing);
-    connect(a.onlyListening, &QAction::toggled, this, narrowing);
-    narrowing();
+    above(a.onlyListening, a.showAlive);
+    above(a.onlySilent, a.showAlive);
+    above(a.onlyRecognized, a.onlyListening);
+    above(a.onlyUnrecognized, a.onlyListening);
 }
 
 AboutBox* MainWindow::showAbout()
@@ -203,10 +212,8 @@ void MainWindow::makeMenus()
     file->addAction(a.exit);
 
     QMenu* view = menuBar()->addMenu(tr("&View"));
-    // The Only ticks one step in under Show alive, Only recognized and Only unrecognized two (the owner's mockup).
-    auto* indented = new IndentedMenuStyle;
-    indented->setParent(view);
-    view->setStyle(indented);
+    // The Only ticks one step in under Show alive, Only recognized and Only unrecognized two (the owner's mockup);
+    // the program's own style draws the steps.
     indentMenuItem(a.onlyListening, 1);
     indentMenuItem(a.onlyRecognized, 2);
     indentMenuItem(a.onlyUnrecognized, 2);

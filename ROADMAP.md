@@ -70,3 +70,4 @@ says; the release script runs at the end, when the owner says.
 | BE | 1.2.95 | No tooltips in the device list | **done** |
 | BF | 1.2.96 | View > Show listening (recognized, unrecognized), silent, dead, unknown; sticky Expand/Collapse; Apply greyed without changes; Profile dropdown of 16 rows | **done** |
 | BG | 1.2.97 | View > Show alive with Only listening (Only recognized, Only unrecognized) and Only silent; ports asked kept per device; favorites count as known in a Results scan | **done** |
+| BH | 1.2.98 | View menu: tick boxes visible again (indentation in the program's own style); the tree never greyed: ticking ticks the items above, unticking unticks those below | **done** |

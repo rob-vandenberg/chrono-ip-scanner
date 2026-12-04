@@ -17,6 +17,7 @@
 
 
 #include "settings/scaled_style.h"
+#include "indented_menu_style.h"
 #include "toolbar_icon.h"
 
 #include "settings/exact_font.h"
@@ -32,9 +33,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 1.1.64
+// scaled_style.cpp 1.2.98
 
 // --- Version history ----------------------------------------------------
+// v1.2.98: A menu item marked by indentMenuItem() is drawn its steps in (the View menu's Only ticks)
 // v1.1.64: Every dropdown opens below its box
 // v1.0.59: The frames of lists and text boxes drawn and placed at their real size
 // v1.0.41: Tick boxes outlined too when the program is light on a desktop that reports dark
@@ -551,6 +553,11 @@ void ScaledStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* op
 void ScaledStyle::drawControl(ControlElement element, const QStyleOption* option, QPainter* painter,
                               const QWidget* widget) const
 {
+    // The View menu's Only ticks one or two steps in, drawn by this style so they keep the outlined tick boxes.
+    QStyleOptionMenuItem indented;
+    if (element == CE_MenuItem && indentedMenuItem(*this, option, widget, &indented)) {
+        option = &indented;
+    }
     if (element == CE_ToolButtonLabel && scaledWords != nullptr && scaledFactor != 1.0 && painter != nullptr) {
         if (const auto* tool = qstyleoption_cast<const QStyleOptionToolButton*>(option)) {
             QStyleOptionToolButton real(*tool);

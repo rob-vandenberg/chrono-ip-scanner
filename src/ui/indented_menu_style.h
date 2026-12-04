@@ -17,33 +17,31 @@
 
 #pragma once
 
-#include <QProxyStyle>
+class QStyle;
+class QStyleOption;
+class QStyleOptionMenuItem;
+class QWidget;
 
 class QAction;
 
 // --- Version ------------------------------------------------------------
-// indented_menu_style.h 1.2.97
+// indented_menu_style.h 1.2.98
 
 // --- Version history ----------------------------------------------------
+// v1.2.98: No style of its own: the program's style (ScaledStyle) draws the steps, so the menu keeps its outlined
+//          tick boxes and its scaling
 // v1.2.97: A step per level: the View menu's Only ticks one or two steps in
 // v1.2.96: Initial release: View > Show recognized and Show unrecognized one step in under Show listening
 
 namespace chrono_ip_scanner {
 
-// The application's style for one menu, with the items marked by indentMenuItem() drawn one or more steps in: their tick box,
-// text and highlight start a tick box and its spacing further right (the owner's mockup, 4 December 2026).
-class IndentedMenuStyle : public QProxyStyle
-{
-    Q_OBJECT
+// The View menu's Only ticks stand one or two steps in (the owner's mockup, 4 December 2026): the program's own style
+// draws a marked item's tick box, text and highlight a tick box and its spacing further right per step.
 
-public:
-    using QProxyStyle::QProxyStyle;
-
-    void drawControl(ControlElement element, const QStyleOption* option, QPainter* painter,
-                     const QWidget* widget = nullptr) const override;
-};
-
-// Marks the item to be drawn `level` steps in by a menu with IndentedMenuStyle.
+// Marks the menu item to be drawn `level` steps in.
 void indentMenuItem(QAction* action, int level);
+// For a menu item marked by indentMenuItem: its option moved right by its steps into `moved`, and true.
+bool indentedMenuItem(const QStyle& style, const QStyleOption* option, const QWidget* widget,
+                      QStyleOptionMenuItem* moved);
 
 } // namespace chrono_ip_scanner
