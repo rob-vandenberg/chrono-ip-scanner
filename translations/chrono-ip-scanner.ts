@@ -4,7 +4,7 @@
 <context>
     <name>Charsets</name>
     <message>
-        <location filename="../src/ui/settings/section_scanning.cpp" line="+70"/>
+        <location filename="../src/ui/settings/section_scanning.cpp" line="+75"/>
         <source>English (United States)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -176,7 +176,7 @@
 <context>
     <name>DeviceTools</name>
     <message>
-        <location filename="../src/ui/device_tools.cpp" line="+156"/>
+        <location filename="../src/ui/device_tools.cpp" line="+157"/>
         <source>No file manager could open %1.</source>
         <extracomment>%1 is the address of the shared folder</extracomment>
         <translation type="unfinished"></translation>
@@ -200,7 +200,7 @@
     </message>
     <message>
         <location line="+5"/>
-        <source>The program for this could not be started. Check Settings &gt; Misc, or install it.</source>
+        <source>The program for this could not be started. Check Settings &gt; Apps, or install it.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -464,7 +464,7 @@
 <context>
     <name>ServiceList</name>
     <message>
-        <location filename="../src/core/service_list.cpp" line="+73"/>
+        <location filename="../src/core/service_list.cpp" line="+74"/>
         <source>Give the service a name.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -474,7 +474,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+177"/>
+        <location line="+179"/>
         <source>It holds no list of services.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -551,7 +551,7 @@
 <context>
     <name>ServiceTypes</name>
     <message>
-        <location filename="../src/core/service_type.cpp" line="+41"/>
+        <location filename="../src/core/service_type.cpp" line="+42"/>
         <source>Generic</source>
         <translation type="unfinished"></translation>
     </message>
@@ -559,27 +559,27 @@
 <context>
     <name>SettingsSections</name>
     <message>
-        <location filename="../src/ui/settings/section_general.cpp" line="+51"/>
+        <location filename="../src/ui/settings/section_general.cpp" line="+59"/>
         <source>General</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/settings/section_profiles.cpp" line="+125"/>
+        <location filename="../src/ui/settings/section_profiles.cpp" line="+127"/>
         <source>Profiles, Services</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/settings/section_scanning.cpp" line="-27"/>
+        <location filename="../src/ui/settings/section_scanning.cpp" line="-28"/>
         <source>Performance</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>Misc</source>
+        <location line="+3"/>
+        <source>Apps</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/settings/section_shortcuts.cpp" line="+49"/>
+        <location filename="../src/ui/settings/section_shortcuts.cpp" line="+51"/>
         <source>Keyboard shortcuts</source>
         <translation type="unfinished"></translation>
     </message>
@@ -587,28 +587,62 @@
 <context>
     <name>chrono_ip_scanner::AboutBox</name>
     <message>
-        <location filename="../src/ui/about_box.cpp" line="+64"/>
+        <location filename="../src/ui/about_box.cpp" line="+103"/>
         <source>Check for update</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-3"/>
         <source>About Chrono IP Scanner</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+1"/>
         <source>Copyright © 2026 Rob Vandenberg</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+3"/>
         <source>Close</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+41"/>
         <source>Chrono IP Scanner %1: GNU Affero General Public License, version 3</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>chrono_ip_scanner::AppsSection</name>
+    <message>
+        <location filename="../src/ui/settings/section_scanning.cpp" line="+106"/>
+        <source>SSH:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Telnet:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>FTP client:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>HTTP client:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>The desktop&apos;s own</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+4"/>
+        <source>Choose the program</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -634,7 +668,7 @@
 <context>
     <name>chrono_ip_scanner::ClosedPaneStrip</name>
     <message>
-        <location filename="../src/ui/settings/pane_splitter.cpp" line="+87"/>
+        <location filename="../src/ui/settings/pane_splitter.cpp" line="+89"/>
         <source>Details</source>
         <translation type="unfinished"></translation>
     </message>
@@ -695,7 +729,7 @@
 <context>
     <name>chrono_ip_scanner::DetailsPane</name>
     <message>
-        <location filename="../src/ui/details_pane.cpp" line="+49"/>
+        <location filename="../src/ui/details_pane.cpp" line="+51"/>
         <source>Alive</source>
         <translation type="unfinished"></translation>
     </message>
@@ -760,7 +794,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+39"/>
         <source>Service</source>
         <translation type="unfinished"></translation>
     </message>
@@ -770,7 +804,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+59"/>
+        <location line="+42"/>
         <source>Printer</source>
         <translation type="unfinished"></translation>
     </message>
@@ -842,7 +876,7 @@
 <context>
     <name>chrono_ip_scanner::DeviceView</name>
     <message>
-        <location filename="../src/ui/device_view.cpp" line="+184"/>
+        <location filename="../src/ui/device_view.cpp" line="+188"/>
         <source>Expand/Collapse</source>
         <translation type="unfinished"></translation>
     </message>
@@ -850,7 +884,7 @@
 <context>
     <name>chrono_ip_scanner::GeneralSection</name>
     <message>
-        <location filename="../src/ui/settings/section_general.cpp" line="+8"/>
+        <location filename="../src/ui/settings/section_general.cpp" line="+61"/>
         <source>Light</source>
         <translation type="unfinished"></translation>
     </message>
@@ -865,17 +899,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-42"/>
         <source>Language</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+8"/>
         <source>Theme</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+8"/>
         <source>UI Scaling</source>
         <translation type="unfinished"></translation>
     </message>
@@ -885,71 +919,88 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location line="+9"/>
+        <source>Alternate background color in tables</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+1"/>
+        <location line="+113"/>
+        <source>Delete stored data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-109"/>
         <source>Daily</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+0"/>
         <source>Weekly</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+0"/>
         <source>Monthly</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+0"/>
         <source>Never</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+4"/>
+        <location line="+52"/>
         <source>%1%</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+54"/>
+        <source>Delete the favorites, the names and comments you gave devices, the ranges scanned, and your services and profiles? The predefined services and profiles come back from the program&apos;s file. This cannot be undone.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>chrono_ip_scanner::MainWindow</name>
     <message>
-        <location filename="../src/ui/main_window.cpp" line="+177"/>
+        <location filename="../src/ui/main_window.cpp" line="+175"/>
         <source>Example: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+1"/>
         <source>Profile:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+1"/>
         <source>What every device is asked: the profile, set in Settings &gt; Profiles</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+1"/>
         <source>Search</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+1"/>
         <source>Print</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+1"/>
         <location filename="../src/ui/main_window_files.cpp" line="+165"/>
         <source>Save</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+1"/>
         <source>Details</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+1"/>
         <source>Results</source>
         <translation type="unfinished"></translation>
     </message>
@@ -959,17 +1010,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+141"/>
+        <location line="+203"/>
         <source>Edit profiles...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+67"/>
         <source>Favorites list will be scanned</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+12"/>
         <source>%1%, %2 alive, %3 dead, %4 unknown</source>
         <extracomment>%1 is the percentage of the scan done; %2, %3 and %4 are numbers of devices</extracomment>
         <translation type="unfinished"></translation>
@@ -981,7 +1032,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/main_window_actions.cpp" line="+81"/>
+        <location filename="../src/ui/main_window_actions.cpp" line="+83"/>
         <source>Windows&apos; shutdown.exe could not be started, so this cannot be done.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -992,7 +1043,7 @@
     </message>
     <message>
         <location line="+16"/>
-        <location line="+99"/>
+        <location line="+101"/>
         <source>%1 did not accept it.
 
 %2</source>
@@ -1035,7 +1086,7 @@
         <location line="-72"/>
         <location line="+74"/>
         <location filename="../src/ui/main_window_actions.cpp" line="+1"/>
-        <location filename="../src/ui/main_window_menus.cpp" line="+110"/>
+        <location filename="../src/ui/main_window_menus.cpp" line="+117"/>
         <source>Save as...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1122,7 +1173,7 @@
     <message>
         <location line="-22"/>
         <location filename="../src/ui/main_window_actions.cpp" line="+284"/>
-        <location filename="../src/ui/main_window_menus.cpp" line="+4"/>
+        <location filename="../src/ui/main_window_menus.cpp" line="+8"/>
         <source>Explore</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1220,7 +1271,7 @@
     </message>
     <message>
         <location filename="../src/ui/keyboard_shortcuts.cpp" line="-53"/>
-        <location filename="../src/ui/main_window_menus.cpp" line="-38"/>
+        <location filename="../src/ui/main_window_menus.cpp" line="-42"/>
         <source>Scan from file...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1358,8 +1409,8 @@
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../src/ui/main_window_menus.cpp" line="+1"/>
-        <location line="+161"/>
+        <location filename="../src/ui/main_window_menus.cpp" line="+9"/>
+        <location line="+167"/>
         <location filename="../src/ui/main_window_scan.cpp" line="+141"/>
         <location line="+7"/>
         <location line="+74"/>
@@ -1368,29 +1419,29 @@
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../src/ui/main_window_menus.cpp" line="-160"/>
+        <location filename="../src/ui/main_window_menus.cpp" line="-174"/>
         <source>Pause</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/main_window_menus.cpp" line="+4"/>
+        <location filename="../src/ui/main_window_menus.cpp" line="+8"/>
         <source>Subnet of this machine will be scanned</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/ui/keyboard_shortcuts.cpp" line="+2"/>
-        <location filename="../src/ui/main_window_menus.cpp" line="+1"/>
+        <location filename="../src/ui/main_window_menus.cpp" line="-4"/>
         <source>C</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/main_window_menus.cpp" line="+1"/>
+        <location filename="../src/ui/main_window_menus.cpp" line="+5"/>
         <source>Subnet of class &quot;C&quot; will be scanned</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/ui/keyboard_shortcuts.cpp" line="+7"/>
-        <location filename="../src/ui/main_window_menus.cpp" line="+2"/>
+        <location filename="../src/ui/main_window_menus.cpp" line="+3"/>
         <source>HTTP</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1419,32 +1470,32 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/main_window_menus.cpp" line="+63"/>
+        <location filename="../src/ui/main_window_menus.cpp" line="+108"/>
         <source>&amp;File</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+1"/>
         <source>&amp;View</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+1"/>
         <source>&amp;Settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+1"/>
         <source>&amp;Help</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+20"/>
         <source>Miscellaneous</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+1"/>
         <source>Actions</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1478,89 +1529,40 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/ui/main_window_menus.cpp" line="+25"/>
+        <location filename="../src/ui/main_window_menus.cpp" line="-141"/>
+        <location line="+167"/>
         <location filename="../src/ui/main_window_scan.cpp" line="+76"/>
         <source>Stop</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
-    <name>chrono_ip_scanner::MiscSection</name>
-    <message>
-        <location filename="../src/ui/settings/section_scanning.cpp" line="+74"/>
-        <source>Alternate background color in tables</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>SSH:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Telnet:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>FTP client:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>HTTP client:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>NetBIOS names charset:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <location line="+29"/>
-        <source>Delete stored data</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="-20"/>
-        <source>The desktop&apos;s own</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <location line="+2"/>
-        <source>Choose the program</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+17"/>
-        <source>Delete the favorites, the names and comments you gave devices, the ranges scanned, and your services and profiles? The predefined services and profiles come back from the program&apos;s file. This cannot be undone.</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
     <name>chrono_ip_scanner::PerformanceSection</name>
     <message>
-        <location line="-83"/>
+        <location filename="../src/ui/settings/section_scanning.cpp" line="-55"/>
         <source>High-accuracy scanning (lower speed)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+1"/>
         <source>Scanning speed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+1"/>
         <source>Fast scanning,
 high CPU usage</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+1"/>
         <source>Slow scanning,
 low CPU usage</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>NetBIOS names charset:</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1580,25 +1582,25 @@ low CPU usage</source>
 <context>
     <name>chrono_ip_scanner::ProfilesSection</name>
     <message>
-        <location filename="../src/ui/settings/section_profiles.cpp" line="+202"/>
-        <location line="+985"/>
+        <location filename="../src/ui/settings/section_profiles.cpp" line="+355"/>
+        <location line="+848"/>
         <source>New</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-984"/>
-        <location line="+987"/>
+        <location line="-847"/>
+        <location line="+850"/>
         <source>Edit...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-986"/>
-        <location line="+987"/>
+        <location line="-849"/>
+        <location line="+850"/>
         <source>Delete</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-976"/>
+        <location line="-868"/>
         <source>New profile...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1613,7 +1615,7 @@ low CPU usage</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+1"/>
         <source>Save profile...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1623,7 +1625,7 @@ low CPU usage</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+1"/>
         <source>Import services...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1633,32 +1635,32 @@ low CPU usage</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+1"/>
         <source>More</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+1"/>
         <source>Profile:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+1"/>
         <source>Details</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+1"/>
         <source>Expand/Collapse</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+1"/>
         <source>Hide unused</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+1"/>
         <source>Name</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1683,29 +1685,29 @@ low CPU usage</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="-37"/>
         <source>Shared folders and printers</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+5"/>
-        <location line="+860"/>
+        <location line="+38"/>
+        <location line="+851"/>
         <source>Service...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-859"/>
-        <location line="+860"/>
+        <location line="-850"/>
+        <location line="+851"/>
         <source>Group...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-853"/>
+        <location line="-847"/>
         <source>Search</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+81"/>
+        <location line="+75"/>
         <location line="+3"/>
         <source>New profile</source>
         <translation type="unfinished"></translation>
@@ -2048,7 +2050,7 @@ low CPU usage</source>
 <context>
     <name>chrono_ip_scanner::ServiceEditor</name>
     <message>
-        <location filename="../src/ui/settings/service_editor.cpp" line="+82"/>
+        <location filename="../src/ui/settings/service_editor.cpp" line="+84"/>
         <source>Fingerprint</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2126,13 +2128,13 @@ low CPU usage</source>
 <context>
     <name>chrono_ip_scanner::SettingsWindow</name>
     <message>
-        <location filename="../src/ui/settings/settings_window.cpp" line="+88"/>
+        <location filename="../src/ui/settings/settings_window.cpp" line="+153"/>
         <source>Chrono IP Scanner %1 - Settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+21"/>
-        <location line="+83"/>
+        <location line="+5"/>
+        <location line="+44"/>
         <source>Restore Defaults</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2194,7 +2196,7 @@ low CPU usage</source>
 <context>
     <name>chrono_ip_scanner::ShortcutsSection</name>
     <message>
-        <location filename="../src/ui/settings/section_shortcuts.cpp" line="+129"/>
+        <location filename="../src/ui/settings/section_shortcuts.cpp" line="+132"/>
         <source>Keyboard shortcuts</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2266,7 +2268,7 @@ low CPU usage</source>
 <context>
     <name>chrono_ip_scanner::UpdateAvailableDialog</name>
     <message>
-        <location filename="../src/ui/update_available_dialog.cpp" line="+65"/>
+        <location filename="../src/ui/update_available_dialog.cpp" line="+124"/>
         <source>Skip this update</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2291,7 +2293,7 @@ low CPU usage</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+71"/>
+        <location line="+22"/>
         <source>Chrono IP Scanner was updated</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2329,18 +2331,18 @@ low CPU usage</source>
 <context>
     <name>chrono_ip_scanner::Updater</name>
     <message>
-        <location filename="../src/ui/updater.cpp" line="+154"/>
-        <location line="+28"/>
+        <location filename="../src/ui/updater.cpp" line="+168"/>
+        <location line="+29"/>
         <source>Looking for a newer version…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-12"/>
+        <location line="-13"/>
         <source>This copy of Chrono IP Scanner was not installed from a package, so it cannot update itself. It is version %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+26"/>
         <source>GitHub did not answer the question (error %1). Try again later.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2355,24 +2357,22 @@ low CPU usage</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
-        <location line="+97"/>
-        <location line="+48"/>
+        <location line="-69"/>
         <source>Chrono IP Scanner %1 is available. You have version %2.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-140"/>
+        <location line="+90"/>
         <source>You have the newest version, %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+42"/>
         <source>The update could not be saved in %1. Choose Download to try again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+7"/>
         <source>Downloading Chrono IP Scanner %1…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2392,33 +2392,32 @@ low CPU usage</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>The downloaded file does not match GitHub&apos;s fingerprint, so it was not kept and nothing was installed. Choose Download to try again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>The update could not be saved. Nothing was installed. Choose Download to try again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
-        <location line="+106"/>
+        <location line="-202"/>
         <source>The update to Chrono IP Scanner %1 was downloaded and checked: it is complete and unchanged.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-87"/>
+        <location line="+224"/>
         <source>The update has changed since it was checked, so it was not installed. Choose Download to download it again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+11"/>
         <source>The setup could not be started. It is still in its folder; choose Install to try again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+5"/>
         <source>Closing Chrono IP Scanner so the setup of %1 can install it…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2428,7 +2427,7 @@ low CPU usage</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>Installing the update… your system may ask for its password.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2443,7 +2442,7 @@ low CPU usage</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+6"/>
         <source>Chrono IP Scanner was updated to %1. Restart it to use the new version.</source>
         <translation type="unfinished"></translation>
     </message>

@@ -28,6 +28,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDialogButtonBox>
 #include <QListWidget>
 #include <QMessageBox>
@@ -51,9 +52,11 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.2.108
+// test_settings_window.cpp 1.3.113
 
 // --- Version history ----------------------------------------------------
+// v1.3.113: Misc is gone: Apps last, the charset in Performance, the alternate rows in General; the Language list
+//          has the language in use first (changelist BX)
 // v1.2.108: The Keyboard shortcuts section last in the sidebar
 // v1.2.96: Apply is greyed while no change is pending
 // v1.2.87: Apply saves as OK does and keeps the window open; the buttons in the desktop's order
@@ -97,9 +100,10 @@ private slots:
     void the_main_window_keeps_its_own_size_when_scaled();
     void the_settings_window_comes_back_at_its_place();
     void options_opens_one_settings_window();
-    void the_sections_are_general_performance_profiles_services_and_misc();
+    void the_sections_are_general_performance_profiles_services_shortcuts_and_apps();
+    void the_language_in_use_is_first_then_the_others_by_name();
     void high_accuracy_is_ticked_at_the_first_start();
-    void ok_keeps_performance_and_misc();
+    void ok_keeps_performance_and_apps();
     void the_speed_sets_how_many_addresses_are_asked_at_once();
     void the_lists_follow_alternate_background_color();
     void restore_defaults_asks_first_and_cancel_changes_nothing();
@@ -320,7 +324,7 @@ void TestSettingsWindow::options_opens_one_settings_window()
     first->reject();
 }
 
-void TestSettingsWindow::the_sections_are_general_performance_profiles_services_and_misc()
+void TestSettingsWindow::the_sections_are_general_performance_profiles_services_shortcuts_and_apps()
 {
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
     auto* sidebar = window.findChild<QListWidget*>();
@@ -328,7 +332,41 @@ void TestSettingsWindow::the_sections_are_general_performance_profiles_services_
     for (int row = 0; row < sidebar->count(); ++row) {
         names.append(sidebar->item(row)->text());
     }
-    QCOMPARE(names, QStringList({"General", "Performance", "Profiles, Services", "Misc", "Keyboard shortcuts"}));
+    // Misc is gone; Apps comes last (the owner, changelist BX).
+    QCOMPARE(names, QStringList({"General", "Performance", "Profiles, Services", "Keyboard shortcuts", "Apps"}));
+}
+
+void TestSettingsWindow::the_language_in_use_is_first_then_the_others_by_name()
+{
+    // Q191: the language in use at the top, a line, then the others in the order of their own names; the list keeps
+    // that order while another language is tried.
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    QComboBox* list = nullptr;
+    for (QComboBox* box : window.section(settings_sections::general)->findChildren<QComboBox*>()) {
+        if (box->findData(QStringLiteral("en_US")) >= 0) {
+            list = box;
+        }
+    }
+    QVERIFY(list != nullptr);
+    QStringList expected = {QStringLiteral("en_US"), QString()};
+    for (const Appearance::Language& language : Appearance::languages()) {
+        if (language.code != QLatin1String("en_US")) {
+            expected.append(language.code);
+        }
+    }
+    const auto codes = [list] {
+        QStringList shown;
+        for (int row = 0; row < list->count(); ++row) {
+            shown.append(list->itemData(row).toString());
+        }
+        return shown;
+    };
+    QCOMPARE(codes(), expected);
+    QCOMPARE(list->currentData().toString(), QStringLiteral("en_US"));
+    list->setCurrentIndex(list->findData(QStringLiteral("nl")));
+    QCOMPARE(codes(), expected);
+    window.reject();
+    QCOMPARE(m_appearance->language(), QStringLiteral("en_US"));
 }
 
 void TestSettingsWindow::high_accuracy_is_ticked_at_the_first_start()
@@ -339,15 +377,23 @@ void TestSettingsWindow::high_accuracy_is_ticked_at_the_first_start()
     QVERIFY(performance.first()->isChecked());
 }
 
-void TestSettingsWindow::ok_keeps_performance_and_misc()
+void TestSettingsWindow::ok_keeps_performance_and_apps()
 {
     {
         SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
-        window.section(settings_sections::performance)->findChild<QSlider*>()->setValue(7);
+        SettingsSection* performance = window.section(settings_sections::performance);
+        performance->findChild<QSlider*>()->setValue(7);
+        // The NetBIOS names charset is in Performance now (changelist BX).
+        auto* charset = performance->findChild<QComboBox*>();
+        QCOMPARE(charset->currentData().toString(), QStringLiteral("windows-1252"));
+        charset->setCurrentIndex(charset->findData(QStringLiteral("UTF-8")));
+        window.section(settings_sections::apps)->findChildren<QLineEdit*>().constFirst()->setText(
+            QStringLiteral("/usr/bin/ssh"));
         window.accept();
     }
     QCOMPARE(m_settings->value(scan_settings::speed).toInt(), 7);
-    QCOMPARE(m_settings->value(scan_settings::netbiosCharset).toString(), QStringLiteral("windows-1252"));
+    QCOMPARE(m_settings->value(scan_settings::netbiosCharset).toString(), QStringLiteral("UTF-8"));
+    QCOMPARE(m_settings->value(scan_settings::sshProgram).toString(), QStringLiteral("/usr/bin/ssh"));
 }
 
 void TestSettingsWindow::the_speed_sets_how_many_addresses_are_asked_at_once()
@@ -363,7 +409,8 @@ void TestSettingsWindow::the_lists_follow_alternate_background_color()
     MainWindow main(*m_settings, *m_appearance);
     QVERIFY(!main.currentView()->alternatingRowColors());
     SettingsWindow* window = main.showSettings();
-    for (QCheckBox* box : window->section(settings_sections::misc)->findChildren<QCheckBox*>()) {
+    // In General now, below the theme (changelist BX).
+    for (QCheckBox* box : window->section(settings_sections::general)->findChildren<QCheckBox*>()) {
         box->setChecked(true);
     }
     window->accept();

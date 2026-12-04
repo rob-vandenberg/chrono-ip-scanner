@@ -903,3 +903,12 @@ type, too. Cancel puts back the language shown before. test_language_change chec
 Q190. After a live change to Dutch, "Dagelijks" was cut off in Check for updates: a Qt dropdown measures its width
 once, when it is first shown. Check for updates and the NetBIOS names charset now measure again when their words
 change; test_language_change checks that every word fits.
+
+## 4 December 2026: Misc split up, the language in use first (1.3.113)
+
+Changelist BX, Q191 to Q193. Settings > Misc is gone: SSH, Telnet, FTP and HTTP are in a new section, Apps, last in
+the sidebar after Keyboard shortcuts; Alternate background color in tables stands below the Theme buttons and
+Delete stored data last in General; NetBIOS names charset last in Performance. The settings keys are unchanged, so
+every saved value stays. The Language list shows the language in use first, a line, then the others by name, and
+keeps that order while languages are tried. In the 12 language files the moved texts took their new section as
+context and "Misc" became "Apps".

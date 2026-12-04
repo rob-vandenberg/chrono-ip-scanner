@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.3.112.
+Version 1.3.113.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -133,3 +133,6 @@ with the program (D-019). On the Keyboard shortcuts page the keys stand right be
 From 1.3.111 a language chosen in Settings > General shows at once in every window, as the theme and the scaling do;
 the devices found, a running scan and what is chosen stay. OK and Apply keep it, Cancel puts back the language
 shown before. From 1.3.112 the dropdowns of General and Misc widen for a language's longer words.
+From 1.3.113 the Settings sidebar is General, Performance, Profiles Services, Keyboard shortcuts and Apps: Misc is
+gone (the programs are in Apps, the alternate rows and Delete stored data in General, the NetBIOS charset in
+Performance), and the Language list has the language in use at the top.

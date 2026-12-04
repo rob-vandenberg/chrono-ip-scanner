@@ -45,9 +45,10 @@ It runs on Linux, in a dark or a light theme, and scales from 50% to 200%.
 
 Settings > Options... has five sections:
 
-1. **General:** language, theme (Light, Dark or Follow the system), UI scaling from 50% to 200%, and how often to
-   check for updates (Daily, Weekly, Monthly or Never).
-2. **Performance:** high-accuracy scanning, and the scanning speed.
+1. **General:** language (the one in use at the top), theme (Light, Dark or Follow the system), alternate row colours,
+   UI scaling from 50% to 200%, how often to check for updates (Daily, Weekly, Monthly or Never), and Delete stored
+   data. A language chosen shows at once.
+2. **Performance:** high-accuracy scanning, the scanning speed, and the character set of NetBIOS names.
 3. **Profiles, Services:** what to look for on each device, in one list of ticks. A profile is a named set of
    ticks: shared folders and printers, NetBIOS group, active user, date and time, and any of the services. Default,
    All services, and suggestions such as Web, Email and Printers to start from; the Profile button makes, renames
@@ -67,8 +68,8 @@ Settings > Options... has five sections:
    fingerprints (Nextcloud, Immich, Plex, Emby, Home Assistant, DirectAdmin, Exim and others) in
    `data/fingerprints.json`. The program reads them at its first start; Restore Defaults and the three dots' Import
    read them again. Changing them changes no code.
-6. **Misc:** the programs to use for SSH, Telnet, FTP and HTTP; alternate row colours; the character set of
-   NetBIOS names; and Delete stored data.
+6. **Keyboard shortcuts:** a key, or several, for every command.
+7. **Apps:** the programs to use for SSH, Telnet, FTP and HTTP.
 
 ![Settings, General (light theme)](images/readme/settings-light.png)
 

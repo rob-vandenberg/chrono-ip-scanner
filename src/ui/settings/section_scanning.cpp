@@ -35,9 +35,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_scanning.cpp 1.3.112
+// section_scanning.cpp 1.3.113
 
 // --- Version history ----------------------------------------------------
+// v1.3.113: Misc is gone: Apps holds the programs, Performance the charset; Delete stored data moved to General (changelist BX)
 // v1.3.112: The charset dropdown measures its width again after a change of language (Q190)
 // v1.3.111: Performance and Misc follow a change of language (changelist BW)
 // v1.2.73: Delete stored data names no fingerprints: they are services (D-016)
@@ -58,8 +59,9 @@ namespace {
 
 const SettingsSectionRegistrar<PerformanceSection> performanceRegistrar(
     settings_sections::performance, QT_TRANSLATE_NOOP("SettingsSections", "Performance"), 200);
-const SettingsSectionRegistrar<MiscSection> miscRegistrar(settings_sections::misc,
-                                                          QT_TRANSLATE_NOOP("SettingsSections", "Misc"), 400);
+// Last in the sidebar, after Keyboard shortcuts (the owner, changelist BX).
+const SettingsSectionRegistrar<AppsSection> appsRegistrar(settings_sections::apps,
+                                                          QT_TRANSLATE_NOOP("SettingsSections", "Apps"), 600);
 
 constexpr int parallelBySpeed[] = {4, 8, 16, 24, 32, 48, 64, 96, 128, 192};
 
@@ -98,6 +100,7 @@ PerformanceSection::PerformanceSection(const SettingsContext& context)
     : m_settings(context.settings)
     , m_highAccuracy(new QCheckBox)
     , m_speed(new QSlider(Qt::Horizontal))
+    , m_charset(new QComboBox)
 {
     rows()->addWidget(m_highAccuracy);
     auto* speed = new QLabel;
@@ -113,43 +116,7 @@ PerformanceSection::PerformanceSection(const SettingsContext& context)
     ends->addStretch(1);
     ends->addWidget(fast);
     rows()->addLayout(ends);
-    showTranslated(this, [this, speed, fast, slow] {
-        m_highAccuracy->setText(tr("High-accuracy scanning (lower speed)"));
-        speed->setText(tr("Scanning speed"));
-        fast->setText(tr("Fast scanning,\nhigh CPU usage"));
-        slow->setText(tr("Slow scanning,\nlow CPU usage"));
-    });
-}
-
-void PerformanceSection::load()
-{
-    m_highAccuracy->setChecked(m_settings.value(scan_settings::highAccuracy, true).toBool());
-    m_speed->setValue(m_settings.value(scan_settings::speed, scan_settings::standardSpeed).toInt());
-}
-
-void PerformanceSection::apply()
-{
-    m_settings.setValue(scan_settings::highAccuracy, m_highAccuracy->isChecked());
-    m_settings.setValue(scan_settings::speed, m_speed->value());
-}
-
-void PerformanceSection::showDefaults()
-{
-    m_highAccuracy->setChecked(true);
-    m_speed->setValue(scan_settings::standardSpeed);
-}
-
-MiscSection::MiscSection(const SettingsContext& context)
-    : m_settings(context.settings)
-    , m_alternateRows(new QCheckBox)
-    , m_charset(new QComboBox)
-{
-    m_ssh = addProgram(QT_TR_NOOP("SSH:"));
-    m_telnet = addProgram(QT_TR_NOOP("Telnet:"));
-    m_ftp = addProgram(QT_TR_NOOP("FTP client:"));
-    m_http = addProgram(QT_TR_NOOP("HTTP client:"));
-    addSeparator();
-    rows()->addWidget(m_alternateRows);
+    // Last in the section (the owner, Q193).
     addSeparator();
     auto* charsetLabel = new QLabel;
     rows()->addWidget(charsetLabel);
@@ -158,23 +125,55 @@ MiscSection::MiscSection(const SettingsContext& context)
     for (const Charset& charset : charsets) {
         m_charset->addItem(QString(), QLatin1String(charset.name));
     }
-    rows()->addWidget(m_charset);
-    addSeparator();
-    auto* erase = new QPushButton;
-    showTranslated(this, [this, charsetLabel, erase] {
-        m_alternateRows->setText(tr("Alternate background color in tables"));
+    auto* charsetRow = new QHBoxLayout;
+    charsetRow->addWidget(m_charset);
+    charsetRow->addStretch(1);
+    rows()->addLayout(charsetRow);
+    showTranslated(this, [this, speed, fast, slow, charsetLabel] {
+        m_highAccuracy->setText(tr("High-accuracy scanning (lower speed)"));
+        speed->setText(tr("Scanning speed"));
+        fast->setText(tr("Fast scanning,\nhigh CPU usage"));
+        slow->setText(tr("Slow scanning,\nlow CPU usage"));
         charsetLabel->setText(tr("NetBIOS names charset:"));
         int index = 0;
         for (const Charset& charset : charsets) {
             m_charset->setItemText(index++, QCoreApplication::translate("Charsets", charset.caption));
         }
-        erase->setText(tr("Delete stored data"));
     });
-    connect(erase, &QPushButton::clicked, this, &MiscSection::deleteStoredData);
-    rows()->addWidget(erase);
 }
 
-QLineEdit* MiscSection::addProgram(const char* label)
+void PerformanceSection::load()
+{
+    m_highAccuracy->setChecked(m_settings.value(scan_settings::highAccuracy, true).toBool());
+    m_speed->setValue(m_settings.value(scan_settings::speed, scan_settings::standardSpeed).toInt());
+    const int at = m_charset->findData(m_settings.value(scan_settings::netbiosCharset, scan_settings::standardCharset));
+    m_charset->setCurrentIndex(std::max(at, 0));
+}
+
+void PerformanceSection::apply()
+{
+    m_settings.setValue(scan_settings::highAccuracy, m_highAccuracy->isChecked());
+    m_settings.setValue(scan_settings::speed, m_speed->value());
+    m_settings.setValue(scan_settings::netbiosCharset, m_charset->currentData());
+}
+
+void PerformanceSection::showDefaults()
+{
+    m_highAccuracy->setChecked(true);
+    m_speed->setValue(scan_settings::standardSpeed);
+    m_charset->setCurrentIndex(0);
+}
+
+AppsSection::AppsSection(const SettingsContext& context)
+    : m_settings(context.settings)
+{
+    m_ssh = addProgram(QT_TR_NOOP("SSH:"));
+    m_telnet = addProgram(QT_TR_NOOP("Telnet:"));
+    m_ftp = addProgram(QT_TR_NOOP("FTP client:"));
+    m_http = addProgram(QT_TR_NOOP("HTTP client:"));
+}
+
+QLineEdit* AppsSection::addProgram(const char* label)
 {
     auto* row = new QHBoxLayout;
     auto* field = new QLineEdit;
@@ -198,53 +197,27 @@ QLineEdit* MiscSection::addProgram(const char* label)
     return field;
 }
 
-void MiscSection::deleteStoredData()
-{
-    // A dialog box asks first: what goes cannot be brought back (B10.5).
-    const auto answer = QMessageBox::question(
-        this, tr("Delete stored data"),
-        tr("Delete the favorites, the names and comments you gave devices, the ranges scanned, and your services and "
-           "profiles? The predefined services and profiles come back from the program's file. This cannot be undone."),
-        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-    if (answer != QMessageBox::Yes) {
-        return;
-    }
-    for (const char* group : {"favorites", "devices", "scan"}) {
-        m_settings.remove(QLatin1String(group));
-    }
-    m_settings.remove(QStringLiteral("scan-setup"));
-    m_settings.remove(scan_settings::columnShares);
-    emit storedDataDeleted();
-}
-
-void MiscSection::load()
+void AppsSection::load()
 {
     m_ssh->setText(m_settings.value(scan_settings::sshProgram).toString());
     m_telnet->setText(m_settings.value(scan_settings::telnetProgram).toString());
     m_ftp->setText(m_settings.value(scan_settings::ftpProgram).toString());
     m_http->setText(m_settings.value(scan_settings::httpProgram).toString());
-    m_alternateRows->setChecked(m_settings.value(scan_settings::alternateRows, false).toBool());
-    const int at = m_charset->findData(m_settings.value(scan_settings::netbiosCharset, scan_settings::standardCharset));
-    m_charset->setCurrentIndex(std::max(at, 0));
 }
 
-void MiscSection::apply()
+void AppsSection::apply()
 {
     m_settings.setValue(scan_settings::sshProgram, m_ssh->text().trimmed());
     m_settings.setValue(scan_settings::telnetProgram, m_telnet->text().trimmed());
     m_settings.setValue(scan_settings::ftpProgram, m_ftp->text().trimmed());
     m_settings.setValue(scan_settings::httpProgram, m_http->text().trimmed());
-    m_settings.setValue(scan_settings::alternateRows, m_alternateRows->isChecked());
-    m_settings.setValue(scan_settings::netbiosCharset, m_charset->currentData());
 }
 
-void MiscSection::showDefaults()
+void AppsSection::showDefaults()
 {
     for (QLineEdit* field : {m_ssh, m_telnet, m_ftp, m_http}) {
         field->clear();
     }
-    m_alternateRows->setChecked(false);
-    m_charset->setCurrentIndex(0);
 }
 
 } // namespace chrono_ip_scanner

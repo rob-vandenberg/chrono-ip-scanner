@@ -197,12 +197,8 @@ msgstr "The wake-up packet for %1 could not be sent."
 
 #: ../src/ui/device_tools.cpp:247
 msgctxt "DeviceTools|"
-msgid ""
-"The program for this could not be started. Check Settings > Misc, or install "
-"it."
-msgstr ""
-"The program for this could not be started. Check Settings > Misc, or install "
-"it."
+msgid "The program for this could not be started. Check Settings > Apps, or install it."
+msgstr "The program for this could not be started. Check Settings > Apps, or install it."
 
 #: ../src/core/fingerprint.cpp:69
 msgctxt "Fingerprint|"
@@ -574,10 +570,9 @@ msgctxt "SettingsSections|"
 msgid "Performance"
 msgstr "Performance"
 
-#: ../src/ui/settings/section_scanning.cpp:59
 msgctxt "SettingsSections|"
-msgid "Misc"
-msgstr "Misc"
+msgid "Apps"
+msgstr "Apps"
 
 #: ../src/ui/settings/section_shortcuts.cpp:49
 msgctxt "SettingsSections|"
@@ -1428,54 +1423,54 @@ msgid "Stop"
 msgstr "Stop"
 
 #: ../src/ui/settings/section_scanning.cpp:133
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::GeneralSection|"
 msgid "Alternate background color in tables"
 msgstr "Alternate background colour in tables"
 
 #: ../src/ui/settings/section_scanning.cpp:136
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "SSH:"
 msgstr "SSH:"
 
 #: ../src/ui/settings/section_scanning.cpp:137
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "Telnet:"
 msgstr "Telnet:"
 
 #: ../src/ui/settings/section_scanning.cpp:138
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "FTP client:"
 msgstr "FTP client:"
 
 #: ../src/ui/settings/section_scanning.cpp:139
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "HTTP client:"
 msgstr "HTTP client:"
 
 #: ../src/ui/settings/section_scanning.cpp:143
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::PerformanceSection|"
 msgid "NetBIOS names charset:"
 msgstr "NetBIOS names charset:"
 
 #: ../src/ui/settings/section_scanning.cpp:149
 #: ../src/ui/settings/section_scanning.cpp:178
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::GeneralSection|"
 msgid "Delete stored data"
 msgstr "Delete stored data"
 
 #: ../src/ui/settings/section_scanning.cpp:158
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "The desktop's own"
 msgstr "The desktop's own"
 
 #: ../src/ui/settings/section_scanning.cpp:160
 #: ../src/ui/settings/section_scanning.cpp:162
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "Choose the program"
 msgstr "Choose the program"
 
 #: ../src/ui/settings/section_scanning.cpp:179
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::GeneralSection|"
 msgid ""
 "Delete the favorites, the names and comments you gave devices, the ranges "
 "scanned, and your services and profiles? The predefined services and "

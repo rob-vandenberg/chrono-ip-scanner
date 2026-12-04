@@ -198,12 +198,8 @@ msgstr "Vekkepakken til %1 kunne ikke sendes."
 
 #: ../src/ui/device_tools.cpp:247
 msgctxt "DeviceTools|"
-msgid ""
-"The program for this could not be started. Check Settings > Misc, or install "
-"it."
-msgstr ""
-"Programmet for dette kunne ikke startes. Sjekk Innstillinger > Diverse, "
-"eller installer det."
+msgid "The program for this could not be started. Check Settings > Apps, or install it."
+msgstr "Programmet for dette kunne ikke startes. Sjekk Innstillinger > Apper, eller installer det."
 
 #: ../src/core/fingerprint.cpp:69
 msgctxt "Fingerprint|"
@@ -576,10 +572,9 @@ msgctxt "SettingsSections|"
 msgid "Performance"
 msgstr "Ytelse"
 
-#: ../src/ui/settings/section_scanning.cpp:59
 msgctxt "SettingsSections|"
-msgid "Misc"
-msgstr "Diverse"
+msgid "Apps"
+msgstr "Apper"
 
 #: ../src/ui/settings/section_shortcuts.cpp:49
 msgctxt "SettingsSections|"
@@ -1432,54 +1427,54 @@ msgid "Stop"
 msgstr "Stopp"
 
 #: ../src/ui/settings/section_scanning.cpp:133
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::GeneralSection|"
 msgid "Alternate background color in tables"
 msgstr "Vekslende bakgrunnsfarge i tabeller"
 
 #: ../src/ui/settings/section_scanning.cpp:136
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "SSH:"
 msgstr "SSH:"
 
 #: ../src/ui/settings/section_scanning.cpp:137
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "Telnet:"
 msgstr "Telnet:"
 
 #: ../src/ui/settings/section_scanning.cpp:138
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "FTP client:"
 msgstr "FTP-klient:"
 
 #: ../src/ui/settings/section_scanning.cpp:139
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "HTTP client:"
 msgstr "HTTP-klient:"
 
 #: ../src/ui/settings/section_scanning.cpp:143
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::PerformanceSection|"
 msgid "NetBIOS names charset:"
 msgstr "Tegnsett for NetBIOS-navn:"
 
 #: ../src/ui/settings/section_scanning.cpp:149
 #: ../src/ui/settings/section_scanning.cpp:178
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::GeneralSection|"
 msgid "Delete stored data"
 msgstr "Slett lagrede data"
 
 #: ../src/ui/settings/section_scanning.cpp:158
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "The desktop's own"
 msgstr "Skrivebordets eget"
 
 #: ../src/ui/settings/section_scanning.cpp:160
 #: ../src/ui/settings/section_scanning.cpp:162
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "Choose the program"
 msgstr "Velg programmet"
 
 #: ../src/ui/settings/section_scanning.cpp:179
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::GeneralSection|"
 msgid ""
 "Delete the favorites, the names and comments you gave devices, the ranges "
 "scanned, and your services and profiles? The predefined services and "

@@ -22,9 +22,10 @@
 #include <QList>
 
 // --- Version ------------------------------------------------------------
-// section_scanning.h 1.3.111
+// section_scanning.h 1.3.113
 
 // --- Version history ----------------------------------------------------
+// v1.3.113: Misc is gone: Apps holds the programs, Performance the charset, General the rest (changelist BX)
 // v1.3.111: addProgram takes the untranslated label, so it follows a change of language
 // v1.0.59: The key of the column shares of Profiles, Services
 // v1.0.40: Comments point at the renumbered requirement sections
@@ -46,6 +47,7 @@ inline const QString speed = QStringLiteral("performance/speed"); // 1 to 10
 inline constexpr int standardSpeed = 3;
 // The addresses asked at the same time for each speed.
 int parallelFor(int speed);
+// The keys keep the name of the old Misc section, so every saved value stays (changelist BX).
 inline const QString alternateRows = QStringLiteral("misc/alternate-rows");
 inline const QString netbiosCharset = QStringLiteral("misc/netbios-charset");
 inline const QString standardCharset = QStringLiteral("windows-1252");
@@ -72,35 +74,29 @@ private:
     QSettings& m_settings;
     QCheckBox* m_highAccuracy;
     QSlider* m_speed;
+    QComboBox* m_charset; // the NetBIOS names charset, last in the section (the owner, Q193)
 };
 
-// Settings > Misc (B10.5).
-class MiscSection : public SettingsSection
+// Settings > Apps (B10.5): the programs that open SSH, Telnet, FTP and HTTP (the owner, changelist BX).
+class AppsSection : public SettingsSection
 {
     Q_OBJECT
 
 public:
-    explicit MiscSection(const SettingsContext& context);
+    explicit AppsSection(const SettingsContext& context);
     void load() override;
     void apply() override;
     void showDefaults() override;
 
-signals:
-    // The favorites, the names and comments, the ranges and the custom services were deleted (Delete stored data).
-    void storedDataDeleted();
-
 private:
     // label: marked with QT_TR_NOOP, shown in the language in use.
     QLineEdit* addProgram(const char* label);
-    void deleteStoredData();
 
     QSettings& m_settings;
     QLineEdit* m_ssh;
     QLineEdit* m_telnet;
     QLineEdit* m_ftp;
     QLineEdit* m_http;
-    QCheckBox* m_alternateRows;
-    QComboBox* m_charset;
 };
 
 } // namespace chrono_ip_scanner

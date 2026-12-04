@@ -22,9 +22,10 @@
 #include <QtGlobal>
 
 // --- Version ------------------------------------------------------------
-// name_lookup.h 0.0.8
+// name_lookup.h 1.3.113
 
 // --- Version history ----------------------------------------------------
+// v1.3.113: The charset is in Settings > Performance (changelist BX)
 // v0.0.8: The names in the charset of Settings > Misc
 // v0.0.7: Initial release
 
@@ -42,7 +43,7 @@ struct NetbiosNames
 };
 
 // Asks the device for its NetBIOS names (a node status request on UDP port 137).
-// The names are read in charset ("windows-1252", ...): Settings > Misc > NetBIOS names charset.
+// The names are read in charset ("windows-1252", ...): Settings > Performance > NetBIOS names charset.
 NetbiosNames netbiosNames(quint32 address, int milliseconds, const QByteArray& charset = "windows-1252");
 // Reads a node status answer; for the tests.
 NetbiosNames readNodeStatus(const QByteArray& answer, const QByteArray& charset = "windows-1252");

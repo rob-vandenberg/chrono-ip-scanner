@@ -22,13 +22,15 @@
 #include "settings/theme.h"
 
 // --- Version ------------------------------------------------------------
-// section_general.h 1.3.111
+// section_general.h 1.3.113
 
 // --- Version history ----------------------------------------------------
+// v1.3.113: Alternate background color and Delete stored data, from the old Misc (changelist BX)
 // v1.3.111: The language shown before, put back by Cancel
 // v0.0.29: Check for updates: Daily, Weekly, Monthly, Never
 // v0.0.3: Initial release, adapted from Chrono Rename
 
+class QCheckBox;
 class QComboBox;
 class QRadioButton;
 class QSettings;
@@ -49,7 +51,14 @@ public:
     void showDefaults() override;
     void revert() override;
 
+signals:
+    // The favorites, the names and comments, the ranges and the custom services were deleted (Delete stored data).
+    void storedDataDeleted();
+
 private:
+    void deleteStoredData();
+    // The Language list, the language in use first.
+    void showLanguages();
     void showTheme(Theme theme);
     void showScale();
 
@@ -62,6 +71,7 @@ private:
     QSlider* m_scale;
     QLabel* m_scaleText;
     QComboBox* m_updates;
+    QCheckBox* m_alternateRows;
     Theme m_themeBefore = Theme::System;
     int m_scaleBefore = 100;
     QString m_languageBefore;

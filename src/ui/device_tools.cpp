@@ -29,9 +29,10 @@
 #include <QStandardPaths>
 
 // --- Version ------------------------------------------------------------
-// device_tools.cpp 1.3.109
+// device_tools.cpp 1.3.113
 
 // --- Version history ----------------------------------------------------
+// v1.3.113: The message sends the person to Settings > Apps (changelist BX)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.105: Windows (D-017): a console window, ping -t, tracert, mstsc, shares as \\address\share
 // v1.0.34: SSH, Telnet and RDP open at the port that answered
@@ -57,7 +58,7 @@ bool start(const QStringList& command)
     return QProcess::startDetached(command.first(), command.mid(1));
 }
 
-// The program the person chose in Settings > Misc, with the address as its argument; the default otherwise.
+// The program the person chose in Settings > Apps, with the address as its argument; the default otherwise.
 bool startChosen(QSettings& settings, const QString& key, const QString& address, const QStringList& fallback)
 {
     const QString chosen = settings.value(key).toString().trimmed();
@@ -245,7 +246,7 @@ void runTool(DeviceTool tool, const Device& device, QSettings& settings, QWidget
     }
     if (!started) {
         tell(parent, QCoreApplication::translate(
-                         "DeviceTools", "The program for this could not be started. Check Settings > Misc, or install it."));
+                         "DeviceTools", "The program for this could not be started. Check Settings > Apps, or install it."));
     }
 }
 

@@ -21,21 +21,26 @@
 #include "language_switch.h"
 #include "settings/appearance.h"
 #include "settings/program_scale.h"
+#include "settings/section_scanning.h"
 #include "settings/settings_section_registry.h"
 #include "updater.h"
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMessageBox>
+#include <QPushButton>
 #include <QRadioButton>
 #include <QSettings>
 #include <QSlider>
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_general.cpp 1.3.112
+// section_general.cpp 1.3.113
 
 // --- Version history ----------------------------------------------------
+// v1.3.113: Alternate background color below the theme; Delete stored data last (changelist BX)
 // v1.3.112: Check for updates measures its width again after a change of language (Q190)
 // v1.3.111: The language chosen is shown at once, Cancel puts it back; the texts follow it (changelist BW)
 // v1.3.110: Restore Defaults chooses US English by its code (changelist BV)
@@ -65,6 +70,7 @@ GeneralSection::GeneralSection(const SettingsContext& context)
     , m_scale(new QSlider(Qt::Horizontal))
     , m_scaleText(new QLabel)
     , m_updates(new QComboBox)
+    , m_alternateRows(new QCheckBox)
 {
     // Each heading in the language in use, also after it changes.
     const auto heading = [this](const char* text) {
@@ -72,9 +78,7 @@ GeneralSection::GeneralSection(const SettingsContext& context)
         showTranslated(label, [label, text] { label->setText(tr(text)); });
     };
     heading(QT_TR_NOOP("Language"));
-    for (const Appearance::Language& language : Appearance::languages()) {
-        m_language->addItem(language.name, language.code);
-    }
+    // Filled by load(): the language in use first.
     auto* languageRow = new QHBoxLayout;
     languageRow->addWidget(m_language);
     languageRow->addStretch(1);
@@ -85,6 +89,8 @@ GeneralSection::GeneralSection(const SettingsContext& context)
     for (QRadioButton* button : {m_light, m_dark, m_system}) {
         rows()->addWidget(button);
     }
+    // Right below the theme (the owner, changelist BX).
+    rows()->addWidget(m_alternateRows);
     addSeparator();
 
     heading(QT_TR_NOOP("UI Scaling"));
@@ -101,13 +107,16 @@ GeneralSection::GeneralSection(const SettingsContext& context)
 
     // Part A 11.1: how often the program looks on GitHub by itself.
     heading(QT_TR_NOOP("Check for updates"));
+    auto* erase = new QPushButton; // Delete stored data, placed last below
     // Measured again when its words change: another language's are wider (the owner, Q190).
     m_updates->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     for (const CheckFrequency each :
          {CheckFrequency::Daily, CheckFrequency::Weekly, CheckFrequency::Monthly, CheckFrequency::Never}) {
         m_updates->addItem({}, static_cast<int>(each));
     }
-    showTranslated(this, [this] {
+    showTranslated(this, [this, erase] {
+        m_alternateRows->setText(tr("Alternate background color in tables"));
+        erase->setText(tr("Delete stored data"));
         m_light->setText(tr("Light"));
         m_dark->setText(tr("Dark"));
         m_system->setText(tr("Follow the system"));
@@ -121,6 +130,13 @@ GeneralSection::GeneralSection(const SettingsContext& context)
     updatesRow->addWidget(m_updates);
     updatesRow->addStretch(1);
     rows()->addLayout(updatesRow);
+    // Last in the section (the owner, Q193).
+    addSeparator();
+    connect(erase, &QPushButton::clicked, this, &GeneralSection::deleteStoredData);
+    auto* eraseRow = new QHBoxLayout;
+    eraseRow->addWidget(erase);
+    eraseRow->addStretch(1);
+    rows()->addLayout(eraseRow);
 
     // Shown at once, as the theme and the scale are; Cancel puts back the one shown before (the owner, 4 December
     // 2026).
@@ -132,6 +148,26 @@ GeneralSection::GeneralSection(const SettingsContext& context)
     connect(m_scale, &QSlider::valueChanged, this, &GeneralSection::showScale);
     // While it is dragged nothing is scaled: the slider would move away from under the pointer.
     connect(m_scale, &QSlider::sliderReleased, this, [this] { m_appearance.setScale(m_scale->value()); });
+}
+
+void GeneralSection::showLanguages()
+{
+    // The language in use when Settings opens stands at the top, a line below it, then the others in the order of
+    // their own names; the list keeps this order while languages are tried (the owner, Q191).
+    const QSignalBlocker quiet(m_language);
+    m_language->clear();
+    const QList<Appearance::Language> languages = Appearance::languages();
+    for (const Appearance::Language& language : languages) {
+        if (language.code == m_languageBefore) {
+            m_language->addItem(language.name, language.code);
+        }
+    }
+    m_language->insertSeparator(m_language->count());
+    for (const Appearance::Language& language : languages) {
+        if (language.code != m_languageBefore) {
+            m_language->addItem(language.name, language.code);
+        }
+    }
 }
 
 void GeneralSection::showScale()
@@ -157,6 +193,7 @@ void GeneralSection::load()
     m_themeBefore = m_appearance.theme();
     m_scaleBefore = m_appearance.scale();
     m_languageBefore = m_appearance.language();
+    showLanguages();
     m_language->setCurrentIndex(qMax(0, m_language->findData(m_appearance.language())));
     showTheme(m_themeBefore);
     m_scale->setValue(m_scaleBefore);
@@ -164,6 +201,7 @@ void GeneralSection::load()
     const int updates =
         m_settings.value(update_settings::frequency, static_cast<int>(update_settings::defaultFrequency)).toInt();
     m_updates->setCurrentIndex(qMax(0, m_updates->findData(updates)));
+    m_alternateRows->setChecked(m_settings.value(scan_settings::alternateRows, false).toBool());
 }
 
 void GeneralSection::apply()
@@ -171,6 +209,7 @@ void GeneralSection::apply()
     m_appearance.setLanguage(m_language->currentData().toString());
     m_appearance.save();
     m_settings.setValue(update_settings::frequency, m_updates->currentData().toInt());
+    m_settings.setValue(scan_settings::alternateRows, m_alternateRows->isChecked());
     // Settings may stay open (Apply): Cancel then puts back what is saved now.
     m_themeBefore = m_appearance.theme();
     m_scaleBefore = m_appearance.scale();
@@ -183,6 +222,26 @@ void GeneralSection::showDefaults()
     showTheme(Theme::System);
     m_scale->setValue(100);
     m_updates->setCurrentIndex(m_updates->findData(static_cast<int>(update_settings::defaultFrequency)));
+    m_alternateRows->setChecked(false);
+}
+
+void GeneralSection::deleteStoredData()
+{
+    // A dialog box asks first: what goes cannot be brought back (B10.5).
+    const auto answer = QMessageBox::question(
+        this, tr("Delete stored data"),
+        tr("Delete the favorites, the names and comments you gave devices, the ranges scanned, and your services and "
+           "profiles? The predefined services and profiles come back from the program's file. This cannot be undone."),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (answer != QMessageBox::Yes) {
+        return;
+    }
+    for (const char* group : {"favorites", "devices", "scan"}) {
+        m_settings.remove(QLatin1String(group));
+    }
+    m_settings.remove(QStringLiteral("scan-setup"));
+    m_settings.remove(scan_settings::columnShares);
+    emit storedDataDeleted();
 }
 
 void GeneralSection::revert()

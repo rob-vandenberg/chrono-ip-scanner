@@ -28,6 +28,7 @@
 #include "settings/info_pane.h"
 #include "settings/program_scale.h"
 #include "settings/round_button.h"
+#include "settings/section_general.h"
 #include "settings/section_scanning.h"
 #include "settings/settings_section_registry.h"
 #include "settings/settings_window.h"
@@ -52,9 +53,10 @@
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.3.111
+// main_window.cpp 1.3.113
 
 // --- Version history ----------------------------------------------------
+// v1.3.113: Delete stored data is in Settings > General (changelist BX)
 // v1.3.111: Its texts follow a change of language; the scan results stay (changelist BW)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.108: The keys of Settings > Keyboard shortcuts are applied with the other settings
@@ -510,8 +512,8 @@ SettingsWindow* MainWindow::showSettings()
         connect(m_settingsWindow, &QObject::destroyed, this, [this] { m_settingsWindow = nullptr; });
         connect(m_settingsWindow, &QDialog::finished, this, &MainWindow::applySettings);
         connect(m_settingsWindow, &SettingsWindow::applied, this, &MainWindow::applySettings);
-        if (auto* misc = qobject_cast<MiscSection*>(m_settingsWindow->section(settings_sections::misc))) {
-            connect(misc, &MiscSection::storedDataDeleted, this, [this] {
+        if (auto* general = qobject_cast<GeneralSection*>(m_settingsWindow->section(settings_sections::general))) {
+            connect(general, &GeneralSection::storedDataDeleted, this, [this] {
                 m_favoritesModel->clear();
                 // The services and profiles are back from the program's file: the section shows that at
                 // once (the first-run import, B10.4).

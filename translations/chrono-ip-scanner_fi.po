@@ -198,12 +198,8 @@ msgstr "Herätyspakettia osoitteeseen %1 ei voitu lähettää."
 
 #: ../src/ui/device_tools.cpp:247
 msgctxt "DeviceTools|"
-msgid ""
-"The program for this could not be started. Check Settings > Misc, or install "
-"it."
-msgstr ""
-"Tähän tarvittavaa ohjelmaa ei voitu käynnistää. Tarkista Asetukset > Muut "
-"tai asenna ohjelma."
+msgid "The program for this could not be started. Check Settings > Apps, or install it."
+msgstr "Tähän tarvittavaa ohjelmaa ei voitu käynnistää. Tarkista Asetukset > Sovellukset tai asenna ohjelma."
 
 #: ../src/core/fingerprint.cpp:69
 msgctxt "Fingerprint|"
@@ -578,10 +574,9 @@ msgctxt "SettingsSections|"
 msgid "Performance"
 msgstr "Suorituskyky"
 
-#: ../src/ui/settings/section_scanning.cpp:59
 msgctxt "SettingsSections|"
-msgid "Misc"
-msgstr "Muut"
+msgid "Apps"
+msgstr "Sovellukset"
 
 #: ../src/ui/settings/section_shortcuts.cpp:49
 msgctxt "SettingsSections|"
@@ -1437,54 +1432,54 @@ msgid "Stop"
 msgstr "Pysäytä"
 
 #: ../src/ui/settings/section_scanning.cpp:133
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::GeneralSection|"
 msgid "Alternate background color in tables"
 msgstr "Vaihtuva taustaväri taulukoissa"
 
 #: ../src/ui/settings/section_scanning.cpp:136
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "SSH:"
 msgstr "SSH:"
 
 #: ../src/ui/settings/section_scanning.cpp:137
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "Telnet:"
 msgstr "Telnet:"
 
 #: ../src/ui/settings/section_scanning.cpp:138
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "FTP client:"
 msgstr "FTP-asiakas:"
 
 #: ../src/ui/settings/section_scanning.cpp:139
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "HTTP client:"
 msgstr "HTTP-asiakas:"
 
 #: ../src/ui/settings/section_scanning.cpp:143
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::PerformanceSection|"
 msgid "NetBIOS names charset:"
 msgstr "NetBIOS-nimien merkistö:"
 
 #: ../src/ui/settings/section_scanning.cpp:149
 #: ../src/ui/settings/section_scanning.cpp:178
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::GeneralSection|"
 msgid "Delete stored data"
 msgstr "Poista tallennetut tiedot"
 
 #: ../src/ui/settings/section_scanning.cpp:158
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "The desktop's own"
 msgstr "Työpöydän oma"
 
 #: ../src/ui/settings/section_scanning.cpp:160
 #: ../src/ui/settings/section_scanning.cpp:162
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "Choose the program"
 msgstr "Valitse ohjelma"
 
 #: ../src/ui/settings/section_scanning.cpp:179
-msgctxt "chrono_ip_scanner::MiscSection|"
+msgctxt "chrono_ip_scanner::GeneralSection|"
 msgid ""
 "Delete the favorites, the names and comments you gave devices, the ranges "
 "scanned, and your services and profiles? The predefined services and "

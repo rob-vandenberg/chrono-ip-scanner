@@ -427,8 +427,8 @@ favorites · Rename · Edit comment · Advanced >. Separators after Tools, after
 2. Tools >: Ping · Tracert · Telnet · SSH · HTTP · HTTPS · FTP · RDP · Wake-On-LAN.
    1. Ping and Tracert run in a terminal window (Tracert with `traceroute`; on Windows in a console window, with
       `ping -t` and `tracert`).
-   2. Telnet and SSH run in a terminal window, or with the program set in Settings > Misc.
-   3. HTTP, HTTPS and FTP open the address in the program set in Settings > Misc, or else in the desktop's own
+   2. Telnet and SSH run in a terminal window, or with the program set in Settings > Apps.
+   3. HTTP, HTTPS and FTP open the address in the program set in Settings > Apps, or else in the desktop's own
       program for it.
    4. RDP opens a remote desktop session with the RDP program installed on the computer (on Windows its own
       Remote Desktop Connection).
@@ -488,16 +488,21 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
 "Discard your changes?" when something was changed (the owner, 2 December 2026). Its sections, in this order:
 
 1. **General** (Part A, section 5.1). The Language list holds 13 languages, each named in its own language and never
-   translated, in the order of those names: Dansk, Deutsch, English (United Kingdom), English (United States), Español,
-   Français, Italiano, Nederlands, Norsk bokmål, Português (Portugal), Suomi, Svenska, 日本語 (the owner, 5 December
-   2026, D-019). Every text of the program is in every language, and so are Qt's own texts the program shows (buttons,
+   translated. The language in use when Settings opens stands at the top, a line below it, then the others in the
+   order of their names: Dansk, Deutsch, English (United Kingdom), English (United States), Español, Français,
+   Italiano, Nederlands, Norsk bokmål, Português (Portugal), Suomi, Svenska, 日本語; the list keeps that order while
+   languages are tried (the owner, 5 December 2026, D-019; 4 December 2026, Q191). Every text of the program is in every language, and so are Qt's own texts the program shows (buttons,
    the file and print windows, key names): Qt's translation where Qt has the language, our own for Português
    (Portugal) and Norsk bokmål. A computer without a Japanese font uses the Noto Sans JP that comes with the program,
    for this program only; nothing is installed into the system. A language chosen in the list shows at once in every
    window, as the theme and the scaling do; the devices found, a running scan and what is chosen stay as they are. OK
-   and Apply keep it; Cancel puts back the language shown before (the owner, 4 December 2026).
+   and Apply keep it; Cancel puts back the language shown before (the owner, 4 December 2026). Below the three Theme
+   buttons: Alternate background color in tables. Last in the section: Delete stored data, which, after a
+   confirmation, removes the stored favorites, names, comments and ranges, and the services and profiles, which come
+   back from the program's file (B10.4, item 8) (the owner, 4 December 2026, changelist BX, Q193).
 2. **Performance:** High-accuracy scanning (lower speed) (ticked at the first start); Scanning speed, a slider from
-   "Slow scanning, low CPU usage" to "Fast scanning, high CPU usage".
+   "Slow scanning, low CPU usage" to "Fast scanning, high CPU usage"; last in the section, NetBIOS names charset (a
+   dropdown, US English at the first start) (the owner, changelist BX, Q193).
 3. **Profiles, Services:** one section for the profiles and the services they tick (the owner, 2 December 2026).
    A profile is a set of ticks under a name: the Windows resources (Shared folders and printers, NetBIOS group,
    Active user name; Date, time, time zone) and the services of B10.4.
@@ -666,10 +671,9 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       copies the file to the folder `chrono-ip-scanner` in the person's Documents folder (whatever the desktop
       calls it), where a person looks; a file already there is kept. Import services... opens in that
       folder (the owner, 2 December 2026).
-5. **Misc:** SSH, Telnet, FTP client and HTTP client, each a field with a "..." button to choose the program;
-   Alternate background color in tables; NetBIOS names charset (a dropdown, US English at the first start); Delete
-   stored data, which, after a confirmation, removes the stored favorites, names, comments and ranges, and the
-   services and profiles, which come back from the program's file (B10.4, item 8).
+5. **Apps**, last in the sidebar, after Keyboard shortcuts: SSH, Telnet, FTP client and HTTP client, each a field
+   with a "..." button to choose the program. It replaces Misc, whose other settings moved to General and Performance
+   (the owner, 4 December 2026, changelist BX, Q192).
 6. **Fingerprints** (the owner, 2 December 2026; D-014, D-016): a fingerprint tells one program apart from every other by
    a conversation with the port, which must succeed from its first step to its last.
    1. The steps, one per line, each a command and its text: SEND (sends the text as one line; the line ending is

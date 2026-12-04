@@ -24,9 +24,10 @@
 #include <QMainWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 1.3.111
+// main_window.h 1.3.113
 
 // --- Version history ----------------------------------------------------
+// v1.3.113: Comment: alternate rows are in Settings > General (changelist BX)
 // v1.3.111: showRangePlaceholder: the range box's text on the Favorites tab, also after a change of language
 // v1.2.108: The Copy items and Help > Keyboard shortcuts... as actions; every action's keys from the settings
 // v1.2.97: The View ticks Show alive, Only listening, Only recognized, Only unrecognized, Only silent
@@ -215,7 +216,7 @@ private:
     void showProgress(int done, int total);
     void showScanEnded();
     void showScanning(bool scanning);
-    // What Settings > Misc changes in the window: alternate rows; the favorites after Delete stored data.
+    // What Settings > General changes in the window: alternate rows; the favorites after Delete stored data.
     void applySettings();
     // Every action gets the keys of Settings > Keyboard shortcuts; its menu shows the first (B10.7).
     void applyKeys();
