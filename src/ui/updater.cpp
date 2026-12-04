@@ -21,12 +21,16 @@
 
 #include <QCoreApplication>
 #include <QDateTime>
+#ifndef Q_OS_WIN
 #include <QDBusConnection>
 #include <QDBusInterface>
 #include <QDBusObjectPath>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QDBusReply>
+#endif
+#include <QDesktopServices>
+#include <QUrl>
 #include <QDir>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -39,9 +43,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// updater.cpp 0.0.30
+// updater.cpp 1.2.105
 
 // --- Version history ----------------------------------------------------
+// v1.2.105: Windows (D-017): the setup as an install kind; it starts through Windows, then the program closes
 // v0.0.30: Only Restart closes the program after the install (the owner, Q31)
 // v0.0.29: Initial release
 
@@ -355,6 +360,18 @@ void Updater::install()
                     "download it again."));
         return;
     }
+#ifdef Q_OS_WIN
+    // Windows (Part A 11.6.2, D-017): the setup starts through Windows itself, which asks for an administrator where
+    // needed; then the program closes, and the setup starts the new version. A setup that does not start leaves the
+    // program running, with the checked file kept.
+    if (!QDesktopServices::openUrl(QUrl::fromLocalFile(m_downloadedPath))) {
+        setState(State::Downloaded, m_message,
+                 tr("The setup could not be started. It is still in its folder; choose Install to try again."));
+        return;
+    }
+    setState(State::Installing, tr("Closing Chrono IP Scanner so the setup of %1 can install it…").arg(newVersion()));
+    emit quitRequested();
+#else
     QDBusInterface service(packageKit, QStringLiteral("/org/freedesktop/PackageKit"), packageKit,
                            QDBusConnection::systemBus());
     const QDBusReply<QDBusObjectPath> transaction = service.call(QStringLiteral("CreateTransaction"));
@@ -382,8 +399,10 @@ void Updater::install()
             installed(false, reply.error().message());
         }
     });
+#endif
 }
 
+#ifndef Q_OS_WIN
 void Updater::watchPackageKit(const QString& transactionPath)
 {
     const QString interface = packageKit + QStringLiteral(".Transaction");
@@ -392,6 +411,7 @@ void Updater::watchPackageKit(const QString& transactionPath)
     QDBusConnection::systemBus().connect(packageKit, transactionPath, interface, QStringLiteral("ErrorCode"), this,
                                          SLOT(packageKitError(uint, QString)));
 }
+#endif
 
 void Updater::packageKitError(uint code, const QString& details)
 {
@@ -465,6 +485,10 @@ InstallKind Updater::installKindFrom(const QString& folder, bool debRecordExists
 InstallKind Updater::detectInstallKind()
 {
     const QString folder = QCoreApplication::applicationDirPath();
+#ifdef Q_OS_WIN
+    // Windows (D-017): installed by the setup when its uninstaller stands beside the program.
+    return QFileInfo::exists(folder + QStringLiteral("/unins000.exe")) ? InstallKind::Setup : InstallKind::None;
+#else
     if (QDir::cleanPath(folder) != programFolder) {
         return InstallKind::None;
     }
@@ -477,6 +501,7 @@ InstallKind Updater::detectInstallKind()
               && query.exitCode() == 0;
     }
     return installKindFrom(folder, deb, rpm);
+#endif
 }
 
 QString Updater::fingerprintOf(const QString& path)

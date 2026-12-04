@@ -30,9 +30,10 @@ class QNetworkReply;
 class QSettings;
 
 // --- Version ------------------------------------------------------------
-// updater.h 0.0.30
+// updater.h 1.2.105
 
 // --- Version history ----------------------------------------------------
+// v1.2.105: Windows (D-017): the setup as an install kind; it starts through Windows, then the program closes
 // v0.0.30: Only Restart closes the program after the install (the owner, Q31)
 // v0.0.29: Initial release
 
@@ -118,7 +119,9 @@ private:
     void finishDownload();
     void installed(bool succeeded, const QString& details);
     void afterQuit();
+#ifndef Q_OS_WIN
     void watchPackageKit(const QString& transactionPath);
+#endif
 
 private slots:
     void packageKitFinished(uint exit, uint runtime);

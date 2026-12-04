@@ -58,8 +58,8 @@ struct ScanProfile
     QStringList services{}; // the keys of the services ticked
 
     // A Windows resource's tick, by its key (service_list.h, resourceKeys).
-    bool ticksResource(const QString& key) const;
-    void tickResource(const QString& key, bool on);
+    bool ticksResource(const QString& resourceKey) const;
+    void tickResource(const QString& resourceKey, bool on);
 
     // Default is always there; it can be changed, not deleted.
     bool isDefault() const { return key == defaultProfileKey; }

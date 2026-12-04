@@ -26,9 +26,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// release_check.h 0.0.29
+// release_check.h 1.2.105
 
 // --- Version history ----------------------------------------------------
+// v1.2.105: Windows (D-017): the setup as an install kind; it runs once the program has closed
 // v0.0.29: Every release read: the newest above this version that carries this install's package, with its
 //          SHA-256 fingerprint; when an automatic check is due
 // v0.0.12: Initial release
@@ -52,7 +53,7 @@ using Version = QList<int>;
 [[nodiscard]] QString versionText(const Version& version);
 
 // How this copy was installed; it is updated by that package only.
-enum class InstallKind { None, Deb, Rpm };
+enum class InstallKind { None, Deb, Rpm, Setup };
 
 // The ending of this install's package file in a release.
 [[nodiscard]] QString packageEnding(InstallKind kind);

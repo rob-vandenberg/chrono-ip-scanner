@@ -538,12 +538,12 @@ void DeviceView::startDrag(Qt::DropActions supportedActions)
             dragged.append(index);
         }
     }
-    QMimeData* data = dragged.isEmpty() ? nullptr : model()->mimeData(dragged);
-    if (data == nullptr) {
+    QMimeData* carried = dragged.isEmpty() ? nullptr : model()->mimeData(dragged);
+    if (carried == nullptr) {
         return;
     }
     auto* drag = new QDrag(this);
-    drag->setMimeData(data);
+    drag->setMimeData(carried);
     QPoint hotSpot;
     const QPixmap picture = dragPicture(&hotSpot);
     if (!picture.isNull()) {

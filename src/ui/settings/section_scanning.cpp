@@ -86,9 +86,9 @@ constexpr Charset charsets[] = {
 
 } // namespace
 
-int scan_settings::parallelFor(int speed)
+int scan_settings::parallelFor(int chosenSpeed)
 {
-    return parallelBySpeed[std::clamp(speed, 1, 10) - 1];
+    return parallelBySpeed[std::clamp(chosenSpeed, 1, 10) - 1];
 }
 
 PerformanceSection::PerformanceSection(const SettingsContext& context)

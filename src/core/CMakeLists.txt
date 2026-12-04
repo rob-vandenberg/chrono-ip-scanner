@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/core/CMakeLists.txt 1.1.69
+# src/core/CMakeLists.txt 1.2.105
 
 # --- Version history ----------------------------------------------------
+# v1.2.105: Windows (D-017): MSVC warnings, D-Bus on Linux only, the Windows libraries
 # v1.1.69: default_data in place of service_catalog
 # v1.1.65: port_line.h
 # v1.1.60: Fingerprints and their conversations
@@ -85,6 +86,11 @@ qt_add_library(chrono_ip_scanner_core STATIC
 )
 target_include_directories(chrono_ip_scanner_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(chrono_ip_scanner_core PUBLIC Qt6::Core Qt6::Network)
+# Windows (D-017): sockets, ping and the neighbour table, the shared folders and the date, the connection as another
+# user before a shutdown.
+if(WIN32)
+    target_link_libraries(chrono_ip_scanner_core PUBLIC ws2_32 iphlpapi netapi32 mpr)
+endif()
 # The manufacturer list from the public IEEE registry, carried inside the program (REQUIREMENTS.md, B6.6).
 qt_add_resources(chrono_ip_scanner_core chrono_ip_scanner_data
     PREFIX "/"

@@ -107,8 +107,9 @@ ticks filter only the Results list, and the Favorites list always shows every fa
 From 1.2.103 the Only ticks are layered: Only recognized and Only unrecognized two steps in under Only listening; a
 level filters only once a tick right under it is on, so Only listening alone shows every open port and a fingerprint
 tick shows only its own kind.
-From 5 December 2026 a Windows version is under way (D-017): the Windows twin builds the setup with every build;
-the code does not compile on Windows yet.
+From 5 December 2026 a Windows version is under way (D-017): the Windows twin builds the setup with every build.
+From 1.2.105 the program builds on Windows, and its setup is made there: ping, the port scan, the MAC table, the
+shares, the date, remote shutdown, the Tools menu and the updater have Windows counterparts.
 From 1.2.104 the services with a conversation on one port make one row: the ones that matched, or one "HTTPS (443),
 not recognized" row.
 The application requirements in Part A are the finished version of 30 November 2026; the Help menu and the About box

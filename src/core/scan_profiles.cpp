@@ -57,17 +57,17 @@ QString tr(const char* text)
 
 } // namespace
 
-bool ScanProfile::ticksResource(const QString& key) const
+bool ScanProfile::ticksResource(const QString& resourceKey) const
 {
     const bool ticks[] = {shares, netbiosGroup, user, date};
-    const qsizetype at = resourceKeys.indexOf(key);
+    const qsizetype at = resourceKeys.indexOf(resourceKey);
     return at >= 0 && ticks[at];
 }
 
-void ScanProfile::tickResource(const QString& key, bool on)
+void ScanProfile::tickResource(const QString& resourceKey, bool on)
 {
     bool* ticks[] = {&shares, &netbiosGroup, &user, &date};
-    if (const qsizetype at = resourceKeys.indexOf(key); at >= 0) {
+    if (const qsizetype at = resourceKeys.indexOf(resourceKey); at >= 0) {
         *ticks[at] = on;
     }
 }

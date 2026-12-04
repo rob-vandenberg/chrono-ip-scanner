@@ -21,23 +21,62 @@
 #include <QHostAddress>
 #include <QTcpSocket>
 
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <windows.h>
+#include <iphlpapi.h>
+#include <icmpapi.h>
+#else
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <netinet/ip_icmp.h>
 #include <poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#endif
 
+#include <algorithm>
+#include <array>
 #include <atomic>
 #include <cstring>
 
 // --- Version ------------------------------------------------------------
-// probe.cpp 0.0.6
+// probe.cpp 1.2.105
 
 // --- Version history ----------------------------------------------------
+// v1.2.105: Windows (D-017): the system's own ping
 // v0.0.6: Initial release
 
 namespace chrono_ip_scanner {
+
+#ifdef Q_OS_WIN
+
+// Windows (D-017): the system's own ping, which needs no administrator, as the unprivileged ping on Linux.
+bool answersPing(quint32 address, int milliseconds)
+{
+    const HANDLE icmp = ::IcmpCreateFile();
+    if (icmp == INVALID_HANDLE_VALUE) {
+        return false;
+    }
+    char request[32] = "chrono-ip-scanner";
+    std::array<unsigned char, sizeof(ICMP_ECHO_REPLY) + sizeof request + 8> reply{};
+    const DWORD answers = ::IcmpSendEcho(icmp, htonl(address), request, sizeof request, nullptr, reply.data(),
+                                         static_cast<DWORD>(reply.size()), static_cast<DWORD>(std::max(milliseconds, 1)));
+    bool answered = false;
+    if (answers > 0) {
+        ICMP_ECHO_REPLY echo{};
+        std::memcpy(&echo, reply.data(), sizeof echo);
+        answered = echo.Status == IP_SUCCESS;
+    }
+    ::IcmpCloseHandle(icmp);
+    return answered;
+}
+
+#else
 
 namespace {
 
@@ -107,6 +146,8 @@ bool answersPing(quint32 address, int milliseconds)
     }
     return false;
 }
+
+#endif
 
 bool answersTcp(quint32 address, quint16 port, int milliseconds)
 {

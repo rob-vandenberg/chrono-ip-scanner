@@ -25,12 +25,20 @@
 #include <QElapsedTimer>
 #include <QSettings>
 
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#else
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <poll.h>
 #include <sys/resource.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#endif
 
 #include <algorithm>
 #include <cerrno>
@@ -39,9 +47,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// service_probe.cpp 1.2.104
+// service_probe.cpp 1.2.105
 
 // --- Version history ----------------------------------------------------
+// v1.2.105: Windows (D-017): the socket calls in one place each for Linux and Windows
 // v1.2.104: One row per port for the fingerprints: the match, or one "not recognized" row
 // v1.2.80: A conversation switched off is not held
 // v1.2.74: A conversation that does not match leaves the service's name on its row, "not recognized"; no conversation on UDP
@@ -59,7 +68,140 @@ namespace {
 constexpr int pollSlice = 100;       // milliseconds between two looks at Stop
 constexpr int filesKeptFree = 256;   // for everything else the program has open
 constexpr int mostPortsAtOnce = 512;
+#ifdef Q_OS_WIN
+// Windows has no open-files limit to raise; what runs out first is its range of ports for outgoing connections,
+// 16384 by default (D-017).
+constexpr qint64 windowsPorts = 16384;
+#else
 constexpr rlim_t mostFiles = 65536;
+#endif
+
+// The few calls the sockets need, the same on Linux and Windows (D-017): a socket is a qintptr, -1 when there is none.
+#ifdef Q_OS_WIN
+using PollEntry = WSAPOLLFD;
+
+qintptr openSocket(int type)
+{
+    static const bool started = [] {
+        WSADATA data{};
+        return ::WSAStartup(MAKEWORD(2, 2), &data) == 0;
+    }();
+    if (!started) {
+        return -1;
+    }
+    const SOCKET made = ::socket(AF_INET, type, 0);
+    if (made == INVALID_SOCKET) {
+        return -1;
+    }
+    u_long nonBlocking = 1;
+    ::ioctlsocket(made, FIONBIO, &nonBlocking);
+    return static_cast<qintptr>(made);
+}
+
+void closeSocket(qintptr socket)
+{
+    ::closesocket(static_cast<SOCKET>(socket));
+}
+
+bool connectIsUnderWay()
+{
+    return ::WSAGetLastError() == WSAEWOULDBLOCK;
+}
+
+bool nothingYet()
+{
+    return ::WSAGetLastError() == WSAEWOULDBLOCK;
+}
+
+int pollSockets(std::vector<PollEntry>& entries, int milliseconds)
+{
+    return ::WSAPoll(entries.data(), static_cast<ULONG>(entries.size()), milliseconds);
+}
+
+PollEntry pollEntry(qintptr socket, short events)
+{
+    return {.fd = static_cast<SOCKET>(socket), .events = events, .revents = 0};
+}
+
+qint64 receive(qintptr socket, char* buffer, qint64 size)
+{
+    return ::recv(static_cast<SOCKET>(socket), buffer, static_cast<int>(size), 0);
+}
+
+qint64 sendAll(qintptr socket, const char* data, qint64 size)
+{
+    return ::send(static_cast<SOCKET>(socket), data, static_cast<int>(size), 0);
+}
+
+int connectTo(qintptr socket, const sockaddr_in& to)
+{
+    return ::connect(static_cast<SOCKET>(socket), reinterpret_cast<const sockaddr*>(&to), sizeof to);
+}
+
+int pendingError(qintptr socket)
+{
+    int error = 0;
+    int size = sizeof error;
+    ::getsockopt(static_cast<SOCKET>(socket), SOL_SOCKET, SO_ERROR, reinterpret_cast<char*>(&error), &size);
+    return error;
+}
+#else
+using PollEntry = pollfd;
+
+qintptr openSocket(int type)
+{
+    return ::socket(AF_INET, type | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+}
+
+void closeSocket(qintptr socket)
+{
+    ::close(static_cast<int>(socket));
+}
+
+bool connectIsUnderWay()
+{
+    return errno == EINPROGRESS;
+}
+
+bool nothingYet()
+{
+    return errno == EAGAIN || errno == EINTR;
+}
+
+int pollSockets(std::vector<PollEntry>& entries, int milliseconds)
+{
+    const int result = ::poll(entries.data(), entries.size(), milliseconds);
+    return result < 0 && errno == EINTR ? 0 : result;
+}
+
+PollEntry pollEntry(qintptr socket, short events)
+{
+    return {.fd = static_cast<int>(socket), .events = events, .revents = 0};
+}
+
+qint64 receive(qintptr socket, char* buffer, qint64 size)
+{
+    return ::recv(static_cast<int>(socket), buffer, static_cast<size_t>(size), 0);
+}
+
+qint64 sendAll(qintptr socket, const char* data, qint64 size)
+{
+    return ::send(static_cast<int>(socket), data, static_cast<size_t>(size), 0);
+}
+
+int connectTo(qintptr socket, const sockaddr_in& to)
+{
+    return ::connect(static_cast<int>(socket), reinterpret_cast<const sockaddr*>(&to), sizeof to);
+}
+
+int pendingError(qintptr socket)
+{
+    int error = 0;
+    socklen_t size = sizeof error;
+    ::getsockopt(static_cast<int>(socket), SOL_SOCKET, SO_ERROR, &error, &size);
+    return error;
+}
+#endif
 
 // The system description's object, 1.3.6.1.2.1.1.1.0, as it stands in an SNMP message.
 const QByteArray sysDescrOid = QByteArray::fromHex("06082b06010201010100");
@@ -90,7 +232,7 @@ class Descriptor
 {
 public:
     Descriptor() = default;
-    explicit Descriptor(int descriptor)
+    explicit Descriptor(qintptr descriptor)
         : m_descriptor(descriptor)
     {
     }
@@ -111,17 +253,17 @@ public:
         }
         return *this;
     }
-    int get() const { return m_descriptor; }
+    qintptr get() const { return m_descriptor; }
     void close()
     {
         if (m_descriptor >= 0) {
-            ::close(m_descriptor);
+            closeSocket(m_descriptor);
             m_descriptor = -1;
         }
     }
 
 private:
-    int m_descriptor = -1;
+    qintptr m_descriptor = -1;
 };
 
 sockaddr_in target(quint32 address, quint16 port)
@@ -145,11 +287,11 @@ void waitFor(const std::vector<Descriptor>& sockets, std::vector<bool> done, sho
         done[at] = done[at] || sockets[at].get() < 0;
     }
     while (clock.elapsed() < milliseconds && !stopped.load()) {
-        std::vector<pollfd> waiting;
+        std::vector<PollEntry> waiting;
         std::vector<size_t> which;
         for (size_t at = 0; at < sockets.size(); ++at) {
             if (!done[at]) {
-                waiting.push_back({.fd = sockets[at].get(), .events = events, .revents = 0});
+                waiting.push_back(pollEntry(sockets[at].get(), events));
                 which.push_back(at);
             }
         }
@@ -157,7 +299,7 @@ void waitFor(const std::vector<Descriptor>& sockets, std::vector<bool> done, sho
             return;
         }
         const int left = static_cast<int>(milliseconds - clock.elapsed());
-        if (::poll(waiting.data(), waiting.size(), std::clamp(left, 1, pollSlice)) < 0 && errno != EINTR) {
+        if (pollSockets(waiting, std::clamp(left, 1, pollSlice)) < 0) {
             return;
         }
         for (size_t at = 0; at < waiting.size(); ++at) {
@@ -188,24 +330,21 @@ void askTcp(quint32 address, const QList<ServiceRequest>& requests, const std::v
     std::vector<bool> connected(batch.size(), false);
     for (size_t at = 0; at < batch.size(); ++at) {
         const ServiceRequest& request = requests.at(batch[at]);
-        Descriptor socket(::socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0));
+        Descriptor socket(openSocket(SOCK_STREAM));
         if (socket.get() < 0) {
             continue;
         }
         const sockaddr_in to = target(address, request.port);
-        if (::connect(socket.get(), reinterpret_cast<const sockaddr*>(&to), sizeof to) == 0) {
+        if (connectTo(socket.get(), to) == 0) {
             connected[at] = true;
-        } else if (errno != EINPROGRESS) {
+        } else if (!connectIsUnderWay()) {
             continue;
         }
         sockets[at] = std::move(socket);
     }
     // Sockets already connected need no wait.
     waitFor(sockets, connected, POLLOUT, milliseconds, stopped, [&](size_t at, short) {
-        int error = 0;
-        socklen_t size = sizeof error;
-        ::getsockopt(sockets[at].get(), SOL_SOCKET, SO_ERROR, &error, &size);
-        connected[at] = error == 0;
+        connected[at] = pendingError(sockets[at].get()) == 0;
         return true;
     });
 
@@ -245,7 +384,7 @@ void askTcp(quint32 address, const QList<ServiceRequest>& requests, const std::v
     }
     waitFor(greeting, std::vector<bool>(batch.size(), false), POLLIN, milliseconds, stopped, [&](size_t at, short) {
         char buffer[512];
-        const ssize_t received = ::recv(greeting[at].get(), buffer, sizeof buffer, 0);
+        const qint64 received = receive(greeting[at].get(), buffer, sizeof buffer);
         if (received > 0) {
             greetings[at].append(buffer, received);
         }
@@ -363,27 +502,27 @@ void askUdp(quint32 address, const QList<ServiceRequest>& requests, const std::v
     std::vector<Descriptor> sockets(batch.size());
     for (size_t at = 0; at < batch.size(); ++at) {
         const ServiceRequest& request = requests.at(batch[at]);
-        Descriptor socket(::socket(AF_INET, SOCK_DGRAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0));
+        Descriptor socket(openSocket(SOCK_DGRAM));
         if (socket.get() < 0) {
             continue;
         }
         const sockaddr_in to = target(address, request.port);
-        if (::connect(socket.get(), reinterpret_cast<const sockaddr*>(&to), sizeof to) != 0) {
+        if (connectTo(socket.get(), to) != 0) {
             continue;
         }
         const ServiceAsk ask = isUdpAsk(request.ask) ? request.ask : ServiceAsk::Empty;
         const QByteArray question = udpQuestion(ask);
-        if (::send(socket.get(), question.constData(), static_cast<size_t>(question.size()), 0) < 0) {
+        if (sendAll(socket.get(), question.constData(), question.size()) < 0) {
             continue;
         }
         sockets[at] = std::move(socket);
     }
     waitFor(sockets, std::vector<bool>(batch.size(), false), POLLIN, milliseconds, stopped, [&](size_t at, short) {
         QByteArray answer(4096, Qt::Uninitialized);
-        const ssize_t received = ::recv(sockets[at].get(), answer.data(), static_cast<size_t>(answer.size()), 0);
+        const qint64 received = receive(sockets[at].get(), answer.data(), answer.size());
         // A port nobody listens on answers with an error (ICMP "port unreachable"): it is not there.
         if (received < 0) {
-            return errno != EAGAIN && errno != EINTR;
+            return !nothingYet();
         }
         answer.truncate(received);
         const ServiceRequest& request = requests.at(batch[at]);
@@ -466,6 +605,10 @@ QList<DeviceService> askServices(quint32 address, const QList<ServiceRequest>& r
 
 int portsAtOnce(int devices)
 {
+#ifdef Q_OS_WIN
+    const qint64 room = windowsPorts - filesKeptFree;
+    return static_cast<int>(std::clamp<qint64>(room / std::max(devices, 1), 1, mostPortsAtOnce));
+#else
     rlimit limit{};
     if (::getrlimit(RLIMIT_NOFILE, &limit) != 0) {
         return 1;
@@ -481,6 +624,7 @@ int portsAtOnce(int devices)
     const rlim_t room = files > static_cast<rlim_t>(filesKeptFree) ? files - filesKeptFree : 0;
     const rlim_t each = room / static_cast<rlim_t>(std::max(devices, 1));
     return static_cast<int>(std::clamp<rlim_t>(each, 1, mostPortsAtOnce));
+#endif
 }
 
 QString greetingText(const QByteArray& greeting)

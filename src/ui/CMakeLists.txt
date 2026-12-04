@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 1.2.96
+# src/ui/CMakeLists.txt 1.2.105
 
 # --- Version history ----------------------------------------------------
+# v1.2.105: Windows (D-017): MSVC warnings, D-Bus on Linux only, the Windows libraries
 # v1.2.96: indented_menu_style.cpp and .h
 # v1.2.88: The icons of the profile's New, Rename and Delete buttons
 # v1.2.83: The chat icon of the Conversation column
@@ -151,7 +152,10 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     settings/theme.h
 )
 target_include_directories(chrono_ip_scanner_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(chrono_ip_scanner_ui PUBLIC chrono_ip_scanner_core Qt6::Widgets Qt6::Svg Qt6::Network Qt6::PrintSupport Qt6::DBus)
+target_link_libraries(chrono_ip_scanner_ui PUBLIC chrono_ip_scanner_core Qt6::Widgets Qt6::Svg Qt6::Network Qt6::PrintSupport)
+if(NOT WIN32)
+    target_link_libraries(chrono_ip_scanner_ui PUBLIC Qt6::DBus)
+endif()
 qt_add_resources(chrono_ip_scanner_ui chrono_ip_scanner_assets
     PREFIX "/"
     BASE "${PROJECT_SOURCE_DIR}"

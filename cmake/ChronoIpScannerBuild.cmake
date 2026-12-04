@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# ChronoIpScannerBuild.cmake 0.0.2
+# ChronoIpScannerBuild.cmake 1.2.105
 
 # --- Version history ----------------------------------------------------
+# v1.2.105: Windows (D-017): MSVC warnings, D-Bus on Linux only, the Windows libraries
 # v0.0.2: Initial release, adapted from Chrono Rename
 
 # The build settings every target of our own shares: warnings treated as errors, so a clean build is checked by the
@@ -30,5 +31,10 @@ if(CHRONO_IP_SCANNER_SANITIZE)
 endif()
 
 function(chrono_ip_scanner_strict_warnings target)
-    target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    if(MSVC)
+        # Windows (D-017): the compiler's own words for the same.
+        target_compile_options(${target} PRIVATE /W4 /WX)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    endif()
 endfunction()

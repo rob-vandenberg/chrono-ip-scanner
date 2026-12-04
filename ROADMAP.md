@@ -78,3 +78,4 @@ says; the release script runs at the end, when the owner says.
 | BM | 1.2.103 | The layered Only ticks: Only recognized and Only unrecognized under Only listening; a level filters once a tick right under it is on | **done** |
 | BN | 1.2.104 | One row per port for the services with a conversation: the match, or one "not recognized" row | **done** |
 | BO | 1.2.104 | The Windows twin set up: folder, delivery, build.bat, the Inno Setup script (D-017) | **done** |
+| BP | 1.2.105 | Chrono IP Scanner on Windows up to the setup: ping, port scan, MAC table, shares, date, shutdown, Tools, updater (D-017) | **done** |

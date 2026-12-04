@@ -29,9 +29,10 @@
 #include <QStandardPaths>
 
 // --- Version ------------------------------------------------------------
-// device_tools.cpp 1.0.34
+// device_tools.cpp 1.2.105
 
 // --- Version history ----------------------------------------------------
+// v1.2.105: Windows (D-017): a console window, ping -t, tracert, mstsc, shares as \\address\share
 // v1.0.34: SSH, Telnet and RDP open at the port that answered
 // v1.0.32: toolFor; a service on its own port opens at that port
 // v0.0.9: Initial release
@@ -79,6 +80,12 @@ QString address(const Device& device)
 
 QStringList inTerminal(const QStringList& command)
 {
+#ifdef Q_OS_WIN
+    // Windows (D-017): a console window of its own that stays open, as a terminal does on Linux.
+    return QStringList{QStringLiteral("cmd.exe"), QStringLiteral("/c"), QStringLiteral("start"),
+                       QStringLiteral("Chrono IP Scanner"), QStringLiteral("cmd.exe"), QStringLiteral("/k")}
+           + command;
+#else
     // The desktop's own terminal first (Debian and Ubuntu name it x-terminal-emulator), then the common ones.
     const struct
     {
@@ -92,11 +99,17 @@ QStringList inTerminal(const QStringList& command)
         }
     }
     return {};
+#endif
 }
 
 QString shareAddress(const Device& device, const QString& share)
 {
+#ifdef Q_OS_WIN
+    // Windows (D-017): the address as Windows writes it, "\\192.0.2.10\Music".
+    return QStringLiteral("\\\\") + address(device) + QLatin1Char('\\') + share;
+#else
     return QStringLiteral("smb://") + address(device) + QLatin1Char('/') + share;
+#endif
 }
 
 QUrl serviceUrl(const Device& device, DeviceService::Kind kind, quint16 port)
@@ -136,7 +149,12 @@ std::optional<DeviceTool> toolFor(DeviceService::Kind kind)
 
 void explore(const Device& device, const QString& share, QWidget* parent)
 {
-    if (!QDesktopServices::openUrl(QUrl(shareAddress(device, share)))) {
+#ifdef Q_OS_WIN
+    const QUrl url = QUrl::fromLocalFile(shareAddress(device, share));
+#else
+    const QUrl url(shareAddress(device, share));
+#endif
+    if (!QDesktopServices::openUrl(url)) {
         tell(parent, tr("No file manager could open %1.").arg(shareAddress(device, share)));
     }
 }
@@ -147,10 +165,19 @@ void runTool(DeviceTool tool, const Device& device, QSettings& settings, QWidget
     bool started = true;
     switch (tool) {
     case DeviceTool::Ping:
+#ifdef Q_OS_WIN
+        // Windows' ping stops after four answers; -t keeps it going, as on Linux.
+        started = start(inTerminal({QStringLiteral("ping"), QStringLiteral("-t"), ip}));
+#else
         started = start(inTerminal({QStringLiteral("ping"), ip}));
+#endif
         break;
     case DeviceTool::Tracert:
+#ifdef Q_OS_WIN
+        started = start(inTerminal({QStringLiteral("tracert"), ip}));
+#else
         started = start(inTerminal({QStringLiteral("traceroute"), ip}));
+#endif
         break;
     case DeviceTool::Telnet:
         started = startChosen(settings, scan_settings::telnetProgram, ip,
@@ -182,10 +209,15 @@ void runTool(DeviceTool tool, const Device& device, QSettings& settings, QWidget
         started = false;
         // A port other than RDP's own goes with the address: "192.0.2.10:3390".
         const QString at = port != 0 && port != 3389 ? ip + QLatin1Char(':') + QString::number(port) : ip;
+#ifdef Q_OS_WIN
+        // Windows (D-017): its own Remote Desktop Connection.
+        const QStringList clients[] = {{QStringLiteral("mstsc.exe"), QStringLiteral("/v:") + at}};
+#else
         const QStringList clients[] = {{QStringLiteral("xfreerdp3"), QStringLiteral("/v:") + at},
                                        {QStringLiteral("xfreerdp"), QStringLiteral("/v:") + at},
                                        {QStringLiteral("remmina"), QStringLiteral("-c"), QStringLiteral("rdp://") + at},
                                        {QStringLiteral("krdc"), QStringLiteral("rdp://") + at}};
+#endif
         for (const QStringList& client : clients) {
             if (start(client)) {
                 started = true;

@@ -28,6 +28,7 @@
 #include "toolbar_icon.h"
 
 #include <QClipboard>
+#include <QPointer>
 #include <QGuiApplication>
 #include <QMenu>
 #include <QMessageBox>
@@ -36,10 +37,16 @@
 #include <QTabWidget>
 #include <QToolButton>
 
+#include <functional>
+#ifdef Q_OS_WIN
+#include <thread>
+#endif
+
 // --- Version ------------------------------------------------------------
-// main_window_actions.cpp 1.2.90
+// main_window_actions.cpp 1.2.105
 
 // --- Version history ----------------------------------------------------
+// v1.2.105: Windows (D-017): shutdown through Windows' own shutdown.exe, as the named user
 // v1.2.90: The (i) on the tab bar opens the Details pane with the View tick; Print and Save beside it
 // v1.0.32: Service rows: open HTTP, HTTPS, FTP, SSH, Telnet and RDP by double-click or menu; Copy address on every one
 // v0.0.10: Shut down and Abort shut down
@@ -58,22 +65,34 @@ QString keyFor(const Device& device)
 }
 
 // Runs a Samba command apart from the window; says what went wrong when it fails or is not installed.
-void runInBackground(const ToolCommand& command, const QString& address, QWidget* parent)
+void runInBackground(const ToolCommand& command, const QString& address, QWidget* parent,
+                     const std::function<void()>& afterwards = {})
 {
     auto* process = new QProcess(parent);
     process->setProcessEnvironment(command.environment);
     process->setProgram(command.program);
     process->setArguments(command.arguments);
-    QObject::connect(process, &QProcess::errorOccurred, parent, [process, parent](QProcess::ProcessError error) {
+    QObject::connect(process, &QProcess::errorOccurred, parent, [process, parent, afterwards](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart) {
+#ifdef Q_OS_WIN
+            QMessageBox::warning(parent, QStringLiteral("Chrono IP Scanner"),
+                                 MainWindow::tr("Windows' shutdown.exe could not be started, so this cannot be done."));
+#else
             QMessageBox::warning(parent, QStringLiteral("Chrono IP Scanner"),
                                  MainWindow::tr("The Samba tools (net) are not installed, so this cannot be done."));
+#endif
+            if (afterwards) {
+                afterwards();
+            }
             process->deleteLater();
         }
     });
-    QObject::connect(process, &QProcess::finished, parent, [process, parent, address](int code, QProcess::ExitStatus status) {
+    QObject::connect(process, &QProcess::finished, parent, [process, parent, address, afterwards](int code, QProcess::ExitStatus status) {
+        if (afterwards) {
+            afterwards();
+        }
         if (status != QProcess::NormalExit || code != 0) {
-            const QString answer = QString::fromLocal8Bit(process->readAllStandardError() + process->readAllStandardOutput()).trimmed();
+            const QString answer = toolText(process->readAllStandardError() + process->readAllStandardOutput()).trimmed();
             QMessageBox::warning(parent, QStringLiteral("Chrono IP Scanner"),
                                  MainWindow::tr("%1 did not accept it.\n\n%2").arg(address, answer));
         }
@@ -139,7 +158,29 @@ void MainWindow::makeDeviceActions()
             return;
         }
         for (const Device& device : chosen) {
-            runInBackground(shutdownCommand(options.request(device.address.toString())), device.address.toString(), this);
+            const ShutdownRequest request = options.request(device.address.toString());
+#ifdef Q_OS_WIN
+            // Windows (D-017): as the user named in the dialog box, connected first, apart from the window, which
+            // must not freeze while an unreachable computer keeps Windows waiting; the connection ends afterwards.
+            std::thread([request, window = QPointer<MainWindow>(this)] {
+                const QString refused = connectAsUser(request);
+                QMetaObject::invokeMethod(qApp, [request, window, refused] {
+                    if (window == nullptr) {
+                        disconnectUser(request);
+                        return;
+                    }
+                    if (!refused.isEmpty()) {
+                        QMessageBox::warning(window, QStringLiteral("Chrono IP Scanner"),
+                                             tr("%1 did not accept it.\n\n%2").arg(request.address, refused));
+                        return;
+                    }
+                    runInBackground(shutdownCommand(request), request.address, window,
+                                    [request] { disconnectUser(request); });
+                });
+            }).detach();
+#else
+            runInBackground(shutdownCommand(request), request.address, this);
+#endif
         }
     });
     connect(a.abortShutDown, &QAction::triggered, this, [this] {

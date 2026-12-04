@@ -425,11 +425,13 @@ favorites · Rename · Edit comment · Advanced >. Separators after Tools, after
 
 1. Explore opens the device's shared folders in the file manager.
 2. Tools >: Ping · Tracert · Telnet · SSH · HTTP · HTTPS · FTP · RDP · Wake-On-LAN.
-   1. Ping and Tracert run in a terminal window (Tracert with `traceroute`).
+   1. Ping and Tracert run in a terminal window (Tracert with `traceroute`; on Windows in a console window, with
+      `ping -t` and `tracert`).
    2. Telnet and SSH run in a terminal window, or with the program set in Settings > Misc.
    3. HTTP, HTTPS and FTP open the address in the program set in Settings > Misc, or else in the desktop's own
       program for it.
-   4. RDP opens a remote desktop session with the RDP program installed on the computer.
+   4. RDP opens a remote desktop session with the RDP program installed on the computer (on Windows its own
+      Remote Desktop Connection).
    5. Wake-On-LAN sends the wake-up packet to the device's MAC address at once.
 3. Copy >: All · Shared folders · Name · IP · NetBIOS group · Manufacturer · MAC address (separators after All and
    after Shared folders). Each puts that text on the clipboard.
@@ -445,7 +447,7 @@ favorites · Rename · Edit comment · Advanced >. Separators after Tools, after
    1. Shut down... opens the dialog box "Shutdown options": Use Windows authentication (ticked: the user name and
       password below are used; not ticked: they are greyed), User name, Password, Timeout (sec) (60), Message,
       Forced shutdown, Reboot; buttons Shutdown and Cancel. It shuts down or restarts a Windows computer through the
-      Samba tools.
+      Samba tools (on Windows through its own shutdown.exe, connected as the named user first).
    2. Abort shut down cancels a shutdown that is still counting down.
 
 **A shared folder row:** Explore (bold) · Copy path · Properties. Copy path puts the share's address on the

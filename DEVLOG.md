@@ -823,3 +823,15 @@ C:\c++\chrono-ip-scanner on the Windows twin; delivery.conf names the twin; PROJ
 from the master (with the Noto fonts' licence beside the program) and packaging/chrono-ip-scanner.iss after
 chrono-viewer's, with an icon made from art/chrono-ip-scanner.svg. Checked on the Windows twin: Qt 6.10.2 for MSVC 2022,
 with Qt DBus; Inno Setup is there (the owner).
+
+## 5 December 2026: Chrono IP Scanner on Windows (1.2.105)
+
+Changelist BP. Beside the Linux code, chosen at build time (D-017): MSVC's own warning flags; D-Bus on Linux only;
+ping through IcmpSendEcho; the port scan's socket calls in one place each (Winsock and WSAPoll on Windows, a budget of
+16384 outgoing ports instead of the open-files limit); MAC addresses from GetIpNetTable2; shares and the date
+through NetShareEnum and NetRemoteTOD, waited for at most the tool time; shutdown through shutdown.exe, connected as
+the named user first (WNetAddConnection2); Tools: a console window, ping -t, tracert, mstsc, shares as
+\\address\share; the updater runs the downloaded setup once the program has closed. MSVC found four shadowed names
+and a char cast, fixed. build.bat puts data\services.json beside the program and builds no tests. The Windows
+setup was built on the Windows twin. Tests (Linux): fingerprint, scan_parts, resources, release_check,
+scan_profiles, device_export, scan, shutdown, update, device_actions, main_window: all pass.

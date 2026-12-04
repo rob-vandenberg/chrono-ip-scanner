@@ -48,7 +48,7 @@ QByteArray wakeUpPacket(const QString& mac)
     if (digits.size() != 2 * macBytes || address.size() != macBytes || address.toHex().toUpper() != digits.toUpper()) {
         return {};
     }
-    QByteArray packet(macBytes, char(0xFF));
+    QByteArray packet(macBytes, '\xFF');
     for (int copy = 0; copy < repeats; ++copy) {
         packet.append(address);
     }

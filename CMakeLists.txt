@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.2.104 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.2.105 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.2.95
+# CMakeLists.txt 1.2.105
 
 # --- Version history ----------------------------------------------------
+# v1.2.105: Windows (D-017): MSVC warnings, D-Bus on Linux only, the Windows libraries
 # v1.2.104: One row per port for the services with a conversation (changelist BN)
 # v1.2.103: The layered Only ticks: a level filters once a tick right under it is on (changelist BM)
 # v1.2.102: Only listening covers the rows without a fingerprint; the Favorites list is never filtered (changelist BL)
@@ -119,7 +120,11 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 option(CHRONO_IP_SCANNER_BUILD_TESTS "Build the tests (a release build leaves them out)" ON)
 option(CHRONO_IP_SCANNER_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Concurrent DBus Gui Network PrintSupport Svg Widgets Test LinguistTools)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Concurrent Gui Network PrintSupport Svg Widgets Test LinguistTools)
+# PackageKit, for the update, is reached over D-Bus on Linux only (D-017).
+if(NOT WIN32)
+    find_package(Qt6 6.8 REQUIRED COMPONENTS DBus)
+endif()
 qt_standard_project_setup(REQUIRES 6.8)
 
 include(cmake/ChronoIpScannerBuild.cmake)

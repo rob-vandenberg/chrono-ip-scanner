@@ -23,10 +23,27 @@
 #include <QSslSocket>
 #include <QTcpSocket>
 
+#ifdef Q_OS_WIN
+#include <QDateTime>
+#include <QTimeZone>
+
+#include <chrono>
+#include <future>
+#include <memory>
+#include <thread>
+
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <lm.h>
+#endif
+
 // --- Version ------------------------------------------------------------
-// resource_probe.cpp 1.0.32
+// resource_probe.cpp 1.2.105
 
 // --- Version history ----------------------------------------------------
+// v1.2.105: Windows (D-017): the shares and the date through Windows itself
 // v1.0.32: The web check takes its port; FTP and RDP are asked by the service probe
 // v0.0.7: Initial release
 
@@ -49,6 +66,7 @@ QByteArray readHeaders(QTcpSocket& socket, int milliseconds)
     return response;
 }
 
+#ifndef Q_OS_WIN
 // Runs a tool, returns what it wrote; nothing when it is missing, fails or takes too long.
 QByteArray run(const QString& program, const QStringList& arguments, int milliseconds)
 {
@@ -66,6 +84,7 @@ QByteArray run(const QString& program, const QStringList& arguments, int millise
     return process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0 ? process.readAllStandardOutput()
                                                                                     : QByteArray();
 }
+#endif
 
 } // namespace
 
@@ -142,6 +161,88 @@ std::optional<DeviceService> webService(quint32 address, quint16 port, bool secu
                          .banner = serverHeader(response)};
 }
 
+#ifdef Q_OS_WIN
+
+namespace {
+
+// Windows' own calls for a device's shares and date wait as long as the network makes them; the scan waits at most
+// `milliseconds` and leaves a late answer to finish on its own.
+template <typename Result, typename Ask>
+Result withinTime(int milliseconds, Ask ask)
+{
+    auto promise = std::make_shared<std::promise<Result>>();
+    std::future<Result> answer = promise->get_future();
+    std::thread([promise, ask] { promise->set_value(ask()); }).detach();
+    if (answer.wait_for(std::chrono::milliseconds(std::max(milliseconds, 1))) != std::future_status::ready) {
+        return {};
+    }
+    return answer.get();
+}
+
+std::wstring serverName(quint32 address)
+{
+    return (QStringLiteral("\\\\") + QHostAddress(address).toString()).toStdWString();
+}
+
+} // namespace
+
+// Windows (D-017): the shares through Windows itself, as the logged-in person; no Samba tools needed.
+QList<DeviceShare> sharesOf(quint32 address, int milliseconds)
+{
+    const std::wstring server = serverName(address);
+    return withinTime<QList<DeviceShare>>(milliseconds, [server] {
+        QList<DeviceShare> shares;
+        SHARE_INFO_1* list = nullptr;
+        DWORD read = 0;
+        DWORD total = 0;
+        const NET_API_STATUS status = ::NetShareEnum(const_cast<LPWSTR>(server.c_str()), 1,
+                                                     reinterpret_cast<LPBYTE*>(&list), MAX_PREFERRED_LENGTH, &read,
+                                                     &total, nullptr);
+        if ((status == NERR_Success || status == ERROR_MORE_DATA) && list != nullptr) {
+            for (DWORD at = 0; at < read; ++at) {
+                const DWORD kind = list[at].shi1_type & ~static_cast<DWORD>(STYPE_SPECIAL);
+                const QString name = QString::fromWCharArray(list[at].shi1_netname);
+                // As on Linux: folders and printers, never the administrative shares that end in "$".
+                if ((kind != STYPE_DISKTREE && kind != STYPE_PRINTQ) || name.isEmpty() || name.endsWith(QLatin1Char('$'))) {
+                    continue;
+                }
+                shares.append({.name = name,
+                               .isPrinter = kind == STYPE_PRINTQ,
+                               .remark = QString::fromWCharArray(list[at].shi1_remark)});
+            }
+        }
+        if (list != nullptr) {
+            ::NetApiBufferFree(list);
+        }
+        return shares;
+    });
+}
+
+QString dateOf(quint32 address, int milliseconds)
+{
+    const std::wstring server = serverName(address);
+    return withinTime<QString>(milliseconds, [server] {
+        TIME_OF_DAY_INFO* day = nullptr;
+        QString text;
+        if (::NetRemoteTOD(server.c_str(), reinterpret_cast<LPBYTE*>(&day)) == NERR_Success && day != nullptr) {
+            const QDateTime utc(QDate(static_cast<int>(day->tod_year), static_cast<int>(day->tod_month),
+                                      static_cast<int>(day->tod_day)),
+                                QTime(static_cast<int>(day->tod_hours), static_cast<int>(day->tod_mins),
+                                      static_cast<int>(day->tod_secs)),
+                                QTimeZone::UTC);
+            // The device's own time: its zone is given in minutes west of UTC, -1 when it does not say.
+            const int west = day->tod_timezone == -1 ? 0 : static_cast<int>(day->tod_timezone);
+            text = utc.addSecs(-60LL * west).toString(QStringLiteral("ddd MMM d HH:mm:ss yyyy"));
+        }
+        if (day != nullptr) {
+            ::NetApiBufferFree(day);
+        }
+        return text;
+    });
+}
+
+#else
+
 QList<DeviceShare> sharesOf(quint32 address, int milliseconds)
 {
     const QString host = QHostAddress(address).toString();
@@ -158,5 +259,7 @@ QString dateOf(quint32 address, int milliseconds)
                                   milliseconds);
     return QString::fromLocal8Bit(output).trimmed();
 }
+
+#endif
 
 } // namespace chrono_ip_scanner

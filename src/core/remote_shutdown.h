@@ -22,14 +22,16 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// remote_shutdown.h 0.0.10
+// remote_shutdown.h 1.2.105
 
 // --- Version history ----------------------------------------------------
+// v1.2.105: Windows (D-017): shutdown through Windows' own shutdown.exe, as the named user
 // v0.0.10: Initial release
 
 namespace chrono_ip_scanner {
 
-// Shut down... of a Windows computer (REQUIREMENTS.md, B7.7), through Samba's net rpc.
+// Shut down... of a Windows computer (REQUIREMENTS.md, B7.7): on Linux through Samba's net rpc, on Windows through its
+// own shutdown.exe (D-017).
 struct ShutdownRequest
 {
     QString address{};
@@ -53,5 +55,16 @@ struct ToolCommand
 
 ToolCommand shutdownCommand(const ShutdownRequest& request);
 ToolCommand abortShutdownCommand(const QString& address);
+
+// Windows: with "Use Windows authentication" and a user name, connects to the computer as that user first, so
+// shutdown.exe acts as them; the password goes to Windows directly, never on a command line. Linux: nothing to do.
+// Returns Windows' own words when the connection is refused, else nothing.
+QString connectAsUser(const ShutdownRequest& request);
+// What the shutdown tool wrote, as text: Linux tools write in the locale's encoding, Windows' console tools in the
+// console's own (OEM) code page, so "Zugriff verweigert" reads right on a German Windows (D-017).
+QString toolText(const QByteArray& output);
+
+// Windows: ends the connection connectAsUser made. Linux: nothing to do.
+void disconnectUser(const ShutdownRequest& request);
 
 } // namespace chrono_ip_scanner

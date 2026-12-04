@@ -21,10 +21,21 @@
 #include <QHostAddress>
 #include <QRegularExpression>
 
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <windows.h>
+#include <iphlpapi.h>
+#endif
+
 // --- Version ------------------------------------------------------------
-// arp_table.cpp 0.0.6
+// arp_table.cpp 1.2.105
 
 // --- Version history ----------------------------------------------------
+// v1.2.105: Windows (D-017): the system's own neighbour table
 // v0.0.6: Initial release
 
 namespace chrono_ip_scanner {
@@ -35,6 +46,38 @@ namespace {
 constexpr int completeFlag = 0x2;
 
 } // namespace
+
+#ifdef Q_OS_WIN
+
+// Windows (D-017): the system's own neighbour table; the file of the Linux kernel does not exist there.
+QHash<quint32, QString> readArpTable(const QString& path)
+{
+    Q_UNUSED(path);
+    QHash<quint32, QString> table;
+    MIB_IPNET_TABLE2* rows = nullptr;
+    if (::GetIpNetTable2(AF_INET, &rows) != NO_ERROR || rows == nullptr) {
+        return table;
+    }
+    for (ULONG at = 0; at < rows->NumEntries; ++at) {
+        const MIB_IPNET_ROW2& row = rows->Table[at];
+        if (row.PhysicalAddressLength != 6 || row.State == NlnsUnreachable || row.State == NlnsIncomplete) {
+            continue;
+        }
+        QStringList bytes;
+        for (ULONG part = 0; part < row.PhysicalAddressLength; ++part) {
+            bytes.append(QStringLiteral("%1").arg(row.PhysicalAddress[part], 2, 16, QLatin1Char('0')).toUpper());
+        }
+        const QString mac = bytes.join(QLatin1Char(':'));
+        if (mac == QLatin1String("00:00:00:00:00:00") || mac == QLatin1String("FF:FF:FF:FF:FF:FF")) {
+            continue;
+        }
+        table.insert(ntohl(row.Address.Ipv4.sin_addr.s_addr), mac);
+    }
+    ::FreeMibTable(rows);
+    return table;
+}
+
+#else
 
 QHash<quint32, QString> readArpTable(const QString& path)
 {
@@ -61,5 +104,7 @@ QHash<quint32, QString> readArpTable(const QString& path)
     }
     return table;
 }
+
+#endif
 
 } // namespace chrono_ip_scanner
