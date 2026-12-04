@@ -22,9 +22,10 @@
 #include <QSortFilterProxyModel>
 
 // --- Version ------------------------------------------------------------
-// device_filter_model.h 1.2.100
+// device_filter_model.h 1.2.102
 
 // --- Version history ----------------------------------------------------
+// v1.2.102: Only listening covers the rows without a fingerprint only: the four Only ticks never overlap
 // v1.2.100: The Only ticks side by side, each adding its own rows: listening, recognized, unrecognized, silent
 // v1.2.99: Only recognized and Only unrecognized also hide the fingerprint rows of the unticked kind
 // v1.2.97: Show alive back on top; Only listening (Only recognized, Only unrecognized) and Only silent narrow it
@@ -45,7 +46,7 @@ public:
     explicit DeviceFilterModel(QObject* parent = nullptr);
 
     // The View ticks. Alive shows every device that answered. The Only ticks narrow it, each adding its own:
-    // Listening every row of an open port, Recognized and Unrecognized the fingerprint rows that did or did not match,
+    // Listening the rows without a fingerprint, Recognized and Unrecognized the fingerprint rows that did or did not match,
     // Silent the devices whose ports were asked and none answered (Quick: not asked, neither); none on: every alive
     // device. A device shows while one of its rows is shown.
     enum class Kind { Alive, Listening, Recognized, Unrecognized, Silent, Dead, Unknown };
@@ -60,6 +61,7 @@ protected:
 private:
     bool* tick(Kind kind);
     bool shows(const Device& device) const;
+    bool anyOnly() const;
     // Whether the Only ticks show this row of a device.
     bool rowShown(const DeviceService& service) const;
 

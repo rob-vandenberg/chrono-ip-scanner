@@ -294,18 +294,19 @@ installed with an installer.
 2. Save as, Print preview and Print are greyed while the list is empty; so are Expand all and Collapse all.
 3. Show alive, Show dead, Show miscellaneous toolbar, Lock toolbars and Fit columns are ticked at the first start; the
    Only ticks, Show unknown, Show action toolbar and Show the Details pane are not. Every tick is remembered.
-4. The Show ticks choose which devices the list shows, in both lists (our own addition, the owner, 4 December 2026).
+4. The Show ticks choose which devices the Results list shows (our own addition, the owner, 4 December 2026); the
+   Favorites list is never filtered by them: it shows every favorite with all its rows.
    Under Show alive, one step in and side by side, stand four Only ticks that narrow it; each adds its own, and
-   nothing needs another:
+   nothing needs another, and no row is of two kinds:
    1. Show alive: every device that answered. With no Only tick, every alive device with all its rows, a Quick
       result too.
-   2. Only listening: every row of an open port, with or without a fingerprint.
+   2. Only listening: the open ports without a fingerprint (and shared folders).
    3. Only recognized: only the fingerprint rows that matched ("SMTP (25) Exim").
    4. Only unrecognized: only the fingerprint rows that did not match (B6.7).
    5. Only silent: the devices whose ports were asked and none answered. A device whose ports were not asked (a
       profile without ports, such as Quick) is neither listening nor silent.
-   6. A device shows while one of its rows is shown, or while it is silent and Only silent is ticked; plain rows and
-      shared folders show only with Only listening. Ticking an Only tick ticks Show alive; unticking Show alive
+   6. A device shows while one of its rows is shown, or while it is silent and Only silent is ticked. Every device
+      with an open port: Only listening, Only recognized and Only unrecognized together. Ticking an Only tick ticks Show alive; unticking Show alive
       unticks them; nothing is greyed.
    7. Show dead and Show unknown: the devices of that status (B6.5).
    The status bar, Save as and printing are not changed by the ticks.

@@ -58,9 +58,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.2.101
+// test_main_window.cpp 1.2.102
 
 // --- Version history ----------------------------------------------------
+// v1.2.102: Only listening covers the rows without a fingerprint; the Favorites list is never filtered
 // v1.2.101: The shortcuts of the Show and Only ticks
 // v1.2.100: The Only ticks side by side, each adding its own rows
 // v1.2.99: Only recognized and Only unrecognized also hide the fingerprint rows of the unticked kind
@@ -794,25 +795,37 @@ void TestMainWindow::the_only_ticks_narrow_show_alive()
     // Every SMTP server, Exim or not: recognized and unrecognized.
     a.onlyUnrecognized->setChecked(true);
     QCOMPARE(addresses(), QStringList({"20", "21"}));
-    QCOMPARE(rows(0), 1);
     // Only the servers that are not Exim.
     a.onlyRecognized->setChecked(false);
     QCOMPARE(addresses(), QStringList({"21"}));
-    // Only listening: every device with an open port, with all its rows; with Only recognized too, the same.
+    // Only listening: only the rows without a fingerprint; no "not recognized" row with it (the owner's screenshot).
     a.onlyUnrecognized->setChecked(false);
     a.onlyListening->setChecked(true);
-    QCOMPARE(addresses(), QStringList({"20", "21", "22"}));
-    QCOMPARE(rows(0), 2);
+    QCOMPARE(addresses(), QStringList({"20", "22"}));
+    QCOMPARE(rows(0), 1);
+    // Listening and recognized: the Exim row and the plain row, never the row that was not recognized.
     a.onlyRecognized->setChecked(true);
+    QCOMPARE(addresses(), QStringList({"20", "22"}));
+    QCOMPARE(rows(0), 2);
+    // All three: every open port.
+    a.onlyUnrecognized->setChecked(true);
     QCOMPARE(addresses(), QStringList({"20", "21", "22"}));
     // Only silent: asked, nothing answered; never the Quick one.
     a.onlyListening->setChecked(false);
     a.onlyRecognized->setChecked(false);
+    a.onlyUnrecognized->setChecked(false);
     a.onlySilent->setChecked(true);
     QCOMPARE(addresses(), QStringList({"23"}));
     a.onlyRecognized->setChecked(true);
     QCOMPARE(addresses(), QStringList({"20", "23"}));
     QCOMPARE(m_settings->value(QStringLiteral("view/only-silent")).toBool(), true);
+    // The Favorites list is never filtered: every favorite, with all its rows.
+    m_window->addToFavorites({exim, quick});
+    m_window->tabs()->setCurrentIndex(1);
+    QAbstractItemModel* favorites = m_window->currentView()->model();
+    QCOMPARE(favorites->rowCount(), 2);
+    QCOMPARE(favorites->rowCount(favorites->index(0, 0)), 2);
+    m_window->tabs()->setCurrentIndex(0);
     // Show alive off unticks every Only tick; an Only tick ticks Show alive again. Nothing is greyed.
     a.showAlive->setChecked(false);
     QCOMPARE(addresses(), QStringList());

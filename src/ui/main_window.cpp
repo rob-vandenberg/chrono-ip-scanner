@@ -51,9 +51,10 @@
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.2.97
+// main_window.cpp 1.2.102
 
 // --- Version history ----------------------------------------------------
+// v1.2.102: The View ticks filter only the Results list; the Favorites list shows every favorite
 // v1.2.97: The View ticks Show alive, Only listening, Only recognized, Only unrecognized, Only silent
 // v1.2.96: The Profile dropdown shows up to 16 rows; the View ticks Show listening, recognized, unrecognized,
 //          silent, dead and unknown
@@ -122,6 +123,7 @@ MainWindow::MainWindow(QSettings& settings, Appearance& appearance, QWidget* par
     makeToolbars();
     makeCentre();
     using Kind = DeviceFilterModel::Kind;
+    m_favoritesFilter->setShown(Kind::Unknown, true);
     setShown(Kind::Alive, m_actions.showAlive->isChecked());
     setShown(Kind::Listening, m_actions.onlyListening->isChecked());
     setShown(Kind::Recognized, m_actions.onlyRecognized->isChecked());
@@ -470,8 +472,9 @@ void MainWindow::applySettings()
 
 void MainWindow::setShown(DeviceFilterModel::Kind kind, bool shown)
 {
+    // Only the Results list: the Favorites list always shows every favorite, whose status is from its last scan (the
+    // owner, 4 December 2026).
     m_resultsFilter->setShown(kind, shown);
-    m_favoritesFilter->setShown(kind, shown);
 }
 
 SettingsWindow* MainWindow::showSettings()

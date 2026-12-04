@@ -789,3 +789,11 @@ Changelist BK. The owner's letters on Ctrl+Shift (Ctrl+A is select all, Ctrl+S S
 (the owner). Checked first: IBus is installed here but not running, so Ctrl+Shift+U reaches the program; where IBus
 runs, its Unicode hotkey is Ctrl+Shift+U. Test: test_main_window (the_show_and_only_ticks_have_their_shortcuts).
 Reviewer round 1: clean.
+
+## 4 December 2026: Only listening without fingerprints, Favorites unfiltered (1.2.102)
+
+Changelist BL. The owner's screenshot of 1.2.101: Only listening with Only recognized still showed "not recognized"
+rows, because 1.2.100 made Only listening every open port (a miscommunication). Now Only listening is the open ports
+without a fingerprint (and shared folders); the four Only ticks never overlap; every open port is listening,
+recognized and unrecognized together. The View ticks no longer filter the Favorites list (its statuses are from the
+last scan; the owner thought his favorites were lost). Test: test_main_window. Reviewer round 1: clean.

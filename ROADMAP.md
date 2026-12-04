@@ -74,3 +74,4 @@ says; the release script runs at the end, when the owner says.
 | BI | 1.2.99 | Only recognized / Only unrecognized also hide a kept device's fingerprint rows of the unticked kind; plain rows and shares stay | **done** |
 | BJ | 1.2.100 | The Only ticks side by side under Show alive, each adding its own rows (listening, recognized, unrecognized, silent) | **done** |
 | BK | 1.2.101 | Shortcuts: Ctrl+Shift+A, L, R, U, S, D for Show alive and the Only ticks and Show dead; Alt+Shift+U for Show unknown | **done** |
+| BL | 1.2.102 | Only listening covers only the rows without a fingerprint (the four Only ticks never overlap); the View ticks filter only the Results list | **done** |
