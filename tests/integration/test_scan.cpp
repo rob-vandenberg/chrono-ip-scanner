@@ -38,10 +38,11 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_scan.cpp 1.2.94
+// test_scan.cpp 1.2.97
 
 // --- Version history ----------------------------------------------------
 // v1.2.94: Scan right after Stop starts at once
+// v1.2.97: A favorite that does not answer a Results scan is dead, another address unknown
 // v1.2.89: Scan empties the Results list; a wrong range and the favorites keep theirs
 // v1.1.69: Default of the program's file
 // v1.0.41: The label Profile: and All services last in the dropdown
@@ -130,6 +131,28 @@ private slots:
         // The ranges are kept for the next start.
         QCOMPARE(settings.value(QStringLiteral("scan/ranges")).toString(), QStringLiteral("127.0.0.1"));
         QVERIFY(window.profileBox()->isEnabled());
+    }
+
+    void a_favorite_that_does_not_answer_a_results_scan_is_dead()
+    {
+        QTemporaryDir folder;
+        QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
+        settings.setValue(QStringLiteral("performance/high-accuracy"), false);
+        Appearance appearance(settings);
+        MainWindow window(settings, appearance);
+        // Two addresses nobody answers on (TEST-NET-1); one of them is a favorite.
+        Device receiver;
+        receiver.address = QHostAddress(QStringLiteral("192.0.2.201"));
+        receiver.status = DeviceStatus::Alive;
+        window.addToFavorites({receiver});
+        window.rangeBox()->setText(QStringLiteral("192.0.2.201-202"));
+        window.startScan();
+        QTRY_VERIFY_WITH_TIMEOUT(!window.isScanning(), 15000);
+        const QList<Device>& found = window.results().devices();
+        QCOMPARE(found.size(), 2);
+        QCOMPARE(found.at(window.results().rowOf(receiver.address)).status, DeviceStatus::Dead);
+        QCOMPARE(found.at(window.results().rowOf(QHostAddress(QStringLiteral("192.0.2.202")))).status,
+                 DeviceStatus::Unknown);
     }
 
     void scan_empties_the_results_list_but_a_wrong_range_does_not()

@@ -22,18 +22,19 @@
 #include <QSortFilterProxyModel>
 
 // --- Version ------------------------------------------------------------
-// device_filter_model.h 1.2.96
+// device_filter_model.h 1.2.97
 
 // --- Version history ----------------------------------------------------
+// v1.2.97: Show alive back on top; Only listening (Only recognized, Only unrecognized) and Only silent narrow it
 // v1.2.96: Show listening (recognized, unrecognized), Show silent, Show dead, Show unknown; every row shown
 // v1.2.90: View > Show unrecognized
 // v0.0.5: Initial release
 
 namespace chrono_ip_scanner {
 
-// What the list shows of its devices (B3.4): View > Show listening, with Show recognized and Show unrecognized under it
-// narrowing it, Show silent, Show dead and Show unknown; and the text in the Search box (B5.6). A device that is shown
-// shows all its rows. Sorts by the column clicked, the IP column by number (B6.3).
+// What the list shows of its devices (B3.4): View > Show alive, narrowed by Only listening (itself narrowed by Only
+// recognized and Only unrecognized) and Only silent; Show dead and Show unknown; and the text in the Search box
+// (B5.6). A device that is shown shows all its rows. Sorts by the column clicked, the IP column by number (B6.3).
 class DeviceFilterModel : public QSortFilterProxyModel
 {
     Q_OBJECT
@@ -41,10 +42,11 @@ class DeviceFilterModel : public QSortFilterProxyModel
 public:
     explicit DeviceFilterModel(QObject* parent = nullptr);
 
-    // The kinds of device the View menu shows or hides. An alive device with a scanned port open (a row under it) is
-    // listening, one without is silent. Recognized and Unrecognized narrow the listening devices to those with such a
-    // service; neither on: every listening device.
-    enum class Kind { Listening, Recognized, Unrecognized, Silent, Dead, Unknown };
+    // The View ticks. Alive shows every device that answered. An alive device with a row under it is listening; one
+    // whose ports were asked without a row is silent; one whose ports were not asked (Quick) is neither. Listening
+    // and Silent narrow Alive to those devices (both on: both kinds); neither on: every alive device. Recognized and
+    // Unrecognized narrow Listening to the devices with such a service; neither on: every listening device.
+    enum class Kind { Alive, Listening, Recognized, Unrecognized, Silent, Dead, Unknown };
     void setShown(Kind kind, bool shown);
     bool isShown(Kind kind) const;
     void setSearchText(const QString& text);
@@ -54,12 +56,14 @@ protected:
     bool lessThan(const QModelIndex& left, const QModelIndex& right) const override;
 
 private:
+    bool* tick(Kind kind);
     bool shows(const Device& device) const;
 
-    bool m_showListening = true;
-    bool m_showRecognized = false;
-    bool m_showUnrecognized = false;
-    bool m_showSilent = true;
+    bool m_showAlive = true;
+    bool m_onlyListening = false;
+    bool m_onlyRecognized = false;
+    bool m_onlyUnrecognized = false;
+    bool m_onlySilent = false;
     bool m_showDead = true;
     bool m_showUnknown = false;
     QString m_search;

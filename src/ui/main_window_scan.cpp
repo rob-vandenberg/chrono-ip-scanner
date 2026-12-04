@@ -36,10 +36,11 @@
 #include <QTabWidget>
 
 // --- Version ------------------------------------------------------------
-// main_window_scan.cpp 1.2.89
+// main_window_scan.cpp 1.2.97
 
 // --- Version history ----------------------------------------------------
 // v1.2.89: Scan empties the Results list when the scan starts
+// v1.2.97: A device keeps whether its ports were asked; a favorite that does not answer a Results scan is dead
 // v1.1.69: The open ports of the fingerprints show before their conversations end
 // v1.0.38: The Profile dropdown is greyed while a scan runs; a scan that can take long asks first
 // v1.0.36: What a scan asks comes from the chosen profile
@@ -176,8 +177,10 @@ void MainWindow::showProbed(const ProbeResult& result)
     if (result.alive) {
         device.status = DeviceStatus::Alive;
     } else {
-        // A device that answered before, or a favorite, is dead now; one never seen is unknown (B6.5).
-        const bool known = row >= 0 && (device.status != DeviceStatus::Unknown || m_scanned == m_favoritesModel);
+        // A device that answered before, or a favorite, is dead now; one never seen is unknown (B6.5). A favorite
+        // counts as known in a Results scan too, by its address (the owner, 4 December 2026).
+        const bool favorite = m_favoritesModel->rowOf(address) >= 0;
+        const bool known = (row >= 0 && device.status != DeviceStatus::Unknown) || favorite;
         device.status = known ? DeviceStatus::Dead : DeviceStatus::Unknown;
     }
     if (!result.mac.isEmpty()) {
@@ -191,6 +194,7 @@ void MainWindow::showProbed(const ProbeResult& result)
         device.date = result.date;
         device.services = result.services;
         device.shares = result.shares;
+        device.portsAsked = result.portsAsked;
     }
     putKept(device);
     m_scanned->putDevice(device);

@@ -22,10 +22,11 @@
 #include <QXmlStreamWriter>
 
 // --- Version ------------------------------------------------------------
-// device_export.cpp 1.2.74
+// device_export.cpp 1.2.97
 
 // --- Version history ----------------------------------------------------
 // v1.2.74: A service keeps the conversation that did not match
+// v1.2.97: ports-asked="yes"/"no" on a device; a file without it: asked when the device has rows
 // v1.1.69: A service keeps the fingerprint that recognized it
 // v1.0.32: Services with a name, a port and a protocol; CSV carries them in a column of their own
 // v0.0.11: Initial release
@@ -171,6 +172,8 @@ QByteArray toXml(const QList<Device>& devices)
         writer.writeStartElement(QStringLiteral("device"));
         writer.writeAttribute(QStringLiteral("ip"), device.address.toString());
         writer.writeAttribute(QStringLiteral("status"), statusKey(device.status));
+        // Silent or not asked (Quick) stays so after reading the file back (the owner, 4 December 2026).
+        writer.writeAttribute(QStringLiteral("ports-asked"), device.portsAsked ? QStringLiteral("yes") : QStringLiteral("no"));
         const std::pair<const char*, const QString*> fields[] = {
             {"name", &device.name},       {"given-name", &device.givenName}, {"mac", &device.mac},
             {"manufacturer", &device.manufacturer}, {"netbios-group", &device.netbiosGroup}, {"user", &device.user},
@@ -215,6 +218,8 @@ QByteArray toXml(const QList<Device>& devices)
 std::optional<QList<Device>> fromXml(const QByteArray& xml)
 {
     QList<Device> devices;
+    // Per device: whether the file says if its ports were asked.
+    QList<bool> saysAsked;
     QXmlStreamReader reader(xml);
     bool sawList = false;
     while (!reader.atEnd()) {
@@ -240,6 +245,8 @@ std::optional<QList<Device>> fromXml(const QByteArray& xml)
             device.user = attributes.value(QStringLiteral("user")).toString();
             device.date = attributes.value(QStringLiteral("date")).toString();
             device.comment = attributes.value(QStringLiteral("comment")).toString();
+            device.portsAsked = attributes.value(QStringLiteral("ports-asked")) == QLatin1String("yes");
+            saysAsked.append(attributes.hasAttribute(QStringLiteral("ports-asked")));
             devices.append(device);
         } else if (reader.name() == QLatin1String("service") && !devices.isEmpty()) {
             const DeviceService::Kind kind = kindFromName(attributes.value(QStringLiteral("kind")));
@@ -269,6 +276,12 @@ std::optional<QList<Device>> fromXml(const QByteArray& xml)
     }
     if (reader.hasError() || !sawList) {
         return std::nullopt;
+    }
+    // A file of an earlier version: a device with rows had its ports asked; one without counts as not asked.
+    for (qsizetype at = 0; at < devices.size(); ++at) {
+        if (!saysAsked.at(at)) {
+            devices[at].portsAsked = !devices.at(at).services.isEmpty() || !devices.at(at).shares.isEmpty();
+        }
     }
     return devices;
 }

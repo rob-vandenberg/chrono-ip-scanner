@@ -24,9 +24,10 @@
 #include <QMainWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 1.2.96
+// main_window.h 1.2.97
 
 // --- Version history ----------------------------------------------------
+// v1.2.97: The View ticks Show alive, Only listening, Only recognized, Only unrecognized, Only silent
 // v1.2.96: The View ticks Show listening, recognized, unrecognized, silent, dead and unknown
 // v1.2.92: placeLists
 // v1.2.91: View > Fit columns
@@ -79,10 +80,11 @@ struct MainActions
     QAction* exit = nullptr;
     QAction* expandAll = nullptr;
     QAction* collapseAll = nullptr;
-    QAction* showListening = nullptr;
-    QAction* showRecognized = nullptr;
-    QAction* showUnrecognized = nullptr;
-    QAction* showSilent = nullptr;
+    QAction* showAlive = nullptr;
+    QAction* onlyListening = nullptr;
+    QAction* onlyRecognized = nullptr;
+    QAction* onlyUnrecognized = nullptr;
+    QAction* onlySilent = nullptr;
     QAction* showDead = nullptr;
     QAction* showUnknown = nullptr;
     QAction* showMiscToolbar = nullptr;

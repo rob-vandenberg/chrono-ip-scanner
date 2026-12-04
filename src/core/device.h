@@ -23,10 +23,11 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// device.h 1.2.74
+// device.h 1.2.97
 
 // --- Version history ----------------------------------------------------
 // v1.2.74: A row whose conversation did not match keeps the service's name: "..., not recognized"
+// v1.2.97: portsAsked: whether the device's ports were asked
 // v1.1.69: A service row knows the fingerprint that recognized it
 // v1.0.32: A service has a name, a protocol and a known kind for the Tools
 // v0.0.5: Initial release
@@ -80,6 +81,9 @@ struct Device
     QString givenName{};     // a name the person gave it (Rename), kept per device
     QList<DeviceService> services{};
     QList<DeviceShare> shares{};
+    // Its ports were asked: listening with a row under it, silent without; not asked (Quick) is neither (the owner,
+    // 4 December 2026).
+    bool portsAsked = false;
 };
 
 // The name the list shows: the person's own, else the found one, else the IP address, else the MAC address.

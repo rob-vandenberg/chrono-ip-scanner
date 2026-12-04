@@ -285,24 +285,25 @@ installed with an installer.
 | Menu | Items (shortcut) |
 |---|---|
 | File | Scan from file... · Load favorites... · Save as... (Ctrl+S) · Print preview... · Print... (Ctrl+P) · Exit (Ctrl+F4) |
-| View | Expand all (Ctrl+Num +) · Collapse all (Ctrl+Num -) · Show listening · Show recognized · Show unrecognized · Show silent · Show dead · Show unknown · Show miscellaneous toolbar · Show action toolbar · Lock toolbars · Fit columns · Show the Details pane |
+| View | Expand all (Ctrl+Num +) · Collapse all (Ctrl+Num -) · Show alive · Only listening · Only recognized · Only unrecognized · Only silent · Show dead · Show unknown · Show miscellaneous toolbar · Show action toolbar · Lock toolbars · Fit columns · Show the Details pane |
 | Settings | Options... |
 | Help | Open the support page · About... (F1) |
 
 1. Separators stand where the reference program has them: File after Scan from file, after Save as and after
    Print; View after Collapse all, after Show unknown, after Show action toolbar and after Fit columns.
 2. Save as, Print preview and Print are greyed while the list is empty; so are Expand all and Collapse all.
-3. Show listening, Show silent, Show dead, Show miscellaneous toolbar, Lock toolbars and Fit columns are ticked at the
-   first start; Show recognized, Show unrecognized, Show unknown, Show action toolbar and Show the Details pane are not.
-   Every tick is remembered; a Show alive kept by an earlier version becomes Show listening and Show silent.
-4. The Show ticks choose which devices the list shows (our own addition, the owner, 4 December 2026); each tick adds
-   its kind of device, in both lists:
-   1. Show listening: the alive devices with at least one scanned port open (a row under them).
-   2. Show recognized and Show unrecognized stand one step in under Show listening and narrow it: with either ticked,
-      only the listening devices with a recognized service, or with a service that was not recognized (B6.7), or
-      both when both are ticked. They are greyed while Show listening is not ticked.
-   3. Show silent: the alive devices without a scanned port open.
-   4. Show dead and Show unknown: the devices of that status.
+3. Show alive, Show dead, Show miscellaneous toolbar, Lock toolbars and Fit columns are ticked at the first start; the
+   Only ticks, Show unknown, Show action toolbar and Show the Details pane are not. Every tick is remembered.
+4. The Show ticks choose which devices the list shows, in both lists; the Only ticks narrow the tick above them and
+   stand one step in under it, greyed while that tick is off (our own addition, the owner, 4 December 2026):
+   1. Show alive: every device that answered.
+   2. Only listening (one step in): the alive devices with at least one scanned port open (a row under them).
+   3. Only recognized and Only unrecognized (two steps in, under Only listening): the listening devices with a
+      recognized service, or with a service that was not recognized (B6.7); both ticked, either.
+   4. Only silent (one step in): the alive devices whose ports were asked and none answered. A device whose ports
+      were not asked (a profile without ports, such as Quick) is neither listening nor silent: it shows under Show
+      alive alone. Only listening and Only silent may both be ticked: every device whose ports were asked.
+   5. Show dead and Show unknown: the devices of that status (B6.5).
    A device that is shown shows all its rows. The status bar, Save as and printing are not changed by the ticks.
 4a. The Details pane stands right of the list, as the info pane of Settings > Profiles, Services (B10.3.1, item 13):
    an (i) button at the far right of the tab bar opens and closes it, with View > Show the Details pane; a handle
@@ -374,7 +375,9 @@ The miscellaneous toolbar, from left to right:
 4b. The list stands 12 pixels inside the frame of its tab page on all four sides, from frame line to frame line,
    scaled with the program (the owner, 3 December 2026).
 4c. The cells of the list show no tooltips (the owner, 3 December 2026).
-5. Status shows an icon: alive, dead or unknown. Name is the device's name (DNS or NetBIOS); where none is found,
+5. Status shows an icon: alive, dead or unknown. A device that does not answer is dead when the list knew it answering
+   before or it is a favorite, also in a scan of the Results list (matched by IP address, the owner, 4 December 2026);
+   otherwise it is unknown. Name is the device's name (DNS or NetBIOS); where none is found,
    the IP address, or the MAC address where that is the only name.
 6. Manufacturer comes from the MAC address, through a list of manufacturers carried with the program.
 7. A device row with more to show has an arrow; opened, it shows one row per service found (the services chosen in
@@ -448,7 +451,8 @@ row does the same. Then, on every service row, Copy address, which puts the addr
 ## B8. Files and printing
 
 1. Save as... saves the list (or the selected devices) as HTML, XML or CSV, each with the services of every device
-   (in CSV a last column, Services). The save window offers "Use comma as CSV delimiter".
+   (in CSV a last column, Services); the XML file and the kept favorites also keep whether each device's ports were
+   asked (B3.4). The save window offers "Use comma as CSV delimiter".
 2. Scan from file... reads ranges from a text file ("IP Scanner ranges (*.txt)") and scans them; it empties the
    Results list as Scan does.
 3. Load favorites... reads favorites from an XML file ("Xml files (*.xml)"), files saved by earlier versions

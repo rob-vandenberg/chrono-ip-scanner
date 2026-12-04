@@ -22,14 +22,15 @@
 class QAction;
 
 // --- Version ------------------------------------------------------------
-// indented_menu_style.h 1.2.96
+// indented_menu_style.h 1.2.97
 
 // --- Version history ----------------------------------------------------
+// v1.2.97: A step per level: the View menu's Only ticks one or two steps in
 // v1.2.96: Initial release: View > Show recognized and Show unrecognized one step in under Show listening
 
 namespace chrono_ip_scanner {
 
-// The application's style for one menu, with the items marked by indentMenuItem() drawn one step in: their tick box,
+// The application's style for one menu, with the items marked by indentMenuItem() drawn one or more steps in: their tick box,
 // text and highlight start a tick box and its spacing further right (the owner's mockup, 4 December 2026).
 class IndentedMenuStyle : public QProxyStyle
 {
@@ -42,7 +43,7 @@ public:
                      const QWidget* widget = nullptr) const override;
 };
 
-// Marks the item to be drawn one step in by a menu with IndentedMenuStyle.
-void indentMenuItem(QAction* action);
+// Marks the item to be drawn `level` steps in by a menu with IndentedMenuStyle.
+void indentMenuItem(QAction* action, int level);
 
 } // namespace chrono_ip_scanner

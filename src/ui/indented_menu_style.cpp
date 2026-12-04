@@ -22,9 +22,10 @@
 #include <QStyleOptionMenuItem>
 
 // --- Version ------------------------------------------------------------
-// indented_menu_style.cpp 1.2.96
+// indented_menu_style.cpp 1.2.97
 
 // --- Version history ----------------------------------------------------
+// v1.2.97: A step per level: the View menu's Only ticks one or two steps in
 // v1.2.96: Initial release: View > Show recognized and Show unrecognized one step in under Show listening
 
 namespace chrono_ip_scanner {
@@ -42,11 +43,12 @@ void IndentedMenuStyle::drawControl(ControlElement element, const QStyleOption* 
     const auto* item = qstyleoption_cast<const QStyleOptionMenuItem*>(option);
     if (element == CE_MenuItem && menu != nullptr && item != nullptr) {
         const QAction* action = menu->actionAt(item->rect.center());
-        if (action != nullptr && action->property(indentedProperty).toBool()) {
+        const int level = action != nullptr ? action->property(indentedProperty).toInt() : 0;
+        if (level > 0) {
             QStyleOptionMenuItem moved(*item);
             const int step = pixelMetric(PM_IndicatorWidth, nullptr, widget)
                              + pixelMetric(PM_CheckBoxLabelSpacing, nullptr, widget);
-            moved.rect.setLeft(moved.rect.left() + step);
+            moved.rect.setLeft(moved.rect.left() + level * step);
             QProxyStyle::drawControl(element, &moved, painter, widget);
             return;
         }
@@ -54,9 +56,9 @@ void IndentedMenuStyle::drawControl(ControlElement element, const QStyleOption* 
     QProxyStyle::drawControl(element, option, painter, widget);
 }
 
-void indentMenuItem(QAction* action)
+void indentMenuItem(QAction* action, int level)
 {
-    action->setProperty(indentedProperty, true);
+    action->setProperty(indentedProperty, level);
 }
 
 } // namespace chrono_ip_scanner

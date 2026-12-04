@@ -32,10 +32,11 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// scanner.cpp 1.2.94
+// scanner.cpp 1.2.97
 
 // --- Version history ----------------------------------------------------
 // v1.2.94: Each scan its own threads: a scan right after Stop never waits for the stopped one (the owner)
+// v1.2.97: portsAsked: set when the profile's ports or shares were asked to the end
 // v1.1.69: A device shows the open ports of its fingerprints before their conversations end
 // v1.0.38: estimatedSeconds: how long a scan can take at most
 // v1.0.32: The services through the service probe, as many ports at once as the speed leaves room for
@@ -91,6 +92,8 @@ void askResources(ProbeResult& result, const ScanOptions& options, int ports, co
     if (options.date && !stopped.load()) {
         result.date = dateOf(address, toolWait);
     }
+    // A profile without ports (Quick) asks none: such a device is neither listening nor silent (the owner).
+    result.portsAsked = (!options.services.isEmpty() || options.shares) && !stopped.load();
 }
 
 ProbeResult ask(quint32 address, const ScanOptions& options, int ports, const std::atomic<bool>& stopped,

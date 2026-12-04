@@ -51,9 +51,10 @@
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.2.96
+// main_window.cpp 1.2.97
 
 // --- Version history ----------------------------------------------------
+// v1.2.97: The View ticks Show alive, Only listening, Only recognized, Only unrecognized, Only silent
 // v1.2.96: The Profile dropdown shows up to 16 rows; the View ticks Show listening, recognized, unrecognized,
 //          silent, dead and unknown
 // v1.2.92: 12 pixels from the tab page's frame to the list on every side
@@ -121,10 +122,11 @@ MainWindow::MainWindow(QSettings& settings, Appearance& appearance, QWidget* par
     makeToolbars();
     makeCentre();
     using Kind = DeviceFilterModel::Kind;
-    setShown(Kind::Listening, m_actions.showListening->isChecked());
-    setShown(Kind::Recognized, m_actions.showRecognized->isChecked());
-    setShown(Kind::Unrecognized, m_actions.showUnrecognized->isChecked());
-    setShown(Kind::Silent, m_actions.showSilent->isChecked());
+    setShown(Kind::Alive, m_actions.showAlive->isChecked());
+    setShown(Kind::Listening, m_actions.onlyListening->isChecked());
+    setShown(Kind::Recognized, m_actions.onlyRecognized->isChecked());
+    setShown(Kind::Unrecognized, m_actions.onlyUnrecognized->isChecked());
+    setShown(Kind::Silent, m_actions.onlySilent->isChecked());
     setShown(Kind::Dead, m_actions.showDead->isChecked());
     setShown(Kind::Unknown, m_actions.showUnknown->isChecked());
     // View > Fit columns, in both lists (B3).

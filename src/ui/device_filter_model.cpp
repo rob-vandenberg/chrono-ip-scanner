@@ -22,9 +22,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// device_filter_model.cpp 1.2.96
+// device_filter_model.cpp 1.2.97
 
 // --- Version history ----------------------------------------------------
+// v1.2.97: Show alive back on top; Only listening (Only recognized, Only unrecognized) and Only silent narrow it
 // v1.2.96: Show listening (recognized, unrecognized), Show silent, Show dead, Show unknown; every row shown
 // v1.2.90: View > Show unrecognized
 // v0.0.5: Initial release
@@ -39,49 +40,37 @@ DeviceFilterModel::DeviceFilterModel(QObject* parent)
     setDynamicSortFilter(true);
 }
 
+bool* DeviceFilterModel::tick(Kind kind)
+{
+    switch (kind) {
+    case Kind::Alive:
+        return &m_showAlive;
+    case Kind::Listening:
+        return &m_onlyListening;
+    case Kind::Recognized:
+        return &m_onlyRecognized;
+    case Kind::Unrecognized:
+        return &m_onlyUnrecognized;
+    case Kind::Silent:
+        return &m_onlySilent;
+    case Kind::Dead:
+        return &m_showDead;
+    case Kind::Unknown:
+        break;
+    }
+    return &m_showUnknown;
+}
+
 void DeviceFilterModel::setShown(Kind kind, bool shown)
 {
     beginFilterChange();
-    switch (kind) {
-    case Kind::Listening:
-        m_showListening = shown;
-        break;
-    case Kind::Recognized:
-        m_showRecognized = shown;
-        break;
-    case Kind::Unrecognized:
-        m_showUnrecognized = shown;
-        break;
-    case Kind::Silent:
-        m_showSilent = shown;
-        break;
-    case Kind::Dead:
-        m_showDead = shown;
-        break;
-    case Kind::Unknown:
-        m_showUnknown = shown;
-        break;
-    }
+    *tick(kind) = shown;
     endFilterChange(Direction::Rows);
 }
 
 bool DeviceFilterModel::isShown(Kind kind) const
 {
-    switch (kind) {
-    case Kind::Listening:
-        return m_showListening;
-    case Kind::Recognized:
-        return m_showRecognized;
-    case Kind::Unrecognized:
-        return m_showUnrecognized;
-    case Kind::Silent:
-        return m_showSilent;
-    case Kind::Dead:
-        return m_showDead;
-    case Kind::Unknown:
-        break;
-    }
-    return m_showUnknown;
+    return *const_cast<DeviceFilterModel*>(this)->tick(kind);
 }
 
 bool DeviceFilterModel::shows(const Device& device) const
@@ -94,19 +83,26 @@ bool DeviceFilterModel::shows(const Device& device) const
     case DeviceStatus::Alive:
         break;
     }
-    // Listening: a scanned port answered, so the device has a row under it; silent: none (the owner, 4 December 2026).
-    if (device.services.isEmpty() && device.shares.isEmpty()) {
-        return m_showSilent;
-    }
-    if (!m_showListening) {
+    if (!m_showAlive) {
         return false;
     }
-    if (!m_showRecognized && !m_showUnrecognized) {
+    if (!m_onlyListening && !m_onlySilent) {
+        return true;
+    }
+    // Listening: a scanned port answered, so the device has a row under it; silent: its ports were asked and none
+    // answered; not asked (Quick): neither (the owner, 4 December 2026).
+    if (device.services.isEmpty() && device.shares.isEmpty()) {
+        return m_onlySilent && device.portsAsked;
+    }
+    if (!m_onlyListening) {
+        return false;
+    }
+    if (!m_onlyRecognized && !m_onlyUnrecognized) {
         return true;
     }
     const auto any = [&device](auto has) { return std::any_of(device.services.cbegin(), device.services.cend(), has); };
-    return (m_showRecognized && any([](const DeviceService& service) { return !service.recognized.isEmpty(); }))
-           || (m_showUnrecognized && any([](const DeviceService& service) { return !service.unrecognized.isEmpty(); }));
+    return (m_onlyRecognized && any([](const DeviceService& service) { return !service.recognized.isEmpty(); }))
+           || (m_onlyUnrecognized && any([](const DeviceService& service) { return !service.unrecognized.isEmpty(); }));
 }
 
 void DeviceFilterModel::setSearchText(const QString& text)

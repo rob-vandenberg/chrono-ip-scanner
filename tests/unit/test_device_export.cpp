@@ -20,10 +20,11 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_device_export.cpp 1.2.74
+// test_device_export.cpp 1.2.97
 
 // --- Version history ----------------------------------------------------
 // v1.2.74: A conversation that did not match is kept, read back and written
+// v1.2.97: Whether the ports were asked is kept; a file without it: asked when the device has rows
 // v1.0.32: Services with a name, a port and a protocol; CSV carries them; an earlier favorites file still loads
 // v0.0.11: Initial release
 
@@ -126,6 +127,32 @@ private slots:
         QCOMPARE(services.at(0).kind, DeviceService::Kind::Http);
         QCOMPARE(services.at(1).kind, DeviceService::Kind::Rdp);
         QCOMPARE(serviceName(services.at(1)), QStringLiteral("RDP"));
+    }
+
+    void whether_the_ports_were_asked_is_kept()
+    {
+        Device silent;
+        silent.address = QHostAddress(QStringLiteral("192.0.2.12"));
+        silent.status = DeviceStatus::Alive;
+        silent.portsAsked = true;
+        Device quick = silent;
+        quick.address = QHostAddress(QStringLiteral("192.0.2.13"));
+        quick.portsAsked = false;
+        const auto read = fromXml(toXml({silent, quick}));
+        QVERIFY(read.has_value());
+        QVERIFY(read->at(0).portsAsked);
+        QVERIFY(!read->at(1).portsAsked);
+        // A file of an earlier version: a device with rows had its ports asked, one without counts as not asked.
+        const QByteArray earlier = R"(<?xml version="1.0" encoding="UTF-8"?>
+<devices>
+    <device ip="192.0.2.14" status="alive"><service kind="HTTP" port="80" banner=""/></device>
+    <device ip="192.0.2.15" status="alive"/>
+</devices>
+)";
+        const auto old = fromXml(earlier);
+        QVERIFY(old.has_value());
+        QVERIFY(old->at(0).portsAsked);
+        QVERIFY(!old->at(1).portsAsked);
     }
 
     void a_file_that_is_no_device_list_is_refused()

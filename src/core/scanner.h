@@ -30,10 +30,11 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// scanner.h 1.2.94
+// scanner.h 1.2.97
 
 // --- Version history ----------------------------------------------------
 // v1.2.94: Each scan its own threads: a scan right after Stop starts at once
+// v1.2.97: ProbeResult.portsAsked: whether the device's ports were asked
 // v1.1.69: found: what a device has shown so far
 // v1.0.40: Comments point at the renumbered requirement sections
 // v1.0.38: estimatedSeconds: how long a scan can take at most
@@ -75,6 +76,8 @@ struct ProbeResult
     QString date{};
     QList<DeviceService> services{};
     QList<DeviceShare> shares{};
+    // The profile's ports (or shares) were asked to the end: with no row found, the device is silent.
+    bool portsAsked = false;
 };
 
 // Asks every address whether it is there (B6.5): an ICMP echo, then (high accuracy) a TCP knock on the ports most

@@ -746,3 +746,13 @@ Collapse all set it. (4) The View ticks, worked out with the owner: Show listeni
 recognized and Show unrecognized one step in narrowing it (IndentedMenuStyle draws them indented), Show silent, Show
 dead, Show unknown; every shown device shows all its rows; an old Show alive carries over to listening and silent.
 Tests: test_main_window, test_settings_window, test_profile_settings, test_service_settings. Reviewer round 1: clean.
+
+## 4 December 2026: Show alive with Only ticks, ports asked, favorites known (1.2.97)
+
+Changelist BG. The owner found that with Quick (no ports) the ping-only results needed Show silent in 1.2.96:
+unintuitive. Worked out with mockups: Show alive back on top; Only listening (Only recognized, Only unrecognized two
+steps in) and Only silent one step in, narrowing it (IndentedMenuStyle now takes a level). Silent means "ports asked,
+none answered": Device::portsAsked, set by the scanner when the profile's ports or shares were asked to the end,
+written as ports-asked in the XML (older files: asked when the device has rows). A favorite that does not answer a
+Results scan is dead (showProbed checks the Favorites by address). Tests: test_main_window, test_scan,
+test_device_export. Reviewer round 1: clean.
