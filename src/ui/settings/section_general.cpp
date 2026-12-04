@@ -32,9 +32,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_general.cpp 1.2.87
+// section_general.cpp 1.3.110
 
 // --- Version history ----------------------------------------------------
+// v1.3.110: Restore Defaults chooses US English by its code (changelist BV)
 // v1.2.87: After Apply, Cancel puts back the theme and the scale as they were applied
 // v0.0.29: Check for updates: Daily, Weekly, Monthly, Never
 // v0.0.3: Initial release, adapted from Chrono Rename
@@ -152,7 +153,7 @@ void GeneralSection::apply()
 
 void GeneralSection::showDefaults()
 {
-    m_language->setCurrentIndex(0);
+    m_language->setCurrentIndex(qMax(0, m_language->findData(QStringLiteral("en_US"))));
     showTheme(Theme::System);
     m_scale->setValue(100);
     m_updates->setCurrentIndex(m_updates->findData(static_cast<int>(update_settings::defaultFrequency)));

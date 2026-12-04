@@ -877,3 +877,15 @@ translations/: chrono-ip-scanner.ts and .pot (435 texts) and chrono-ip-scanner_e
 plural of the 18 counts), compiled into the window library; setUpApplication installs US English for the program and
 the tests. Found: 1.2.108 shipped with test_service_settings failing (its sidebar list); fixed. Version 1.3 (the
 owner). Tests: all 22 pass; Windows compiles clean. Reviewers: round 1 nothing.
+
+## 5 December 2026: Twelve languages (1.3.110)
+
+Changelist BV, with BU, and the owner's answers to Q185 to Q188 (D-019). UK English, Spanish, Portuguese (Portugal),
+French, German, Dutch, Italian, Norwegian Bokmål, Swedish, Finnish, Danish and Japanese: one translator agent per
+language, then three checkers (38 fixes). The Language list names each language in its own language. Qt's own texts
+come with each language: Qt's files, and our own translation of the 703 Qt texts the program shows for pt_PT and nb,
+which Qt does not have. Noto Sans JP comes beside the program and is used only when the computer has no Japanese
+font. test_translations checks every text, placeholder and file filter of every language. Found: four translator
+notes on the wrong text (fixed); the Scan button cut off longer words, now it widens for them. The keyboard
+shortcuts page keeps its keys beside their buttons (BU).
+

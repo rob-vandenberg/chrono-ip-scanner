@@ -69,9 +69,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.3.109
+// section_profiles.cpp 1.3.110
 
 // --- Version history ----------------------------------------------------
+// v1.3.110: The translators' notes on the texts with %1 (changelist BV)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.96: changed() on every change of the services or profiles, for Apply
 // v1.2.90: The info pane through the shared InfoPane, as the main window's Details pane
@@ -585,8 +586,9 @@ void ProfilesSection::askLoadProfile()
             return;
         }
         if (const QString why = loadProfileFrom(path); !why.isEmpty()) {
-            //: %1 is why the file could not be loaded
-            QMessageBox::warning(this, tr("Load profile"), tr("Nothing was loaded. %1").arg(why));
+            QMessageBox::warning(this, tr("Load profile"),
+                                 //: %1 is why the file could not be loaded
+                                 tr("Nothing was loaded. %1").arg(why));
         }
     }
 }
@@ -749,8 +751,9 @@ void ProfilesSection::showDefaults()
 {
     // The program's services file overwrites the groups, services and profiles it holds; the rest stays (B10.4).
     if (const QString why = m_actions->restoreDefaults(); !why.isEmpty()) {
-        //: %1 is why the defaults could not be read
-        QMessageBox::warning(this, tr("Restore Defaults"), tr("Nothing was restored. %1").arg(why));
+        QMessageBox::warning(this, tr("Restore Defaults"),
+                             //: %1 is why the defaults could not be read
+                             tr("Nothing was restored. %1").arg(why));
         return;
     }
     showProfile(shownProfile());

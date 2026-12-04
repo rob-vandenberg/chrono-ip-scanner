@@ -559,12 +559,12 @@
 <context>
     <name>SettingsSections</name>
     <message>
-        <location filename="../src/ui/settings/section_general.cpp" line="+50"/>
+        <location filename="../src/ui/settings/section_general.cpp" line="+51"/>
         <source>General</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/settings/section_profiles.cpp" line="+124"/>
+        <location filename="../src/ui/settings/section_profiles.cpp" line="+125"/>
         <source>Profiles, Services</source>
         <translation type="unfinished"></translation>
     </message>
@@ -579,7 +579,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/settings/section_shortcuts.cpp" line="+48"/>
+        <location filename="../src/ui/settings/section_shortcuts.cpp" line="+49"/>
         <source>Keyboard shortcuts</source>
         <translation type="unfinished"></translation>
     </message>
@@ -609,14 +609,6 @@
     <message>
         <location line="+46"/>
         <source>Chrono IP Scanner %1: GNU Affero General Public License, version 3</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>chrono_ip_scanner::Appearance</name>
-    <message>
-        <location filename="../src/ui/settings/appearance.cpp" line="+105"/>
-        <source>English (United States)</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -947,7 +939,7 @@
     </message>
     <message>
         <location line="+3"/>
-        <location filename="../src/ui/main_window_files.cpp" line="+163"/>
+        <location filename="../src/ui/main_window_files.cpp" line="+165"/>
         <source>Save</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1043,7 +1035,7 @@
         <location line="-72"/>
         <location line="+74"/>
         <location filename="../src/ui/main_window_actions.cpp" line="+1"/>
-        <location filename="../src/ui/main_window_menus.cpp" line="+106"/>
+        <location filename="../src/ui/main_window_menus.cpp" line="+110"/>
         <source>Save as...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1165,21 +1157,21 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/main_window_files.cpp" line="-88"/>
-        <location line="+9"/>
+        <location filename="../src/ui/main_window_files.cpp" line="-89"/>
+        <location line="+8"/>
         <source>Open</source>
-        <extracomment>Keep &quot;(*.xml)&quot; exactly: it chooses the files shown</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-7"/>
+        <location line="-6"/>
         <source>IP Scanner ranges (*.txt)</source>
         <extracomment>Keep &quot;(*.txt)&quot; exactly: it chooses the files shown</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>Xml files (*.xml)</source>
+        <extracomment>Keep &quot;(*.xml)&quot; exactly: it chooses the files shown</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1367,6 +1359,7 @@
     <message>
         <location line="+1"/>
         <location filename="../src/ui/main_window_menus.cpp" line="+1"/>
+        <location line="+161"/>
         <location filename="../src/ui/main_window_scan.cpp" line="+141"/>
         <location line="+7"/>
         <location line="+74"/>
@@ -1375,7 +1368,7 @@
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../src/ui/main_window_menus.cpp" line="+1"/>
+        <location filename="../src/ui/main_window_menus.cpp" line="-160"/>
         <source>Pause</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1485,7 +1478,8 @@
         </translation>
     </message>
     <message>
-        <location line="+76"/>
+        <location filename="../src/ui/main_window_menus.cpp" line="+25"/>
+        <location filename="../src/ui/main_window_scan.cpp" line="+76"/>
         <source>Stop</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1587,24 +1581,24 @@ low CPU usage</source>
     <name>chrono_ip_scanner::ProfilesSection</name>
     <message>
         <location filename="../src/ui/settings/section_profiles.cpp" line="+202"/>
-        <location line="+983"/>
+        <location line="+985"/>
         <source>New</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-982"/>
-        <location line="+985"/>
+        <location line="-984"/>
+        <location line="+987"/>
         <source>Edit...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-984"/>
-        <location line="+985"/>
+        <location line="-986"/>
+        <location line="+987"/>
         <source>Delete</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-974"/>
+        <location line="-976"/>
         <source>New profile...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1695,18 +1689,18 @@ low CPU usage</source>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+858"/>
+        <location line="+860"/>
         <source>Service...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-857"/>
-        <location line="+858"/>
+        <location line="-859"/>
+        <location line="+860"/>
         <source>Group...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-851"/>
+        <location line="-853"/>
         <source>Search</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1746,26 +1740,26 @@ low CPU usage</source>
     </message>
     <message>
         <location line="-1"/>
-        <location line="+7"/>
-        <location line="+1096"/>
+        <location line="+6"/>
+        <location line="+1099"/>
         <source>Load profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-1097"/>
+        <source>Nothing was loaded. %1</source>
         <extracomment>%1 is why the file could not be loaded</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1096"/>
-        <source>Nothing was loaded. %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+164"/>
+        <location line="+163"/>
         <source>Restore Defaults</source>
-        <extracomment>%1 is why the defaults could not be read</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+2"/>
         <source>Nothing was restored. %1</source>
+        <extracomment>%1 is why the defaults could not be read</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1857,7 +1851,7 @@ low CPU usage</source>
 <context>
     <name>chrono_ip_scanner::ServiceActions</name>
     <message>
-        <location filename="../src/ui/settings/service_actions.cpp" line="+140"/>
+        <location filename="../src/ui/settings/service_actions.cpp" line="+141"/>
         <source>Rename</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2040,14 +2034,14 @@ low CPU usage</source>
     </message>
     <message>
         <location line="-1"/>
-        <location line="+7"/>
+        <location line="+6"/>
         <source>Import services</source>
-        <extracomment>%1 is why the file could not be imported</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+2"/>
         <source>Nothing was imported. %1</source>
+        <extracomment>%1 is why the file could not be imported</extracomment>
         <translation type="unfinished"></translation>
     </message>
 </context>

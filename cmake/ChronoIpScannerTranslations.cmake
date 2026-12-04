@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# ChronoIpScannerTranslations.cmake 0.0.2
+# ChronoIpScannerTranslations.cmake 1.3.110
 
 # --- Version history ----------------------------------------------------
+# v1.3.110: Qt's own texts carried for every language: Qt's files, and our own for pt_PT and nb (changelist BV)
 # v0.0.2: Initial release, adapted from Chrono Rename
 
 # Translations with Poedit (REQUIREMENTS.md, Part A section 6). US English is written in the code; every other
@@ -29,7 +30,9 @@
 #       writes translations/chrono-ip-scanner.pot, the template Poedit opens.
 #
 # Every translations/chrono-ip-scanner_<language>.po is compiled at build time and carried inside the program,
-# under :/i18n.
+# under :/i18n, with Qt's own texts in that language (buttons, the file and print windows, key names) beside it as
+# qtbase_<language>.qm: Qt's file where Qt has the language, our own translations/qt/qtbase_<language>.ts where it
+# has not (pt_PT, nb), so Qt's texts never fall back to English. English needs none: Qt's texts are English.
 
 set(CHRONO_IP_SCANNER_TRANSLATIONS_DIR "${PROJECT_SOURCE_DIR}/translations")
 
@@ -58,6 +61,26 @@ function(chrono_ip_scanner_add_translations target)
             VERBATIM
         )
         list(APPEND qm_files "${qm_file}")
+        string(REGEX REPLACE "^chrono-ip-scanner_" "" code "${name}")
+        if(code MATCHES "^en")
+            continue()
+        endif()
+        set(qt_qm "${CMAKE_CURRENT_BINARY_DIR}/i18n/qtbase_${code}.qm")
+        set(own_ts "${CHRONO_IP_SCANNER_TRANSLATIONS_DIR}/qt/qtbase_${code}.ts")
+        set(qt_shipped "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_TRANSLATIONS}/qtbase_${code}.qm")
+        if(EXISTS "${own_ts}")
+            add_custom_command(
+                OUTPUT "${qt_qm}"
+                COMMAND Qt6::lconvert -i "${own_ts}" -o "${qt_qm}" -of qm
+                DEPENDS "${own_ts}"
+                VERBATIM
+            )
+        elseif(EXISTS "${qt_shipped}")
+            configure_file("${qt_shipped}" "${qt_qm}" COPYONLY)
+        else()
+            message(FATAL_ERROR "Qt's own texts in '${code}' are missing: ${qt_shipped}")
+        endif()
+        list(APPEND qm_files "${qt_qm}")
     endforeach()
     if(qm_files)
         qt_add_resources(${target} chrono_ip_scanner_translations

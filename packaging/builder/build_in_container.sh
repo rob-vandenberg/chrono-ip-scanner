@@ -6,9 +6,10 @@
 # Copyright (C) 2026 Rob Vandenberg
 #
 # --- Version ------------------------------------------------------------
-# build_in_container.sh 0.0.13
+# build_in_container.sh 1.3.110
 #
 # --- Version history ----------------------------------------------------
+# v1.3.110: The Japanese font's licence beside the program (changelist BV)
 # v0.0.13: Initial release, adapted from Chrono Rename: no media libraries; TLS and print plugins
 #
 # Runs inside the builder image, started by build-release.sh. /src is the project, read only; /out receives the
@@ -117,7 +118,7 @@ licence() {
 }
 licence qt /work/packaging/licences/LGPL-3.0.txt /work/packaging/licences/GPL-3.0.txt \
     /work/packaging/licences/GPL-2.0.txt "$QT"/sbom/*.spdx*
-licence noto-fonts /work/fonts/OFL.txt
+licence noto-fonts /work/fonts/OFL.txt /work/fonts/NotoSansCJK-OFL.txt
 find "$LICENCES" -type f -exec chmod 0644 {} +
 
 # The program starts here, with no screen, and keeps running: a first check before the packages.

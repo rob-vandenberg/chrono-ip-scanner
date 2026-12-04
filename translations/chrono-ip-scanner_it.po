@@ -1,0 +1,2485 @@
+msgid ""
+msgstr ""
+"Language: it\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Language: it\n"
+"X-Qt-Contexts: true\n"
+
+#: ../src/ui/settings/section_scanning.cpp:70
+msgctxt "Charsets|"
+msgid "English (United States)"
+msgstr "Inglese (Stati Uniti)"
+
+#: ../src/ui/settings/section_scanning.cpp:71
+msgctxt "Charsets|"
+msgid "Central European"
+msgstr "Europa centrale"
+
+#: ../src/ui/settings/section_scanning.cpp:72
+msgctxt "Charsets|"
+msgid "Cyrillic"
+msgstr "Cirillico"
+
+#: ../src/ui/settings/section_scanning.cpp:73
+msgctxt "Charsets|"
+msgid "Greek"
+msgstr "Greco"
+
+#: ../src/ui/settings/section_scanning.cpp:74
+msgctxt "Charsets|"
+msgid "Turkish"
+msgstr "Turco"
+
+#: ../src/ui/settings/section_scanning.cpp:75
+msgctxt "Charsets|"
+msgid "Hebrew"
+msgstr "Ebraico"
+
+#: ../src/ui/settings/section_scanning.cpp:76
+msgctxt "Charsets|"
+msgid "Arabic"
+msgstr "Arabo"
+
+#: ../src/ui/settings/section_scanning.cpp:77
+msgctxt "Charsets|"
+msgid "Baltic"
+msgstr "Baltico"
+
+#: ../src/ui/settings/section_scanning.cpp:78
+msgctxt "Charsets|"
+msgid "Vietnamese"
+msgstr "Vietnamita"
+
+#: ../src/ui/settings/section_scanning.cpp:79
+msgctxt "Charsets|"
+msgid "Thai"
+msgstr "Thailandese"
+
+#: ../src/ui/settings/section_scanning.cpp:80
+msgctxt "Charsets|"
+msgid "Japanese"
+msgstr "Giapponese"
+
+#: ../src/ui/settings/section_scanning.cpp:81
+msgctxt "Charsets|"
+msgid "Chinese (Simplified)"
+msgstr "Cinese (semplificato)"
+
+#: ../src/ui/settings/section_scanning.cpp:82
+msgctxt "Charsets|"
+msgid "Korean"
+msgstr "Coreano"
+
+#: ../src/ui/settings/section_scanning.cpp:83
+msgctxt "Charsets|"
+msgid "Chinese (Traditional)"
+msgstr "Cinese (tradizionale)"
+
+#: ../src/ui/settings/section_scanning.cpp:84
+msgctxt "Charsets|"
+msgid "Unicode (UTF-8)"
+msgstr "Unicode (UTF-8)"
+
+#: ../src/core/default_data.cpp:42
+#, qt-format
+msgctxt "DefaultData|"
+msgid "The program's file %1 cannot be read: %2"
+msgstr "Impossibile leggere il file del programma %1: %2"
+
+#: ../src/core/device.cpp:96
+msgctxt "Device|"
+msgid "not recognized"
+msgstr "non riconosciuto"
+
+#: ../src/core/device_export.cpp:43
+msgctxt "DeviceExport|"
+msgid "On"
+msgstr "Attivo"
+
+#: ../src/core/device_export.cpp:45
+msgctxt "DeviceExport|"
+msgid "Off"
+msgstr "Inattivo"
+
+#: ../src/core/device_export.cpp:49
+msgctxt "DeviceExport|"
+msgid "Unknown"
+msgstr "Sconosciuto"
+
+#: ../src/core/device_export.cpp:104
+msgctxt "DeviceExport|"
+msgid "Status"
+msgstr "Stato"
+
+#: ../src/core/device_export.cpp:105
+msgctxt "DeviceExport|"
+msgid "Name"
+msgstr "Nome"
+
+#: ../src/core/device_export.cpp:106
+msgctxt "DeviceExport|"
+msgid "IP"
+msgstr "IP"
+
+#: ../src/core/device_export.cpp:107
+msgctxt "DeviceExport|"
+msgid "NetBIOS group"
+msgstr "Gruppo NetBIOS"
+
+#: ../src/core/device_export.cpp:108
+msgctxt "DeviceExport|"
+msgid "Manufacturer"
+msgstr "Produttore"
+
+#: ../src/core/device_export.cpp:109
+msgctxt "DeviceExport|"
+msgid "MAC address"
+msgstr "Indirizzo MAC"
+
+#: ../src/core/device_export.cpp:110
+msgctxt "DeviceExport|"
+msgid "User"
+msgstr "Utente"
+
+#: ../src/core/device_export.cpp:111
+msgctxt "DeviceExport|"
+msgid "Date"
+msgstr "Data"
+
+#: ../src/core/device_export.cpp:112
+msgctxt "DeviceExport|"
+msgid "Comments"
+msgstr "Commenti"
+
+#: ../src/core/device_export.cpp:154
+msgctxt "DeviceExport|"
+msgid "Printer"
+msgstr "Stampante"
+
+#: ../src/core/device_export.cpp:155
+msgctxt "DeviceExport|"
+msgid "Shared folder"
+msgstr "Cartella condivisa"
+
+#: ../src/core/device_export.cpp:296
+msgctxt "DeviceExport|"
+msgid "Services"
+msgstr "Servizi"
+
+#. %1 is the address of the shared folder
+#: ../src/ui/device_tools.cpp:156
+#, qt-format
+msgctxt "DeviceTools|"
+msgid "No file manager could open %1."
+msgstr "Nessun file manager è riuscito ad aprire %1."
+
+#: ../src/ui/device_tools.cpp:226
+msgctxt "DeviceTools|"
+msgid "No RDP program was found. Install one, for example FreeRDP or Remmina."
+msgstr ""
+"Nessun programma RDP trovato. Installane uno, ad esempio FreeRDP o Remmina."
+
+#. %1 is the IP address of the device
+#: ../src/ui/device_tools.cpp:235
+#, qt-format
+msgctxt "DeviceTools|"
+msgid "The MAC address of %1 is not known, so it cannot be woken."
+msgstr "L'indirizzo MAC di %1 non è noto, quindi non è possibile riattivarlo."
+
+#. %1 is the MAC address of the device
+#: ../src/ui/device_tools.cpp:242
+#, qt-format
+msgctxt "DeviceTools|"
+msgid "The wake-up packet for %1 could not be sent."
+msgstr "Impossibile inviare il pacchetto di riattivazione a %1."
+
+#: ../src/ui/device_tools.cpp:247
+msgctxt "DeviceTools|"
+msgid ""
+"The program for this could not be started. Check Settings > Misc, or install "
+"it."
+msgstr ""
+"Impossibile avviare il programma necessario. Controlla Impostazioni > Varie, "
+"oppure installalo."
+
+#: ../src/core/fingerprint.cpp:69
+msgctxt "Fingerprint|"
+msgid "Give the fingerprint a name."
+msgstr "Assegna un nome all'impronta."
+
+#: ../src/core/fingerprint.cpp:77
+msgctxt "Fingerprint|"
+msgid "The conversation needs at least one ACCEPT or REJECT."
+msgstr "La conversazione richiede almeno un ACCEPT o un REJECT."
+
+#. %1 is the step's number, %2 the longest wait in seconds
+#: ../src/core/fingerprint.cpp:87
+#, qt-format
+msgctxt "Fingerprint|"
+msgid "Step %1: WAIT takes a number of seconds from 1 to %2."
+msgstr "Passo %1: WAIT richiede un numero di secondi da 1 a %2."
+
+#: ../src/core/fingerprint.cpp:96
+#, qt-format
+msgctxt "Fingerprint|"
+msgid ""
+"Step %1: GET takes a page that starts with \"/\", for example /status.php."
+msgstr ""
+"Passo %1: GET richiede una pagina che inizi con \"/\", ad esempio /"
+"status.php."
+
+#: ../src/core/fingerprint.cpp:103
+#, qt-format
+msgctxt "Fingerprint|"
+msgid "Step %1: REJECT needs the text that must not be in the reply."
+msgstr ""
+"Passo %1: REJECT richiede il testo che non deve comparire nella risposta."
+
+#: ../src/core/ip_ranges.cpp:89 ../src/core/ip_ranges.cpp:99
+#: ../src/core/ip_ranges.cpp:107
+#, qt-format
+msgctxt "IpRanges|"
+msgid "\"%1\" is not an IP address range."
+msgstr "\"%1\" non è un intervallo di indirizzi IP."
+
+#: ../src/core/ip_ranges.cpp:115
+#, qt-format
+msgctxt "IpRanges|"
+msgid "\"%1\" is not an IP address."
+msgstr "\"%1\" non è un indirizzo IP."
+
+#. %1 is what was typed, %2 the largest number of addresses
+#: ../src/core/ip_ranges.cpp:122
+#, qt-format
+msgctxt "IpRanges|"
+msgid "\"%1\" holds more than %2 addresses."
+msgstr "\"%1\" contiene più di %2 indirizzi."
+
+#: ../src/core/ip_ranges.cpp:130
+#, qt-format
+msgctxt "IpRanges|"
+msgid "The ranges hold more than %1 addresses."
+msgstr "Gli intervalli contengono più di %1 indirizzi."
+
+#: ../src/core/ip_ranges.cpp:139
+#, qt-format
+msgctxt "IpRanges|"
+msgid "Type the IP addresses to scan, for example %1."
+msgstr "Digita gli indirizzi IP da scansionare, ad esempio %1."
+
+#: ../src/ui/keyboard_shortcuts.cpp:49
+msgctxt "KeyboardShortcuts|"
+msgid "File"
+msgstr "File"
+
+#: ../src/ui/keyboard_shortcuts.cpp:50
+msgctxt "KeyboardShortcuts|"
+msgid "View"
+msgstr "Visualizza"
+
+#: ../src/ui/keyboard_shortcuts.cpp:51
+msgctxt "KeyboardShortcuts|"
+msgid "Settings"
+msgstr "Impostazioni"
+
+#: ../src/ui/keyboard_shortcuts.cpp:52
+msgctxt "KeyboardShortcuts|"
+msgid "Help"
+msgstr "Aiuto"
+
+#: ../src/ui/keyboard_shortcuts.cpp:53
+msgctxt "KeyboardShortcuts|"
+msgid "Toolbar"
+msgstr "Barra degli strumenti"
+
+#: ../src/ui/keyboard_shortcuts.cpp:54
+msgctxt "KeyboardShortcuts|"
+msgid "Right-click menu"
+msgstr "Menu contestuale"
+
+#: ../src/ui/keyboard_shortcuts.cpp:55
+msgctxt "KeyboardShortcuts|"
+msgid "Tools"
+msgstr "Strumenti"
+
+#: ../src/ui/keyboard_shortcuts.cpp:56
+msgctxt "KeyboardShortcuts|"
+msgid "Copy"
+msgstr "Copia"
+
+#: ../src/ui/keyboard_shortcuts.cpp:57
+msgctxt "KeyboardShortcuts|"
+msgid "Advanced"
+msgstr "Avanzate"
+
+#: ../src/core/port_list.cpp:87
+msgctxt "PortList|"
+msgid "Type one or more ports, for example 22, 25, 8876-8889."
+msgstr "Digita una o più porte, ad esempio 22, 25, 8876-8889."
+
+#: ../src/core/port_list.cpp:94
+msgctxt "PortList|"
+msgid "There is an empty place between two commas, or a comma at the end."
+msgstr "C'è uno spazio vuoto tra due virgole, oppure una virgola alla fine."
+
+#: ../src/core/port_list.cpp:101
+#, qt-format
+msgctxt "PortList|"
+msgid "\"%1\" is not a port or a range of ports."
+msgstr "\"%1\" non è una porta né un intervallo di porte."
+
+#: ../src/core/port_list.cpp:109
+#, qt-format
+msgctxt "PortList|"
+msgid "\"%1\" is not a port: ports run from 1 to 65535."
+msgstr "\"%1\" non è una porta: le porte vanno da 1 a 65535."
+
+#: ../src/core/port_list.cpp:114
+#, qt-format
+msgctxt "PortList|"
+msgid "The range \"%1\" runs backwards: write the lower port first."
+msgstr "L'intervallo \"%1\" è al contrario: scrivi prima la porta più bassa."
+
+#: ../src/core/scan_profiles.cpp:74
+msgctxt "ScanProfiles|"
+msgid "Default"
+msgstr "Predefinito"
+
+#: ../src/core/scan_profiles.cpp:327
+msgctxt "ScanProfiles|"
+msgid "The file holds no profile to load."
+msgstr "Il file non contiene alcun profilo da caricare."
+
+#: ../src/ui/settings/service_details.cpp:60
+msgctxt "ServiceDetails|"
+msgid "Asked whether something answers on the port."
+msgstr "Chiede se qualcosa risponde sulla porta."
+
+#: ../src/ui/settings/service_details.cpp:62
+msgctxt "ServiceDetails|"
+msgid "Reads the first line the server sends."
+msgstr "Legge la prima riga inviata dal server."
+
+#: ../src/ui/settings/service_details.cpp:66
+msgctxt "ServiceDetails|"
+msgid "Reads the name the server gives."
+msgstr "Legge il nome fornito dal server."
+
+#: ../src/ui/settings/service_details.cpp:68
+msgctxt "ServiceDetails|"
+msgid "Asks a name question."
+msgstr "Invia una richiesta di nome."
+
+#: ../src/ui/settings/service_details.cpp:70
+msgctxt "ServiceDetails|"
+msgid "Asks the time."
+msgstr "Chiede l'ora."
+
+#: ../src/ui/settings/service_details.cpp:72
+msgctxt "ServiceDetails|"
+msgid "Asks the device's description."
+msgstr "Chiede la descrizione del dispositivo."
+
+#: ../src/ui/settings/service_details.cpp:74
+msgctxt "ServiceDetails|"
+msgid "Asks which services the device announces."
+msgstr "Chiede quali servizi annuncia il dispositivo."
+
+#: ../src/ui/settings/service_details.cpp:76
+msgctxt "ServiceDetails|"
+msgid "Sends an empty datagram; shown only when it answers."
+msgstr "Invia un datagramma vuoto; mostrato solo se risponde."
+
+#: ../src/ui/settings/service_details.cpp:78
+msgctxt "ServiceDetails|"
+msgid "When every step succeeds, the service's name shows after its port."
+msgstr "Se ogni passo riesce, il nome del servizio compare dopo la sua porta."
+
+#: ../src/ui/settings/service_details.cpp:93
+msgctxt "ServiceDetails|"
+msgid "(No group)"
+msgstr "(Nessun gruppo)"
+
+#: ../src/ui/settings/service_details.cpp:95
+msgctxt "ServiceDetails|"
+msgid "Ports"
+msgstr "Porte"
+
+#: ../src/ui/settings/service_details.cpp:99
+msgctxt "ServiceDetails|"
+msgid "Service type"
+msgstr "Tipo di servizio"
+
+#: ../src/ui/settings/service_details.cpp:108
+msgctxt "ServiceDetails|"
+msgid "Fingerprint"
+msgstr "Impronta"
+
+#: ../src/ui/settings/service_details.cpp:109
+msgctxt "ServiceDetails|"
+msgid "Fingerprint (off)"
+msgstr "Impronta (disattivata)"
+
+#: ../src/ui/settings/service_details.cpp:115
+msgctxt "ServiceDetails|"
+msgid "In profiles"
+msgstr "Nei profili"
+
+#: ../src/ui/settings/service_details.cpp:123
+msgctxt "ServiceDetails|"
+msgid "None"
+msgstr "Nessuno"
+
+#. %1 is the number of the group's services that this profile ticks
+#: ../src/ui/settings/service_details.cpp:133
+#, qt-format
+msgctxt "ServiceDetails|"
+msgid "%n service(s), %1 ticked in this profile"
+msgid_plural "%n service(s), %1 ticked in this profile"
+msgstr[0] "%n servizio, %1 spuntati in questo profilo"
+msgstr[1] "%n servizi, %1 spuntati in questo profilo"
+
+#: ../src/ui/settings/service_details.cpp:143
+msgctxt "ServiceDetails|"
+msgid "A Windows resource: asked of every device that shares files."
+msgstr "Una risorsa Windows: richiesta a ogni dispositivo che condivide file."
+
+#: ../src/ui/settings/service_details.cpp:150
+#, qt-format
+msgctxt "ServiceDetails|"
+msgid "%n row(s) selected"
+msgid_plural "%n row(s) selected"
+msgstr[0] "%n riga selezionata"
+msgstr[1] "%n righe selezionate"
+
+#: ../src/ui/settings/service_details.cpp:155
+msgctxt "ServiceDetails|"
+msgid "Choose a service to see its details."
+msgstr "Scegli un servizio per vederne i dettagli."
+
+#: ../src/core/service_list.cpp:73
+msgctxt "ServiceList|"
+msgid "Give the service a name."
+msgstr "Assegna un nome al servizio."
+
+#: ../src/core/service_list.cpp:76
+msgctxt "ServiceList|"
+msgid "Give the service one or more ports."
+msgstr "Assegna al servizio una o più porte."
+
+#: ../src/core/service_list.cpp:253
+msgctxt "ServiceList|"
+msgid "It holds no list of services."
+msgstr "Non contiene alcun elenco di servizi."
+
+#: ../src/core/service_list.cpp:261
+#, qt-format
+msgctxt "ServiceList|"
+msgid "Group %1 has no name or no key of its own."
+msgstr "Il gruppo %1 non ha un nome o una chiave propria."
+
+#: ../src/core/service_list.cpp:280
+#, qt-format
+msgctxt "ServiceList|"
+msgid "The service \"%1\" has a protocol that is not TCP, UDP or TCP+UDP."
+msgstr "Il servizio \"%1\" ha un protocollo diverso da TCP, UDP o TCP+UDP."
+
+#: ../src/core/service_list.cpp:291
+#, qt-format
+msgctxt "ServiceList|"
+msgid "The service \"%1\" has a conversation step that is not known."
+msgstr "Il servizio \"%1\" ha un passo di conversazione sconosciuto."
+
+#. %1 is the service's name, %2 what is wrong with it
+#: ../src/core/service_list.cpp:297
+#, qt-format
+msgctxt "ServiceList|"
+msgid "The service \"%1\" is not right: %2"
+msgstr "Il servizio \"%1\" non è corretto: %2"
+
+#: ../src/core/service_list.cpp:332
+msgctxt "ServiceList|"
+msgid "Windows resources"
+msgstr "Risorse Windows"
+
+#: ../src/core/service_list.cpp:334
+msgctxt "ServiceList|"
+msgid "Shared folders and printers"
+msgstr "Cartelle condivise e stampanti"
+
+#: ../src/core/service_list.cpp:335
+msgctxt "ServiceList|"
+msgid "NetBIOS group"
+msgstr "Gruppo NetBIOS"
+
+#: ../src/core/service_list.cpp:336
+msgctxt "ServiceList|"
+msgid "Active user name"
+msgstr "Nome dell'utente attivo"
+
+#: ../src/core/service_list.cpp:337
+msgctxt "ServiceList|"
+msgid "Date, time, time zone"
+msgstr "Data, ora, fuso orario"
+
+#: ../src/core/service_list.cpp:455
+msgctxt "ServiceList|"
+msgid ""
+"The file is not a list of services: it is not a JSON file, or it is damaged."
+msgstr ""
+"Il file non è un elenco di servizi: non è un file JSON, oppure è danneggiato."
+
+#. %1 is the program's name
+#: ../src/core/service_list.cpp:461
+#, qt-format
+msgctxt "ServiceList|"
+msgid "The file is not a list of services exported by %1."
+msgstr "Il file non è un elenco di servizi esportato da %1."
+
+#. %1 is the program's name
+#: ../src/core/service_list.cpp:467
+#, qt-format
+msgctxt "ServiceList|"
+msgid ""
+"The file was made by another version of %1, in a form this version cannot "
+"read."
+msgstr ""
+"Il file è stato creato da un'altra versione di %1, in una forma che questa "
+"versione non può leggere."
+
+#. %1 is what is wrong with the file
+#: ../src/core/service_list.cpp:475
+#, qt-format
+msgctxt "ServiceList|"
+msgid "The file is damaged. %1"
+msgstr "Il file è danneggiato. %1"
+
+#: ../src/core/service_type.cpp:41
+msgctxt "ServiceTypes|"
+msgid "Generic"
+msgstr "Generico"
+
+#: ../src/ui/settings/section_general.cpp:51
+msgctxt "SettingsSections|"
+msgid "General"
+msgstr "Generale"
+
+#: ../src/ui/settings/section_profiles.cpp:125
+msgctxt "SettingsSections|"
+msgid "Profiles, Services"
+msgstr "Profili, servizi"
+
+#: ../src/ui/settings/section_scanning.cpp:57
+msgctxt "SettingsSections|"
+msgid "Performance"
+msgstr "Prestazioni"
+
+#: ../src/ui/settings/section_scanning.cpp:59
+msgctxt "SettingsSections|"
+msgid "Misc"
+msgstr "Varie"
+
+#: ../src/ui/settings/section_shortcuts.cpp:49
+msgctxt "SettingsSections|"
+msgid "Keyboard shortcuts"
+msgstr "Scorciatoie da tastiera"
+
+#: ../src/ui/about_box.cpp:64
+msgctxt "chrono_ip_scanner::AboutBox|"
+msgid "Check for update"
+msgstr "Cerca aggiornamenti"
+
+#: ../src/ui/about_box.cpp:67
+msgctxt "chrono_ip_scanner::AboutBox|"
+msgid "About Chrono IP Scanner"
+msgstr "Informazioni su Chrono IP Scanner"
+
+#: ../src/ui/about_box.cpp:77
+msgctxt "chrono_ip_scanner::AboutBox|"
+msgid "Copyright © 2026 Rob Vandenberg"
+msgstr "Copyright © 2026 Rob Vandenberg"
+
+#: ../src/ui/about_box.cpp:91
+msgctxt "chrono_ip_scanner::AboutBox|"
+msgid "Close"
+msgstr "Chiudi"
+
+#: ../src/ui/about_box.cpp:137
+#, qt-format
+msgctxt "chrono_ip_scanner::AboutBox|"
+msgid "Chrono IP Scanner %1: GNU Affero General Public License, version 3"
+msgstr "Chrono IP Scanner %1: GNU Affero General Public License, versione 3"
+
+#: ../src/ui/settings/section_shortcuts.cpp:91
+msgctxt "chrono_ip_scanner::CatchKeyDialog|"
+msgid "Press the new key"
+msgstr "Premi il nuovo tasto"
+
+#. %1 is the name of an action
+#: ../src/ui/settings/section_shortcuts.cpp:94
+#, qt-format
+msgctxt "chrono_ip_scanner::CatchKeyDialog|"
+msgid "Press a key for \"%1\""
+msgstr "Premi un tasto per \"%1\""
+
+#: ../src/ui/settings/section_shortcuts.cpp:98
+msgctxt "chrono_ip_scanner::CatchKeyDialog|"
+msgid "Cancel"
+msgstr "Annulla"
+
+#: ../src/ui/settings/pane_splitter.cpp:87
+msgctxt "chrono_ip_scanner::ClosedPaneStrip|"
+msgid "Details"
+msgstr "Dettagli"
+
+#: ../src/ui/settings/conversation_editor.cpp:150
+msgctxt "chrono_ip_scanner::ConversationEditor|"
+msgid "Choose…"
+msgstr "Scegli…"
+
+#: ../src/ui/settings/conversation_editor.cpp:166
+msgctxt "chrono_ip_scanner::ConversationEditor|"
+msgid " s"
+msgstr " s"
+
+#: ../src/ui/settings/conversation_editor.cpp:180
+msgctxt "chrono_ip_scanner::ConversationEditor|"
+msgid "/page, for example /status.php"
+msgstr "/pagina, ad esempio /status.php"
+
+#: ../src/ui/settings/conversation_editor.cpp:181
+msgctxt "chrono_ip_scanner::ConversationEditor|"
+msgid "text the reply must contain"
+msgstr "testo che la risposta deve contenere"
+
+#: ../src/ui/settings/conversation_editor.cpp:182
+msgctxt "chrono_ip_scanner::ConversationEditor|"
+msgid "text the reply must not contain"
+msgstr "testo che la risposta non deve contenere"
+
+#: ../src/ui/settings/conversation_editor.cpp:183
+msgctxt "chrono_ip_scanner::ConversationEditor|"
+msgid "the line to send"
+msgstr "la riga da inviare"
+
+#: ../src/ui/settings/conversation_editor.cpp:196
+msgctxt "chrono_ip_scanner::ConversationEditor|"
+msgid "Move up"
+msgstr "Sposta su"
+
+#: ../src/ui/settings/conversation_editor.cpp:197
+msgctxt "chrono_ip_scanner::ConversationEditor|"
+msgid "Move down"
+msgstr "Sposta giù"
+
+#: ../src/ui/settings/conversation_editor.cpp:198
+msgctxt "chrono_ip_scanner::ConversationEditor|"
+msgid "A new step below this one"
+msgstr "Un nuovo passo sotto questo"
+
+#: ../src/ui/settings/conversation_editor.cpp:199
+msgctxt "chrono_ip_scanner::ConversationEditor|"
+msgid "Remove this step"
+msgstr "Rimuovi questo passo"
+
+#: ../src/ui/details_pane.cpp:49
+msgctxt "chrono_ip_scanner::DetailsPane|"
+msgid "Alive"
+msgstr "Attivo"
+
+#: ../src/ui/details_pane.cpp:51
+msgctxt "chrono_ip_scanner::DetailsPane|"
+msgid "Dead"
+msgstr "Inattivo"
+
+#: ../src/ui/details_pane.cpp:55
+msgctxt "chrono_ip_scanner::DetailsPane|"
+msgid "Unknown"
+msgstr "Sconosciuto"
+
+#: ../src/ui/details_pane.cpp:63
+msgctxt "chrono_ip_scanner::DetailsPane|"
+msgid "Status:"
+msgstr "Stato:"
+
+#: ../src/ui/details_pane.cpp:64
+msgctxt "chrono_ip_scanner::DetailsPane|"
+msgid "Operating system:"
+msgstr "Sistema operativo:"
+
+#: ../src/ui/details_pane.cpp:65
+msgctxt "chrono_ip_scanner::DetailsPane|"
+msgid "IP:"
+msgstr "IP:"
+
+#: ../src/ui/details_pane.cpp:66
+msgctxt "chrono_ip_scanner::DetailsPane|"
+msgid "MAC:"
+msgstr "MAC:"
+
+#: ../src/ui/details_pane.cpp:67
+msgctxt "chrono_ip_scanner::DetailsPane|"
+msgid "Manufacturer:"
+msgstr "Produttore:"
+
+#: ../src/ui/details_pane.cpp:68
+msgctxt "chrono_ip_scanner::DetailsPane|"
+msgid "NetBIOS:"
+msgstr "NetBIOS:"
+
+#: ../src/ui/details_pane.cpp:69
+msgctxt "chrono_ip_scanner::DetailsPane|"
+msgid "User:"
+msgstr "Utente:"
+
+#: ../src/ui/details_pane.cpp:70
+msgctxt "chrono_ip_scanner::DetailsPane|"
+msgid "Type:"
+msgstr "Tipo:"
+
+#: ../src/ui/details_pane.cpp:71
+msgctxt "chrono_ip_scanner::DetailsPane|"
+msgid "Date:"
+msgstr "Data:"
+
+#: ../src/ui/details_pane.cpp:72
+msgctxt "chrono_ip_scanner::DetailsPane|"
+msgid "Comments:"
+msgstr "Commenti:"
+
+#: ../src/ui/details_pane.cpp:91
+msgctxt "chrono_ip_scanner::DetailsPane|"
+msgid "Service"
+msgstr "Servizio"
+
+#: ../src/ui/details_pane.cpp:91
+msgctxt "chrono_ip_scanner::DetailsPane|"
+msgid "Details"
+msgstr "Dettagli"
+
+#: ../src/ui/details_pane.cpp:150
+msgctxt "chrono_ip_scanner::DetailsPane|"
+msgid "Printer"
+msgstr "Stampante"
+
+#: ../src/ui/details_pane.cpp:150
+msgctxt "chrono_ip_scanner::DetailsPane|"
+msgid "Shared folder"
+msgstr "Cartella condivisa"
+
+#. %1 is the name of the printer or the shared folder
+#: ../src/ui/details_pane.cpp:183
+#, qt-format
+msgctxt "chrono_ip_scanner::DetailsPane|"
+msgid "Printer: %1"
+msgstr "Stampante: %1"
+
+#: ../src/ui/details_pane.cpp:183
+#, qt-format
+msgctxt "chrono_ip_scanner::DetailsPane|"
+msgid "Shared folder: %1"
+msgstr "Cartella condivisa: %1"
+
+#: ../src/ui/device_list_model.cpp:85
+msgctxt "chrono_ip_scanner::DeviceListModel|"
+msgid "Status"
+msgstr "Stato"
+
+#: ../src/ui/device_list_model.cpp:87
+msgctxt "chrono_ip_scanner::DeviceListModel|"
+msgid "Name"
+msgstr "Nome"
+
+#: ../src/ui/device_list_model.cpp:89
+msgctxt "chrono_ip_scanner::DeviceListModel|"
+msgid "IP"
+msgstr "IP"
+
+#: ../src/ui/device_list_model.cpp:91
+msgctxt "chrono_ip_scanner::DeviceListModel|"
+msgid "NetBIOS group"
+msgstr "Gruppo NetBIOS"
+
+#: ../src/ui/device_list_model.cpp:93
+msgctxt "chrono_ip_scanner::DeviceListModel|"
+msgid "Manufacturer"
+msgstr "Produttore"
+
+#: ../src/ui/device_list_model.cpp:95
+msgctxt "chrono_ip_scanner::DeviceListModel|"
+msgid "MAC address"
+msgstr "Indirizzo MAC"
+
+#: ../src/ui/device_list_model.cpp:97
+msgctxt "chrono_ip_scanner::DeviceListModel|"
+msgid "User"
+msgstr "Utente"
+
+#: ../src/ui/device_list_model.cpp:99
+msgctxt "chrono_ip_scanner::DeviceListModel|"
+msgid "Date"
+msgstr "Data"
+
+#: ../src/ui/device_list_model.cpp:101
+msgctxt "chrono_ip_scanner::DeviceListModel|"
+msgid "Comments"
+msgstr "Commenti"
+
+#: ../src/ui/device_view.cpp:184
+msgctxt "chrono_ip_scanner::DeviceView|"
+msgid "Expand/Collapse"
+msgstr "Espandi/Comprimi"
+
+#: ../src/ui/settings/section_general.cpp:59
+msgctxt "chrono_ip_scanner::GeneralSection|"
+msgid "Light"
+msgstr "Chiaro"
+
+#: ../src/ui/settings/section_general.cpp:60
+msgctxt "chrono_ip_scanner::GeneralSection|"
+msgid "Dark"
+msgstr "Scuro"
+
+#: ../src/ui/settings/section_general.cpp:61
+msgctxt "chrono_ip_scanner::GeneralSection|"
+msgid "Follow the system"
+msgstr "Segui il sistema"
+
+#: ../src/ui/settings/section_general.cpp:66
+msgctxt "chrono_ip_scanner::GeneralSection|"
+msgid "Language"
+msgstr "Lingua"
+
+#: ../src/ui/settings/section_general.cpp:76
+msgctxt "chrono_ip_scanner::GeneralSection|"
+msgid "Theme"
+msgstr "Tema"
+
+#: ../src/ui/settings/section_general.cpp:82
+msgctxt "chrono_ip_scanner::GeneralSection|"
+msgid "UI Scaling"
+msgstr "Scala interfaccia"
+
+#: ../src/ui/settings/section_general.cpp:95
+msgctxt "chrono_ip_scanner::GeneralSection|"
+msgid "Check for updates"
+msgstr "Cerca aggiornamenti"
+
+#: ../src/ui/settings/section_general.cpp:96
+msgctxt "chrono_ip_scanner::GeneralSection|"
+msgid "Daily"
+msgstr "Ogni giorno"
+
+#: ../src/ui/settings/section_general.cpp:97
+msgctxt "chrono_ip_scanner::GeneralSection|"
+msgid "Weekly"
+msgstr "Ogni settimana"
+
+#: ../src/ui/settings/section_general.cpp:98
+msgctxt "chrono_ip_scanner::GeneralSection|"
+msgid "Monthly"
+msgstr "Ogni mese"
+
+#: ../src/ui/settings/section_general.cpp:99
+msgctxt "chrono_ip_scanner::GeneralSection|"
+msgid "Never"
+msgstr "Mai"
+
+#: ../src/ui/settings/section_general.cpp:119
+#, qt-format
+msgctxt "chrono_ip_scanner::GeneralSection|"
+msgid "%1%"
+msgstr "%1%"
+
+#: ../src/ui/main_window.cpp:177
+#, qt-format
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Example: %1"
+msgstr "Esempio: %1"
+
+#: ../src/ui/main_window.cpp:179
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Profile:"
+msgstr "Profilo:"
+
+#: ../src/ui/main_window.cpp:181
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "What every device is asked: the profile, set in Settings > Profiles"
+msgstr ""
+"Cosa viene chiesto a ogni dispositivo: il profilo, impostato in Impostazioni "
+"> Profili"
+
+#: ../src/ui/main_window.cpp:185
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Search"
+msgstr "Cerca"
+
+#: ../src/ui/main_window.cpp:207
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Print"
+msgstr "Stampa"
+
+#: ../src/ui/main_window.cpp:210 ../src/ui/main_window_files.cpp:165
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Save"
+msgstr "Salva"
+
+#: ../src/ui/main_window.cpp:214
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Details"
+msgstr "Dettagli"
+
+#: ../src/ui/main_window.cpp:229
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Results"
+msgstr "Risultati"
+
+#: ../src/ui/main_window.cpp:230
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Favorites"
+msgstr "Preferiti"
+
+#: ../src/ui/main_window.cpp:371
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Edit profiles..."
+msgstr "Modifica profili..."
+
+#: ../src/ui/main_window.cpp:418
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Favorites list will be scanned"
+msgstr "Verrà scansionato l'elenco dei preferiti"
+
+#. %1 is the percentage of the scan done; %2, %3 and %4 are numbers of devices
+#: ../src/ui/main_window.cpp:445
+#, qt-format
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "%1%, %2 alive, %3 dead, %4 unknown"
+msgstr "%1%, %2 attivi, %3 inattivi, %4 sconosciuti"
+
+#. %1, %2 and %3 are numbers of devices
+#: ../src/ui/main_window.cpp:448
+#, qt-format
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "%1 alive, %2 dead, %3 unknown"
+msgstr "%1 attivi, %2 inattivi, %3 sconosciuti"
+
+#: ../src/ui/main_window_actions.cpp:81
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Windows' shutdown.exe could not be started, so this cannot be done."
+msgstr ""
+"Impossibile avviare shutdown.exe di Windows, quindi l'operazione non è "
+"possibile."
+
+#: ../src/ui/main_window_actions.cpp:84
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "The Samba tools (net) are not installed, so this cannot be done."
+msgstr ""
+"Gli strumenti Samba (net) non sono installati, quindi l'operazione non è "
+"possibile."
+
+#. %1 is the IP address of the computer, %2 the answer of the shutdown tool
+#. ----------
+#. %1 is the IP address of the computer, %2 the answer of Windows
+#: ../src/ui/main_window_actions.cpp:100 ../src/ui/main_window_actions.cpp:199
+#, qt-format
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid ""
+"%1 did not accept it.\n"
+"\n"
+"%2"
+msgstr ""
+"%1 non l'ha accettato.\n"
+"\n"
+"%2"
+
+#: ../src/ui/keyboard_shortcuts.cpp:115 ../src/ui/main_window_actions.cpp:121
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Ping"
+msgstr "Ping"
+
+#: ../src/ui/keyboard_shortcuts.cpp:117 ../src/ui/main_window_actions.cpp:122
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Tracert"
+msgstr "Tracert"
+
+#: ../src/ui/keyboard_shortcuts.cpp:118 ../src/ui/main_window_actions.cpp:123
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Telnet"
+msgstr "Telnet"
+
+#: ../src/ui/keyboard_shortcuts.cpp:119 ../src/ui/main_window_actions.cpp:124
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "SSH"
+msgstr "SSH"
+
+#: ../src/ui/keyboard_shortcuts.cpp:137 ../src/ui/main_window_actions.cpp:125
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Rescan"
+msgstr "Riscansiona"
+
+#: ../src/ui/keyboard_shortcuts.cpp:65 ../src/ui/keyboard_shortcuts.cpp:139
+#: ../src/ui/main_window_actions.cpp:126 ../src/ui/main_window_menus.cpp:110
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Save as..."
+msgstr "Salva come..."
+
+#: ../src/ui/keyboard_shortcuts.cpp:141 ../src/ui/main_window_actions.cpp:127
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Add to favorites"
+msgstr "Aggiungi ai preferiti"
+
+#: ../src/ui/keyboard_shortcuts.cpp:143 ../src/ui/main_window_actions.cpp:128
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Delete"
+msgstr "Elimina"
+
+#: ../src/ui/keyboard_shortcuts.cpp:144 ../src/ui/main_window_actions.cpp:129
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Rename"
+msgstr "Rinomina"
+
+#: ../src/ui/keyboard_shortcuts.cpp:146 ../src/ui/main_window_actions.cpp:130
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Edit comment"
+msgstr "Modifica commento"
+
+#: ../src/ui/keyboard_shortcuts.cpp:148 ../src/ui/main_window_actions.cpp:131
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Shut down..."
+msgstr "Arresta..."
+
+#: ../src/ui/keyboard_shortcuts.cpp:150 ../src/ui/main_window_actions.cpp:132
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Abort shut down"
+msgstr "Annulla arresto"
+
+#: ../src/ui/keyboard_shortcuts.cpp:126 ../src/ui/main_window_actions.cpp:133
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "All"
+msgstr "Tutto"
+
+#: ../src/ui/keyboard_shortcuts.cpp:128 ../src/ui/main_window_actions.cpp:134
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Shared folders"
+msgstr "Cartelle condivise"
+
+#: ../src/ui/keyboard_shortcuts.cpp:129 ../src/ui/main_window_actions.cpp:135
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Name"
+msgstr "Nome"
+
+#: ../src/ui/keyboard_shortcuts.cpp:112 ../src/ui/keyboard_shortcuts.cpp:130
+#: ../src/ui/main_window_actions.cpp:136 ../src/ui/main_window_menus.cpp:142
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "IP"
+msgstr "IP"
+
+#: ../src/ui/keyboard_shortcuts.cpp:132 ../src/ui/main_window_actions.cpp:137
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "NetBIOS group"
+msgstr "Gruppo NetBIOS"
+
+#: ../src/ui/keyboard_shortcuts.cpp:134 ../src/ui/main_window_actions.cpp:138
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Manufacturer"
+msgstr "Produttore"
+
+#: ../src/ui/keyboard_shortcuts.cpp:136 ../src/ui/main_window_actions.cpp:139
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "MAC address"
+msgstr "Indirizzo MAC"
+
+#: ../src/ui/keyboard_shortcuts.cpp:114 ../src/ui/main_window_actions.cpp:423
+#: ../src/ui/main_window_menus.cpp:146
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Explore"
+msgstr "Esplora"
+
+#: ../src/ui/main_window_actions.cpp:426
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Copy path"
+msgstr "Copia percorso"
+
+#: ../src/ui/main_window_actions.cpp:429
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Properties"
+msgstr "Proprietà"
+
+#: ../src/ui/main_window_actions.cpp:446
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Copy address"
+msgstr "Copia indirizzo"
+
+#: ../src/ui/main_window_actions.cpp:456
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Tools"
+msgstr "Strumenti"
+
+#: ../src/ui/main_window_actions.cpp:461
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Copy"
+msgstr "Copia"
+
+#: ../src/ui/main_window_actions.cpp:478
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Advanced"
+msgstr "Avanzate"
+
+#: ../src/ui/main_window_files.cpp:76 ../src/ui/main_window_files.cpp:84
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Open"
+msgstr "Apri"
+
+#. Keep "(*.txt)" exactly: it chooses the files shown
+#: ../src/ui/main_window_files.cpp:78
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "IP Scanner ranges (*.txt)"
+msgstr "Intervalli di IP Scanner (*.txt)"
+
+#. Keep "(*.xml)" exactly: it chooses the files shown
+#: ../src/ui/main_window_files.cpp:86
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Xml files (*.xml)"
+msgstr "File XML (*.xml)"
+
+#: ../src/ui/main_window_files.cpp:88
+#, qt-format
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "%1 holds no favorites this program can read."
+msgstr "%1 non contiene preferiti leggibili da questo programma."
+
+#. %1 is the address ranges in the range box
+#: ../src/ui/main_window_files.cpp:105
+#, qt-format
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Print Preview: %1"
+msgstr "Anteprima di stampa: %1"
+
+#. Keep "(*.html)" exactly: the program reads it back
+#: ../src/ui/main_window_files.cpp:170
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "HTML (*.html)"
+msgstr "HTML (*.html)"
+
+#. Keep "(*.xml)" exactly: the program reads it back
+#: ../src/ui/main_window_files.cpp:172
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "XML (*.xml)"
+msgstr "XML (*.xml)"
+
+#. Keep "(*.csv)" exactly: the program reads it back
+#: ../src/ui/main_window_files.cpp:174
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "CSV (*.csv)"
+msgstr "CSV (*.csv)"
+
+#: ../src/ui/main_window_files.cpp:176
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Use comma as CSV delimiter"
+msgstr "Usa la virgola come separatore CSV"
+
+#: ../src/ui/main_window_files.cpp:196
+#, qt-format
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "%1 could not be written. Is the disk full, or the folder read-only?"
+msgstr ""
+"Impossibile scrivere %1. Il disco è pieno o la cartella è di sola lettura?"
+
+#: ../src/ui/main_window_files.cpp:238
+#, qt-format
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "%1 could not be read."
+msgstr "Impossibile leggere %1."
+
+#: ../src/ui/keyboard_shortcuts.cpp:61 ../src/ui/main_window_menus.cpp:108
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Scan from file..."
+msgstr "Scansiona da file..."
+
+#: ../src/ui/keyboard_shortcuts.cpp:63 ../src/ui/main_window_menus.cpp:109
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Load favorites..."
+msgstr "Carica preferiti..."
+
+#: ../src/ui/keyboard_shortcuts.cpp:67 ../src/ui/main_window_menus.cpp:111
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Print preview..."
+msgstr "Anteprima di stampa..."
+
+#: ../src/ui/keyboard_shortcuts.cpp:69 ../src/ui/main_window_menus.cpp:112
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Print..."
+msgstr "Stampa..."
+
+#: ../src/ui/keyboard_shortcuts.cpp:71 ../src/ui/main_window_menus.cpp:113
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Exit"
+msgstr "Esci"
+
+#: ../src/ui/keyboard_shortcuts.cpp:72 ../src/ui/main_window_menus.cpp:114
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Expand all"
+msgstr "Espandi tutto"
+
+#: ../src/ui/keyboard_shortcuts.cpp:74 ../src/ui/main_window_menus.cpp:115
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Collapse all"
+msgstr "Comprimi tutto"
+
+#: ../src/ui/keyboard_shortcuts.cpp:76 ../src/ui/main_window_menus.cpp:117
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Show alive"
+msgstr "Mostra attivi"
+
+#: ../src/ui/keyboard_shortcuts.cpp:79 ../src/ui/main_window_menus.cpp:118
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Only listening"
+msgstr "Solo in ascolto"
+
+#: ../src/ui/keyboard_shortcuts.cpp:82 ../src/ui/main_window_menus.cpp:120
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Only recognized"
+msgstr "Solo riconosciuti"
+
+#: ../src/ui/keyboard_shortcuts.cpp:85 ../src/ui/main_window_menus.cpp:122
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Only unrecognized"
+msgstr "Solo non riconosciuti"
+
+#: ../src/ui/keyboard_shortcuts.cpp:87 ../src/ui/main_window_menus.cpp:124
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Only silent"
+msgstr "Solo silenziosi"
+
+#: ../src/ui/keyboard_shortcuts.cpp:89 ../src/ui/main_window_menus.cpp:125
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Show dead"
+msgstr "Mostra inattivi"
+
+#: ../src/ui/keyboard_shortcuts.cpp:91 ../src/ui/main_window_menus.cpp:126
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Show unknown"
+msgstr "Mostra sconosciuti"
+
+#: ../src/ui/keyboard_shortcuts.cpp:94 ../src/ui/main_window_menus.cpp:128
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Show miscellaneous toolbar"
+msgstr "Mostra barra strumenti varie"
+
+#: ../src/ui/keyboard_shortcuts.cpp:96 ../src/ui/main_window_menus.cpp:129
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Show action toolbar"
+msgstr "Mostra barra strumenti azioni"
+
+#: ../src/ui/keyboard_shortcuts.cpp:98 ../src/ui/main_window_menus.cpp:130
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Lock toolbars"
+msgstr "Blocca barre degli strumenti"
+
+#: ../src/ui/keyboard_shortcuts.cpp:100 ../src/ui/main_window_menus.cpp:132
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Fit columns"
+msgstr "Adatta colonne"
+
+#: ../src/ui/keyboard_shortcuts.cpp:102 ../src/ui/main_window_menus.cpp:133
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Show the Details pane"
+msgstr "Mostra il riquadro Dettagli"
+
+#: ../src/ui/keyboard_shortcuts.cpp:103 ../src/ui/main_window_menus.cpp:134
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Options..."
+msgstr "Opzioni..."
+
+#: ../src/ui/keyboard_shortcuts.cpp:105 ../src/ui/main_window_menus.cpp:135
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Open the support page"
+msgstr "Apri la pagina di supporto"
+
+#: ../src/ui/keyboard_shortcuts.cpp:107 ../src/ui/main_window_menus.cpp:136
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Keyboard shortcuts..."
+msgstr "Scorciatoie da tastiera..."
+
+#: ../src/ui/keyboard_shortcuts.cpp:109 ../src/ui/main_window_menus.cpp:137
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "About..."
+msgstr "Informazioni..."
+
+#: ../src/ui/keyboard_shortcuts.cpp:110 ../src/ui/main_window_menus.cpp:138
+#: ../src/ui/main_window_menus.cpp:299 ../src/ui/main_window_scan.cpp:141
+#: ../src/ui/main_window_scan.cpp:148 ../src/ui/main_window_scan.cpp:222
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Scan"
+msgstr "Scansiona"
+
+#: ../src/ui/keyboard_shortcuts.cpp:111 ../src/ui/main_window_menus.cpp:139
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Pause"
+msgstr "Pausa"
+
+#: ../src/ui/main_window_menus.cpp:143
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Subnet of this machine will be scanned"
+msgstr "Verrà scansionata la sottorete di questo computer"
+
+#: ../src/ui/keyboard_shortcuts.cpp:113 ../src/ui/main_window_menus.cpp:144
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "C"
+msgstr "C"
+
+#: ../src/ui/main_window_menus.cpp:145
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Subnet of class \"C\" will be scanned"
+msgstr "Verrà scansionata la sottorete di classe \"C\""
+
+#: ../src/ui/keyboard_shortcuts.cpp:120 ../src/ui/main_window_menus.cpp:147
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "HTTP"
+msgstr "HTTP"
+
+#: ../src/ui/keyboard_shortcuts.cpp:121 ../src/ui/main_window_menus.cpp:148
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "HTTPS"
+msgstr "HTTPS"
+
+#: ../src/ui/keyboard_shortcuts.cpp:122 ../src/ui/main_window_menus.cpp:149
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "FTP"
+msgstr "FTP"
+
+#: ../src/ui/keyboard_shortcuts.cpp:123 ../src/ui/main_window_menus.cpp:150
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "RDP"
+msgstr "RDP"
+
+#: ../src/ui/keyboard_shortcuts.cpp:125 ../src/ui/main_window_menus.cpp:151
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Wake-On-LAN"
+msgstr "Wake-On-LAN"
+
+#: ../src/ui/main_window_menus.cpp:214
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "&File"
+msgstr "&File"
+
+#: ../src/ui/main_window_menus.cpp:225
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "&View"
+msgstr "&Visualizza"
+
+#: ../src/ui/main_window_menus.cpp:251
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "&Settings"
+msgstr "&Impostazioni"
+
+#: ../src/ui/main_window_menus.cpp:254
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "&Help"
+msgstr "&Aiuto"
+
+#: ../src/ui/main_window_menus.cpp:263
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Miscellaneous"
+msgstr "Varie"
+
+#: ../src/ui/main_window_menus.cpp:274
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Actions"
+msgstr "Azioni"
+
+#: ../src/ui/main_window_scan.cpp:139
+#, qt-format
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "%n hour(s)"
+msgid_plural "%n hour(s)"
+msgstr[0] "%n ora"
+msgstr[1] "%n ore"
+
+#: ../src/ui/main_window_scan.cpp:140
+#, qt-format
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "%n minute(s)"
+msgid_plural "%n minute(s)"
+msgstr[0] "%n minuto"
+msgstr[1] "%n minuti"
+
+#. %n is the number of ports, %1 the number of addresses (as "%n address(es)"), %2 the time
+#: ../src/ui/main_window_scan.cpp:143
+#, qt-format
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid ""
+"This scan asks %n port(s) on every device that answers, of %1, and can take "
+"up to about %2. Scan anyway?"
+msgid_plural ""
+"This scan asks %n port(s) on every device that answers, of %1, and can take "
+"up to about %2. Scan anyway?"
+msgstr[0] ""
+"Questa scansione interroga %n porta su ogni dispositivo che risponde, su %1, "
+"e può richiedere fino a circa %2. Scansionare comunque?"
+msgstr[1] ""
+"Questa scansione interroga %n porte su ogni dispositivo che risponde, su %1, "
+"e può richiedere fino a circa %2. Scansionare comunque?"
+
+#: ../src/ui/main_window_scan.cpp:146
+#, qt-format
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "%n address(es)"
+msgid_plural "%n address(es)"
+msgstr[0] "%n indirizzo"
+msgstr[1] "%n indirizzi"
+
+#: ../src/ui/main_window_menus.cpp:299 ../src/ui/main_window_scan.cpp:222
+msgctxt "chrono_ip_scanner::MainWindow|"
+msgid "Stop"
+msgstr "Interrompi"
+
+#: ../src/ui/settings/section_scanning.cpp:133
+msgctxt "chrono_ip_scanner::MiscSection|"
+msgid "Alternate background color in tables"
+msgstr "Alterna il colore di sfondo nelle tabelle"
+
+#: ../src/ui/settings/section_scanning.cpp:136
+msgctxt "chrono_ip_scanner::MiscSection|"
+msgid "SSH:"
+msgstr "SSH:"
+
+#: ../src/ui/settings/section_scanning.cpp:137
+msgctxt "chrono_ip_scanner::MiscSection|"
+msgid "Telnet:"
+msgstr "Telnet:"
+
+#: ../src/ui/settings/section_scanning.cpp:138
+msgctxt "chrono_ip_scanner::MiscSection|"
+msgid "FTP client:"
+msgstr "Client FTP:"
+
+#: ../src/ui/settings/section_scanning.cpp:139
+msgctxt "chrono_ip_scanner::MiscSection|"
+msgid "HTTP client:"
+msgstr "Client HTTP:"
+
+#: ../src/ui/settings/section_scanning.cpp:143
+msgctxt "chrono_ip_scanner::MiscSection|"
+msgid "NetBIOS names charset:"
+msgstr "Set di caratteri dei nomi NetBIOS:"
+
+#: ../src/ui/settings/section_scanning.cpp:149
+#: ../src/ui/settings/section_scanning.cpp:178
+msgctxt "chrono_ip_scanner::MiscSection|"
+msgid "Delete stored data"
+msgstr "Elimina i dati salvati"
+
+#: ../src/ui/settings/section_scanning.cpp:158
+msgctxt "chrono_ip_scanner::MiscSection|"
+msgid "The desktop's own"
+msgstr "Quello del desktop"
+
+#: ../src/ui/settings/section_scanning.cpp:160
+#: ../src/ui/settings/section_scanning.cpp:162
+msgctxt "chrono_ip_scanner::MiscSection|"
+msgid "Choose the program"
+msgstr "Scegli il programma"
+
+#: ../src/ui/settings/section_scanning.cpp:179
+msgctxt "chrono_ip_scanner::MiscSection|"
+msgid ""
+"Delete the favorites, the names and comments you gave devices, the ranges "
+"scanned, and your services and profiles? The predefined services and "
+"profiles come back from the program's file. This cannot be undone."
+msgstr ""
+"Eliminare i preferiti, i nomi e i commenti assegnati ai dispositivi, gli "
+"intervalli scansionati e i tuoi servizi e profili? I servizi e i profili "
+"predefiniti vengono ripristinati dal file del programma. L'operazione non "
+"può essere annullata."
+
+#: ../src/ui/settings/section_scanning.cpp:96
+msgctxt "chrono_ip_scanner::PerformanceSection|"
+msgid "High-accuracy scanning (lower speed)"
+msgstr "Scansione ad alta precisione (più lenta)"
+
+#: ../src/ui/settings/section_scanning.cpp:100
+msgctxt "chrono_ip_scanner::PerformanceSection|"
+msgid "Scanning speed"
+msgstr "Velocità di scansione"
+
+#: ../src/ui/settings/section_scanning.cpp:105
+msgctxt "chrono_ip_scanner::PerformanceSection|"
+msgid ""
+"Fast scanning,\n"
+"high CPU usage"
+msgstr ""
+"Scansione veloce,\n"
+"uso elevato della CPU"
+
+#: ../src/ui/settings/section_scanning.cpp:107
+msgctxt "chrono_ip_scanner::PerformanceSection|"
+msgid ""
+"Slow scanning,\n"
+"low CPU usage"
+msgstr ""
+"Scansione lenta,\n"
+"uso ridotto della CPU"
+
+#: ../src/ui/settings/port_lines_editor.cpp:123
+msgctxt "chrono_ip_scanner::PortLinesEditor|"
+msgid "Add a line of ports"
+msgstr "Aggiungi una riga di porte"
+
+#: ../src/ui/settings/port_lines_editor.cpp:134
+msgctxt "chrono_ip_scanner::PortLinesEditor|"
+msgid "Remove this line of ports"
+msgstr "Rimuovi questa riga di porte"
+
+#: ../src/ui/settings/section_profiles.cpp:327
+#: ../src/ui/settings/section_profiles.cpp:1312
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "New"
+msgstr "Nuovo"
+
+#: ../src/ui/settings/section_profiles.cpp:328
+#: ../src/ui/settings/section_profiles.cpp:1315
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Edit..."
+msgstr "Modifica..."
+
+#: ../src/ui/settings/section_profiles.cpp:329
+#: ../src/ui/settings/section_profiles.cpp:1316
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Delete"
+msgstr "Elimina"
+
+#: ../src/ui/settings/section_profiles.cpp:340
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "New profile..."
+msgstr "Nuovo profilo..."
+
+#: ../src/ui/settings/section_profiles.cpp:341
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Rename profile..."
+msgstr "Rinomina profilo..."
+
+#: ../src/ui/settings/section_profiles.cpp:342
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Delete profile"
+msgstr "Elimina profilo"
+
+#: ../src/ui/settings/section_profiles.cpp:351
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Save profile..."
+msgstr "Salva profilo..."
+
+#: ../src/ui/settings/section_profiles.cpp:352
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Load profile..."
+msgstr "Carica profilo..."
+
+#: ../src/ui/settings/section_profiles.cpp:355
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Import services..."
+msgstr "Importa servizi..."
+
+#: ../src/ui/settings/section_profiles.cpp:356
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Export services..."
+msgstr "Esporta servizi..."
+
+#: ../src/ui/settings/section_profiles.cpp:367
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "More"
+msgstr "Altro"
+
+#: ../src/ui/settings/section_profiles.cpp:369
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Profile:"
+msgstr "Profilo:"
+
+#: ../src/ui/settings/section_profiles.cpp:391
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Details"
+msgstr "Dettagli"
+
+#: ../src/ui/settings/section_profiles.cpp:400
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Expand/Collapse"
+msgstr "Espandi/Comprimi"
+
+#: ../src/ui/settings/section_profiles.cpp:404
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Hide unused"
+msgstr "Nascondi inutilizzati"
+
+#: ../src/ui/settings/section_profiles.cpp:409
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Name"
+msgstr "Nome"
+
+#: ../src/ui/settings/section_profiles.cpp:409
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Ports"
+msgstr "Porte"
+
+#: ../src/ui/settings/section_profiles.cpp:409
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Protocol"
+msgstr "Protocollo"
+
+#: ../src/ui/settings/section_profiles.cpp:409
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Service type"
+msgstr "Tipo di servizio"
+
+#: ../src/ui/settings/section_profiles.cpp:410
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Conversation"
+msgstr "Conversazione"
+
+#: ../src/ui/settings/section_profiles.cpp:448
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Shared folders and printers"
+msgstr "Cartelle condivise e stampanti"
+
+#: ../src/ui/settings/section_profiles.cpp:453
+#: ../src/ui/settings/section_profiles.cpp:1313
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Service..."
+msgstr "Servizio..."
+
+#: ../src/ui/settings/section_profiles.cpp:454
+#: ../src/ui/settings/section_profiles.cpp:1314
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Group..."
+msgstr "Gruppo..."
+
+#: ../src/ui/settings/section_profiles.cpp:461
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Search"
+msgstr "Cerca"
+
+#: ../src/ui/settings/section_profiles.cpp:542
+#: ../src/ui/settings/section_profiles.cpp:545
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "New profile"
+msgstr "Nuovo profilo"
+
+#: ../src/ui/settings/section_profiles.cpp:542
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Name of the new profile:"
+msgstr "Nome del nuovo profilo:"
+
+#: ../src/ui/settings/section_profiles.cpp:553
+#: ../src/ui/settings/section_profiles.cpp:556
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Rename profile"
+msgstr "Rinomina profilo"
+
+#: ../src/ui/settings/section_profiles.cpp:553
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "New name of the profile:"
+msgstr "Nuovo nome del profilo:"
+
+#: ../src/ui/settings/section_profiles.cpp:569
+#: ../src/ui/settings/section_profiles.cpp:575
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Save profile"
+msgstr "Salva profilo"
+
+#: ../src/ui/settings/section_profiles.cpp:570
+#: ../src/ui/settings/section_profiles.cpp:584
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "JSON files (*.json)"
+msgstr "File JSON (*.json)"
+
+#: ../src/ui/settings/section_profiles.cpp:583
+#: ../src/ui/settings/section_profiles.cpp:589
+#: ../src/ui/settings/section_profiles.cpp:1688
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Load profile"
+msgstr "Carica profilo"
+
+#. %1 is why the file could not be loaded
+#: ../src/ui/settings/section_profiles.cpp:591
+#, qt-format
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Nothing was loaded. %1"
+msgstr "Non è stato caricato nulla. %1"
+
+#: ../src/ui/settings/section_profiles.cpp:754
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Restore Defaults"
+msgstr "Ripristina predefiniti"
+
+#. %1 is why the defaults could not be read
+#: ../src/ui/settings/section_profiles.cpp:756
+#, qt-format
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Nothing was restored. %1"
+msgstr "Non è stato ripristinato nulla. %1"
+
+#: ../src/ui/settings/section_profiles.cpp:1318
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Move to group"
+msgstr "Sposta nel gruppo"
+
+#: ../src/ui/settings/section_profiles.cpp:1326
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "(No group)"
+msgstr "(Nessun gruppo)"
+
+#: ../src/ui/settings/section_profiles.cpp:1329
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Select"
+msgstr "Seleziona"
+
+#: ../src/ui/settings/section_profiles.cpp:1330
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Deselect"
+msgstr "Deseleziona"
+
+#: ../src/ui/settings/section_profiles.cpp:1587
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Give the profile a name."
+msgstr "Assegna un nome al profilo."
+
+#: ../src/ui/settings/section_profiles.cpp:1591
+#, qt-format
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "There is a profile \"%1\" already."
+msgstr "Esiste già un profilo \"%1\"."
+
+#: ../src/ui/settings/section_profiles.cpp:1634
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Profiles"
+msgstr "Profili"
+
+#: ../src/ui/settings/section_profiles.cpp:1634
+#, qt-format
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Delete the profile \"%1\"?"
+msgstr "Eliminare il profilo \"%1\"?"
+
+#. %1 is the file's path, %2 the system's reason
+#: ../src/ui/settings/section_profiles.cpp:1656
+#, qt-format
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "The file %1 could not be written: %2"
+msgstr "Impossibile scrivere il file %1: %2"
+
+#. %1 is the file's path, %2 the system's reason
+#: ../src/ui/settings/section_profiles.cpp:1666
+#, qt-format
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "The file %1 could not be read: %2"
+msgstr "Impossibile leggere il file %1: %2"
+
+#: ../src/ui/settings/section_profiles.cpp:1684
+#, qt-format
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "A profile named \"%1\" already exists. Replace it?"
+msgstr "Esiste già un profilo denominato \"%1\". Sostituirlo?"
+
+#. %1 is the list of the profiles' names, each in quotes
+#: ../src/ui/settings/section_profiles.cpp:1686
+#, qt-format
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "The profiles %1 already exist. Replace them?"
+msgstr "I profili %1 esistono già. Sostituirli?"
+
+#: ../src/ui/settings/section_profiles.cpp:1689
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Replace"
+msgstr "Sostituisci"
+
+#: ../src/ui/settings/section_profiles.cpp:1705
+#, qt-format
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "%n service(s) were added to Settings > Services."
+msgid_plural "%n service(s) were added to Settings > Services."
+msgstr[0] "%n servizio è stato aggiunto a Impostazioni > Servizi."
+msgstr[1] "%n servizi sono stati aggiunti a Impostazioni > Servizi."
+
+#: ../src/ui/settings/section_profiles.cpp:1707
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "Profile loaded."
+msgstr "Profilo caricato."
+
+#: ../src/ui/settings/section_profiles.cpp:1708
+msgctxt "chrono_ip_scanner::ProfilesSection|"
+msgid "OK keeps it; Cancel takes it back."
+msgstr "OK lo mantiene; Annulla torna indietro."
+
+#: ../src/ui/settings/service_actions.cpp:141
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "Rename"
+msgstr "Rinomina"
+
+#: ../src/ui/settings/service_actions.cpp:141
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "New name:"
+msgstr "Nuovo nome:"
+
+#. %1 is the name of the service or the row; %n is the number of profiles that tick it
+#: ../src/ui/settings/service_actions.cpp:192
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "Delete the service \"%1\"?"
+msgstr "Eliminare il servizio \"%1\"?"
+
+#: ../src/ui/settings/service_actions.cpp:193
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "Delete \"%1\"?"
+msgstr "Eliminare \"%1\"?"
+
+#: ../src/ui/settings/service_actions.cpp:194
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "Delete the service \"%1\"? It is ticked in %n profile(s)."
+msgid_plural "Delete the service \"%1\"? It is ticked in %n profile(s)."
+msgstr[0] "Eliminare il servizio \"%1\"? È spuntato in %n profilo."
+msgstr[1] "Eliminare il servizio \"%1\"? È spuntato in %n profili."
+
+#: ../src/ui/settings/service_actions.cpp:196
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "Delete \"%1\"? It is ticked in %n profile(s)."
+msgid_plural "Delete \"%1\"? It is ticked in %n profile(s)."
+msgstr[0] "Eliminare \"%1\"? È spuntato in %n profilo."
+msgstr[1] "Eliminare \"%1\"? È spuntato in %n profili."
+
+#: ../src/ui/settings/service_actions.cpp:197
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "Delete service"
+msgstr "Elimina servizio"
+
+#: ../src/ui/settings/service_actions.cpp:197
+#: ../src/ui/settings/service_actions.cpp:244
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "Delete"
+msgstr "Elimina"
+
+#: ../src/ui/settings/service_actions.cpp:235
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "Delete the %n chosen service(s)?"
+msgid_plural "Delete the %n chosen service(s)?"
+msgstr[0] "Eliminare %n servizio scelto?"
+msgstr[1] "Eliminare i %n servizi scelti?"
+
+#: ../src/ui/settings/service_actions.cpp:237
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "Delete the %n chosen row(s)?"
+msgid_plural "Delete the %n chosen row(s)?"
+msgstr[0] "Eliminare %n riga scelta?"
+msgstr[1] "Eliminare le %n righe scelte?"
+
+#. %1 is the number of rows; %n is the number of groups
+#: ../src/ui/settings/service_actions.cpp:239
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "Delete the %1 chosen rows and %n group(s)?"
+msgid_plural "Delete the %1 chosen rows and %n group(s)?"
+msgstr[0] "Eliminare le %1 righe scelte e %n gruppo?"
+msgstr[1] "Eliminare le %1 righe scelte e %n gruppi?"
+
+#: ../src/ui/settings/service_actions.cpp:242
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "%n of them are ticked in profiles."
+msgid_plural "%n of them are ticked in profiles."
+msgstr[0] "%n di essi è spuntato nei profili."
+msgstr[1] "%n di essi sono spuntati nei profili."
+
+#: ../src/ui/settings/service_actions.cpp:244
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "Delete services"
+msgstr "Elimina servizi"
+
+#: ../src/ui/settings/service_actions.cpp:279
+#: ../src/ui/settings/service_actions.cpp:284
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "New group"
+msgstr "Nuovo gruppo"
+
+#: ../src/ui/settings/service_actions.cpp:279
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "Name of the new group:"
+msgstr "Nome del nuovo gruppo:"
+
+#: ../src/ui/settings/service_actions.cpp:284
+#: ../src/ui/settings/service_actions.cpp:307
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "There is already a group named \"%1\"."
+msgstr "Esiste già un gruppo denominato \"%1\"."
+
+#: ../src/ui/settings/service_actions.cpp:301
+#: ../src/ui/settings/service_actions.cpp:307
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "Rename group"
+msgstr "Rinomina gruppo"
+
+#: ../src/ui/settings/service_actions.cpp:301
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "New name of the group:"
+msgstr "Nuovo nome del gruppo:"
+
+#: ../src/ui/settings/service_actions.cpp:329
+#: ../src/ui/settings/service_actions.cpp:340
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "Delete group"
+msgstr "Elimina gruppo"
+
+#. %1 is the name of the group
+#: ../src/ui/settings/service_actions.cpp:331
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "The group \"%1\" still holds %n service(s)."
+msgid_plural "The group \"%1\" still holds %n service(s)."
+msgstr[0] "Il gruppo \"%1\" contiene ancora %n servizio."
+msgstr[1] "Il gruppo \"%1\" contiene ancora %n servizi."
+
+#: ../src/ui/settings/service_actions.cpp:334
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "The group \"%1\" still holds %n row(s)."
+msgid_plural "The group \"%1\" still holds %n row(s)."
+msgstr[0] "Il gruppo \"%1\" contiene ancora %n riga."
+msgstr[1] "Il gruppo \"%1\" contiene ancora %n righe."
+
+#: ../src/ui/settings/service_actions.cpp:337
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "Move or delete them first."
+msgstr "Spostali o eliminali prima."
+
+#: ../src/ui/settings/service_actions.cpp:340
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "Delete the group \"%1\"?"
+msgstr "Eliminare il gruppo \"%1\"?"
+
+#. %1 is the file's path, %2 the system's reason
+#: ../src/ui/settings/service_actions.cpp:367
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "The file %1 could not be written: %2"
+msgstr "Impossibile scrivere il file %1: %2"
+
+#: ../src/ui/settings/service_actions.cpp:370
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "%n service(s) exported."
+msgid_plural "%n service(s) exported."
+msgstr[0] "%n servizio esportato."
+msgstr[1] "%n servizi esportati."
+
+#. %1 is the file's path, %2 the system's reason
+#: ../src/ui/settings/service_actions.cpp:379
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "The file %1 could not be read: %2"
+msgstr "Impossibile leggere il file %1: %2"
+
+#: ../src/ui/settings/service_actions.cpp:388
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "%n service(s) read from the file."
+msgid_plural "%n service(s) read from the file."
+msgstr[0] "%n servizio letto dal file."
+msgstr[1] "%n servizi letti dal file."
+
+#: ../src/ui/settings/service_actions.cpp:389
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "OK keeps it; Cancel takes it back."
+msgstr "OK lo mantiene; Annulla torna indietro."
+
+#: ../src/ui/settings/service_actions.cpp:430
+#: ../src/ui/settings/service_actions.cpp:436
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "Export services"
+msgstr "Esporta servizi"
+
+#: ../src/ui/settings/service_actions.cpp:431
+#: ../src/ui/settings/service_actions.cpp:443
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "JSON files (*.json)"
+msgstr "File JSON (*.json)"
+
+#: ../src/ui/settings/service_actions.cpp:442
+#: ../src/ui/settings/service_actions.cpp:448
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "Import services"
+msgstr "Importa servizi"
+
+#. %1 is why the file could not be imported
+#: ../src/ui/settings/service_actions.cpp:450
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceActions|"
+msgid "Nothing was imported. %1"
+msgstr "Non è stato importato nulla. %1"
+
+#: ../src/ui/settings/service_editor.cpp:82
+msgctxt "chrono_ip_scanner::ServiceEditor|"
+msgid "Fingerprint"
+msgstr "Impronta"
+
+#: ../src/ui/settings/service_editor.cpp:91
+msgctxt "chrono_ip_scanner::ServiceEditor|"
+msgid ""
+"How the service is asked, on whatever port: Generic only checks whether "
+"something answers"
+msgstr ""
+"Come viene interrogato il servizio, su qualsiasi porta: Generico verifica "
+"solo se qualcosa risponde"
+
+#: ../src/ui/settings/service_editor.cpp:112
+msgctxt "chrono_ip_scanner::ServiceEditor|"
+msgid "Group:"
+msgstr "Gruppo:"
+
+#: ../src/ui/settings/service_editor.cpp:113
+msgctxt "chrono_ip_scanner::ServiceEditor|"
+msgid "Name:"
+msgstr "Nome:"
+
+#: ../src/ui/settings/service_editor.cpp:114
+msgctxt "chrono_ip_scanner::ServiceEditor|"
+msgid "Service type:"
+msgstr "Tipo di servizio:"
+
+#: ../src/ui/settings/service_editor.cpp:115
+msgctxt "chrono_ip_scanner::ServiceEditor|"
+msgid "Ports:"
+msgstr "Porte:"
+
+#: ../src/ui/settings/service_editor.cpp:120
+msgctxt "chrono_ip_scanner::ServiceEditor|"
+msgid "Run this conversation in a scan"
+msgstr "Esegui questa conversazione durante la scansione"
+
+#: ../src/ui/settings/service_editor.cpp:127
+msgctxt "chrono_ip_scanner::ServiceEditor|"
+msgid ""
+"The conversation with the port, from top to bottom; every step must succeed. "
+"ACCEPT and REJECT check the last reply, all of them unless an OR line comes "
+"first; SEND and GET start a new reply. When it succeeds, the service's name "
+"shows after its port."
+msgstr ""
+"La conversazione con la porta, dall'alto verso il basso; ogni passo deve "
+"riuscire. ACCEPT e REJECT controllano l'ultima risposta, tutti insieme a "
+"meno che prima non venga una riga OR; SEND e GET iniziano una nuova "
+"risposta. Se riesce, il nome del servizio compare dopo la sua porta."
+
+#: ../src/ui/settings/service_editor.cpp:258
+msgctxt "chrono_ip_scanner::ServiceEditor|"
+msgid "(No group)"
+msgstr "(Nessun gruppo)"
+
+#: ../src/ui/settings/service_editor.cpp:414
+msgctxt "chrono_ip_scanner::ServiceEditor|"
+msgid "A conversation requires TCP"
+msgstr "Una conversazione richiede TCP"
+
+#: ../src/ui/settings/service_editor.cpp:418
+#, qt-format
+msgctxt "chrono_ip_scanner::ServiceEditor|"
+msgid "%n step(s)"
+msgid_plural "%n step(s)"
+msgstr[0] "%n passo"
+msgstr[1] "%n passi"
+
+#: ../src/ui/settings/service_window.cpp:53
+msgctxt "chrono_ip_scanner::ServiceWindow|"
+msgid "New service"
+msgstr "Nuovo servizio"
+
+#: ../src/ui/settings/service_window.cpp:53
+msgctxt "chrono_ip_scanner::ServiceWindow|"
+msgid "Edit service"
+msgstr "Modifica servizio"
+
+#: ../src/ui/settings/service_window.cpp:64
+msgctxt "chrono_ip_scanner::ServiceWindow|"
+msgid "Used in these profiles:"
+msgstr "Usato in questi profili:"
+
+#: ../src/ui/settings/settings_window.cpp:88
+#, qt-format
+msgctxt "chrono_ip_scanner::SettingsWindow|"
+msgid "Chrono IP Scanner %1 - Settings"
+msgstr "Chrono IP Scanner %1 - Impostazioni"
+
+#: ../src/ui/settings/settings_window.cpp:109
+#: ../src/ui/settings/settings_window.cpp:192
+msgctxt "chrono_ip_scanner::SettingsWindow|"
+msgid "Restore Defaults"
+msgstr "Ripristina predefiniti"
+
+#. %1 is the name of the section of the settings
+#: ../src/ui/settings/settings_window.cpp:190
+#, qt-format
+msgctxt "chrono_ip_scanner::SettingsWindow|"
+msgid "Restore the defaults of %1? Everything will be overwritten."
+msgstr "Ripristinare i valori predefiniti di %1? Tutto verrà sovrascritto."
+
+#: ../src/ui/settings/settings_window.cpp:321
+msgctxt "chrono_ip_scanner::SettingsWindow|"
+msgid "Discard your changes?"
+msgstr "Annullare le modifiche?"
+
+#: ../src/ui/share_properties.cpp:40
+#, qt-format
+msgctxt "chrono_ip_scanner::ShareProperties|"
+msgid "%1 (%2) Properties"
+msgstr "Proprietà di %1 (%2)"
+
+#: ../src/ui/share_properties.cpp:47
+msgctxt "chrono_ip_scanner::ShareProperties|"
+msgid "Name:"
+msgstr "Nome:"
+
+#: ../src/ui/share_properties.cpp:48
+msgctxt "chrono_ip_scanner::ShareProperties|"
+msgid "Address:"
+msgstr "Indirizzo:"
+
+#: ../src/ui/share_properties.cpp:49
+msgctxt "chrono_ip_scanner::ShareProperties|"
+msgid "Type:"
+msgstr "Tipo:"
+
+#: ../src/ui/share_properties.cpp:49
+msgctxt "chrono_ip_scanner::ShareProperties|"
+msgid "Printer"
+msgstr "Stampante"
+
+#: ../src/ui/share_properties.cpp:49
+msgctxt "chrono_ip_scanner::ShareProperties|"
+msgid "Shared folder"
+msgstr "Cartella condivisa"
+
+#: ../src/ui/share_properties.cpp:50
+msgctxt "chrono_ip_scanner::ShareProperties|"
+msgid "Computer:"
+msgstr "Computer:"
+
+#: ../src/ui/share_properties.cpp:51
+msgctxt "chrono_ip_scanner::ShareProperties|"
+msgid "Remark:"
+msgstr "Nota:"
+
+#: ../src/ui/settings/section_shortcuts.cpp:227
+msgctxt "chrono_ip_scanner::ShortcutsSection|"
+msgid "Keyboard shortcuts"
+msgstr "Scorciatoie da tastiera"
+
+#: ../src/ui/settings/section_shortcuts.cpp:227
+msgctxt "chrono_ip_scanner::ShortcutsSection|"
+msgid "This key has already been assigned"
+msgstr "Questo tasto è già assegnato"
+
+#. %1 is the key; %2 and %3 are actions, each with its headings
+#: ../src/ui/settings/section_shortcuts.cpp:231
+#, qt-format
+msgctxt "chrono_ip_scanner::ShortcutsSection|"
+msgid "%1 is assigned to \"%2\". Reassign it to \"%3\"?"
+msgstr "%1 è assegnato a \"%2\". Riassegnarlo a \"%3\"?"
+
+#: ../src/ui/settings/section_shortcuts.cpp:288
+msgctxt "chrono_ip_scanner::ShortcutsSection|"
+msgid "no key"
+msgstr "nessun tasto"
+
+#: ../src/ui/shutdown_dialog.cpp:55
+msgctxt "chrono_ip_scanner::ShutdownDialog|"
+msgid "Use Windows authentication"
+msgstr "Usa l'autenticazione di Windows"
+
+#: ../src/ui/shutdown_dialog.cpp:60
+msgctxt "chrono_ip_scanner::ShutdownDialog|"
+msgid "Forced shutdown"
+msgstr "Arresto forzato"
+
+#: ../src/ui/shutdown_dialog.cpp:61
+msgctxt "chrono_ip_scanner::ShutdownDialog|"
+msgid "Reboot"
+msgstr "Riavvia"
+
+#: ../src/ui/shutdown_dialog.cpp:63
+msgctxt "chrono_ip_scanner::ShutdownDialog|"
+msgid "Shutdown options"
+msgstr "Opzioni di arresto"
+
+#: ../src/ui/shutdown_dialog.cpp:78
+msgctxt "chrono_ip_scanner::ShutdownDialog|"
+msgid "User name:"
+msgstr "Nome utente:"
+
+#: ../src/ui/shutdown_dialog.cpp:79
+msgctxt "chrono_ip_scanner::ShutdownDialog|"
+msgid "Password:"
+msgstr "Password:"
+
+#: ../src/ui/shutdown_dialog.cpp:80
+msgctxt "chrono_ip_scanner::ShutdownDialog|"
+msgid "Timeout (sec):"
+msgstr "Timeout (sec):"
+
+#: ../src/ui/shutdown_dialog.cpp:83
+msgctxt "chrono_ip_scanner::ShutdownDialog|"
+msgid "Message:"
+msgstr "Messaggio:"
+
+#: ../src/ui/shutdown_dialog.cpp:88
+msgctxt "chrono_ip_scanner::ShutdownDialog|"
+msgid "Shutdown"
+msgstr "Arresta"
+
+#: ../src/ui/update_available_dialog.cpp:65
+msgctxt "chrono_ip_scanner::UpdateAvailableDialog|"
+msgid "Skip this update"
+msgstr "Salta questo aggiornamento"
+
+#: ../src/ui/update_available_dialog.cpp:66
+msgctxt "chrono_ip_scanner::UpdateAvailableDialog|"
+msgid "Download"
+msgstr "Scarica"
+
+#: ../src/ui/update_available_dialog.cpp:67
+msgctxt "chrono_ip_scanner::UpdateAvailableDialog|"
+msgid "Stop"
+msgstr "Interrompi"
+
+#: ../src/ui/update_available_dialog.cpp:68
+msgctxt "chrono_ip_scanner::UpdateAvailableDialog|"
+msgid "Install"
+msgstr "Installa"
+
+#: ../src/ui/update_available_dialog.cpp:69
+msgctxt "chrono_ip_scanner::UpdateAvailableDialog|"
+msgid "Restart"
+msgstr "Riavvia"
+
+#: ../src/ui/update_available_dialog.cpp:140
+msgctxt "chrono_ip_scanner::UpdateAvailableDialog|"
+msgid "Chrono IP Scanner was updated"
+msgstr "Chrono IP Scanner è stato aggiornato"
+
+#: ../src/ui/update_available_dialog.cpp:141
+msgctxt "chrono_ip_scanner::UpdateAvailableDialog|"
+msgid "Update downloaded"
+msgstr "Aggiornamento scaricato"
+
+#: ../src/ui/update_available_dialog.cpp:142
+msgctxt "chrono_ip_scanner::UpdateAvailableDialog|"
+msgid "Update available"
+msgstr "Aggiornamento disponibile"
+
+#: ../src/ui/update_available_dialog.cpp:145
+#, qt-format
+msgctxt "chrono_ip_scanner::UpdateAvailableDialog|"
+msgid "What is new in Chrono IP Scanner %1 (on GitHub)"
+msgstr "Novità di Chrono IP Scanner %1 (su GitHub)"
+
+#: ../src/ui/update_available_dialog.cpp:148
+#, qt-format
+msgctxt "chrono_ip_scanner::UpdateAvailableDialog|"
+msgid "Saved in %1"
+msgstr "Salvato in %1"
+
+#: ../src/ui/update_available_dialog.cpp:162
+msgctxt "chrono_ip_scanner::UpdateAvailableDialog|"
+msgid "Cancel"
+msgstr "Annulla"
+
+#: ../src/ui/update_available_dialog.cpp:162
+msgctxt "chrono_ip_scanner::UpdateAvailableDialog|"
+msgid "Close"
+msgstr "Chiudi"
+
+#: ../src/ui/updater.cpp:154 ../src/ui/updater.cpp:182
+msgctxt "chrono_ip_scanner::Updater|"
+msgid "Looking for a newer version…"
+msgstr "Ricerca di una versione più recente…"
+
+#: ../src/ui/updater.cpp:170
+#, qt-format
+msgctxt "chrono_ip_scanner::Updater|"
+msgid ""
+"This copy of Chrono IP Scanner was not installed from a package, so it "
+"cannot update itself. It is version %1."
+msgstr ""
+"Questa copia di Chrono IP Scanner non è stata installata da un pacchetto, "
+"quindi non può aggiornarsi da sola. È la versione %1."
+
+#: ../src/ui/updater.cpp:195
+#, qt-format
+msgctxt "chrono_ip_scanner::Updater|"
+msgid "GitHub did not answer the question (error %1). Try again later."
+msgstr "GitHub non ha risposto alla richiesta (errore %1). Riprova più tardi."
+
+#: ../src/ui/updater.cpp:196
+msgctxt "chrono_ip_scanner::Updater|"
+msgid ""
+"GitHub could not be reached: the answer was not GitHub's. Try again later."
+msgstr ""
+"Impossibile raggiungere GitHub: la risposta non proveniva da GitHub. Riprova "
+"più tardi."
+
+#: ../src/ui/updater.cpp:197
+msgctxt "chrono_ip_scanner::Updater|"
+msgid ""
+"GitHub could not be reached. Is this computer connected to the internet?"
+msgstr "Impossibile raggiungere GitHub. Questo computer è connesso a Internet?"
+
+#: ../src/ui/updater.cpp:213 ../src/ui/updater.cpp:310
+#: ../src/ui/updater.cpp:358
+#, qt-format
+msgctxt "chrono_ip_scanner::Updater|"
+msgid "Chrono IP Scanner %1 is available. You have version %2."
+msgstr "Chrono IP Scanner %1 è disponibile. Hai la versione %2."
+
+#: ../src/ui/updater.cpp:218
+#, qt-format
+msgctxt "chrono_ip_scanner::Updater|"
+msgid "You have the newest version, %1."
+msgstr "Hai la versione più recente, %1."
+
+#: ../src/ui/updater.cpp:259
+#, qt-format
+msgctxt "chrono_ip_scanner::Updater|"
+msgid "The update could not be saved in %1. Choose Download to try again."
+msgstr ""
+"Impossibile salvare l'aggiornamento in %1. Scegli Scarica per riprovare."
+
+#: ../src/ui/updater.cpp:267
+#, qt-format
+msgctxt "chrono_ip_scanner::Updater|"
+msgid "Downloading Chrono IP Scanner %1…"
+msgstr "Download di Chrono IP Scanner %1…"
+
+#: ../src/ui/updater.cpp:315
+msgctxt "chrono_ip_scanner::Updater|"
+msgid "The download was stopped. Nothing was installed."
+msgstr "Il download è stato interrotto. Non è stato installato nulla."
+
+#: ../src/ui/updater.cpp:316
+msgctxt "chrono_ip_scanner::Updater|"
+msgid ""
+"The download did not complete: the update could not be written, so check the "
+"free space in your Downloads folder. Nothing was installed. Choose Download "
+"to try again."
+msgstr ""
+"Il download non è stato completato: impossibile scrivere l'aggiornamento, "
+"quindi controlla lo spazio libero nella cartella Download. Non è stato "
+"installato nulla. Scegli Scarica per riprovare."
+
+#: ../src/ui/updater.cpp:318
+msgctxt "chrono_ip_scanner::Updater|"
+msgid ""
+"The download did not complete. Nothing was installed. Choose Download to try "
+"again."
+msgstr ""
+"Il download non è stato completato. Non è stato installato nulla. Scegli "
+"Scarica per riprovare."
+
+#: ../src/ui/updater.cpp:326
+msgctxt "chrono_ip_scanner::Updater|"
+msgid ""
+"The downloaded file does not match GitHub's fingerprint, so it was not kept "
+"and nothing was installed. Choose Download to try again."
+msgstr ""
+"Il file scaricato non corrisponde all'impronta di GitHub, quindi non è stato "
+"conservato e non è stato installato nulla. Scegli Scarica per riprovare."
+
+#: ../src/ui/updater.cpp:334
+msgctxt "chrono_ip_scanner::Updater|"
+msgid ""
+"The update could not be saved. Nothing was installed. Choose Download to try "
+"again."
+msgstr ""
+"Impossibile salvare l'aggiornamento. Non è stato installato nulla. Scegli "
+"Scarica per riprovare."
+
+#: ../src/ui/updater.cpp:340 ../src/ui/updater.cpp:446
+#, qt-format
+msgctxt "chrono_ip_scanner::Updater|"
+msgid ""
+"The update to Chrono IP Scanner %1 was downloaded and checked: it is "
+"complete and unchanged."
+msgstr ""
+"L'aggiornamento a Chrono IP Scanner %1 è stato scaricato e verificato: è "
+"completo e inalterato."
+
+#: ../src/ui/updater.cpp:359
+msgctxt "chrono_ip_scanner::Updater|"
+msgid ""
+"The update has changed since it was checked, so it was not installed. Choose "
+"Download to download it again."
+msgstr ""
+"L'aggiornamento è cambiato dopo la verifica, quindi non è stato installato. "
+"Scegli Scarica per scaricarlo di nuovo."
+
+#: ../src/ui/updater.cpp:369
+msgctxt "chrono_ip_scanner::Updater|"
+msgid ""
+"The setup could not be started. It is still in its folder; choose Install to "
+"try again."
+msgstr ""
+"Impossibile avviare il programma di installazione. Si trova ancora nella sua "
+"cartella; scegli Installa per riprovare."
+
+#: ../src/ui/updater.cpp:372
+#, qt-format
+msgctxt "chrono_ip_scanner::Updater|"
+msgid "Closing Chrono IP Scanner so the setup of %1 can install it…"
+msgstr ""
+"Chiusura di Chrono IP Scanner per consentire al programma di installazione "
+"di %1 di installarlo…"
+
+#: ../src/ui/updater.cpp:381
+#, qt-format
+msgctxt "chrono_ip_scanner::Updater|"
+msgid ""
+"This system's software installer could not be reached: %1. Choose Install to "
+"try again."
+msgstr ""
+"Impossibile raggiungere il programma di installazione software del sistema: "
+"%1. Scegli Installa per riprovare."
+
+#: ../src/ui/updater.cpp:390
+msgctxt "chrono_ip_scanner::Updater|"
+msgid "Installing the update… your system may ask for its password."
+msgstr ""
+"Installazione dell'aggiornamento… il sistema potrebbe chiedere la password."
+
+#: ../src/ui/updater.cpp:443
+msgctxt "chrono_ip_scanner::Updater|"
+msgid ""
+"The update was not installed. It is still in its folder; choose Install to "
+"try again."
+msgstr ""
+"L'aggiornamento non è stato installato. Si trova ancora nella sua cartella; "
+"scegli Installa per riprovare."
+
+#: ../src/ui/updater.cpp:444
+#, qt-format
+msgctxt "chrono_ip_scanner::Updater|"
+msgid ""
+"The update was not installed: %1. It is still in its folder; choose Install "
+"to try again."
+msgstr ""
+"L'aggiornamento non è stato installato: %1. Si trova ancora nella sua "
+"cartella; scegli Installa per riprovare."
+
+#: ../src/ui/updater.cpp:452
+#, qt-format
+msgctxt "chrono_ip_scanner::Updater|"
+msgid "Chrono IP Scanner was updated to %1. Restart it to use the new version."
+msgstr ""
+"Chrono IP Scanner è stato aggiornato a %1. Riavvialo per usare la nuova "
+"versione."

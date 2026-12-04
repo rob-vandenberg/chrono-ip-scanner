@@ -83,3 +83,4 @@ says; the release script runs at the end, when the owner says.
 | BR | 1.2.107 | Every frame line at every program scale, on Windows too (pixel ratio 1) | **done** |
 | BS | 1.2.108 | Settings > Keyboard shortcuts: every action can have keys, several each; Help > Keyboard shortcuts... (D-018) | **done** |
 | BT | 1.3.109 | Every shown text translatable (%1, %n); the US English template (.ts, .pot) and plural file (Part A section 6, missed since S1) | **done** |
+| BV | 1.3.110 | Twelve languages (en_GB, es, pt_PT, fr, de, nl, it, nb, sv, fi, da, ja), Qt's own texts in each, the Japanese font when the computer has none; the shortcut page's keys beside their buttons (D-019) | **done** |

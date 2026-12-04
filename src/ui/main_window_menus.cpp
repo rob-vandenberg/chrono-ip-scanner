@@ -30,19 +30,23 @@
 #include "toolbar_icon.h"
 
 #include <QDesktopServices>
+#include <QFontMetricsF>
 #include <QHash>
 #include <QMenuBar>
 #include <QSettings>
 #include <QToolBar>
 #include <QToolButton>
 #include <QUrl>
+#include <QtMath>
 
+#include <algorithm>
 #include <tuple>
 
 // --- Version ------------------------------------------------------------
-// main_window_menus.cpp 1.2.108
+// main_window_menus.cpp 1.3.110
 
 // --- Version history ----------------------------------------------------
+// v1.3.110: The Scan button widens for a language whose Scan or Stop is wider than "Scan" (changelist BV)
 // v1.2.108: Every action takes its keys from Settings > Keyboard shortcuts; Help > Keyboard shortcuts... (changelist BS)
 // v1.2.103: Only recognized and Only unrecognized two steps in, under Only listening, and linked to it
 // v1.2.101: Shortcuts for Show alive, the Only ticks, Show dead and Show unknown
@@ -289,7 +293,12 @@ void MainWindow::makeToolbars()
     setScaledIconSize(m_actionToolbar, iconPixels);
     whenScaled(this, [this, scanButton] {
         scanButton->setIconSize(QSize(scaledSize(scanIconPixels), scaledSize(scanIconPixels)));
-        scanButton->setFixedSize(placedSize(scanWidth), placedSize(buttonHeight));
+        // The owner's width holds "Scan"; a language whose Scan or Stop is wider widens the button by that much, so
+        // the word is never cut off.
+        const QFontMetricsF words(scanButton->font());
+        const double widest = std::max(words.horizontalAdvance(tr("Scan")), words.horizontalAdvance(tr("Stop")));
+        const double beyond = (widest - words.horizontalAdvance(QStringLiteral("Scan"))) * 100.0 / programScale();
+        scanButton->setFixedSize(placedSize(scanWidth + std::max(0, qCeil(beyond))), placedSize(buttonHeight));
         for (QToolBar* bar : {m_miscToolbar, m_actionToolbar}) {
             for (QAction* action : bar->actions()) {
                 QWidget* button = bar->widgetForAction(action);

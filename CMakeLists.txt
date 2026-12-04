@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.3.109 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.3.110 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.3.109
+# CMakeLists.txt 1.3.110
 
 # --- Version history ----------------------------------------------------
+# v1.3.110: Twelve languages, Qt's own texts in each, the Japanese font (changelist BV)
 # v1.3.109: Every shown text translatable; the US English template and plural file; version 1.3 (the owner) (changelist BT)
 # v1.2.108: Settings > Keyboard shortcuts: every action can have keys, several each (changelist BS)
 # v1.2.107: Every frame line at every scale (changelist BR)

@@ -26,9 +26,10 @@
 #include <QTranslator>
 
 // --- Version ------------------------------------------------------------
-// main.cpp 1.3.109
+// main.cpp 1.3.110
 
 // --- Version history ----------------------------------------------------
+// v1.3.110: Qt's own texts in the chosen language too (changelist BV)
 // v1.3.109: US English comes from setUpApplication; another language is installed after it
 // v1.2.87: --dark and --light: the theme of this run
 // v0.0.21: --reset: a start as if freshly installed
@@ -60,10 +61,15 @@ int main(int argc, char* argv[])
     // chooses the theme of this run.
     chrono_ip_scanner::Appearance appearance(settings, chrono_ip_scanner::themeAsked(ownArguments));
     // US English is installed by setUpApplication; another language goes first when its translation exists.
+    // Qt's own texts (buttons, the file and print windows, key names) in that language too; English needs none.
     QTranslator translator;
+    QTranslator qtTexts;
     if (appearance.language() != QLatin1String("en_US")
         && translator.load(QStringLiteral(":/i18n/chrono-ip-scanner_%1").arg(appearance.language()))) {
         QApplication::installTranslator(&translator);
+        if (qtTexts.load(QStringLiteral(":/i18n/qtbase_%1").arg(appearance.language()))) {
+            QApplication::installTranslator(&qtTexts);
+        }
     }
     chrono_ip_scanner::MainWindow window(settings, appearance);
     QObject::connect(&single, &chrono_ip_scanner::SingleInstance::showRequested, &window,

@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/app/CMakeLists.txt 1.3.109
+# src/app/CMakeLists.txt 1.3.110
 
 # --- Version history ----------------------------------------------------
+# v1.3.110: The Japanese font beside the program, in fonts/ (changelist BV)
 # v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 # v1.2.106: A window program, never a console one; the icon in the Windows program file
 # v1.2.73: Only data/services.json: the conversations are in it (D-016)
@@ -46,3 +47,13 @@ add_custom_command(TARGET chrono-ip-scanner POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:chrono-ip-scanner>/data"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${chrono_ip_scanner_data} "$<TARGET_FILE_DIR:chrono-ip-scanner>/data")
 install(FILES ${chrono_ip_scanner_data} DESTINATION data)
+
+# The Japanese font (Noto Sans JP, OFL): files beside the program in fonts/, used only on a computer without a
+# Japanese font (D-019). Files, not resources: 9 MB the program reads only when it needs them.
+set(chrono_ip_scanner_japanese_fonts
+    "${PROJECT_SOURCE_DIR}/fonts/NotoSansJP-Regular.otf"
+    "${PROJECT_SOURCE_DIR}/fonts/NotoSansJP-Bold.otf")
+add_custom_command(TARGET chrono-ip-scanner POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:chrono-ip-scanner>/fonts"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${chrono_ip_scanner_japanese_fonts} "$<TARGET_FILE_DIR:chrono-ip-scanner>/fonts")
+install(FILES ${chrono_ip_scanner_japanese_fonts} DESTINATION fonts)

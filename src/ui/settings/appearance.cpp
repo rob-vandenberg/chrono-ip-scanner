@@ -34,9 +34,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// appearance.cpp 1.3.109
+// appearance.cpp 1.3.110
 
 // --- Version history ----------------------------------------------------
+// v1.3.110: 13 languages, each named in its own language, never translated (changelist BV)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.87: A theme asked for on the command line wins over the stored one, without being stored
 // v1.1.70: The icons follow the program's theme: Breeze in the light one, Breeze Dark in the dark one
@@ -102,12 +103,34 @@ Appearance::Appearance(QSettings& settings, std::optional<Theme> asked, QObject*
 
 QList<Appearance::Language> Appearance::languages()
 {
-    return {{.code = QStringLiteral("en_US"), .name = tr("English (United States)")}};
+    // Each language named in its own language, never translated, so a person finds their own whatever the program
+    // shows (as in Chrono Viewer); in the order of those names.
+    return {
+        {.code = QStringLiteral("da"), .name = QStringLiteral("Dansk")},
+        {.code = QStringLiteral("de"), .name = QStringLiteral("Deutsch")},
+        {.code = QStringLiteral("en_GB"), .name = QStringLiteral("English (United Kingdom)")},
+        {.code = QStringLiteral("en_US"), .name = QStringLiteral("English (United States)")},
+        {.code = QStringLiteral("es"), .name = QStringLiteral("Español")},
+        {.code = QStringLiteral("fr"), .name = QStringLiteral("Français")},
+        {.code = QStringLiteral("it"), .name = QStringLiteral("Italiano")},
+        {.code = QStringLiteral("nl"), .name = QStringLiteral("Nederlands")},
+        {.code = QStringLiteral("nb"), .name = QStringLiteral("Norsk bokmål")},
+        {.code = QStringLiteral("pt_PT"), .name = QStringLiteral("Português (Portugal)")},
+        {.code = QStringLiteral("fi"), .name = QStringLiteral("Suomi")},
+        {.code = QStringLiteral("sv"), .name = QStringLiteral("Svenska")},
+        {.code = QStringLiteral("ja"), .name = QStringLiteral("日本語")},
+    };
 }
 
 QString Appearance::languageOf(const QSettings& settings)
 {
-    return keptValue(settings, languageField, languages().first().code).toString();
+    const QString kept = keptValue(settings, languageField, QStringLiteral("en_US")).toString();
+    // A language this version does not have shows US English.
+    const QList<Language> known = languages();
+    const bool isKnown = std::any_of(known.cbegin(), known.cend(), [&kept](const Language& language) {
+        return language.code == kept;
+    });
+    return isKnown ? kept : QStringLiteral("en_US");
 }
 
 void Appearance::showTheme()

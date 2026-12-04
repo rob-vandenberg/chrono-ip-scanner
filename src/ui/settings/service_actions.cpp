@@ -36,9 +36,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_actions.cpp 1.3.109
+// service_actions.cpp 1.3.110
 
 // --- Version history ----------------------------------------------------
+// v1.3.110: The translator's note on the text with %1 (changelist BV)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.75: The two-column service window keeps its place under a key of its own: the narrow window's size is not taken
 // v1.2.73: The conversations come with their services: no fingerprints to take (D-016)
@@ -444,8 +445,9 @@ void ServiceActions::importServices()
         return;
     }
     if (const QString why = importFrom(path); !why.isEmpty()) {
-        //: %1 is why the file could not be imported
-        QMessageBox::warning(m_parent, tr("Import services"), tr("Nothing was imported. %1").arg(why));
+        QMessageBox::warning(m_parent, tr("Import services"),
+                             //: %1 is why the file could not be imported
+                             tr("Nothing was imported. %1").arg(why));
     }
 }
 

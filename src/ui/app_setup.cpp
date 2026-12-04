@@ -21,6 +21,7 @@
 #include "version.h"
 
 #include <QApplication>
+#include <QDir>
 #include <QFont>
 #include <QFontDatabase>
 #include <QIcon>
@@ -28,9 +29,10 @@
 #include <QTranslator>
 
 // --- Version ------------------------------------------------------------
-// app_setup.cpp 1.3.109
+// app_setup.cpp 1.3.110
 
 // --- Version history ----------------------------------------------------
+// v1.3.110: The bundled Japanese font, used only on a computer without one (changelist BV)
 // v1.3.109: The US English file installed for the program and the tests: the plural forms of the counts
 // v1.2.87: --dark and --light: the theme of this run
 // v1.1.66: Message boxes keep the spacing standard
@@ -38,6 +40,28 @@
 // v0.0.2: Initial release, adapted from Chrono Rename
 
 namespace chrono_ip_scanner {
+
+namespace {
+
+// Japanese needs a font with its characters. A computer without one gets the Noto Sans JP that comes with the program,
+// for this program only: nothing is installed into the system. Returns the family to fall back on, or nothing.
+QString japaneseFontWhenMissing()
+{
+    if (!QFontDatabase::families(QFontDatabase::Japanese).isEmpty()) {
+        return {};
+    }
+    const QDir fonts(QDir(QApplication::applicationDirPath()).filePath(QStringLiteral("fonts")));
+    QString family;
+    for (const QString& file : {QStringLiteral("NotoSansJP-Regular.otf"), QStringLiteral("NotoSansJP-Bold.otf")}) {
+        const int id = QFontDatabase::addApplicationFont(fonts.filePath(file));
+        if (id >= 0 && family.isEmpty() && !QFontDatabase::applicationFontFamilies(id).isEmpty()) {
+            family = QFontDatabase::applicationFontFamilies(id).first();
+        }
+    }
+    return family;
+}
+
+} // namespace
 
 void setUpApplication()
 {
@@ -57,6 +81,9 @@ void setUpApplication()
     }
     QFont font = QApplication::font();
     font.setFamily(QStringLiteral("Noto Sans"));
+    if (const QString japanese = japaneseFontWhenMissing(); !japanese.isEmpty()) {
+        font.setFamilies({QStringLiteral("Noto Sans"), japanese});
+    }
     QApplication::setFont(font);
     // US English is the primary language (Part A section 6): the code holds its words, and its file holds the
     // singular and plural of every count ("1 step", "3 steps"). Another language is installed after it and goes first.

@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.3.109.
+Version 1.3.110.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -124,3 +124,8 @@ toolbar and the right-click menu; a key in use is asked before it moves (D-018).
 From 1.3.109 every text a person sees is translatable, and the US English template is in translations/
 (chrono-ip-scanner.ts and chrono-ip-scanner.pot, 435 texts) with the US English plural file; other languages can now
 be added with Poedit (Part A section 6).
+
+From 1.3.110 the program comes in 13 languages (Settings > General > Language, each named in its own language):
+US and UK English, Spanish, Portuguese (Portugal), French, German, Dutch, Italian, Norwegian Bokmål, Swedish, Finnish,
+Danish and Japanese, Qt's own texts included; a computer without a Japanese font uses the Noto Sans JP that comes
+with the program (D-019). On the Keyboard shortcuts page the keys stand right beside their buttons.

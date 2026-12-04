@@ -34,9 +34,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_shortcuts.cpp 1.3.109
+// section_shortcuts.cpp 1.3.110
 
 // --- Version history ----------------------------------------------------
+// v1.3.110: The words take the spare room; the keys stand beside their buttons (changelist BV, BU)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.108: Initial release: Settings > Keyboard shortcuts, as Chrono Viewer's page (changelist BS, D-018)
 
@@ -248,8 +249,8 @@ void ShortcutsSection::showRows()
     grid->setContentsMargins(0, 0, scaledSize(4), 0);
     grid->setHorizontalSpacing(scaledSize(6));
     grid->setVerticalSpacing(scaledSize(2));
-    grid->setColumnStretch(0, 3);
-    grid->setColumnStretch(1, 2);
+    // The words take all the spare room, so each key stands right beside its × and + (as in Chrono Viewer).
+    grid->setColumnStretch(0, 1);
     const int indent = scaledSize(16);
     QFont bold = font();
     bold.setBold(true);

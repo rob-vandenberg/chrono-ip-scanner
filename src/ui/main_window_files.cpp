@@ -39,9 +39,10 @@
 #include <QTextDocument>
 
 // --- Version ------------------------------------------------------------
-// main_window_files.cpp 1.3.109
+// main_window_files.cpp 1.3.110
 
 // --- Version history ----------------------------------------------------
+// v1.3.110: The translator's note on the file filter, not on Open (changelist BV)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v0.0.22: The print preview centred on the main window the first time
 // v0.0.11: Initial release: Save as, Scan from file, favorites kept and loaded, Print preview, Print
@@ -80,8 +81,9 @@ void MainWindow::makeFileActions()
         }
     });
     connect(a.loadFavorites, &QAction::triggered, this, [this] {
-        //: Keep "(*.xml)" exactly: it chooses the files shown
-        const QString path = QFileDialog::getOpenFileName(this, tr("Open"), documents(), tr("Xml files (*.xml)"));
+        const QString path = QFileDialog::getOpenFileName(this, tr("Open"), documents(),
+                                                          //: Keep "(*.xml)" exactly: it chooses the files shown
+                                                          tr("Xml files (*.xml)"));
         if (!path.isEmpty() && !loadFavorites(path)) {
             QMessageBox::warning(this, windowTitle(), tr("%1 holds no favorites this program can read.").arg(path));
         }

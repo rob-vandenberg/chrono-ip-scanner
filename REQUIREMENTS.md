@@ -487,7 +487,13 @@ The chrono Settings window (Part A, section 5), opened by Settings > Options....
 is changed here, over a long time; no button is drawn as the one Enter presses. Esc closes it, and first asks
 "Discard your changes?" when something was changed (the owner, 2 December 2026). Its sections, in this order:
 
-1. **General** (Part A, section 5.1).
+1. **General** (Part A, section 5.1). The Language list holds 13 languages, each named in its own language and never
+   translated, in the order of those names: Dansk, Deutsch, English (United Kingdom), English (United States), Español,
+   Français, Italiano, Nederlands, Norsk bokmål, Português (Portugal), Suomi, Svenska, 日本語 (the owner, 5 December
+   2026, D-019). Every text of the program is in every language, and so are Qt's own texts the program shows (buttons,
+   the file and print windows, key names): Qt's translation where Qt has the language, our own for Português
+   (Portugal) and Norsk bokmål. A computer without a Japanese font uses the Noto Sans JP that comes with the program,
+   for this program only; nothing is installed into the system.
 2. **Performance:** High-accuracy scanning (lower speed) (ticked at the first start); Scanning speed, a slider from
    "Slow scanning, low CPU usage" to "Fast scanning, high CPU usage".
 3. **Profiles, Services:** one section for the profiles and the services they tick (the owner, 2 December 2026).
