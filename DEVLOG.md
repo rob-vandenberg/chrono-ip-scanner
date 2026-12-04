@@ -921,4 +921,6 @@ their types, or a whole type) with a program and options holding values such as 
 system's associated application for HTTP, HTTPS and FTP. Each service has one default: a double-click opens it, the
 right-click menu lists every link. The service's window has "Application:" below Ports. The four old programs are
 ready-made links; a chosen program carries over. Settings > General shows "Factory reset" above Delete stored data.
-New tests: test_app_links, test_app_links_settings; the service menu tests follow the app links.
+New tests: test_app_links, test_app_links_settings; the service menu tests follow the app links. The push scan
+stopped 1.3.114 (a made-up address in the example was a private word), so it is delivered as 1.3.115 with a
+documentation address (192.0.2.20).

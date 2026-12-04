@@ -43,9 +43,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_app_links_settings.cpp 1.3.114
+// test_app_links_settings.cpp 1.3.115
 
 // --- Version history ----------------------------------------------------
+// v1.3.115: The example uses a documentation address (192.0.2.20)
 // v1.3.114: Initial release: Settings > Apps, the app link window, Application in Edit service (changelist BZ)
 
 using namespace chrono_ip_scanner;
@@ -176,7 +177,7 @@ void TestAppLinksSettings::the_example_shows_the_command_with_made_up_values()
     // A value button puts the value at the cursor.
     window.findChild<QPushButton*>(QStringLiteral("value-ip"))->click();
     QCOMPARE(options->text(), QStringLiteral("--host {ip}"));
-    QCOMPARE(window.findChild<QLabel*>(QStringLiteral("example"))->text(), QStringLiteral("\"my tool\" --host 192.168.1.20"));
+    QCOMPARE(window.findChild<QLabel*>(QStringLiteral("example"))->text(), QStringLiteral("\"my tool\" --host 192.0.2.20"));
 }
 
 void TestAppLinksSettings::make_default_for_moves_the_star()

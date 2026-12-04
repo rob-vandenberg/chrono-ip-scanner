@@ -37,9 +37,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// app_link_window.cpp 1.3.114
+// app_link_window.cpp 1.3.115
 
 // --- Version history ----------------------------------------------------
+// v1.3.115: The example uses a documentation address (192.0.2.20)
 // v1.3.114: Initial release: the window that adds or edits an app link (changelist BZ, topic Q195)
 
 namespace chrono_ip_scanner {
@@ -283,12 +284,12 @@ void AppLinkWindow::showChoice()
 
 void AppLinkWindow::showExample()
 {
-    // The command line with made-up values, as it will be once the values are filled in (the owner, item 9).
+    // The command line with made-up values (a documentation address), as it will be once filled in (the owner, item 9).
     QStringList types;
     QStringList services;
     readTicks(types, services);
     Device device;
-    device.address = QHostAddress(QStringLiteral("192.168.1.20"));
+    device.address = QHostAddress(QStringLiteral("192.0.2.20"));
     device.name = QStringLiteral("nas");
     device.mac = QStringLiteral("00:11:22:33:44:55");
     device.manufacturer = QStringLiteral("Example Ltd");
