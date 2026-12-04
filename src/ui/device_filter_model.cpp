@@ -22,9 +22,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// device_filter_model.cpp 1.2.97
+// device_filter_model.cpp 1.2.99
 
 // --- Version history ----------------------------------------------------
+// v1.2.99: Only recognized and Only unrecognized also hide the fingerprint rows of the unticked kind
 // v1.2.97: Show alive back on top; Only listening (Only recognized, Only unrecognized) and Only silent narrow it
 // v1.2.96: Show listening (recognized, unrecognized), Show silent, Show dead, Show unknown; every row shown
 // v1.2.90: View > Show unrecognized
@@ -118,8 +119,25 @@ bool DeviceFilterModel::filterAcceptsRow(int sourceRow, const QModelIndex& sourc
     if (model == nullptr) {
         return false;
     }
-    // The rows under a device come and go with it.
+    // The rows under a device come and go with it. Only recognized and Only unrecognized also judge its fingerprint
+    // rows: those of the unticked kind are hidden; a plain row or a share they cannot judge stays (the owner,
+    // 4 December 2026). The services come first, then the shares.
     if (sourceParent.isValid()) {
+        if (!m_onlyListening || (!m_onlyRecognized && !m_onlyUnrecognized)
+            || sourceParent.row() >= model->devices().size()) {
+            return true;
+        }
+        const QList<DeviceService>& services = model->devices().at(sourceParent.row()).services;
+        if (sourceRow >= services.size()) {
+            return true;
+        }
+        const DeviceService& service = services.at(sourceRow);
+        if (!service.recognized.isEmpty()) {
+            return m_onlyRecognized;
+        }
+        if (!service.unrecognized.isEmpty()) {
+            return m_onlyUnrecognized;
+        }
         return true;
     }
     if (sourceRow >= model->devices().size()) {

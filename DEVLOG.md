@@ -766,3 +766,11 @@ were skipped. The indentation now lives in ScaledStyle::drawControl (indentedMen
 program's style. Q147 (the owner): nothing greyed; ticking an item ticks the items above it, unticking one unticks
 those below. Reviewer round 1 asked to tidy ticks saved by 1.2.97 at start; the owner declined. Tests: test_main_window,
 test_settings_window. Open: Q148, whether Only recognized / Only unrecognized also filter the rows under a device.
+
+## 4 December 2026: Only recognized and Only unrecognized filter the fingerprint rows (1.2.99)
+
+Changelist BI. The owner's screenshot of 1.2.97: Only recognized still showed "not recognized" rows. Rule (the owner,
+Q148 to Q152): the two ticks keep the devices with such a fingerprint (a plain-only device disappears) and, under a
+kept device, hide the fingerprint rows of the unticked kind; plain rows and shares stay ("I'd pick a profile that
+tests port 80 separately and with a fingerprint"). DeviceFilterModel::filterAcceptsRow judges the child rows. Test:
+test_main_window (the_only_ticks_narrow_show_alive). Reviewer round 1: clean.

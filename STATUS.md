@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.2.98.
+Version 1.2.99.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -95,6 +95,8 @@ alive alone; each device keeps whether its ports were asked, also in saved lists
 does not answer a Results scan is dead, not unknown.
 From 1.2.98 the View menu's tick boxes show again on a dark desktop, and nothing in the View tree is greyed: ticking an
 item ticks the items above it, unticking one unticks the items below it.
+From 1.2.99 Only recognized and Only unrecognized also hide a kept device's fingerprint rows of the unticked kind; its
+plain rows and shared folders stay.
 The application requirements in Part A are the finished version of 30 November 2026; the Help menu and the About box
 follow them (D-005).
 From 1.1.67 the columns of Profiles, Services start at the shares the owner measured in his own list.

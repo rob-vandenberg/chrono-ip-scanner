@@ -22,9 +22,10 @@
 #include <QSortFilterProxyModel>
 
 // --- Version ------------------------------------------------------------
-// device_filter_model.h 1.2.97
+// device_filter_model.h 1.2.99
 
 // --- Version history ----------------------------------------------------
+// v1.2.99: Only recognized and Only unrecognized also hide the fingerprint rows of the unticked kind
 // v1.2.97: Show alive back on top; Only listening (Only recognized, Only unrecognized) and Only silent narrow it
 // v1.2.96: Show listening (recognized, unrecognized), Show silent, Show dead, Show unknown; every row shown
 // v1.2.90: View > Show unrecognized
@@ -34,7 +35,8 @@ namespace chrono_ip_scanner {
 
 // What the list shows of its devices (B3.4): View > Show alive, narrowed by Only listening (itself narrowed by Only
 // recognized and Only unrecognized) and Only silent; Show dead and Show unknown; and the text in the Search box
-// (B5.6). A device that is shown shows all its rows. Sorts by the column clicked, the IP column by number (B6.3).
+// (B5.6). Only recognized and Only unrecognized also hide a kept device's fingerprint rows of the unticked kind; its
+// plain rows and shares stay. Sorts by the column clicked, the IP column by number (B6.3).
 class DeviceFilterModel : public QSortFilterProxyModel
 {
     Q_OBJECT

@@ -301,12 +301,15 @@ installed with an installer.
    1. Show alive: every device that answered.
    2. Only listening (one step in): the alive devices with at least one scanned port open (a row under them).
    3. Only recognized and Only unrecognized (two steps in, under Only listening): the listening devices with a
-      recognized service, or with a service that was not recognized (B6.7); both ticked, either.
+      recognized fingerprint, or with a fingerprint that was not recognized (B6.7); both ticked, either. A device
+      with no fingerprint result disappears. Under a kept device the fingerprint rows of the unticked kind are
+      hidden; its plain rows (a port asked without a conversation) and shared folders stay (the owner, 4 December
+      2026).
    4. Only silent (one step in): the alive devices whose ports were asked and none answered. A device whose ports
       were not asked (a profile without ports, such as Quick) is neither listening nor silent: it shows under Show
       alive alone. Only listening and Only silent may both be ticked: every device whose ports were asked.
    5. Show dead and Show unknown: the devices of that status (B6.5).
-   A device that is shown shows all its rows. The status bar, Save as and printing are not changed by the ticks.
+   Apart from 3, a device that is shown shows all its rows. The status bar, Save as and printing are not changed by the ticks.
 4a. The Details pane stands right of the list, as the info pane of Settings > Profiles, Services (B10.3.1, item 13):
    an (i) button at the far right of the tab bar opens and closes it, with View > Show the Details pane; a handle
    between list and pane (8 pixels wide to the mouse, five dots) drags it wider or narrower and closes it when dragged

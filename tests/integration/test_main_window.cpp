@@ -58,9 +58,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.2.98
+// test_main_window.cpp 1.2.99
 
 // --- Version history ----------------------------------------------------
+// v1.2.99: Only recognized and Only unrecognized also hide the fingerprint rows of the unticked kind
 // v1.2.98: The View menu keeps the program's style, which indents the Only ticks
 // v1.2.97: Show alive with the Only ticks under it; silent only when the ports were asked
 // v1.2.96: The six Show ticks, the sticky Expand/Collapse toggle, the Profile dropdown of 16 rows
@@ -753,8 +754,10 @@ void TestMainWindow::the_only_ticks_narrow_show_alive()
     Device both = device(QStringLiteral("192.0.2.20"), DeviceStatus::Alive);
     both.services = {{.kind = DeviceService::Kind::Https, .port = 443, .banner = {}, .recognized = QStringLiteral("Nextcloud")},
                      {.kind = DeviceService::Kind::Https, .port = 443, .banner = {}, .unrecognized = QStringLiteral("ownCloud")}};
+    // Port 80 asked twice: plain, and with a fingerprint that recognized Nextcloud.
     Device recognized = device(QStringLiteral("192.0.2.21"), DeviceStatus::Alive);
-    recognized.services = {{.kind = DeviceService::Kind::Https, .port = 2283, .banner = {}, .recognized = QStringLiteral("Immich")}};
+    recognized.services = {{.kind = DeviceService::Kind::Http, .port = 80, .banner = QStringLiteral("Apache/2")},
+                           {.kind = DeviceService::Kind::Http, .port = 80, .banner = {}, .recognized = QStringLiteral("Nextcloud")}};
     Device unrecognized = device(QStringLiteral("192.0.2.22"), DeviceStatus::Alive);
     unrecognized.services = {{.kind = DeviceService::Kind::Https, .port = 8096, .banner = {}, .unrecognized = QStringLiteral("Emby")}};
     Device plain = device(QStringLiteral("192.0.2.23"), DeviceStatus::Alive);
@@ -778,16 +781,20 @@ void TestMainWindow::the_only_ticks_narrow_show_alive()
     // Show alive alone: every device that answered, the Quick one too; every row of a device shown.
     QCOMPARE(addresses(), QStringList({"20", "21", "22", "23", "24", "25"}));
     QCOMPARE(shown->rowCount(shown->index(0, 0)), 2);
-    // Only recognized alone ticks Only listening with it: only the true results. Nothing is ever greyed.
+    // Only recognized alone ticks Only listening with it: only the true results. Nothing is ever greyed. A kept
+    // device hides its fingerprint rows that were not recognized; its plain rows stay.
     a.onlyRecognized->setChecked(true);
     QVERIFY(a.onlyListening->isChecked());
     QCOMPARE(addresses(), QStringList({"20", "21"}));
-    QCOMPARE(shown->rowCount(shown->index(0, 0)), 2);
+    QCOMPARE(shown->rowCount(shown->index(0, 0)), 1);
+    QCOMPARE(shown->rowCount(shown->index(1, 0)), 2);
     // Both: every device where a conversation ran; then only unrecognized.
     a.onlyUnrecognized->setChecked(true);
     QCOMPARE(addresses(), QStringList({"20", "21", "22"}));
+    QCOMPARE(shown->rowCount(shown->index(0, 0)), 2);
     a.onlyRecognized->setChecked(false);
     QCOMPARE(addresses(), QStringList({"20", "22"}));
+    QCOMPARE(shown->rowCount(shown->index(0, 0)), 1);
     // Unticking Only listening unticks the items under it; Only listening itself ticks nothing below it.
     a.onlyListening->setChecked(false);
     QVERIFY(!a.onlyUnrecognized->isChecked());

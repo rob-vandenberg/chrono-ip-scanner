@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.2.98 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.2.99 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
 # CMakeLists.txt 1.2.95
 
 # --- Version history ----------------------------------------------------
+# v1.2.99: Only recognized and Only unrecognized also hide the fingerprint rows of the unticked kind (changelist BI)
 # v1.2.98: The View menu keeps the program's style (outlined tick boxes); its ticks never greyed but follow the tree (changelist BH)
 # v1.2.97: View > Show alive with the Only ticks under it; silent only when the ports were asked; favorites count as known (changelist BG)
 # v1.2.96: View filters, sticky Expand/Collapse, Apply greyed without changes, Profile dropdown of 16 rows (changelist BF)
