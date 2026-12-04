@@ -22,9 +22,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// device_filter_model.cpp 1.2.99
+// device_filter_model.cpp 1.2.100
 
 // --- Version history ----------------------------------------------------
+// v1.2.100: The Only ticks side by side, each adding its own rows: listening, recognized, unrecognized, silent
 // v1.2.99: Only recognized and Only unrecognized also hide the fingerprint rows of the unticked kind
 // v1.2.97: Show alive back on top; Only listening (Only recognized, Only unrecognized) and Only silent narrow it
 // v1.2.96: Show listening (recognized, unrecognized), Show silent, Show dead, Show unknown; every row shown
@@ -87,23 +88,37 @@ bool DeviceFilterModel::shows(const Device& device) const
     if (!m_showAlive) {
         return false;
     }
-    if (!m_onlyListening && !m_onlySilent) {
+    // Each Only tick adds its own: listening every row of an open port, recognized and unrecognized the fingerprint
+    // rows that did or did not match, silent the devices whose ports were asked and none answered; none ticked:
+    // every alive device, a Quick result too (the owner, 4 December 2026).
+    if (!m_onlyListening && !m_onlyRecognized && !m_onlyUnrecognized && !m_onlySilent) {
         return true;
     }
-    // Listening: a scanned port answered, so the device has a row under it; silent: its ports were asked and none
-    // answered; not asked (Quick): neither (the owner, 4 December 2026).
     if (device.services.isEmpty() && device.shares.isEmpty()) {
         return m_onlySilent && device.portsAsked;
     }
-    if (!m_onlyListening) {
-        return false;
-    }
-    if (!m_onlyRecognized && !m_onlyUnrecognized) {
+    if (m_onlyListening) {
         return true;
     }
-    const auto any = [&device](auto has) { return std::any_of(device.services.cbegin(), device.services.cend(), has); };
-    return (m_onlyRecognized && any([](const DeviceService& service) { return !service.recognized.isEmpty(); }))
-           || (m_onlyUnrecognized && any([](const DeviceService& service) { return !service.unrecognized.isEmpty(); }));
+    // Only recognized or Only unrecognized: a row of a ticked kind; Only silent alone shows no device with rows.
+    return (m_onlyRecognized || m_onlyUnrecognized)
+           && std::any_of(device.services.cbegin(), device.services.cend(),
+                          [this](const DeviceService& service) { return rowShown(service); });
+}
+
+bool DeviceFilterModel::rowShown(const DeviceService& service) const
+{
+    if (m_onlyListening || (!m_onlyRecognized && !m_onlyUnrecognized)) {
+        return true;
+    }
+    if (!service.recognized.isEmpty()) {
+        return m_onlyRecognized;
+    }
+    if (!service.unrecognized.isEmpty()) {
+        return m_onlyUnrecognized;
+    }
+    // A plain row: only Only listening shows it.
+    return false;
 }
 
 void DeviceFilterModel::setSearchText(const QString& text)
@@ -119,26 +134,15 @@ bool DeviceFilterModel::filterAcceptsRow(int sourceRow, const QModelIndex& sourc
     if (model == nullptr) {
         return false;
     }
-    // The rows under a device come and go with it. Only recognized and Only unrecognized also judge its fingerprint
-    // rows: those of the unticked kind are hidden; a plain row or a share they cannot judge stays (the owner,
-    // 4 December 2026). The services come first, then the shares.
+    // The rows under a device: with Only recognized or Only unrecognized and not Only listening, only the fingerprint
+    // rows of a ticked kind; plain rows and shares only with Only listening. The services come first, then the shares.
     if (sourceParent.isValid()) {
-        if (!m_onlyListening || (!m_onlyRecognized && !m_onlyUnrecognized)
+        if (m_onlyListening || (!m_onlyRecognized && !m_onlyUnrecognized)
             || sourceParent.row() >= model->devices().size()) {
             return true;
         }
         const QList<DeviceService>& services = model->devices().at(sourceParent.row()).services;
-        if (sourceRow >= services.size()) {
-            return true;
-        }
-        const DeviceService& service = services.at(sourceRow);
-        if (!service.recognized.isEmpty()) {
-            return m_onlyRecognized;
-        }
-        if (!service.unrecognized.isEmpty()) {
-            return m_onlyUnrecognized;
-        }
-        return true;
+        return sourceRow < services.size() && rowShown(services.at(sourceRow));
     }
     if (sourceRow >= model->devices().size()) {
         return false;

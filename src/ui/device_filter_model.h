@@ -22,9 +22,10 @@
 #include <QSortFilterProxyModel>
 
 // --- Version ------------------------------------------------------------
-// device_filter_model.h 1.2.99
+// device_filter_model.h 1.2.100
 
 // --- Version history ----------------------------------------------------
+// v1.2.100: The Only ticks side by side, each adding its own rows: listening, recognized, unrecognized, silent
 // v1.2.99: Only recognized and Only unrecognized also hide the fingerprint rows of the unticked kind
 // v1.2.97: Show alive back on top; Only listening (Only recognized, Only unrecognized) and Only silent narrow it
 // v1.2.96: Show listening (recognized, unrecognized), Show silent, Show dead, Show unknown; every row shown
@@ -33,10 +34,9 @@
 
 namespace chrono_ip_scanner {
 
-// What the list shows of its devices (B3.4): View > Show alive, narrowed by Only listening (itself narrowed by Only
-// recognized and Only unrecognized) and Only silent; Show dead and Show unknown; and the text in the Search box
-// (B5.6). Only recognized and Only unrecognized also hide a kept device's fingerprint rows of the unticked kind; its
-// plain rows and shares stay. Sorts by the column clicked, the IP column by number (B6.3).
+// What the list shows of its devices (B3.4): View > Show alive, narrowed by the Only ticks side by side under it, each
+// adding its own rows (Only listening, Only recognized, Only unrecognized, Only silent); Show dead and Show unknown;
+// and the text in the Search box (B5.6). Sorts by the column clicked, the IP column by number (B6.3).
 class DeviceFilterModel : public QSortFilterProxyModel
 {
     Q_OBJECT
@@ -44,10 +44,10 @@ class DeviceFilterModel : public QSortFilterProxyModel
 public:
     explicit DeviceFilterModel(QObject* parent = nullptr);
 
-    // The View ticks. Alive shows every device that answered. An alive device with a row under it is listening; one
-    // whose ports were asked without a row is silent; one whose ports were not asked (Quick) is neither. Listening
-    // and Silent narrow Alive to those devices (both on: both kinds); neither on: every alive device. Recognized and
-    // Unrecognized narrow Listening to the devices with such a service; neither on: every listening device.
+    // The View ticks. Alive shows every device that answered. The Only ticks narrow it, each adding its own:
+    // Listening every row of an open port, Recognized and Unrecognized the fingerprint rows that did or did not match,
+    // Silent the devices whose ports were asked and none answered (Quick: not asked, neither); none on: every alive
+    // device. A device shows while one of its rows is shown.
     enum class Kind { Alive, Listening, Recognized, Unrecognized, Silent, Dead, Unknown };
     void setShown(Kind kind, bool shown);
     bool isShown(Kind kind) const;
@@ -60,6 +60,8 @@ protected:
 private:
     bool* tick(Kind kind);
     bool shows(const Device& device) const;
+    // Whether the Only ticks show this row of a device.
+    bool rowShown(const DeviceService& service) const;
 
     bool m_showAlive = true;
     bool m_onlyListening = false;

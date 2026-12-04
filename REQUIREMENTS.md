@@ -294,22 +294,21 @@ installed with an installer.
 2. Save as, Print preview and Print are greyed while the list is empty; so are Expand all and Collapse all.
 3. Show alive, Show dead, Show miscellaneous toolbar, Lock toolbars and Fit columns are ticked at the first start; the
    Only ticks, Show unknown, Show action toolbar and Show the Details pane are not. Every tick is remembered.
-4. The Show ticks choose which devices the list shows, in both lists; the Only ticks narrow the tick above them and
-   stand one step in under it (our own addition, the owner, 4 December 2026). None is ever greyed: ticking an item
-   ticks the items above it (Only recognized ticks Only listening and Show alive); unticking one unticks the items
-   below it.
-   1. Show alive: every device that answered.
-   2. Only listening (one step in): the alive devices with at least one scanned port open (a row under them).
-   3. Only recognized and Only unrecognized (two steps in, under Only listening): the listening devices with a
-      recognized fingerprint, or with a fingerprint that was not recognized (B6.7); both ticked, either. A device
-      with no fingerprint result disappears. Under a kept device the fingerprint rows of the unticked kind are
-      hidden; its plain rows (a port asked without a conversation) and shared folders stay (the owner, 4 December
-      2026).
-   4. Only silent (one step in): the alive devices whose ports were asked and none answered. A device whose ports
-      were not asked (a profile without ports, such as Quick) is neither listening nor silent: it shows under Show
-      alive alone. Only listening and Only silent may both be ticked: every device whose ports were asked.
-   5. Show dead and Show unknown: the devices of that status (B6.5).
-   Apart from 3, a device that is shown shows all its rows. The status bar, Save as and printing are not changed by the ticks.
+4. The Show ticks choose which devices the list shows, in both lists (our own addition, the owner, 4 December 2026).
+   Under Show alive, one step in and side by side, stand four Only ticks that narrow it; each adds its own, and
+   nothing needs another:
+   1. Show alive: every device that answered. With no Only tick, every alive device with all its rows, a Quick
+      result too.
+   2. Only listening: every row of an open port, with or without a fingerprint.
+   3. Only recognized: only the fingerprint rows that matched ("SMTP (25) Exim").
+   4. Only unrecognized: only the fingerprint rows that did not match (B6.7).
+   5. Only silent: the devices whose ports were asked and none answered. A device whose ports were not asked (a
+      profile without ports, such as Quick) is neither listening nor silent.
+   6. A device shows while one of its rows is shown, or while it is silent and Only silent is ticked; plain rows and
+      shared folders show only with Only listening. Ticking an Only tick ticks Show alive; unticking Show alive
+      unticks them; nothing is greyed.
+   7. Show dead and Show unknown: the devices of that status (B6.5).
+   The status bar, Save as and printing are not changed by the ticks.
 4a. The Details pane stands right of the list, as the info pane of Settings > Profiles, Services (B10.3.1, item 13):
    an (i) button at the far right of the tab bar opens and closes it, with View > Show the Details pane; a handle
    between list and pane (8 pixels wide to the mouse, five dots) drags it wider or narrower and closes it when dragged

@@ -774,3 +774,11 @@ Q148 to Q152): the two ticks keep the devices with such a fingerprint (a plain-o
 kept device, hide the fingerprint rows of the unticked kind; plain rows and shares stay ("I'd pick a profile that
 tests port 80 separately and with a fingerprint"). DeviceFilterModel::filterAcceptsRow judges the child rows. Test:
 test_main_window (the_only_ticks_narrow_show_alive). Reviewer round 1: clean.
+
+## 4 December 2026: The Only ticks side by side (1.2.100)
+
+Changelist BJ. Worked out with the owner through the port-25 scenarios (Exim, not Exim, every SMTP server, port
+closed): the nested tree let Only recognized work through Only listening and kept going wrong; flat, each tick adds
+its own rows and no tick changes another. DeviceFilterModel::shows() and rowShown(); the menu links only Show alive
+to the four. Test: test_main_window (the_only_ticks_narrow_show_alive, with the port-25 cases). Reviewer round 1:
+clean.
