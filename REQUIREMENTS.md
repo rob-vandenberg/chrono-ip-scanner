@@ -285,7 +285,7 @@ installed with an installer.
 | Menu | Items (shortcut) |
 |---|---|
 | File | Scan from file... · Load favorites... · Save as... (Ctrl+S) · Print preview... · Print... (Ctrl+P) · Exit (Ctrl+F4) |
-| View | Expand all (Ctrl+Num +) · Collapse all (Ctrl+Num -) · Show alive · Only listening · Only recognized · Only unrecognized · Only silent · Show dead · Show unknown · Show miscellaneous toolbar · Show action toolbar · Lock toolbars · Fit columns · Show the Details pane |
+| View | Expand all (Ctrl+Num +) · Collapse all (Ctrl+Num -) · Show alive (Ctrl+Shift+A) · Only listening (Ctrl+Shift+L) · Only recognized (Ctrl+Shift+R) · Only unrecognized (Ctrl+Shift+U) · Only silent (Ctrl+Shift+S) · Show dead (Ctrl+Shift+D) · Show unknown (Alt+Shift+U) · Show miscellaneous toolbar · Show action toolbar · Lock toolbars · Fit columns · Show the Details pane |
 | Settings | Options... |
 | Help | Open the support page · About... (F1) |
 

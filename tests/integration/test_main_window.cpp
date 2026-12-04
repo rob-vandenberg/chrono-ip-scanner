@@ -58,9 +58,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.2.100
+// test_main_window.cpp 1.2.101
 
 // --- Version history ----------------------------------------------------
+// v1.2.101: The shortcuts of the Show and Only ticks
 // v1.2.100: The Only ticks side by side, each adding its own rows
 // v1.2.99: Only recognized and Only unrecognized also hide the fingerprint rows of the unticked kind
 // v1.2.98: The View menu keeps the program's style, which indents the Only ticks
@@ -147,6 +148,7 @@ private slots:
     void the_status_icon_is_centred_under_its_word();
     void the_details_columns_are_resizable_and_remembered();
     void the_only_ticks_narrow_show_alive();
+    void the_show_and_only_ticks_have_their_shortcuts();
     void the_view_menu_keeps_the_program_style_and_indents_the_only_ticks();
     void the_profile_dropdown_shows_16_rows();
     void the_details_pane_opens_from_the_i_the_strip_and_the_menu();
@@ -823,6 +825,28 @@ void TestMainWindow::the_only_ticks_narrow_show_alive()
     }
     // The status bar counts devices as before.
     QCOMPARE(m_window->statusText(), QStringLiteral("5 alive, 0 dead, 0 unknown"));
+}
+
+void TestMainWindow::the_show_and_only_ticks_have_their_shortcuts()
+{
+    const MainActions& a = m_window->actions();
+    const std::pair<QAction*, QString> keys[] = {
+        {a.showAlive, QStringLiteral("Ctrl+Shift+A")},      {a.onlyListening, QStringLiteral("Ctrl+Shift+L")},
+        {a.onlyRecognized, QStringLiteral("Ctrl+Shift+R")}, {a.onlyUnrecognized, QStringLiteral("Ctrl+Shift+U")},
+        {a.onlySilent, QStringLiteral("Ctrl+Shift+S")},     {a.showDead, QStringLiteral("Ctrl+Shift+D")},
+        {a.showUnknown, QStringLiteral("Alt+Shift+U")}};
+    for (const auto& [action, text] : keys) {
+        QCOMPARE(action->shortcut(), QKeySequence(text));
+    }
+    // Pressed, a shortcut toggles its tick as a click does: Only recognized ticks Show alive with it.
+    m_window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
+    m_window->activateWindow();
+    a.showAlive->setChecked(false);
+    QTest::keyClick(m_window.get(), Qt::Key_R, Qt::ControlModifier | Qt::ShiftModifier);
+    QVERIFY(a.onlyRecognized->isChecked() && a.showAlive->isChecked());
+    QTest::keyClick(m_window.get(), Qt::Key_U, Qt::AltModifier | Qt::ShiftModifier);
+    QVERIFY(a.showUnknown->isChecked());
 }
 
 void TestMainWindow::the_view_menu_keeps_the_program_style_and_indents_the_only_ticks()

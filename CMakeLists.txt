@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.2.100 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.2.101 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
 # CMakeLists.txt 1.2.95
 
 # --- Version history ----------------------------------------------------
+# v1.2.101: Shortcuts for the Show and Only ticks (changelist BK)
 # v1.2.100: The Only ticks side by side under Show alive, each adding its own rows (changelist BJ)
 # v1.2.99: Only recognized and Only unrecognized also hide the fingerprint rows of the unticked kind (changelist BI)
 # v1.2.98: The View menu keeps the program's style (outlined tick boxes); its ticks never greyed but follow the tree (changelist BH)

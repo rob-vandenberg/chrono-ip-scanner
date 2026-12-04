@@ -782,3 +782,10 @@ closed): the nested tree let Only recognized work through Only listening and kep
 its own rows and no tick changes another. DeviceFilterModel::shows() and rowShown(); the menu links only Show alive
 to the four. Test: test_main_window (the_only_ticks_narrow_show_alive, with the port-25 cases). Reviewer round 1:
 clean.
+
+## 4 December 2026: Shortcuts for the Show and Only ticks (1.2.101)
+
+Changelist BK. The owner's letters on Ctrl+Shift (Ctrl+A is select all, Ctrl+S Save as); Show unknown on Alt+Shift+U
+(the owner). Checked first: IBus is installed here but not running, so Ctrl+Shift+U reaches the program; where IBus
+runs, its Unicode hotkey is Ctrl+Shift+U. Test: test_main_window (the_show_and_only_ticks_have_their_shortcuts).
+Reviewer round 1: clean.

@@ -36,9 +36,10 @@
 #include <tuple>
 
 // --- Version ------------------------------------------------------------
-// main_window_menus.cpp 1.2.100
+// main_window_menus.cpp 1.2.101
 
 // --- Version history ----------------------------------------------------
+// v1.2.101: Shortcuts for Show alive, the Only ticks, Show dead and Show unknown
 // v1.2.100: The Only ticks side by side one step in under Show alive, no link between them
 // v1.2.98: The View menu keeps the program's style; its Only ticks are indented by that style; never greyed:
 //          ticking an item ticks the items above it, unticking one unticks the items below it
@@ -118,6 +119,16 @@ void MainWindow::makeActions()
     a.showDead = tick(this, tr("Show dead"), m_settings.value(QStringLiteral("view/show-dead"), true).toBool());
     a.showUnknown = tick(this, tr("Show unknown"),
                          m_settings.value(QStringLiteral("view/show-unknown"), false).toBool());
+    // The Show and Only ticks on Ctrl+Shift and their letter; Show unknown on Alt+Shift+U, as Only unrecognized has
+    // Ctrl+Shift+U (the owner, 4 December 2026).
+    const std::pair<QAction*, QKeyCombination> keys[] = {
+        {a.showAlive, Qt::CTRL | Qt::SHIFT | Qt::Key_A},        {a.onlyListening, Qt::CTRL | Qt::SHIFT | Qt::Key_L},
+        {a.onlyRecognized, Qt::CTRL | Qt::SHIFT | Qt::Key_R},   {a.onlyUnrecognized, Qt::CTRL | Qt::SHIFT | Qt::Key_U},
+        {a.onlySilent, Qt::CTRL | Qt::SHIFT | Qt::Key_S},       {a.showDead, Qt::CTRL | Qt::SHIFT | Qt::Key_D},
+        {a.showUnknown, Qt::ALT | Qt::SHIFT | Qt::Key_U}};
+    for (const auto& [action, key] : keys) {
+        action->setShortcut(QKeySequence(key));
+    }
     a.showMiscToolbar = tick(this, tr("Show miscellaneous toolbar"), true);
     a.showActionToolbar = tick(this, tr("Show action toolbar"), false);
     a.lockToolbars = tick(this, tr("Lock toolbars"), m_settings.value(QStringLiteral("view/lock-toolbars"), true).toBool());
