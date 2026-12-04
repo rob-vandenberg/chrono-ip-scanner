@@ -35,9 +35,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_scanning.cpp 1.3.111
+// section_scanning.cpp 1.3.112
 
 // --- Version history ----------------------------------------------------
+// v1.3.112: The charset dropdown measures its width again after a change of language (Q190)
 // v1.3.111: Performance and Misc follow a change of language (changelist BW)
 // v1.2.73: Delete stored data names no fingerprints: they are services (D-016)
 // v1.1.69: Delete stored data: the services, profiles and fingerprints come back from the program's files
@@ -152,6 +153,8 @@ MiscSection::MiscSection(const SettingsContext& context)
     addSeparator();
     auto* charsetLabel = new QLabel;
     rows()->addWidget(charsetLabel);
+    // Measured again when its words change: another language's are wider (the owner, Q190).
+    m_charset->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     for (const Charset& charset : charsets) {
         m_charset->addItem(QString(), QLatin1String(charset.name));
     }

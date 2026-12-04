@@ -33,9 +33,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_general.cpp 1.3.111
+// section_general.cpp 1.3.112
 
 // --- Version history ----------------------------------------------------
+// v1.3.112: Check for updates measures its width again after a change of language (Q190)
 // v1.3.111: The language chosen is shown at once, Cancel puts it back; the texts follow it (changelist BW)
 // v1.3.110: Restore Defaults chooses US English by its code (changelist BV)
 // v1.2.87: After Apply, Cancel puts back the theme and the scale as they were applied
@@ -100,6 +101,8 @@ GeneralSection::GeneralSection(const SettingsContext& context)
 
     // Part A 11.1: how often the program looks on GitHub by itself.
     heading(QT_TR_NOOP("Check for updates"));
+    // Measured again when its words change: another language's are wider (the owner, Q190).
+    m_updates->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     for (const CheckFrequency each :
          {CheckFrequency::Daily, CheckFrequency::Weekly, CheckFrequency::Monthly, CheckFrequency::Never}) {
         m_updates->addItem({}, static_cast<int>(each));

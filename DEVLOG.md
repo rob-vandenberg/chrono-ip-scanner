@@ -897,3 +897,9 @@ language changed (showTranslated: each text is written once, set when the window
 The main window, the lists, the Details pane, the Settings window and its sections, the About box and the update
 window follow; the update messages are made in the language in use whenever they are read, and Generic, the service
 type, too. Cancel puts back the language shown before. test_language_change checks it.
+
+## 4 December 2026: The dropdowns widen for the new words (1.3.112)
+
+Q190. After a live change to Dutch, "Dagelijks" was cut off in Check for updates: a Qt dropdown measures its width
+once, when it is first shown. Check for updates and the NetBIOS names charset now measure again when their words
+change; test_language_change checks that every word fits.

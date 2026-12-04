@@ -39,9 +39,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_language_change.cpp 1.3.111
+// test_language_change.cpp 1.3.112
 
 // --- Version history ----------------------------------------------------
+// v1.3.112: Every word of a dropdown fits after the change (Q190)
 // v1.3.111: Initial release: a language chosen shows at once, Cancel puts it back, OK keeps it (changelist BW)
 
 using namespace chrono_ip_scanner;
@@ -125,6 +126,12 @@ void TestLanguageChange::a_language_chosen_shows_at_once_and_the_devices_stay()
     QCOMPARE(settings->findChild<QListWidget*>()->item(0)->text(),
              QCoreApplication::translate("SettingsSections", "General"));
     QVERIFY2(cancel->text() != englishCancel, "Qt's own Cancel is still in English");
+    // Every word of a dropdown fits after the change (Q190): Check for updates and the NetBIOS names charset.
+    for (const QString& id : {settings_sections::general, settings_sections::misc}) {
+        for (QComboBox* box : settings->section(id)->findChildren<QComboBox*>()) {
+            QTRY_VERIFY2(box->width() >= box->sizeHint().width(), qPrintable(box->currentText()));
+        }
+    }
     QCOMPARE(m_window->results().rowCount(), 1);
     QCOMPARE(m_window->results().devices().constFirst().name, QStringLiteral("printer"));
     settings->reject();
