@@ -21,3 +21,4 @@ One short file per decision: `decisions/D-nnn.md`.
 17. [D-017](decisions/D-017.md): a Windows version, built on the Windows twin.
 18. [D-018](decisions/D-018.md): keyboard shortcuts for every action, several per action.
 19. [D-019](decisions/D-019.md): twelve languages, Qt's own texts in each, and the Japanese font.
+20. [D-020](decisions/D-020.md): app links, with one default per service.

@@ -24,20 +24,17 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCoreApplication>
-#include <QFileDialog>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QLineEdit>
-#include <QMessageBox>
-#include <QPushButton>
 #include <QSettings>
 #include <QSlider>
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_scanning.cpp 1.3.113
+// section_scanning.cpp 1.3.114
 
 // --- Version history ----------------------------------------------------
+// v1.3.114: Apps moved to section_apps: the app links (changelist BZ)
 // v1.3.113: Misc is gone: Apps holds the programs, Performance the charset; Delete stored data moved to General (changelist BX)
 // v1.3.112: The charset dropdown measures its width again after a change of language (Q190)
 // v1.3.111: Performance and Misc follow a change of language (changelist BW)
@@ -59,9 +56,6 @@ namespace {
 
 const SettingsSectionRegistrar<PerformanceSection> performanceRegistrar(
     settings_sections::performance, QT_TRANSLATE_NOOP("SettingsSections", "Performance"), 200);
-// Last in the sidebar, after Keyboard shortcuts (the owner, changelist BX).
-const SettingsSectionRegistrar<AppsSection> appsRegistrar(settings_sections::apps,
-                                                          QT_TRANSLATE_NOOP("SettingsSections", "Apps"), 600);
 
 constexpr int parallelBySpeed[] = {4, 8, 16, 24, 32, 48, 64, 96, 128, 192};
 
@@ -162,62 +156,6 @@ void PerformanceSection::showDefaults()
     m_highAccuracy->setChecked(true);
     m_speed->setValue(scan_settings::standardSpeed);
     m_charset->setCurrentIndex(0);
-}
-
-AppsSection::AppsSection(const SettingsContext& context)
-    : m_settings(context.settings)
-{
-    m_ssh = addProgram(QT_TR_NOOP("SSH:"));
-    m_telnet = addProgram(QT_TR_NOOP("Telnet:"));
-    m_ftp = addProgram(QT_TR_NOOP("FTP client:"));
-    m_http = addProgram(QT_TR_NOOP("HTTP client:"));
-}
-
-QLineEdit* AppsSection::addProgram(const char* label)
-{
-    auto* row = new QHBoxLayout;
-    auto* field = new QLineEdit;
-    auto* choose = new QPushButton(QStringLiteral("..."));
-    auto* name = new QLabel;
-    showTranslated(this, [field, choose, name, label] {
-        field->setPlaceholderText(tr("The desktop's own"));
-        choose->setToolTip(tr("Choose the program"));
-        name->setText(tr(label));
-    });
-    connect(choose, &QPushButton::clicked, this, [this, field] {
-        const QString program = QFileDialog::getOpenFileName(this, tr("Choose the program"), QStringLiteral("/usr/bin"));
-        if (!program.isEmpty()) {
-            field->setText(program);
-        }
-    });
-    row->addWidget(name);
-    row->addWidget(field, 1);
-    row->addWidget(choose);
-    rows()->addLayout(row);
-    return field;
-}
-
-void AppsSection::load()
-{
-    m_ssh->setText(m_settings.value(scan_settings::sshProgram).toString());
-    m_telnet->setText(m_settings.value(scan_settings::telnetProgram).toString());
-    m_ftp->setText(m_settings.value(scan_settings::ftpProgram).toString());
-    m_http->setText(m_settings.value(scan_settings::httpProgram).toString());
-}
-
-void AppsSection::apply()
-{
-    m_settings.setValue(scan_settings::sshProgram, m_ssh->text().trimmed());
-    m_settings.setValue(scan_settings::telnetProgram, m_telnet->text().trimmed());
-    m_settings.setValue(scan_settings::ftpProgram, m_ftp->text().trimmed());
-    m_settings.setValue(scan_settings::httpProgram, m_http->text().trimmed());
-}
-
-void AppsSection::showDefaults()
-{
-    for (QLineEdit* field : {m_ssh, m_telnet, m_ftp, m_http}) {
-        field->clear();
-    }
 }
 
 } // namespace chrono_ip_scanner

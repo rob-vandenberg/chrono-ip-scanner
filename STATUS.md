@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.3.113.
+Version 1.3.114.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -136,3 +136,7 @@ shown before. From 1.3.112 the dropdowns of General and Misc widen for a languag
 From 1.3.113 the Settings sidebar is General, Performance, Profiles Services, Keyboard shortcuts and Apps: Misc is
 gone (the programs are in Apps, the alternate rows and Delete stored data in General, the NetBIOS charset in
 Performance), and the Language list has the language in use at the top.
+From 1.3.114 Settings > Apps holds app links (D-020): as many as the person wants, each a card, opening the services
+it ticks with a program and its options (values such as {ip} and {port}), or with the desktop's own program for HTTP,
+HTTPS and FTP; every service has one default, which a double-click opens, also chosen in the service's window
+("Application:"). Delete stored data stands under the heading "Factory reset".

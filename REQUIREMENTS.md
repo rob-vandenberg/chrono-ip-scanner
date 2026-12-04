@@ -427,9 +427,9 @@ favorites · Rename · Edit comment · Advanced >. Separators after Tools, after
 2. Tools >: Ping · Tracert · Telnet · SSH · HTTP · HTTPS · FTP · RDP · Wake-On-LAN.
    1. Ping and Tracert run in a terminal window (Tracert with `traceroute`; on Windows in a console window, with
       `ping -t` and `tracert`).
-   2. Telnet and SSH run in a terminal window, or with the program set in Settings > Apps.
-   3. HTTP, HTTPS and FTP open the address in the program set in Settings > Apps, or else in the desktop's own
-      program for it.
+   2. Telnet, SSH, HTTP, HTTPS and FTP open the default app link (B10.5) of the device's service of that kind, or of
+      the type's own service when the device has none. Without an app link: Telnet and SSH run in a terminal window,
+      HTTP, HTTPS and FTP open the address in the desktop's own program for it (topic Q195).
    4. RDP opens a remote desktop session with the RDP program installed on the computer (on Windows its own
       Remote Desktop Connection).
    5. Wake-On-LAN sends the wake-up packet to the device's MAC address at once.
@@ -456,10 +456,12 @@ favorites · Rename · Edit comment · Advanced >. Separators after Tools, after
 **A shared folder row:** Explore (bold) · Copy path · Properties. Copy path puts the share's address on the
 clipboard; Properties shows the share's details.
 
-**A service row:** for HTTP, HTTPS, FTP, SSH, Telnet and RDP first the service itself (bold, the default), which
-opens it as Tools does, at the port that answered (HTTP on 8080 opens `http://address:8080/`); a double-click on the
-row does the same. Then, on every service row, Copy address, which puts the address and port on the clipboard
-(`192.0.2.10:5432`). Any other service has Copy address only.
+**A service row:** first every app link (B10.5) that opens the service, its default bold and first, then the others
+by name; a double-click on the row opens the default, with the values of this device and service (HTTP on 8080
+opens `http://address:8080/`). Without an app link, for HTTP, HTTPS, FTP, SSH, Telnet and RDP the service itself
+(bold, the default), which opens it as Tools does, at the port that answered. Then, on every service row, Copy
+address, which puts the address and port on the clipboard (`192.0.2.10:5432`). Any other service has Copy address
+only (topic Q195).
 
 ## B8. Files and printing
 
@@ -497,7 +499,8 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
    for this program only; nothing is installed into the system. A language chosen in the list shows at once in every
    window, as the theme and the scaling do; the devices found, a running scan and what is chosen stay as they are. OK
    and Apply keep it; Cancel puts back the language shown before (the owner, 4 December 2026). Below the three Theme
-   buttons: Alternate background color in tables. Last in the section: Delete stored data, which, after a
+   buttons: Alternate background color in tables. Last in the section, under the heading "Factory reset" (the
+   owner's mockup, 4 December 2026, changelist BY): Delete stored data, which, after a
    confirmation, removes the stored favorites, names, comments and ranges, and the services and profiles, which come
    back from the program's file (B10.4, item 8) (the owner, 4 December 2026, changelist BX, Q193).
 2. **Performance:** High-accuracy scanning (lower speed) (ticked at the first start); Scanning speed, a slider from
@@ -611,7 +614,9 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       to high, no empty part), each with its protocol (TCP, UDP or TCP+UDP), [+] for another line and [×] to
       remove one (small square buttons with a frame), and, right of these fields and as high as they are, "Used in
       these profiles:", every profile with a tick (the list scrolls when there are more than fit) (All services
-      too; a new service starts in no profile). Below them, over the whole width, the checkbox "Fingerprint" on a
+      too; a new service starts in no profile). Below Ports, "Application:": a dropdown of only the app links that
+      open this service (B10.5), its default chosen; choosing another makes that one its default; with no app link
+      it shows "No application" and has nothing to choose (the owner's mockup, 4 December 2026, Q207, Q208). Below them, over the whole width, the checkbox "Fingerprint" on a
       line of its own (the owner, 3 December 2026, Q96), with "1 step" or "3 steps" in grey right of it when the service
       has a conversation. Ticked, the conversation (B10.6) shows in a frame right below it and runs in a scan; not
       ticked, it is folded away and does not run, its steps kept; a service is asked as a plain service of its type
@@ -671,9 +676,31 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       copies the file to the folder `chrono-ip-scanner` in the person's Documents folder (whatever the desktop
       calls it), where a person looks; a file already there is kept. Import services... opens in that
       folder (the owner, 2 December 2026).
-5. **Apps**, last in the sidebar, after Keyboard shortcuts: SSH, Telnet, FTP client and HTTP client, each a field
-   with a "..." button to choose the program. It replaces Misc, whose other settings moved to General and Performance
-   (the owner, 4 December 2026, changelist BX, Q192).
+5. **Apps**, last in the sidebar, after Keyboard shortcuts. It replaces Misc, whose other settings moved to General
+   and Performance (the owner, 4 December 2026, changelist BX, Q192). It holds the app links (the owner, 4 December
+   2026, topic Q195, changelist BZ, D-020): each opens the services it ticks with a program, or with the operating
+   system's associated application.
+   1. One card per app link, in the order of their names: its name, the services it opens (a whole service type as
+      "HTTPS (all)") with a star on each it is the default for, and its command line ("The operating system's
+      associated application" for those). A ⋮ button in the card's top right corner opens Edit, "Make default for"
+      (the services of the card that other cards also open, a check mark where it is the default; not shown when
+      there are none) and Delete (asked first). [Add application] stands below the last card. Restore Defaults puts
+      back the four ready-made links.
+   2. The four ready-made links, made at the first start of 1.3.114, do what the program did before: SSH (`ssh -p
+      {port} {ip}` in a terminal), Telnet (`telnet {ip} {port}` in a terminal), FTP and Web browser (HTTP and HTTPS),
+      both with the operating system's associated application. A program chosen in an old field of Apps carries over
+      into its link, given `{ip}`, or `{url}` for FTP and the web.
+   3. The window "Add application" or "Edit application": Name; "This program" or "The operating system's associated
+      application", the latter shown only while every service ticked is HTTP, HTTPS or FTP, never greyed (Q202);
+      Program with "..."; Options; a button per value that puts it at the cursor: {ip}, {name}, {mac},
+      {manufacturer}, {workgroup}, {user}, {port}, {service}, {url} (braces, Q194); Example, the command line with
+      made-up values, as it is typed; Run in a terminal; right of these, "Opens these services:", the named services
+      under their service types, each type with a tick of its own that ticks all of it (half-ticked when only some
+      are). A type ticked whole also opens the services of that type added later. OK waits for a name, and for a
+      program unless the associated application is chosen.
+   4. Every service has one default app link, never two: the one chosen (in "Make default for" or in "Application:"
+      of the service's window), else the first by name that opens it. The values are those of the device and the
+      service opened; a value not known is empty; a value with a space stays one argument.
 6. **Fingerprints** (the owner, 2 December 2026; D-014, D-016): a fingerprint tells one program apart from every other by
    a conversation with the port, which must succeed from its first step to its last.
    1. The steps, one per line, each a command and its text: SEND (sends the text as one line; the line ending is

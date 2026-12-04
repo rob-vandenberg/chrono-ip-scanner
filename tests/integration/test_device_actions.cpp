@@ -36,9 +36,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_device_actions.cpp 1.2.108
+// test_device_actions.cpp 1.3.114
 
 // --- Version history ----------------------------------------------------
+// v1.3.114: A service row offers its app links, the default first (changelist BZ)
 // v1.2.108: A key of a Copy item copies the chosen device
 // v1.0.32: A service row: the service and Copy address
 // v0.0.9: Initial release
@@ -164,7 +165,9 @@ void TestDeviceActions::a_shares_menu_and_a_services_menu()
     const QModelIndex device = firstRow();
     QAbstractItemModel* shown = m_window->currentView()->model();
     QMenu* service = m_window->menuFor(shown->index(0, 0, device));
-    QCOMPARE(texts(service), QStringList({"HTTP", "Copy address"}));
+    // The app links that open it, the default first (topic Q195): the ready-made Web browser.
+    QCOMPARE(texts(service), QStringList({"Web browser", "Copy address"}));
+    QCOMPARE(service->defaultAction()->text(), QStringLiteral("Web browser"));
     delete service;
     QMenu* share = m_window->menuFor(shown->index(1, 0, device));
     QCOMPARE(texts(share), QStringList({"Explore", "Copy path", "Properties"}));
@@ -174,14 +177,15 @@ void TestDeviceActions::a_shares_menu_and_a_services_menu()
 void TestDeviceActions::every_service_row_copies_its_address_and_only_known_ones_open()
 {
     Device device = server();
-    device.services = {{.name = QStringLiteral("Home Assistant"), .kind = DeviceService::Kind::Other, .port = 8123,
+    // A service of the person's own that no app link opens.
+    device.services = {{.name = QStringLiteral("Own service"), .kind = DeviceService::Kind::Other, .port = 8123,
                         .protocol = DeviceService::Protocol::Tcp, .banner = {}},
                        {.name = QStringLiteral("SSH"), .kind = DeviceService::Kind::Ssh, .port = 22,
                         .protocol = DeviceService::Protocol::Tcp, .banner = QStringLiteral("SSH-2.0-OpenSSH_9.6")}};
     m_window->results().putDevice(device);
     const QModelIndex row = firstRow();
     QAbstractItemModel* shown = m_window->currentView()->model();
-    QCOMPARE(shown->index(0, 0, row).data().toString(), QStringLiteral("Home Assistant (8123)"));
+    QCOMPARE(shown->index(0, 0, row).data().toString(), QStringLiteral("Own service (8123)"));
     QCOMPARE(shown->index(1, 0, row).data().toString(), QStringLiteral("SSH (22), SSH-2.0-OpenSSH_9.6"));
     QMenu* custom = m_window->menuFor(shown->index(0, 0, row));
     QCOMPARE(texts(custom), QStringList({"Copy address"}));

@@ -25,9 +25,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// service_editor.h 1.2.85
+// service_editor.h 1.3.114
 
 // --- Version history ----------------------------------------------------
+// v1.3.114: "Application:" below Ports (the owner's mockup, changelist BZ)
 // v1.2.85: The conversation's message below its frame (m_stepsProblem); isRight; every layout measured
 // v1.2.81: The window grows and shrinks with the steps, its spare room kept
 // v1.2.80: The Fingerprint checkbox in place of the button
@@ -78,6 +79,8 @@ public:
     void showOwnConversation();
     // What stands right of the fields, as high as they are (the window's profiles).
     void setBeside(QWidget* beside);
+    // "Application:" below Ports: the app links that open the service, its default chosen; the window fills it.
+    QComboBox* applicationChoice() const { return m_application; }
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
@@ -122,6 +125,7 @@ private:
     QComboBox* m_group;
     QComboBox* m_type;
     PortLinesEditor* m_ports;
+    QComboBox* m_application;
     QHash<QString, QList<PortLine>> m_defaultPorts; // per service type: the lines it fills in
     QList<PortLine> m_filled;                       // the lines the program filled in, which a type may replace
     QWidget* m_after = nullptr;

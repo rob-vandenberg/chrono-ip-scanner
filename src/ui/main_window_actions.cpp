@@ -17,6 +17,7 @@
 
 #include "main_window.h"
 
+#include "app_links.h"
 #include "details_pane.h"
 #include "device_filter_model.h"
 #include "device_list_model.h"
@@ -44,9 +45,10 @@
 #endif
 
 // --- Version ------------------------------------------------------------
-// main_window_actions.cpp 1.3.111
+// main_window_actions.cpp 1.3.114
 
 // --- Version history ----------------------------------------------------
+// v1.3.114: A service opens its default app link; its right-click menu lists every app link, the default bold (changelist BZ)
 // v1.3.111: The actions of the right-click menu follow a change of language (changelist BW)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.108: The Copy items are actions; a key does what the menu item would do (changelist BS)
@@ -256,9 +258,7 @@ void MainWindow::makeDeviceActions()
                 return;
             }
             const DeviceService service = device->services.value(source.data(DeviceListModel::DetailRole).toInt());
-            if (const std::optional<DeviceTool> tool = toolFor(service.kind)) {
-                runTool(*tool, *device, m_settings, this, service.port);
-            }
+            openService(*device, service, m_settings, this);
         });
     }
     for (DeviceListModel* model : {m_resultsModel, m_favoritesModel}) {
@@ -266,9 +266,7 @@ void MainWindow::makeDeviceActions()
     }
     for (DetailsPane* details : {m_resultsDetails, m_favoritesDetails}) {
         connect(details, &DetailsPane::serviceOpened, this, [this](const Device& device, const DeviceService& service) {
-            if (const std::optional<DeviceTool> tool = toolFor(service.kind)) {
-                runTool(*tool, device, m_settings, this, service.port);
-            }
+            openService(device, service, m_settings, this);
         });
         connect(details, &DetailsPane::shareOpened, this,
                 [this](const Device& device, const QString& share) { explore(device, share, this); });
@@ -437,9 +435,19 @@ QMenu* MainWindow::menuFor(const QModelIndex& index)
         return menu;
     }
     if (kind == DeviceListModel::RowKind::Service) {
-        // A service: the service itself, where the Tools open it, as the default; then Copy address.
+        // A service: every app link that opens it, its default first and bold (topic Q195); without one the service
+        // itself, where the Tools open it; then Copy address.
         const DeviceService service = device.services.value(detail);
-        if (const std::optional<DeviceTool> tool = toolFor(service.kind)) {
+        const QList<AppLink> links = appLinksFor(service, m_settings);
+        for (const AppLink& link : links) {
+            QAction* open = menu->addAction(link.name, this,
+                                            [this, device, service, link] { startAppLink(link, device, service, this); });
+            if (link.key == links.first().key) {
+                open->setFont(bold);
+                menu->setDefaultAction(open);
+            }
+        }
+        if (const std::optional<DeviceTool> tool = links.isEmpty() ? toolFor(service.kind) : std::nullopt) {
             QAction* open = menu->addAction(toolbarIcon(serviceKindName(service.kind).toLower()),
                                             serviceKindName(service.kind), this, [this, device, service, tool] {
                                                 runTool(*tool, device, m_settings, this, service.port);

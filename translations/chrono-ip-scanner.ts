@@ -2,9 +2,17 @@
 <!DOCTYPE TS>
 <TS version="2.1">
 <context>
+    <name>AppLinks</name>
+    <message>
+        <location filename="../src/core/app_links.cpp" line="+187"/>
+        <source>Web browser</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>Charsets</name>
     <message>
-        <location filename="../src/ui/settings/section_scanning.cpp" line="+75"/>
+        <location filename="../src/ui/settings/section_scanning.cpp" line="+69"/>
         <source>English (United States)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -176,13 +184,13 @@
 <context>
     <name>DeviceTools</name>
     <message>
-        <location filename="../src/ui/device_tools.cpp" line="+157"/>
+        <location filename="../src/ui/device_tools.cpp" line="+153"/>
         <source>No file manager could open %1.</source>
         <extracomment>%1 is the address of the shared folder</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+70"/>
+        <location line="+65"/>
         <source>No RDP program was found. Install one, for example FreeRDP or Remmina.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -201,6 +209,12 @@
     <message>
         <location line="+5"/>
         <source>The program for this could not be started. Check Settings &gt; Apps, or install it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+106"/>
+        <source>&quot;%1&quot; could not be started. Check Settings &gt; Apps, or install the program.</source>
+        <extracomment>%1 is the name of an app link of Settings &gt; Apps</extracomment>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -559,7 +573,7 @@
 <context>
     <name>SettingsSections</name>
     <message>
-        <location filename="../src/ui/settings/section_general.cpp" line="+59"/>
+        <location filename="../src/ui/settings/section_general.cpp" line="+60"/>
         <source>General</source>
         <translation type="unfinished"></translation>
     </message>
@@ -569,12 +583,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/settings/section_scanning.cpp" line="-28"/>
+        <location filename="../src/ui/settings/section_scanning.cpp" line="-25"/>
         <source>Performance</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location filename="../src/ui/settings/section_apps.cpp" line="+55"/>
         <source>Apps</source>
         <translation type="unfinished"></translation>
     </message>
@@ -613,36 +627,112 @@
     </message>
 </context>
 <context>
+    <name>chrono_ip_scanner::AppLinkWindow</name>
+    <message>
+        <location filename="../src/ui/settings/app_link_window.cpp" line="+66"/>
+        <source>This program</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The operating system&apos;s associated application</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Run in a terminal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Add application</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Edit application</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Name:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+47"/>
+        <source>Choose the program</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-44"/>
+        <source>Program:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Options:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Example:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Opens these services:</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>chrono_ip_scanner::AppsSection</name>
     <message>
-        <location filename="../src/ui/settings/section_scanning.cpp" line="+106"/>
-        <source>SSH:</source>
+        <location filename="../src/ui/settings/section_apps.cpp" line="+76"/>
+        <source>%1 (all)</source>
+        <extracomment>%1 is a service type; the app link opens every service of that type</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Telnet:</source>
+        <location line="+9"/>
+        <source>No services</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>FTP client:</source>
+        <location line="+22"/>
+        <source>The operating system&apos;s associated application</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>HTTP client:</source>
+        <location line="+14"/>
+        <source>More</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
-        <source>The desktop&apos;s own</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
         <location line="+4"/>
-        <source>Choose the program</source>
+        <source>Edit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Make default for</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <location line="+74"/>
+        <source>Delete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-58"/>
+        <source>Add application</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+60"/>
+        <source>Delete the application &quot;%1&quot;?</source>
+        <extracomment>%1 is the name of an app link</extracomment>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -925,12 +1015,12 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+113"/>
+        <location line="+115"/>
         <source>Delete stored data</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-109"/>
+        <location line="-111"/>
         <source>Daily</source>
         <translation type="unfinished"></translation>
     </message>
@@ -951,12 +1041,17 @@
     </message>
     <message>
         <location line="+4"/>
-        <location line="+52"/>
+        <location line="+54"/>
         <source>%1%</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+54"/>
+        <location line="-45"/>
+        <source>Factory reset</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+99"/>
         <source>Delete the favorites, the names and comments you gave devices, the ranges scanned, and your services and profiles? The predefined services and profiles come back from the program&apos;s file. This cannot be undone.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1032,7 +1127,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/main_window_actions.cpp" line="+83"/>
+        <location filename="../src/ui/main_window_actions.cpp" line="+85"/>
         <source>Windows&apos; shutdown.exe could not be started, so this cannot be done.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1172,7 +1267,7 @@
     </message>
     <message>
         <location line="-22"/>
-        <location filename="../src/ui/main_window_actions.cpp" line="+284"/>
+        <location filename="../src/ui/main_window_actions.cpp" line="+280"/>
         <location filename="../src/ui/main_window_menus.cpp" line="+8"/>
         <source>Explore</source>
         <translation type="unfinished"></translation>
@@ -1188,7 +1283,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+27"/>
         <source>Copy address</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1539,7 +1634,7 @@
 <context>
     <name>chrono_ip_scanner::PerformanceSection</name>
     <message>
-        <location filename="../src/ui/settings/section_scanning.cpp" line="-55"/>
+        <location filename="../src/ui/settings/section_scanning.cpp" line="+69"/>
         <source>High-accuracy scanning (lower speed)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1853,7 +1948,7 @@ low CPU usage</source>
 <context>
     <name>chrono_ip_scanner::ServiceActions</name>
     <message>
-        <location filename="../src/ui/settings/service_actions.cpp" line="+141"/>
+        <location filename="../src/ui/settings/service_actions.cpp" line="+160"/>
         <source>Rename</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2050,7 +2145,7 @@ low CPU usage</source>
 <context>
     <name>chrono_ip_scanner::ServiceEditor</name>
     <message>
-        <location filename="../src/ui/settings/service_editor.cpp" line="+84"/>
+        <location filename="../src/ui/settings/service_editor.cpp" line="+86"/>
         <source>Fingerprint</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2077,6 +2172,11 @@ low CPU usage</source>
     <message>
         <location line="+1"/>
         <source>Ports:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Application:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2110,7 +2210,7 @@ low CPU usage</source>
 <context>
     <name>chrono_ip_scanner::ServiceWindow</name>
     <message>
-        <location filename="../src/ui/settings/service_window.cpp" line="+53"/>
+        <location filename="../src/ui/settings/service_window.cpp" line="+57"/>
         <source>New service</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2122,6 +2222,11 @@ low CPU usage</source>
     <message>
         <location line="+11"/>
         <source>Used in these profiles:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+87"/>
+        <source>No application</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

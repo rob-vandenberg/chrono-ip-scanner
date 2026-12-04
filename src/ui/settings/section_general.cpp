@@ -37,9 +37,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_general.cpp 1.3.113
+// section_general.cpp 1.3.114
 
 // --- Version history ----------------------------------------------------
+// v1.3.114: The heading "Factory reset" above Delete stored data (changelist BY)
 // v1.3.113: Alternate background color below the theme; Delete stored data last (changelist BX)
 // v1.3.112: Check for updates measures its width again after a change of language (Q190)
 // v1.3.111: The language chosen is shown at once, Cancel puts it back; the texts follow it (changelist BW)
@@ -132,6 +133,8 @@ GeneralSection::GeneralSection(const SettingsContext& context)
     rows()->addLayout(updatesRow);
     // Last in the section (the owner, Q193).
     addSeparator();
+    // A heading of its own, as the other parts of General (the owner's mockup, changelist BY).
+    heading(QT_TR_NOOP("Factory reset"));
     connect(erase, &QPushButton::clicked, this, &GeneralSection::deleteStoredData);
     auto* eraseRow = new QHBoxLayout;
     eraseRow->addWidget(erase);

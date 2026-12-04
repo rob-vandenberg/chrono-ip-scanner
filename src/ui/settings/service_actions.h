@@ -20,10 +20,13 @@
 #include <QObject>
 #include <QStringList>
 
+#include <memory>
+
 // --- Version ------------------------------------------------------------
-// service_actions.h 1.2.73
+// service_actions.h 1.3.114
 
 // --- Version history ----------------------------------------------------
+// v1.3.114: The Edit service window chooses the service's default app link (changelist BZ)
 // v1.2.73: The conversations come with the services (D-016)
 // v1.1.72: A Windows resource's row ("#" and its key) is renamed, deleted, moved and exported like a service's;
 //          several rows and groups deleted at once
@@ -38,6 +41,7 @@ class QWidget;
 
 namespace chrono_ip_scanner {
 
+class AppLinksDraft;
 class ScanSetupDraft;
 struct ScanSetupFile;
 
@@ -86,10 +90,13 @@ signals:
 private:
     // The service ticked in exactly these profiles.
     void keepProfiles(const QString& service, const QStringList& ticked);
+    // The app link chosen in "Application:" becomes the service's default, when it is another than now.
+    void keepApplication(const QString& service, const QString& type, const QString& chosen);
     // The file's groups, services (with their conversations) and profiles into the draft: added, or overwriting what is the same.
     void join(const ScanSetupFile& read, bool overwrite);
 
     ScanSetupDraft& m_draft;
+    std::shared_ptr<AppLinksDraft> m_links; // the draft Settings > Apps shows
     QWidget* m_parent;
 };
 

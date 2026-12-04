@@ -22,9 +22,10 @@
 #include <QList>
 
 // --- Version ------------------------------------------------------------
-// section_scanning.h 1.3.113
+// section_scanning.h 1.3.114
 
 // --- Version history ----------------------------------------------------
+// v1.3.114: Apps moved to section_apps: the app links (changelist BZ)
 // v1.3.113: Misc is gone: Apps holds the programs, Performance the charset, General the rest (changelist BX)
 // v1.3.111: addProgram takes the untranslated label, so it follows a change of language
 // v1.0.59: The key of the column shares of Profiles, Services
@@ -35,7 +36,6 @@
 
 class QCheckBox;
 class QComboBox;
-class QLineEdit;
 class QSlider;
 
 namespace chrono_ip_scanner {
@@ -51,10 +51,6 @@ int parallelFor(int speed);
 inline const QString alternateRows = QStringLiteral("misc/alternate-rows");
 inline const QString netbiosCharset = QStringLiteral("misc/netbios-charset");
 inline const QString standardCharset = QStringLiteral("windows-1252");
-inline const QString sshProgram = QStringLiteral("misc/ssh");
-inline const QString telnetProgram = QStringLiteral("misc/telnet");
-inline const QString ftpProgram = QStringLiteral("misc/ftp");
-inline const QString httpProgram = QStringLiteral("misc/http");
 // The share of each column of Profiles, Services in its list, set by a drag of a column edge.
 inline const QString columnShares = QStringLiteral("profiles/column-shares");
 } // namespace scan_settings
@@ -75,28 +71,6 @@ private:
     QCheckBox* m_highAccuracy;
     QSlider* m_speed;
     QComboBox* m_charset; // the NetBIOS names charset, last in the section (the owner, Q193)
-};
-
-// Settings > Apps (B10.5): the programs that open SSH, Telnet, FTP and HTTP (the owner, changelist BX).
-class AppsSection : public SettingsSection
-{
-    Q_OBJECT
-
-public:
-    explicit AppsSection(const SettingsContext& context);
-    void load() override;
-    void apply() override;
-    void showDefaults() override;
-
-private:
-    // label: marked with QT_TR_NOOP, shown in the language in use.
-    QLineEdit* addProgram(const char* label);
-
-    QSettings& m_settings;
-    QLineEdit* m_ssh;
-    QLineEdit* m_telnet;
-    QLineEdit* m_ftp;
-    QLineEdit* m_http;
 };
 
 } // namespace chrono_ip_scanner

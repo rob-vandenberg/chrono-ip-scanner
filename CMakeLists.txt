@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.3.113 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.3.114 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
 # CMakeLists.txt 1.3.113
 
 # --- Version history ----------------------------------------------------
+# v1.3.114: App links in Settings > Apps, one default per service; the heading Factory reset (changelist BZ, BY)
 # v1.3.113: Misc split into General, Performance and Apps; the language in use first (changelist BX)
 # v1.3.112: The dropdowns of General and Misc widen for a language's longer words (Q190)
 # v1.3.111: The language changes at once, without a restart (changelist BW)

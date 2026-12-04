@@ -1437,26 +1437,6 @@ msgctxt "chrono_ip_scanner::GeneralSection|"
 msgid "Alternate background color in tables"
 msgstr "Alterna il colore di sfondo nelle tabelle"
 
-#: ../src/ui/settings/section_scanning.cpp:136
-msgctxt "chrono_ip_scanner::AppsSection|"
-msgid "SSH:"
-msgstr "SSH:"
-
-#: ../src/ui/settings/section_scanning.cpp:137
-msgctxt "chrono_ip_scanner::AppsSection|"
-msgid "Telnet:"
-msgstr "Telnet:"
-
-#: ../src/ui/settings/section_scanning.cpp:138
-msgctxt "chrono_ip_scanner::AppsSection|"
-msgid "FTP client:"
-msgstr "Client FTP:"
-
-#: ../src/ui/settings/section_scanning.cpp:139
-msgctxt "chrono_ip_scanner::AppsSection|"
-msgid "HTTP client:"
-msgstr "Client HTTP:"
-
 #: ../src/ui/settings/section_scanning.cpp:143
 msgctxt "chrono_ip_scanner::PerformanceSection|"
 msgid "NetBIOS names charset:"
@@ -1467,17 +1447,6 @@ msgstr "Set di caratteri dei nomi NetBIOS:"
 msgctxt "chrono_ip_scanner::GeneralSection|"
 msgid "Delete stored data"
 msgstr "Elimina i dati salvati"
-
-#: ../src/ui/settings/section_scanning.cpp:158
-msgctxt "chrono_ip_scanner::AppsSection|"
-msgid "The desktop's own"
-msgstr "Quello del desktop"
-
-#: ../src/ui/settings/section_scanning.cpp:160
-#: ../src/ui/settings/section_scanning.cpp:162
-msgctxt "chrono_ip_scanner::AppsSection|"
-msgid "Choose the program"
-msgstr "Scegli il programma"
 
 #: ../src/ui/settings/section_scanning.cpp:179
 msgctxt "chrono_ip_scanner::GeneralSection|"
@@ -2478,3 +2447,137 @@ msgid "Chrono IP Scanner was updated to %1. Restart it to use the new version."
 msgstr ""
 "Chrono IP Scanner è stato aggiornato a %1. Riavvialo per usare la nuova "
 "versione."
+
+#: ../src/core/app_links.cpp:187
+msgctxt "AppLinks|"
+msgid "Web browser"
+msgstr "Browser web"
+
+#. %1 is the name of an app link of Settings > Apps
+#: ../src/ui/device_tools.cpp:345
+#, qt-format
+msgctxt "DeviceTools|"
+msgid ""
+"\"%1\" could not be started. Check Settings > Apps, or install the program."
+msgstr "Impossibile avviare \"%1\". Controlla Impostazioni > App, oppure installa il programma."
+
+#: ../src/ui/settings/app_link_window.cpp:66
+msgctxt "chrono_ip_scanner::AppLinkWindow|"
+msgid "This program"
+msgstr "Questo programma"
+
+#: ../src/ui/settings/app_link_window.cpp:67
+msgctxt "chrono_ip_scanner::AppLinkWindow|"
+msgid "The operating system's associated application"
+msgstr "L'applicazione associata del sistema operativo"
+
+#: ../src/ui/settings/app_link_window.cpp:71
+msgctxt "chrono_ip_scanner::AppLinkWindow|"
+msgid "Run in a terminal"
+msgstr "Esegui in un terminale"
+
+#: ../src/ui/settings/app_link_window.cpp:75
+msgctxt "chrono_ip_scanner::AppLinkWindow|"
+msgid "Add application"
+msgstr "Aggiungi applicazione"
+
+#: ../src/ui/settings/app_link_window.cpp:75
+msgctxt "chrono_ip_scanner::AppLinkWindow|"
+msgid "Edit application"
+msgstr "Modifica applicazione"
+
+#: ../src/ui/settings/app_link_window.cpp:97
+msgctxt "chrono_ip_scanner::AppLinkWindow|"
+msgid "Name:"
+msgstr "Nome:"
+
+#: ../src/ui/settings/app_link_window.cpp:108
+#: ../src/ui/settings/app_link_window.cpp:155
+msgctxt "chrono_ip_scanner::AppLinkWindow|"
+msgid "Choose the program"
+msgstr "Scegli il programma"
+
+#: ../src/ui/settings/app_link_window.cpp:111
+msgctxt "chrono_ip_scanner::AppLinkWindow|"
+msgid "Program:"
+msgstr "Programma:"
+
+#: ../src/ui/settings/app_link_window.cpp:112
+msgctxt "chrono_ip_scanner::AppLinkWindow|"
+msgid "Options:"
+msgstr "Opzioni:"
+
+#: ../src/ui/settings/app_link_window.cpp:135
+msgctxt "chrono_ip_scanner::AppLinkWindow|"
+msgid "Example:"
+msgstr "Esempio:"
+
+#: ../src/ui/settings/app_link_window.cpp:141
+msgctxt "chrono_ip_scanner::AppLinkWindow|"
+msgid "Opens these services:"
+msgstr "Apre questi servizi:"
+
+#. %1 is a service type; the app link opens every service of that type
+#: ../src/ui/settings/section_apps.cpp:131
+#, qt-format
+msgctxt "chrono_ip_scanner::AppsSection|"
+msgid "%1 (all)"
+msgstr "%1 (tutti)"
+
+#: ../src/ui/settings/section_apps.cpp:140
+msgctxt "chrono_ip_scanner::AppsSection|"
+msgid "No services"
+msgstr "Nessun servizio"
+
+#: ../src/ui/settings/section_apps.cpp:162
+msgctxt "chrono_ip_scanner::AppsSection|"
+msgid "The operating system's associated application"
+msgstr "L'applicazione associata del sistema operativo"
+
+#: ../src/ui/settings/section_apps.cpp:176
+msgctxt "chrono_ip_scanner::AppsSection|"
+msgid "More"
+msgstr "Altro"
+
+#: ../src/ui/settings/section_apps.cpp:180
+msgctxt "chrono_ip_scanner::AppsSection|"
+msgid "Edit"
+msgstr "Modifica"
+
+#: ../src/ui/settings/section_apps.cpp:183
+msgctxt "chrono_ip_scanner::AppsSection|"
+msgid "Make default for"
+msgstr "Rendi predefinita per"
+
+#: ../src/ui/settings/section_apps.cpp:198
+#: ../src/ui/settings/section_apps.cpp:272
+msgctxt "chrono_ip_scanner::AppsSection|"
+msgid "Delete"
+msgstr "Elimina"
+
+#: ../src/ui/settings/section_apps.cpp:214
+msgctxt "chrono_ip_scanner::AppsSection|"
+msgid "Add application"
+msgstr "Aggiungi applicazione"
+
+#. %1 is the name of an app link
+#: ../src/ui/settings/section_apps.cpp:274
+#, qt-format
+msgctxt "chrono_ip_scanner::AppsSection|"
+msgid "Delete the application \"%1\"?"
+msgstr "Eliminare l'applicazione \"%1\"?"
+
+#: ../src/ui/settings/section_general.cpp:137
+msgctxt "chrono_ip_scanner::GeneralSection|"
+msgid "Factory reset"
+msgstr "Ripristino impostazioni di fabbrica"
+
+#: ../src/ui/settings/service_editor.cpp:122
+msgctxt "chrono_ip_scanner::ServiceEditor|"
+msgid "Application:"
+msgstr "Applicazione:"
+
+#: ../src/ui/settings/service_window.cpp:155
+msgctxt "chrono_ip_scanner::ServiceWindow|"
+msgid "No application"
+msgstr "Nessuna applicazione"

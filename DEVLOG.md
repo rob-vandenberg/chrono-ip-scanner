@@ -912,3 +912,13 @@ Delete stored data last in General; NetBIOS names charset last in Performance. T
 every saved value stays. The Language list shows the language in use first, a line, then the others by name, and
 keeps that order while languages are tried. In the 12 language files the moved texts took their new section as
 context and "Misc" became "Apps".
+
+## 5 December 2026: App links and the "Factory reset" heading (1.3.114)
+
+Changelist BZ (topic Q195, D-020) with BY folded in. Settings > Apps holds app links: one card per link with a ⋮
+menu (Edit, Make default for, Delete) and Add application; a link opens the services it ticks (named services under
+their types, or a whole type) with a program and options holding values such as {ip}, or with the operating
+system's associated application for HTTP, HTTPS and FTP. Each service has one default: a double-click opens it, the
+right-click menu lists every link. The service's window has "Application:" below Ports. The four old programs are
+ready-made links; a chosen program carries over. Settings > General shows "Factory reset" above Delete stored data.
+New tests: test_app_links, test_app_links_settings; the service menu tests follow the app links.

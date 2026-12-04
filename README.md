@@ -69,7 +69,8 @@ Settings > Options... has five sections:
    `data/fingerprints.json`. The program reads them at its first start; Restore Defaults and the three dots' Import
    read them again. Changing them changes no code.
 6. **Keyboard shortcuts:** a key, or several, for every command.
-7. **Apps:** the programs to use for SSH, Telnet, FTP and HTTP.
+7. **Apps:** app links: the programs, or the desktop's own program, that open the services found, each with its
+   command-line options and values such as `{ip}` and `{port}`; every service has one default.
 
 ![Settings, General (light theme)](images/readme/settings-light.png)
 

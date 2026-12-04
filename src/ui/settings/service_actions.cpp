@@ -20,6 +20,7 @@
 #include "name_dialog.h"
 #include "window_place.h"
 
+#include "settings/app_links_draft.h"
 #include "settings/scan_setup_draft.h"
 #include "settings/service_window.h"
 
@@ -36,9 +37,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_actions.cpp 1.3.110
+// service_actions.cpp 1.3.114
 
 // --- Version history ----------------------------------------------------
+// v1.3.114: The Edit service window chooses the service's default app link (changelist BZ)
 // v1.3.110: The translator's note on the text with %1 (changelist BV)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.75: The two-column service window keeps its place under a key of its own: the narrow window's size is not taken
@@ -74,6 +76,7 @@ bool groupNameTaken(const ServiceList& list, const QString& name, const QString&
 ServiceActions::ServiceActions(ScanSetupDraft& draft, QWidget* parent)
     : QObject(parent)
     , m_draft(draft)
+    , m_links(AppLinksDraft::shared(draft.settings()))
     , m_parent(parent)
 {
 }
@@ -81,7 +84,7 @@ ServiceActions::ServiceActions(ScanSetupDraft& draft, QWidget* parent)
 void ServiceActions::newService(const QString& group)
 {
     ServiceWindow window({.key = {}, .name = {}, .group = group, .lines = {}, .type = QStringLiteral("generic")},
-                         m_draft.services(), m_draft.profiles(), m_parent);
+                         m_draft.services(), m_draft.profiles(), m_parent, m_links->links());
     new WindowPlace(&window, m_draft.settings(), QStringLiteral("service-window/place"));
     if (window.exec() != QDialog::Accepted) {
         return;
@@ -92,6 +95,7 @@ void ServiceActions::newService(const QString& group)
     list.services.append(service);
     m_draft.setServices(list);
     keepProfiles(service.key, window.tickedProfiles());
+    keepApplication(service.key, service.type, window.chosenApplication());
     emit choose(service.key);
 }
 
@@ -101,7 +105,7 @@ void ServiceActions::editService(const QString& key)
     if (found == nullptr) {
         return;
     }
-    ServiceWindow window(*found, m_draft.services(), m_draft.profiles(), m_parent);
+    ServiceWindow window(*found, m_draft.services(), m_draft.profiles(), m_parent, m_links->links());
     // Its size and place as it was left (APPLICATION-REQUIREMENTS.md, section 2.2).
     new WindowPlace(&window, m_draft.settings(), QStringLiteral("service-window/place"));
     if (window.exec() != QDialog::Accepted) {
@@ -116,7 +120,22 @@ void ServiceActions::editService(const QString& key)
     }
     m_draft.setServices(list);
     keepProfiles(key, window.tickedProfiles());
+    keepApplication(key, service.type, window.chosenApplication());
     emit choose(key);
+}
+
+void ServiceActions::keepApplication(const QString& service, const QString& type, const QString& chosen)
+{
+    if (chosen.isEmpty()) {
+        return;
+    }
+    AppLinks links = m_links->links();
+    // The same as now: nothing stored, so a window left as it was changes nothing.
+    if (const AppLink* now = links.defaultFor(service, type); now != nullptr && now->key == chosen) {
+        return;
+    }
+    links.setDefault(service, chosen);
+    m_links->setLinks(links);
 }
 
 void ServiceActions::keepProfiles(const QString& service, const QStringList& ticked)

@@ -17,7 +17,10 @@
 
 #include "device_tools.h"
 
-#include "settings/section_scanning.h"
+#include "app_links.h"
+#include "scan_profiles.h"
+#include "service_list.h"
+#include "service_type.h"
 #include "wake_on_lan.h"
 
 #include <QCoreApplication>
@@ -28,10 +31,13 @@
 #include <QSettings>
 #include <QStandardPaths>
 
+#include <algorithm>
+
 // --- Version ------------------------------------------------------------
-// device_tools.cpp 1.3.113
+// device_tools.cpp 1.3.114
 
 // --- Version history ----------------------------------------------------
+// v1.3.114: Services and Tools open their default app link; without one as before; the old chosen programs are app links now (changelist BZ)
 // v1.3.113: The message sends the person to Settings > Apps (changelist BX)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.105: Windows (D-017): a console window, ping -t, tracert, mstsc, shares as \\address\share
@@ -56,16 +62,6 @@ bool start(const QStringList& command)
         return false;
     }
     return QProcess::startDetached(command.first(), command.mid(1));
-}
-
-// The program the person chose in Settings > Apps, with the address as its argument; the default otherwise.
-bool startChosen(QSettings& settings, const QString& key, const QString& address, const QStringList& fallback)
-{
-    const QString chosen = settings.value(key).toString().trimmed();
-    if (!chosen.isEmpty()) {
-        return start({chosen, address});
-    }
-    return start(fallback);
 }
 
 QString address(const Device& device)
@@ -158,7 +154,10 @@ void explore(const Device& device, const QString& share, QWidget* parent)
     }
 }
 
-void runTool(DeviceTool tool, const Device& device, QSettings& settings, QWidget* parent, quint16 port)
+namespace {
+
+// What Tools does where no app link opens the service: the programs as before app links (B7.2).
+void runBuiltIn(DeviceTool tool, const Device& device, QWidget* parent, quint16 port)
 {
     const QString ip = address(device);
     bool started = true;
@@ -179,15 +178,13 @@ void runTool(DeviceTool tool, const Device& device, QSettings& settings, QWidget
 #endif
         break;
     case DeviceTool::Telnet:
-        started = startChosen(settings, scan_settings::telnetProgram, ip,
-                              inTerminal(port != 0 && port != 23 ? QStringList{QStringLiteral("telnet"), ip, QString::number(port)}
-                                                                 : QStringList{QStringLiteral("telnet"), ip}));
+        started = start(inTerminal(port != 0 && port != 23 ? QStringList{QStringLiteral("telnet"), ip, QString::number(port)}
+                                                           : QStringList{QStringLiteral("telnet"), ip}));
         break;
     case DeviceTool::Ssh:
-        started = startChosen(settings, scan_settings::sshProgram, ip,
-                              inTerminal(port != 0 && port != 22
-                                             ? QStringList{QStringLiteral("ssh"), QStringLiteral("-p"), QString::number(port), ip}
-                                             : QStringList{QStringLiteral("ssh"), ip}));
+        started = start(inTerminal(port != 0 && port != 22
+                                       ? QStringList{QStringLiteral("ssh"), QStringLiteral("-p"), QString::number(port), ip}
+                                       : QStringList{QStringLiteral("ssh"), ip}));
         break;
     case DeviceTool::Http:
     case DeviceTool::Https:
@@ -195,13 +192,7 @@ void runTool(DeviceTool tool, const Device& device, QSettings& settings, QWidget
         const DeviceService::Kind kind = tool == DeviceTool::Https ? DeviceService::Kind::Https
                                          : tool == DeviceTool::Ftp ? DeviceService::Kind::Ftp
                                                                    : DeviceService::Kind::Http;
-        const QString url = serviceUrl(device, kind, port).toString();
-        const QString key = tool == DeviceTool::Ftp ? scan_settings::ftpProgram : scan_settings::httpProgram;
-        if (!settings.value(key).toString().trimmed().isEmpty()) {
-            started = start({settings.value(key).toString().trimmed(), url});
-        } else {
-            started = QDesktopServices::openUrl(QUrl(url));
-        }
+        started = QDesktopServices::openUrl(serviceUrl(device, kind, port));
         break;
     }
     case DeviceTool::Rdp: {
@@ -248,6 +239,147 @@ void runTool(DeviceTool tool, const Device& device, QSettings& settings, QWidget
         tell(parent, QCoreApplication::translate(
                          "DeviceTools", "The program for this could not be started. Check Settings > Apps, or install it."));
     }
+}
+
+// The kind of service a tool opens; Other for a tool that opens none.
+DeviceService::Kind kindOf(DeviceTool tool)
+{
+    switch (tool) {
+    case DeviceTool::Telnet:
+        return DeviceService::Kind::Telnet;
+    case DeviceTool::Ssh:
+        return DeviceService::Kind::Ssh;
+    case DeviceTool::Http:
+        return DeviceService::Kind::Http;
+    case DeviceTool::Https:
+        return DeviceService::Kind::Https;
+    case DeviceTool::Ftp:
+        return DeviceService::Kind::Ftp;
+    default:
+        return DeviceService::Kind::Other;
+    }
+}
+
+const ServiceType* typeOfKind(DeviceService::Kind kind)
+{
+    for (const ServiceType& type : serviceTypes()) {
+        if (type.kind == kind && kind != DeviceService::Kind::Other) {
+            return &type;
+        }
+    }
+    return nullptr;
+}
+
+} // namespace
+
+ServiceIdentity identify(const DeviceService& service, const ServiceList& list)
+{
+    // A fingerprint that recognized its program is that service; any other row carries its service's name.
+    for (const QString& name : {service.recognized.trimmed(), service.name.trimmed()}) {
+        if (name.isEmpty()) {
+            continue;
+        }
+        for (const ServiceEntry& entry : list.services) {
+            if (entry.name.trimmed() == name) {
+                return {.key = entry.key, .type = entry.type};
+            }
+        }
+    }
+    // No named service by that name (a row of a type, a saved list): its type alone.
+    for (const ServiceType& type : serviceTypes()) {
+        if (type.name == service.name) {
+            return {.key = {}, .type = type.key};
+        }
+    }
+    const ServiceType* byKind = typeOfKind(service.kind);
+    return {.key = {}, .type = byKind != nullptr ? byKind->key : QStringLiteral("generic")};
+}
+
+QHash<QString, QString> appValues(const Device& device, const DeviceService& service)
+{
+    const ServiceType* own = typeOfKind(service.kind);
+    const quint16 port = service.port != 0 ? service.port : (own != nullptr ? own->port : 0);
+    const bool hasUrl = service.kind == DeviceService::Kind::Http || service.kind == DeviceService::Kind::Https
+                        || service.kind == DeviceService::Kind::Ftp;
+    const QString portText = port != 0 ? QString::number(port) : QString();
+    return {{QStringLiteral("ip"), address(device)},
+            {QStringLiteral("name"), shownName(device)},
+            {QStringLiteral("mac"), device.mac},
+            {QStringLiteral("manufacturer"), device.manufacturer},
+            {QStringLiteral("workgroup"), device.netbiosGroup},
+            {QStringLiteral("user"), device.user},
+            {QStringLiteral("port"), portText},
+            {QStringLiteral("service"), !service.recognized.isEmpty() ? service.recognized : serviceName(service)},
+            {QStringLiteral("url"), hasUrl ? serviceUrl(device, service.kind, port).toString()
+                                           : address(device) + (portText.isEmpty() ? QString() : QLatin1Char(':') + portText)}};
+}
+
+QList<AppLink> appLinksFor(const DeviceService& service, QSettings& settings)
+{
+    const AppLinks links = readAppLinks(settings);
+    const ServiceIdentity identity = identify(service, readScanSetup(settings).services);
+    QList<AppLink> found = links.linksFor(identity.key, identity.type);
+    if (const AppLink* chosen = links.defaultFor(identity.key, identity.type); chosen != nullptr) {
+        const QString key = chosen->key;
+        std::stable_partition(found.begin(), found.end(), [&key](const AppLink& link) { return link.key == key; });
+    }
+    return found;
+}
+
+void startAppLink(const AppLink& link, const Device& device, const DeviceService& service, QWidget* parent)
+{
+    const QHash<QString, QString> values = appValues(device, service);
+    bool started = false;
+    if (link.associated) {
+        // The desktop's own program for the address (the owner, Q202).
+        started = QDesktopServices::openUrl(QUrl(values.value(QStringLiteral("url"))));
+    } else {
+        QStringList command = QStringList{link.program.trimmed()} + fillOptions(link.options, values);
+        if (link.inTerminal) {
+            command = inTerminal(command);
+        }
+        started = start(command);
+    }
+    if (!started) {
+        //: %1 is the name of an app link of Settings > Apps
+        tell(parent, QCoreApplication::translate("DeviceTools", "\"%1\" could not be started. Check Settings > Apps, or "
+                                                                "install the program.")
+                         .arg(link.name));
+    }
+}
+
+void openService(const Device& device, const DeviceService& service, QSettings& settings, QWidget* parent)
+{
+    if (const QList<AppLink> links = appLinksFor(service, settings); !links.isEmpty()) {
+        startAppLink(links.first(), device, service, parent);
+        return;
+    }
+    if (const std::optional<DeviceTool> tool = toolFor(service.kind)) {
+        runBuiltIn(*tool, device, parent, service.port);
+    }
+}
+
+void runTool(DeviceTool tool, const Device& device, QSettings& settings, QWidget* parent, quint16 port)
+{
+    const DeviceService::Kind kind = kindOf(tool);
+    if (kind != DeviceService::Kind::Other) {
+        // The device's service of that kind (at the port of its row), else the type's own service.
+        DeviceService service{.name = {}, .kind = kind, .port = port};
+        if (const ServiceType* own = typeOfKind(kind); own != nullptr) {
+            service.name = own->name;
+        }
+        for (const DeviceService& each : device.services) {
+            if (each.kind == kind && (port == 0 || each.port == port)) {
+                service = each;
+                break;
+            }
+        }
+        if (const QList<AppLink> links = appLinksFor(service, settings); !links.isEmpty()) {
+            startAppLink(links.first(), device, service, parent);
+            return;
+        }
+    }
+    runBuiltIn(tool, device, parent, port);
 }
 
 } // namespace chrono_ip_scanner

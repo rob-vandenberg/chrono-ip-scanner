@@ -21,6 +21,7 @@
 
 #include "settings/service_editor.h"
 
+#include <QComboBox>
 #include <QDialogButtonBox>
 #include <QLabel>
 #include <QListWidget>
@@ -28,9 +29,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_window.cpp 1.2.85
+// service_window.cpp 1.3.114
 
 // --- Version history ----------------------------------------------------
+// v1.3.114: "Application:": the app links that open the service, the default chosen (changelist BZ)
 // v1.2.85: OK waits for the conversation's message too (isRight)
 // v1.2.79: 640 wide at 100%
 // v1.2.77: A service with a conversation opens with it showing
@@ -45,8 +47,10 @@
 namespace chrono_ip_scanner {
 
 ServiceWindow::ServiceWindow(const ServiceEntry& service, const ServiceList& list, const QList<ScanProfile>& profiles,
-                             QWidget* parent)
+                             QWidget* parent, const AppLinks& links)
     : QDialog(parent)
+    , m_links(links)
+    , m_key(service.key)
     , m_editor(new ServiceEditor)
     , m_profiles(new QListWidget)
 {
@@ -79,9 +83,12 @@ ServiceWindow::ServiceWindow(const ServiceEntry& service, const ServiceList& lis
     // 12 pixels around, 24 above the buttons (APPLICATION-REQUIREMENTS.md, section 2.5).
     applySpacingStandard(layout);
     m_editor->showService(service, list);
-    // Tab goes from the last line of ports to the profiles, then to OK and Cancel.
-    m_editor->setTabAfter(m_profiles);
+    // Tab goes from the last line of ports to Application, the profiles, then to OK and Cancel.
+    m_editor->setTabAfter(m_editor->applicationChoice());
+    setTabOrder(m_editor->applicationChoice(), m_profiles);
     setTabOrder(m_profiles, m_ok);
+    showApplications();
+    connect(m_editor, &ServiceEditor::edited, this, &ServiceWindow::showApplications);
     m_editor->focusName();
     connect(m_editor, &ServiceEditor::edited, this, &ServiceWindow::showOk);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
@@ -123,6 +130,42 @@ QStringList ServiceWindow::tickedProfiles() const
 void ServiceWindow::showOk()
 {
     m_ok->setEnabled(m_editor->isRight());
+}
+
+QString ServiceWindow::chosenApplication() const
+{
+    const QComboBox* choice = m_editor->applicationChoice();
+    return choice->isEnabled() ? choice->currentData().toString() : QString();
+}
+
+void ServiceWindow::showApplications()
+{
+    const QString type = m_editor->service().type;
+    if (type == m_shownType) {
+        return;
+    }
+    m_shownType = type;
+    QComboBox* choice = m_editor->applicationChoice();
+    const QString kept = chosenApplication();
+    const QSignalBlocker quiet(choice);
+    choice->clear();
+    // Only the app links that open this service (the owner, Q208); none: nothing to choose.
+    const QList<AppLink> found = m_links.linksFor(m_key, type);
+    if (found.isEmpty()) {
+        choice->addItem(tr("No application"));
+        choice->setEnabled(false);
+        return;
+    }
+    for (const AppLink& link : found) {
+        choice->addItem(link.name, link.key);
+    }
+    choice->setEnabled(true);
+    int at = choice->findData(kept);
+    if (at < 0) {
+        const AppLink* chosen = m_links.defaultFor(m_key, type);
+        at = chosen != nullptr ? choice->findData(chosen->key) : 0;
+    }
+    choice->setCurrentIndex(std::max(at, 0));
 }
 
 } // namespace chrono_ip_scanner

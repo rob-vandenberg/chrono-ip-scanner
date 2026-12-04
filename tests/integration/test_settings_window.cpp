@@ -52,9 +52,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.3.113
+// test_settings_window.cpp 1.3.114
 
 // --- Version history ----------------------------------------------------
+// v1.3.114: Apps has its own test now (test_app_links): ok_keeps_performance (changelist BZ)
 // v1.3.113: Misc is gone: Apps last, the charset in Performance, the alternate rows in General; the Language list
 //          has the language in use first (changelist BX)
 // v1.2.108: The Keyboard shortcuts section last in the sidebar
@@ -103,7 +104,7 @@ private slots:
     void the_sections_are_general_performance_profiles_services_shortcuts_and_apps();
     void the_language_in_use_is_first_then_the_others_by_name();
     void high_accuracy_is_ticked_at_the_first_start();
-    void ok_keeps_performance_and_apps();
+    void ok_keeps_performance();
     void the_speed_sets_how_many_addresses_are_asked_at_once();
     void the_lists_follow_alternate_background_color();
     void restore_defaults_asks_first_and_cancel_changes_nothing();
@@ -377,7 +378,7 @@ void TestSettingsWindow::high_accuracy_is_ticked_at_the_first_start()
     QVERIFY(performance.first()->isChecked());
 }
 
-void TestSettingsWindow::ok_keeps_performance_and_apps()
+void TestSettingsWindow::ok_keeps_performance()
 {
     {
         SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
@@ -387,13 +388,10 @@ void TestSettingsWindow::ok_keeps_performance_and_apps()
         auto* charset = performance->findChild<QComboBox*>();
         QCOMPARE(charset->currentData().toString(), QStringLiteral("windows-1252"));
         charset->setCurrentIndex(charset->findData(QStringLiteral("UTF-8")));
-        window.section(settings_sections::apps)->findChildren<QLineEdit*>().constFirst()->setText(
-            QStringLiteral("/usr/bin/ssh"));
         window.accept();
     }
     QCOMPARE(m_settings->value(scan_settings::speed).toInt(), 7);
     QCOMPARE(m_settings->value(scan_settings::netbiosCharset).toString(), QStringLiteral("UTF-8"));
-    QCOMPARE(m_settings->value(scan_settings::sshProgram).toString(), QStringLiteral("/usr/bin/ssh"));
 }
 
 void TestSettingsWindow::the_speed_sets_how_many_addresses_are_asked_at_once()

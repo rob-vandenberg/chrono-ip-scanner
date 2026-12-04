@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/core/CMakeLists.txt 1.2.105
+# src/core/CMakeLists.txt 1.3.114
 
 # --- Version history ----------------------------------------------------
+# v1.3.114: app_links (changelist BZ)
 # v1.2.105: Windows (D-017): MSVC warnings, D-Bus on Linux only, the Windows libraries
 # v1.1.69: default_data in place of service_catalog
 # v1.1.65: port_line.h
@@ -38,6 +39,8 @@
 
 # What the program does, without any window: it never includes Qt Widgets.
 qt_add_library(chrono_ip_scanner_core STATIC
+    app_links.cpp
+    app_links.h
     arp_table.cpp
     arp_table.h
     device.cpp

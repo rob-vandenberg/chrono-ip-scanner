@@ -1436,26 +1436,6 @@ msgctxt "chrono_ip_scanner::GeneralSection|"
 msgid "Alternate background color in tables"
 msgstr "Vaihtuva taustaväri taulukoissa"
 
-#: ../src/ui/settings/section_scanning.cpp:136
-msgctxt "chrono_ip_scanner::AppsSection|"
-msgid "SSH:"
-msgstr "SSH:"
-
-#: ../src/ui/settings/section_scanning.cpp:137
-msgctxt "chrono_ip_scanner::AppsSection|"
-msgid "Telnet:"
-msgstr "Telnet:"
-
-#: ../src/ui/settings/section_scanning.cpp:138
-msgctxt "chrono_ip_scanner::AppsSection|"
-msgid "FTP client:"
-msgstr "FTP-asiakas:"
-
-#: ../src/ui/settings/section_scanning.cpp:139
-msgctxt "chrono_ip_scanner::AppsSection|"
-msgid "HTTP client:"
-msgstr "HTTP-asiakas:"
-
 #: ../src/ui/settings/section_scanning.cpp:143
 msgctxt "chrono_ip_scanner::PerformanceSection|"
 msgid "NetBIOS names charset:"
@@ -1466,17 +1446,6 @@ msgstr "NetBIOS-nimien merkistö:"
 msgctxt "chrono_ip_scanner::GeneralSection|"
 msgid "Delete stored data"
 msgstr "Poista tallennetut tiedot"
-
-#: ../src/ui/settings/section_scanning.cpp:158
-msgctxt "chrono_ip_scanner::AppsSection|"
-msgid "The desktop's own"
-msgstr "Työpöydän oma"
-
-#: ../src/ui/settings/section_scanning.cpp:160
-#: ../src/ui/settings/section_scanning.cpp:162
-msgctxt "chrono_ip_scanner::AppsSection|"
-msgid "Choose the program"
-msgstr "Valitse ohjelma"
 
 #: ../src/ui/settings/section_scanning.cpp:179
 msgctxt "chrono_ip_scanner::GeneralSection|"
@@ -2477,3 +2446,137 @@ msgid "Chrono IP Scanner was updated to %1. Restart it to use the new version."
 msgstr ""
 "Chrono IP Scanner päivitettiin versioon %1. Käynnistä se uudelleen, jotta "
 "uusi versio otetaan käyttöön."
+
+#: ../src/core/app_links.cpp:187
+msgctxt "AppLinks|"
+msgid "Web browser"
+msgstr "Verkkoselain"
+
+#. %1 is the name of an app link of Settings > Apps
+#: ../src/ui/device_tools.cpp:345
+#, qt-format
+msgctxt "DeviceTools|"
+msgid ""
+"\"%1\" could not be started. Check Settings > Apps, or install the program."
+msgstr "Sovellusta \"%1\" ei voitu käynnistää. Tarkista Asetukset > Sovellukset tai asenna ohjelma."
+
+#: ../src/ui/settings/app_link_window.cpp:66
+msgctxt "chrono_ip_scanner::AppLinkWindow|"
+msgid "This program"
+msgstr "Tämä ohjelma"
+
+#: ../src/ui/settings/app_link_window.cpp:67
+msgctxt "chrono_ip_scanner::AppLinkWindow|"
+msgid "The operating system's associated application"
+msgstr "Käyttöjärjestelmän liitetty sovellus"
+
+#: ../src/ui/settings/app_link_window.cpp:71
+msgctxt "chrono_ip_scanner::AppLinkWindow|"
+msgid "Run in a terminal"
+msgstr "Suorita päätteessä"
+
+#: ../src/ui/settings/app_link_window.cpp:75
+msgctxt "chrono_ip_scanner::AppLinkWindow|"
+msgid "Add application"
+msgstr "Lisää sovellus"
+
+#: ../src/ui/settings/app_link_window.cpp:75
+msgctxt "chrono_ip_scanner::AppLinkWindow|"
+msgid "Edit application"
+msgstr "Muokkaa sovellusta"
+
+#: ../src/ui/settings/app_link_window.cpp:97
+msgctxt "chrono_ip_scanner::AppLinkWindow|"
+msgid "Name:"
+msgstr "Nimi:"
+
+#: ../src/ui/settings/app_link_window.cpp:108
+#: ../src/ui/settings/app_link_window.cpp:155
+msgctxt "chrono_ip_scanner::AppLinkWindow|"
+msgid "Choose the program"
+msgstr "Valitse ohjelma"
+
+#: ../src/ui/settings/app_link_window.cpp:111
+msgctxt "chrono_ip_scanner::AppLinkWindow|"
+msgid "Program:"
+msgstr "Ohjelma:"
+
+#: ../src/ui/settings/app_link_window.cpp:112
+msgctxt "chrono_ip_scanner::AppLinkWindow|"
+msgid "Options:"
+msgstr "Valitsimet:"
+
+#: ../src/ui/settings/app_link_window.cpp:135
+msgctxt "chrono_ip_scanner::AppLinkWindow|"
+msgid "Example:"
+msgstr "Esimerkki:"
+
+#: ../src/ui/settings/app_link_window.cpp:141
+msgctxt "chrono_ip_scanner::AppLinkWindow|"
+msgid "Opens these services:"
+msgstr "Avaa nämä palvelut:"
+
+#. %1 is a service type; the app link opens every service of that type
+#: ../src/ui/settings/section_apps.cpp:131
+#, qt-format
+msgctxt "chrono_ip_scanner::AppsSection|"
+msgid "%1 (all)"
+msgstr "%1 (kaikki)"
+
+#: ../src/ui/settings/section_apps.cpp:140
+msgctxt "chrono_ip_scanner::AppsSection|"
+msgid "No services"
+msgstr "Ei palveluita"
+
+#: ../src/ui/settings/section_apps.cpp:162
+msgctxt "chrono_ip_scanner::AppsSection|"
+msgid "The operating system's associated application"
+msgstr "Käyttöjärjestelmän liitetty sovellus"
+
+#: ../src/ui/settings/section_apps.cpp:176
+msgctxt "chrono_ip_scanner::AppsSection|"
+msgid "More"
+msgstr "Lisää"
+
+#: ../src/ui/settings/section_apps.cpp:180
+msgctxt "chrono_ip_scanner::AppsSection|"
+msgid "Edit"
+msgstr "Muokkaa"
+
+#: ../src/ui/settings/section_apps.cpp:183
+msgctxt "chrono_ip_scanner::AppsSection|"
+msgid "Make default for"
+msgstr "Tee oletukseksi kohteelle"
+
+#: ../src/ui/settings/section_apps.cpp:198
+#: ../src/ui/settings/section_apps.cpp:272
+msgctxt "chrono_ip_scanner::AppsSection|"
+msgid "Delete"
+msgstr "Poista"
+
+#: ../src/ui/settings/section_apps.cpp:214
+msgctxt "chrono_ip_scanner::AppsSection|"
+msgid "Add application"
+msgstr "Lisää sovellus"
+
+#. %1 is the name of an app link
+#: ../src/ui/settings/section_apps.cpp:274
+#, qt-format
+msgctxt "chrono_ip_scanner::AppsSection|"
+msgid "Delete the application \"%1\"?"
+msgstr "Poistetaanko sovellus \"%1\"?"
+
+#: ../src/ui/settings/section_general.cpp:137
+msgctxt "chrono_ip_scanner::GeneralSection|"
+msgid "Factory reset"
+msgstr "Tehdasasetukset"
+
+#: ../src/ui/settings/service_editor.cpp:122
+msgctxt "chrono_ip_scanner::ServiceEditor|"
+msgid "Application:"
+msgstr "Sovellus:"
+
+#: ../src/ui/settings/service_window.cpp:155
+msgctxt "chrono_ip_scanner::ServiceWindow|"
+msgid "No application"
+msgstr "Ei sovellusta"

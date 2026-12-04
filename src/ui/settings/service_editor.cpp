@@ -39,9 +39,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_editor.cpp 1.3.111
+// service_editor.cpp 1.3.114
 
 // --- Version history ----------------------------------------------------
+// v1.3.114: "Application:" below Ports (the owner's mockup, changelist BZ)
 // v1.3.111: The service types by typeName, in the language in use (changelist BW)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.85: The conversation's message below its frame, shown exactly while no step is ACCEPT or REJECT (Q101);
@@ -79,6 +80,7 @@ ServiceEditor::ServiceEditor(QWidget* parent)
     , m_group(new QComboBox)
     , m_type(new QComboBox)
     , m_ports(new PortLinesEditor)
+    , m_application(new QComboBox)
     , m_problem(new QLabel)
     , m_stepsProblem(new QLabel(this))
     , m_fold(new QCheckBox(tr("Fingerprint")))
@@ -115,6 +117,9 @@ ServiceEditor::ServiceEditor(QWidget* parent)
     form->addRow(tr("Name:"), m_name);
     form->addRow(tr("Service type:"), m_type);
     form->addRow(tr("Ports:"), m_ports);
+    // The app link a double-click on this service opens (the owner's mockup, topic Q195).
+    m_application->setObjectName(QStringLiteral("application"));
+    form->addRow(tr("Application:"), m_application);
     form->addRow(QString(), m_problem);
     // The conversation (the owner, 3 December 2026, Q87-Q92): out of the way behind a button of its own line, "3
     // steps" beside it when there is one; opened, in a frame right below the button, which stays where it is.

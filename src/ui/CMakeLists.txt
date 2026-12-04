@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 1.3.111
+# src/ui/CMakeLists.txt 1.3.114
 
 # --- Version history ----------------------------------------------------
+# v1.3.114: settings/section_apps, app_link_window and app_links_draft (changelist BZ)
 # v1.3.111: language_switch.cpp and .h: the language changes at once (changelist BW)
 # v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 # v1.2.108: keyboard_shortcuts.cpp and .h, settings/section_shortcuts.cpp and .h (changelist BS)
@@ -105,6 +106,10 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     update_available_dialog.h
     updater.cpp
     updater.h
+    settings/app_link_window.cpp
+    settings/app_link_window.h
+    settings/app_links_draft.cpp
+    settings/app_links_draft.h
     settings/appearance.cpp
     settings/appearance.h
     settings/exact_font.cpp
@@ -121,6 +126,8 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     settings/scaled_style.h
     settings/section_general.cpp
     settings/section_general.h
+    settings/section_apps.cpp
+    settings/section_apps.h
     settings/section_scanning.cpp
     settings/section_shortcuts.cpp
     settings/section_shortcuts.h

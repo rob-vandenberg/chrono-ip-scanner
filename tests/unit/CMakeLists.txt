@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# tests/unit/CMakeLists.txt 1.1.60
+# tests/unit/CMakeLists.txt 1.3.114
 
 # --- Version history ----------------------------------------------------
+# v1.3.114: test_app_links (changelist BZ)
 # v1.1.60: test_fingerprint
 # v1.0.36: test_scan_profiles
 # v1.0.33: test_service_list
@@ -59,6 +60,11 @@ qt_add_executable(test_services test_services.cpp)
 target_link_libraries(test_services PRIVATE chrono_ip_scanner_core Qt6::Test)
 chrono_ip_scanner_strict_warnings(test_services)
 chrono_ip_scanner_add_test(test_services)
+
+qt_add_executable(test_app_links test_app_links.cpp)
+target_link_libraries(test_app_links PRIVATE chrono_ip_scanner_core Qt6::Test)
+chrono_ip_scanner_strict_warnings(test_app_links)
+chrono_ip_scanner_add_test(test_app_links)
 
 qt_add_executable(test_service_list test_service_list.cpp)
 target_link_libraries(test_service_list PRIVATE chrono_ip_scanner_core Qt6::Test)
