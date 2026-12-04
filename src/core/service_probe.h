@@ -27,11 +27,14 @@
 
 #include <atomic>
 #include <functional>
+#include <optional>
+#include <vector>
 
 // --- Version ------------------------------------------------------------
-// service_probe.h 1.2.73
+// service_probe.h 1.2.104
 
 // --- Version history ----------------------------------------------------
+// v1.2.104: answered: one row per port for the fingerprints
 // v1.2.73: requestsOf needs no fingerprint list: the service carries its conversation (D-016)
 // v1.1.69: The service type takes the place of the catalogue; askServices shows open fingerprint ports early
 // v1.1.60: A request carries its fingerprint
@@ -77,5 +80,11 @@ QString greetingText(const QByteArray& greeting);
 QString snmpDescription(const QByteArray& answer);
 // The questions sent on UDP.
 QByteArray udpQuestion(ServiceAsk ask);
+
+// The services found, in the order of the requests (`found` has one place per request). The fingerprints of one
+// port make one row: the ones that matched; when none did, the first one's row, "not recognized" once every
+// conversation on that port failed.
+QList<DeviceService> answered(const QList<ServiceRequest>& requests,
+                              const std::vector<std::optional<DeviceService>>& found);
 
 } // namespace chrono_ip_scanner

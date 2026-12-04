@@ -107,6 +107,10 @@ ticks filter only the Results list, and the Favorites list always shows every fa
 From 1.2.103 the Only ticks are layered: Only recognized and Only unrecognized two steps in under Only listening; a
 level filters only once a tick right under it is on, so Only listening alone shows every open port and a fingerprint
 tick shows only its own kind.
+From 5 December 2026 a Windows version is under way (D-017): the Windows twin builds the setup with every build;
+the code does not compile on Windows yet.
+From 1.2.104 the services with a conversation on one port make one row: the ones that matched, or one "HTTPS (443),
+not recognized" row.
 The application requirements in Part A are the finished version of 30 November 2026; the Help menu and the About box
 follow them (D-005).
 From 1.1.67 the columns of Profiles, Services start at the shares the owner measured in his own list.

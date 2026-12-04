@@ -20,9 +20,10 @@
 #include <QCoreApplication>
 
 // --- Version ------------------------------------------------------------
-// device.cpp 1.2.74
+// device.cpp 1.2.104
 
 // --- Version history ----------------------------------------------------
+// v1.2.104: "HTTPS (443), not recognized": one row per port, without the fingerprint's name
 // v1.2.74: "HTTPS (8096) Emby, not recognized" when the conversation did not match
 // v1.1.69: The heading ends with the fingerprint that recognized the service
 // v1.0.32: Services with a name and a port: serviceName, serviceHeading, serviceAddress
@@ -82,9 +83,10 @@ QString serviceHeading(const DeviceService& service)
     if (!service.recognized.isEmpty()) {
         return heading + QLatin1Char(' ') + service.recognized;
     }
-    // The port answered, the conversation did not match (the owner, 3 December 2026).
+    // The port answered, no conversation on it matched: one row for the port, "HTTPS (443), not recognized" (the
+    // owner, 5 December 2026).
     if (!service.unrecognized.isEmpty()) {
-        return heading + QLatin1Char(' ') + service.unrecognized + QStringLiteral(", ") + notRecognizedText();
+        return heading + QStringLiteral(", ") + notRecognizedText();
     }
     return heading;
 }

@@ -806,3 +806,20 @@ Only listening. A level filters only once a tick right under it is on: Show aliv
 (Quick included); Only listening alone every open port; a fingerprint tick only the rows of its own kind (no plain
 rows, no shares: the difference from 1.2.99). A fingerprint tick ticks Only listening; unticking Only listening
 unticks both. Test: test_main_window.
+
+## 5 December 2026: One row per port for fingerprints (1.2.104)
+
+Changelist BN. The owner's screenshot of 1.2.103: ports 80 and 443 showed a "not recognized" row for every
+fingerprint tried (Immich, Nextcloud, ownCloud), noise Only listening could not hide. Now `answered()` in
+`service_probe.cpp` makes one row per port for the fingerprints: the ones that matched, or one "HTTPS (443), not
+recognized" row once every conversation on it failed; while one still runs, one plain row. Rows saved before load as
+they are; their text no longer names the fingerprint. Tests: test_fingerprint (one_row_per_port_for_the_fingerprints),
+test_device_export, test_main_window.
+
+## 5 December 2026: The Windows twin set up (changelist BO, no new version)
+
+The owner: the program now does more than the reference program, so it should run on Windows too (D-017). Made
+C:\c++\chrono-ip-scanner on the Windows twin; delivery.conf names the twin; PROJECT-RULES item 2 says yes; build.bat
+from the master (with the Noto fonts' licence beside the program) and packaging/chrono-ip-scanner.iss after
+chrono-viewer's, with an icon made from art/chrono-ip-scanner.svg. Checked on the Windows twin: Qt 6.10.2 for MSVC 2022,
+with Qt DBus; Inno Setup is there (the owner).

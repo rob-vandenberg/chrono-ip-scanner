@@ -20,9 +20,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_device_export.cpp 1.2.97
+// test_device_export.cpp 1.2.104
 
 // --- Version history ----------------------------------------------------
+// v1.2.104: A row that was not recognized no longer names the fingerprint
 // v1.2.74: A conversation that did not match is kept, read back and written
 // v1.2.97: Whether the ports were asked is kept; a file without it: asked when the device has rows
 // v1.0.32: Services with a name, a port and a protocol; CSV carries them; an earlier favorites file still loads
@@ -97,15 +98,16 @@ private slots:
 
     void a_conversation_that_did_not_match_is_kept_and_written()
     {
-        // The owner, 3 December 2026: "HTTPS (8096) Emby, not recognized".
+        // The owner, 5 December 2026: one row per port, "HTTPS (8096), not recognized"; the name is still kept.
         Device device = sample();
         device.services = {{.name = QStringLiteral("HTTPS"), .kind = DeviceService::Kind::Https, .port = 8096,
                             .protocol = DeviceService::Protocol::Tcp, .banner = {}, .recognized = {},
                             .unrecognized = QStringLiteral("Emby")}};
         const auto read = fromXml(toXml({device}));
         QVERIFY(read.has_value());
-        QCOMPARE(serviceText(read->first().services.first()), QStringLiteral("HTTPS (8096) Emby, not recognized"));
-        QVERIFY(toCsv({device}, exportColumns(), false).contains("Emby, not recognized"));
+        QCOMPARE(read->first().services.first().unrecognized, QStringLiteral("Emby"));
+        QCOMPARE(serviceText(read->first().services.first()), QStringLiteral("HTTPS (8096), not recognized"));
+        QVERIFY(toCsv({device}, exportColumns(), false).contains("HTTPS (8096), not recognized"));
     }
 
     void a_favorites_file_of_an_earlier_version_still_loads()

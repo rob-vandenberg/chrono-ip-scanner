@@ -76,3 +76,5 @@ says; the release script runs at the end, when the owner says.
 | BK | 1.2.101 | Shortcuts: Ctrl+Shift+A, L, R, U, S, D for Show alive and the Only ticks and Show dead; Alt+Shift+U for Show unknown | **done** |
 | BL | 1.2.102 | Only listening covers only the rows without a fingerprint (the four Only ticks never overlap); the View ticks filter only the Results list | **done** |
 | BM | 1.2.103 | The layered Only ticks: Only recognized and Only unrecognized under Only listening; a level filters once a tick right under it is on | **done** |
+| BN | 1.2.104 | One row per port for the services with a conversation: the match, or one "not recognized" row | **done** |
+| BO | 1.2.104 | The Windows twin set up: folder, delivery, build.bat, the Inno Setup script (D-017) | **done** |

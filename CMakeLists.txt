@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.2.103 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.2.104 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
 # CMakeLists.txt 1.2.95
 
 # --- Version history ----------------------------------------------------
+# v1.2.104: One row per port for the services with a conversation (changelist BN)
 # v1.2.103: The layered Only ticks: a level filters once a tick right under it is on (changelist BM)
 # v1.2.102: Only listening covers the rows without a fingerprint; the Favorites list is never filtered (changelist BL)
 # v1.2.101: Shortcuts for the Show and Only ticks (changelist BK)

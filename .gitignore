@@ -8,6 +8,7 @@ commit.sh
 push.sh
 build.sh
 release.sh
+build.bat
 dist/
 build/
 build-*/

@@ -18,3 +18,4 @@ One short file per decision: `decisions/D-nnn.md`.
 14. [D-014](decisions/D-014.md): fingerprints, a service recognized by a conversation.
 15. [D-015](decisions/D-015.md): services and fingerprints are data in JSON files; a fingerprint is a service with a conversation.
 16. [D-016](decisions/D-016.md): a fingerprint is a service with a conversation; one list, window and file.
+17. [D-017](decisions/D-017.md): a Windows version, built on the Windows twin.

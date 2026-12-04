@@ -34,9 +34,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_fingerprint.cpp 1.2.80
+// test_fingerprint.cpp 1.2.104
 
 // --- Version history ----------------------------------------------------
+// v1.2.104: One row per port for the fingerprints: the match, or one "not recognized" row
 // v1.2.80: A conversation switched off is not held
 // v1.2.74: "..., not recognized" when the conversation does not match; no conversation on UDP
 // v1.2.73: A fingerprint is a service with a conversation (D-016): the conversation's JSON, a service that keeps it,
@@ -364,6 +365,36 @@ private slots:
                          stopped));
     }
 
+    void one_row_per_port_for_the_fingerprints()
+    {
+        const auto asked = [](quint16 port) {
+            return ServiceRequest{.name = {}, .kind = DeviceService::Kind::Https, .port = port,
+                                  .protocol = ServiceProtocol::Tcp, .ask = ServiceAsk::Fingerprint};
+        };
+        const auto row = [](quint16 port, const QString& recognized, const QString& unrecognized) {
+            return DeviceService{.name = QStringLiteral("HTTPS"), .kind = DeviceService::Kind::Https, .port = port,
+                                 .protocol = DeviceService::Protocol::Tcp, .banner = {}, .recognized = recognized,
+                                 .unrecognized = unrecognized};
+        };
+        const QList<ServiceRequest> requests = {asked(443), asked(443), asked(443), asked(8096), asked(8096),
+                                                ServiceRequest{.name = QStringLiteral("SSH"), .port = 22}};
+        // Port 443: three conversations, none matched: one row. Port 8096: one matched: only the match.
+        std::vector<std::optional<DeviceService>> found = {
+            row(443, {}, "Immich"), row(443, {}, "Nextcloud"), row(443, {}, "ownCloud"),
+            row(8096, {}, "Jellyfin"), row(8096, "Emby", {}),
+            DeviceService{.name = QStringLiteral("SSH"), .port = 22}};
+        QList<DeviceService> shown = answered(requests, found);
+        QCOMPARE(shown.size(), 3);
+        QCOMPARE(serviceHeading(shown.at(0)), QStringLiteral("HTTPS (443), not recognized"));
+        QCOMPARE(serviceHeading(shown.at(1)), QStringLiteral("HTTPS (8096) Emby"));
+        QCOMPARE(serviceHeading(shown.at(2)), QStringLiteral("SSH (22)"));
+        // While a conversation on the port still runs, the port shows one plain row.
+        found[2] = row(443, {}, {});
+        shown = answered(requests, found);
+        QCOMPARE(shown.size(), 3);
+        QCOMPARE(serviceHeading(shown.at(0)), QStringLiteral("HTTPS (443)"));
+    }
+
     void a_fingerprints_port_shows_at_once_and_gets_its_name_when_recognized()
     {
         const ScriptServer server({}, webRules);
@@ -390,13 +421,11 @@ private slots:
         QCOMPARE(early.size(), 2);
         QCOMPARE(early.first().size(), 1);
         QCOMPARE(serviceHeading(early.first().first()), QStringLiteral("HTTPS (%1)").arg(ports));
-        // Recognized: the fingerprint is added to that row, the web type as the port answered (plain here).
-        QCOMPARE(found.size(), 2);
+        // Recognized: the fingerprint is added to that row, the web type as the port answered (plain here). The
+        // port's other fingerprint did not match, so it has no row of its own (the owner, 5 December 2026).
+        QCOMPARE(found.size(), 1);
         QCOMPARE(serviceHeading(found.at(0)), QStringLiteral("HTTP (%1) My cloud").arg(ports));
         QCOMPARE(found.at(0).kind, DeviceService::Kind::Http);
-        // Not recognized: the row keeps the service's name and says so (the owner, 3 December 2026).
-        QCOMPARE(serviceHeading(found.at(1)), QStringLiteral("HTTPS (%1) Other, not recognized").arg(ports));
-        QVERIFY(found.at(1).recognized.isEmpty());
         // A conversation runs only on TCP: a UDP line is asked as its type says.
         ServiceEntry onUdp = recognized;
         onUdp.lines = {{.ports = ports, .protocol = ServiceProtocol::Udp}};

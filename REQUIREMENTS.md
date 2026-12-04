@@ -267,7 +267,7 @@ installed with an installer.
    (B11).
 3. Labels, menu items and short texts follow the reference program's wording. Longer explanatory texts say the same
    in the same tone, in our own sentences.
-4. The program runs on Linux only.
+4. The program runs on Linux and on Windows (the owner, 5 December 2026, D-017; before that Linux only).
 5. Our own additions, which the reference program does not have: the scan profiles (B5.7, B10.3) and the
    services list with its service types (B10.4).
 
@@ -397,9 +397,10 @@ The miscellaneous toolbar, from left to right:
    "HTTPS (443) Nextcloud, Apache". The type is the port's own type (465 is SMTPS); a port without one takes the
    service's type ("HTTPS (2222) DirectAdmin"); a conversation that asked for a web page (GET) reads
    HTTPS or HTTP the way the port was talked to, with the web icon and Tools. The row appears as soon as the port is
-   found open; the service's name is added to that same row when the conversation succeeds; when it does not, the
-   row keeps the service's name with "not recognized" after it, grey in the list and plain in exports and print:
-   "HTTPS (8096) Emby, not recognized" (the owner, 3 December 2026). Each ticked service has its own row: a person who ticks both SMTP and Exim gets two.
+   found open; the service's name is added to that same row when the conversation succeeds. The services with a
+   conversation on one port make one row (the owner, 5 December 2026): the ones that matched; when none matched, one
+   row with "not recognized" after it, grey in the list and plain in exports and print: "HTTPS (443), not
+   recognized". A service without a conversation has its own row: a person who ticks both SMTP and Exim gets two.
    For a service of a range of ports,
    each port that answered has its own row. A port asked on TCP and UDP that answers on both is one row. The Details
    pane and printing show the same services. A chosen row under a device is marked across the whole row, from the

@@ -39,9 +39,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// service_probe.cpp 1.2.80
+// service_probe.cpp 1.2.104
 
 // --- Version history ----------------------------------------------------
+// v1.2.104: One row per port for the fingerprints: the match, or one "not recognized" row
 // v1.2.80: A conversation switched off is not held
 // v1.2.74: A conversation that does not match leaves the service's name on its row, "not recognized"; no conversation on UDP
 // v1.2.73: A service with a conversation is asked as a fingerprint, by its own name (D-016)
@@ -291,16 +292,56 @@ void askTcp(quint32 address, const QList<ServiceRequest>& requests, const std::v
     }
 }
 
-QList<DeviceService> answered(const std::vector<std::optional<DeviceService>>& found)
+} // namespace
+
+QList<DeviceService> answered(const QList<ServiceRequest>& requests,
+                              const std::vector<std::optional<DeviceService>>& found)
 {
+    const auto isFingerprint = [&](size_t at) {
+        return found[at] && at < static_cast<size_t>(requests.size())
+               && requests.at(static_cast<qsizetype>(at)).ask == ServiceAsk::Fingerprint;
+    };
+    const auto samePort = [](const DeviceService& one, const DeviceService& other) {
+        return one.port == other.port && one.protocol == other.protocol;
+    };
     QList<DeviceService> services;
-    for (const std::optional<DeviceService>& each : found) {
-        if (each) {
-            services.append(*each);
+    std::vector<bool> merged(found.size(), false);
+    for (size_t at = 0; at < found.size(); ++at) {
+        if (!found[at] || merged[at]) {
+            continue;
         }
+        if (!isFingerprint(at)) {
+            services.append(*found[at]);
+            continue;
+        }
+        // The fingerprints of one port make one row: the ones that matched, or one "not recognized" row once every
+        // conversation on it failed (the owner, 5 December 2026).
+        QList<DeviceService> matched;
+        bool allFailed = true;
+        for (size_t other = at; other < found.size(); ++other) {
+            if (!isFingerprint(other) || !samePort(*found[other], *found[at])) {
+                continue;
+            }
+            merged[other] = true;
+            if (!found[other]->recognized.isEmpty()) {
+                matched.append(*found[other]);
+            }
+            allFailed = allFailed && !found[other]->unrecognized.isEmpty();
+        }
+        if (!matched.isEmpty()) {
+            services.append(matched);
+            continue;
+        }
+        DeviceService row = *found[at];
+        if (!allFailed) {
+            row.unrecognized.clear();
+        }
+        services.append(row);
     }
     return services;
 }
+
+namespace {
 
 QString bannerOf(ServiceAsk ask, const QByteArray& answer)
 {
@@ -409,9 +450,9 @@ QList<DeviceService> askServices(quint32 address, const QList<ServiceRequest>& r
     for (size_t from = 0; from < tcp.size() && !stopped.load(); from += step) {
         const std::vector<int> batch(tcp.begin() + static_cast<long>(from),
                                      tcp.begin() + static_cast<long>(std::min(from + step, tcp.size())));
-        askTcp(address, requests, batch, milliseconds, stopped, found, [&found, &opened] {
+        askTcp(address, requests, batch, milliseconds, stopped, found, [&requests, &found, &opened] {
             if (opened) {
-                opened(answered(found));
+                opened(answered(requests, found));
             }
         });
     }
@@ -420,7 +461,7 @@ QList<DeviceService> askServices(quint32 address, const QList<ServiceRequest>& r
                                      udp.begin() + static_cast<long>(std::min(from + step, udp.size())));
         askUdp(address, requests, batch, milliseconds, stopped, found);
     }
-    return answered(found);
+    return answered(requests, found);
 }
 
 int portsAtOnce(int devices)
