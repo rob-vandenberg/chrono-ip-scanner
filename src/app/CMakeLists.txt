@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/app/CMakeLists.txt 1.2.73
+# src/app/CMakeLists.txt 1.2.106
 
 # --- Version history ----------------------------------------------------
+# v1.2.106: A window program, never a console one; the icon in the Windows program file
 # v1.2.73: Only data/services.json: the conversations are in it (D-016)
 # v1.1.69: The program's files data/services.json and data/fingerprints.json beside it
 # v0.0.13: Installed at the root of the program folder, as the packages hold it
@@ -27,6 +28,11 @@
 qt_add_executable(chrono-ip-scanner
     main.cpp
 )
+# A window program, never a console one; on Windows its file carries the program's icon (D-017).
+set_target_properties(chrono-ip-scanner PROPERTIES WIN32_EXECUTABLE ON)
+if(WIN32)
+    target_sources(chrono-ip-scanner PRIVATE "${PROJECT_SOURCE_DIR}/packaging/chrono-ip-scanner.rc")
+endif()
 target_link_libraries(chrono-ip-scanner PRIVATE chrono_ip_scanner_ui)
 chrono_ip_scanner_strict_warnings(chrono-ip-scanner)
 

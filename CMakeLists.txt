@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.2.105 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.2.106 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
 # CMakeLists.txt 1.2.105
 
 # --- Version history ----------------------------------------------------
+# v1.2.106: A window program on Windows, with its icon (changelist BQ)
 # v1.2.105: Windows (D-017): MSVC warnings, D-Bus on Linux only, the Windows libraries
 # v1.2.104: One row per port for the services with a conversation (changelist BN)
 # v1.2.103: The layered Only ticks: a level filters once a tick right under it is on (changelist BM)

@@ -109,7 +109,8 @@ level filters only once a tick right under it is on, so Only listening alone sho
 tick shows only its own kind.
 From 5 December 2026 a Windows version is under way (D-017): the Windows twin builds the setup with every build.
 From 1.2.105 the program builds on Windows, and its setup is made there: ping, the port scan, the MAC table, the
-shares, the date, remote shutdown, the Tools menu and the updater have Windows counterparts.
+shares, the date, remote shutdown, the Tools menu and the updater have Windows counterparts. From 1.2.106 it is a
+window program on Windows, never a console one, with its icon in the program file.
 From 1.2.104 the services with a conversation on one port make one row: the ones that matched, or one "HTTPS (443),
 not recognized" row.
 The application requirements in Part A are the finished version of 30 November 2026; the Help menu and the About box

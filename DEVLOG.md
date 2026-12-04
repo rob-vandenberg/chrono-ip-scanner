@@ -835,3 +835,9 @@ the named user first (WNetAddConnection2); Tools: a console window, ping -t, tra
 and a char cast, fixed. build.bat puts data\services.json beside the program and builds no tests. The Windows
 setup was built on the Windows twin. Tests (Linux): fingerprint, scan_parts, resources, release_check,
 scan_profiles, device_export, scan, shutdown, update, device_actions, main_window: all pass.
+
+## 5 December 2026: A self-contained Windows program (1.2.106)
+
+Changelist BQ. The owner: the program opened with a console window on Windows, unlike every other chrono program.
+Checked: the .exe was a console program (PE subsystem 3) and carried no icon. Now WIN32_EXECUTABLE ON and
+packaging/chrono-ip-scanner.rc with the icon, as Chrono Vault and Chrono Viewer have. Test: test_program_start.
