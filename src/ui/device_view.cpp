@@ -21,6 +21,7 @@
 #include "device_list_model.h"
 #include "expand_collapse_header.h"
 #include "fixed_places.h"
+#include "language_switch.h"
 #include "settings/program_scale.h"
 #include "settings/scaled_sizes.h"
 #include "toolbar_icon.h"
@@ -41,9 +42,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// device_view.cpp 1.2.96
+// device_view.cpp 1.3.111
 
 // --- Version history ----------------------------------------------------
+// v1.3.111: The column names and the rows follow a change of language (changelist BW)
 // v1.2.93: A chosen row under a device marked across the whole row, as a device row
 // v1.2.96: Expand/Collapse is a sticky toggle: on, every device is open, new ones too; remembered per list
 // v1.2.91: View > Fit columns: the columns share the list's width, a dragged edge moves its neighbour
@@ -181,7 +183,12 @@ DeviceView::DeviceView(DeviceListModel& model, DeviceFilterModel& filter, QSetti
     auto* top = new ExpandCollapseHeader(this, false, true);
     setHeader(top);
     m_toggle = top->button();
-    m_toggle->setToolTip(tr("Expand/Collapse"));
+    // The column names and the texts of the rows in the language in use, also after a change (Part A section 5.1).
+    showTranslated(this, [this] {
+        m_toggle->setToolTip(tr("Expand/Collapse"));
+        header()->headerDataChanged(Qt::Horizontal, 0, header()->count() - 1);
+        viewport()->update();
+    });
     m_toggle->setIcon(toolbarIcon(QStringLiteral("expand-collapse")));
     m_toggle->setChecked(m_settings.value(m_group + QStringLiteral("/expand-all"), false).toBool());
     connect(m_toggle, &QToolButton::clicked, this, &DeviceView::setExpandAll);

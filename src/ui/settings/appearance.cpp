@@ -18,6 +18,7 @@
 
 #include "settings/appearance.h"
 
+#include "language_switch.h"
 #include "settings/program_scale.h"
 #include "settings/scaled_style.h"
 
@@ -34,9 +35,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// appearance.cpp 1.3.110
+// appearance.cpp 1.3.111
 
 // --- Version history ----------------------------------------------------
+// v1.3.111: A language chosen is shown at once, as the theme and the scale are (changelist BW)
 // v1.3.110: 13 languages, each named in its own language, never translated (changelist BV)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.87: A theme asked for on the command line wins over the stored one, without being stored
@@ -178,6 +180,7 @@ void Appearance::setScale(int percent)
 void Appearance::setLanguage(const QString& language)
 {
     m_language = language;
+    showLanguage(language);
 }
 
 void Appearance::save()

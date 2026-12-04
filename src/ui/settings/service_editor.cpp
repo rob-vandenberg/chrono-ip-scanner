@@ -19,6 +19,7 @@
 
 #include "fingerprint.h"
 #include "port_list.h"
+#include "service_list.h"
 #include "service_type.h"
 #include "settings/program_scale.h"
 
@@ -38,9 +39,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_editor.cpp 1.3.109
+// service_editor.cpp 1.3.111
 
 // --- Version history ----------------------------------------------------
+// v1.3.111: The service types by typeName, in the language in use (changelist BW)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.85: The conversation's message below its frame, shown exactly while no step is ACCEPT or REJECT (Q101);
 //          every inner layout measured before the height is set
@@ -266,7 +268,7 @@ void ServiceEditor::fillTypes()
     m_type->clear();
     m_defaultPorts.clear();
     for (const ServiceType& type : serviceTypes()) {
-        m_type->addItem(type.name, type.key);
+        m_type->addItem(typeName(type.key), type.key);
         if (type.port != 0) {
             m_defaultPorts.insert(type.key, {{.ports = QString::number(type.port), .protocol = type.protocol}});
         }

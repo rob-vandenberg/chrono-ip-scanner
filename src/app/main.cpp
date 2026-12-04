@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "app_setup.h"
+#include "language_switch.h"
 #include "main_window.h"
 #include "settings/appearance.h"
 #include "single_instance.h"
@@ -23,12 +24,12 @@
 #include <QApplication>
 #include <QSettings>
 #include <QStringList>
-#include <QTranslator>
 
 // --- Version ------------------------------------------------------------
-// main.cpp 1.3.110
+// main.cpp 1.3.111
 
 // --- Version history ----------------------------------------------------
+// v1.3.111: The language is put in use by showLanguage, which can change it while the program runs (changelist BW)
 // v1.3.110: Qt's own texts in the chosen language too (changelist BV)
 // v1.3.109: US English comes from setUpApplication; another language is installed after it
 // v1.2.87: --dark and --light: the theme of this run
@@ -60,17 +61,8 @@ int main(int argc, char* argv[])
     // The theme, the scaling and the language of Settings > General, before the first window; --dark or --light
     // chooses the theme of this run.
     chrono_ip_scanner::Appearance appearance(settings, chrono_ip_scanner::themeAsked(ownArguments));
-    // US English is installed by setUpApplication; another language goes first when its translation exists.
-    // Qt's own texts (buttons, the file and print windows, key names) in that language too; English needs none.
-    QTranslator translator;
-    QTranslator qtTexts;
-    if (appearance.language() != QLatin1String("en_US")
-        && translator.load(QStringLiteral(":/i18n/chrono-ip-scanner_%1").arg(appearance.language()))) {
-        QApplication::installTranslator(&translator);
-        if (qtTexts.load(QStringLiteral(":/i18n/qtbase_%1").arg(appearance.language()))) {
-            QApplication::installTranslator(&qtTexts);
-        }
-    }
+    // US English is installed by setUpApplication; another language goes first, Qt's own texts with it.
+    chrono_ip_scanner::showLanguage(appearance.language());
     chrono_ip_scanner::MainWindow window(settings, appearance);
     QObject::connect(&single, &chrono_ip_scanner::SingleInstance::showRequested, &window,
                      &chrono_ip_scanner::MainWindow::comeToFront);

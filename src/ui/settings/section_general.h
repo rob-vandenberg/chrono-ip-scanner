@@ -22,9 +22,10 @@
 #include "settings/theme.h"
 
 // --- Version ------------------------------------------------------------
-// section_general.h 0.0.29
+// section_general.h 1.3.111
 
 // --- Version history ----------------------------------------------------
+// v1.3.111: The language shown before, put back by Cancel
 // v0.0.29: Check for updates: Daily, Weekly, Monthly, Never
 // v0.0.3: Initial release, adapted from Chrono Rename
 
@@ -63,6 +64,7 @@ private:
     QComboBox* m_updates;
     Theme m_themeBefore = Theme::System;
     int m_scaleBefore = 100;
+    QString m_languageBefore;
 };
 
 } // namespace chrono_ip_scanner

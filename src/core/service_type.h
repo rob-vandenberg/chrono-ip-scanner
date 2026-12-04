@@ -23,9 +23,10 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// service_type.h 1.1.69
+// service_type.h 1.3.111
 
 // --- Version history ----------------------------------------------------
+// v1.3.111: The name is untranslated; typeName() shows it in the language in use
 // v1.1.69: ServiceProtocol and ServiceAsk moved here from service_catalog.h, which is gone
 // v1.0.34: Initial release
 
@@ -54,7 +55,7 @@ enum class ServiceAsk {
 struct ServiceType
 {
     QString key{};  // "smtp"; "generic"
-    QString name{}; // "SMTP"; "Generic"
+    QString name{}; // "SMTP"; "Generic", untranslated: typeName() shows it
     quint16 port = 0; // its usual port; 0 for Generic
     ServiceProtocol protocol = ServiceProtocol::Tcp; // its usual protocol
     ServiceAsk ask = ServiceAsk::Connect;

@@ -24,9 +24,10 @@
 #include <QMainWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 1.2.108
+// main_window.h 1.3.111
 
 // --- Version history ----------------------------------------------------
+// v1.3.111: showRangePlaceholder: the range box's text on the Favorites tab, also after a change of language
 // v1.2.108: The Copy items and Help > Keyboard shortcuts... as actions; every action's keys from the settings
 // v1.2.97: The View ticks Show alive, Only listening, Only recognized, Only unrecognized, Only silent
 // v1.2.96: The View ticks Show listening, recognized, unrecognized, silent, dead and unknown
@@ -203,6 +204,8 @@ private:
     // The list 12 pixels inside its tab page's frame on every side.
     void placeLists();
     void showTab();
+    // On the Favorites tab the range box says the favorites are scanned (B5.4).
+    void showRangePlaceholder();
     void showStatus();
     void showListActions();
     void setShown(DeviceFilterModel::Kind kind, bool shown);

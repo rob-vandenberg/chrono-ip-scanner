@@ -20,6 +20,7 @@
 
 #include "settings/program_scale.h"
 #include "updater.h"
+#include "language_switch.h"
 
 #include <QDesktopServices>
 #include <QDialogButtonBox>
@@ -31,9 +32,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// update_available_dialog.cpp 1.1.66
+// update_available_dialog.cpp 1.3.111
 
 // --- Version history ----------------------------------------------------
+// v1.3.111: Its texts follow a change of language while it is open (changelist BW)
 // v1.1.66: The spacing standard (12 around, 24 above the buttons)
 // v0.0.30: Close after the install closes only the box (the owner, Q31)
 // v0.0.29: Initial release
@@ -62,11 +64,11 @@ UpdateAvailableDialog::UpdateAvailableDialog(Updater& updater, QWidget* parent)
     , m_progress(new QProgressBar)
     , m_problem(new QLabel)
     , m_buttons(new QDialogButtonBox)
-    , m_skip(new QPushButton(tr("Skip this update")))
-    , m_download(new QPushButton(tr("Download")))
-    , m_stop(new QPushButton(tr("Stop")))
-    , m_install(new QPushButton(tr("Install")))
-    , m_restart(new QPushButton(tr("Restart")))
+    , m_skip(new QPushButton)
+    , m_download(new QPushButton)
+    , m_stop(new QPushButton)
+    , m_install(new QPushButton)
+    , m_restart(new QPushButton)
     , m_close(nullptr)
 {
     for (QLabel* label : {m_message, m_problem}) {
@@ -117,7 +119,15 @@ UpdateAvailableDialog::UpdateAvailableDialog(Updater& updater, QWidget* parent)
     connect(&m_updater, &Updater::stateChanged, this, &UpdateAvailableDialog::showState);
     connect(&m_updater, &Updater::progressChanged, this,
             [this] { m_progress->setValue(static_cast<int>(m_updater.progress() * progressSteps)); });
-    showState();
+    // In the language in use, also after a change while it is open (Part A section 5.1).
+    showTranslated(this, [this] {
+        m_skip->setText(tr("Skip this update"));
+        m_download->setText(tr("Download"));
+        m_stop->setText(tr("Stop"));
+        m_install->setText(tr("Install"));
+        m_restart->setText(tr("Restart"));
+        showState();
+    });
 }
 
 void UpdateAvailableDialog::showQuietly()

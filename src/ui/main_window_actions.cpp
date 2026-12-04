@@ -22,6 +22,7 @@
 #include "device_list_model.h"
 #include "device_tools.h"
 #include "device_view.h"
+#include "language_switch.h"
 #include "remote_shutdown.h"
 #include "share_properties.h"
 #include "shutdown_dialog.h"
@@ -43,9 +44,10 @@
 #endif
 
 // --- Version ------------------------------------------------------------
-// main_window_actions.cpp 1.3.109
+// main_window_actions.cpp 1.3.111
 
 // --- Version history ----------------------------------------------------
+// v1.3.111: The actions of the right-click menu follow a change of language (changelist BW)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.108: The Copy items are actions; a key does what the menu item would do (changelist BS)
 // v1.2.105: Windows (D-017): shutdown through Windows' own shutdown.exe, as the named user
@@ -104,9 +106,11 @@ void runInBackground(const ToolCommand& command, const QString& address, QWidget
     process->start();
 }
 
-QAction* command(QObject* owner, const QString& text, const QString& icon = {})
+// Its text in the language in use, also after a change.
+QAction* command(MainWindow* owner, const char* text, const QString& icon = {})
 {
-    auto* action = new QAction(text, owner);
+    auto* action = new QAction(owner);
+    showTranslated(owner, [action, text] { action->setText(MainWindow::tr(text)); });
     if (!icon.isEmpty()) {
         action->setIcon(toolbarIcon(icon));
     }
@@ -118,25 +122,25 @@ QAction* command(QObject* owner, const QString& text, const QString& icon = {})
 void MainWindow::makeDeviceActions()
 {
     MainActions& a = m_actions;
-    a.ping = command(this, tr("Ping"));
-    a.tracert = command(this, tr("Tracert"));
-    a.telnet = command(this, tr("Telnet"));
-    a.ssh = command(this, tr("SSH"));
-    a.rescan = command(this, tr("Rescan"));
-    a.saveSelected = command(this, tr("Save as..."), QStringLiteral("save"));
-    a.addToFavorites = command(this, tr("Add to favorites"));
-    a.deleteFavorite = command(this, tr("Delete"));
-    a.rename = command(this, tr("Rename"));
-    a.editComment = command(this, tr("Edit comment"));
-    a.shutDown = command(this, tr("Shut down..."));
-    a.abortShutDown = command(this, tr("Abort shut down"));
-    a.copyAll = command(this, tr("All"));
-    a.copyShares = command(this, tr("Shared folders"));
-    a.copyName = command(this, tr("Name"));
-    a.copyIp = command(this, tr("IP"));
-    a.copyGroup = command(this, tr("NetBIOS group"));
-    a.copyManufacturer = command(this, tr("Manufacturer"));
-    a.copyMac = command(this, tr("MAC address"));
+    a.ping = command(this, QT_TR_NOOP("Ping"));
+    a.tracert = command(this, QT_TR_NOOP("Tracert"));
+    a.telnet = command(this, QT_TR_NOOP("Telnet"));
+    a.ssh = command(this, QT_TR_NOOP("SSH"));
+    a.rescan = command(this, QT_TR_NOOP("Rescan"));
+    a.saveSelected = command(this, QT_TR_NOOP("Save as..."), QStringLiteral("save"));
+    a.addToFavorites = command(this, QT_TR_NOOP("Add to favorites"));
+    a.deleteFavorite = command(this, QT_TR_NOOP("Delete"));
+    a.rename = command(this, QT_TR_NOOP("Rename"));
+    a.editComment = command(this, QT_TR_NOOP("Edit comment"));
+    a.shutDown = command(this, QT_TR_NOOP("Shut down..."));
+    a.abortShutDown = command(this, QT_TR_NOOP("Abort shut down"));
+    a.copyAll = command(this, QT_TR_NOOP("All"));
+    a.copyShares = command(this, QT_TR_NOOP("Shared folders"));
+    a.copyName = command(this, QT_TR_NOOP("Name"));
+    a.copyIp = command(this, QT_TR_NOOP("IP"));
+    a.copyGroup = command(this, QT_TR_NOOP("NetBIOS group"));
+    a.copyManufacturer = command(this, QT_TR_NOOP("Manufacturer"));
+    a.copyMac = command(this, QT_TR_NOOP("MAC address"));
     const std::pair<QAction*, QString> copies[] = {
         {a.copyAll, QStringLiteral("all")},   {a.copyShares, QStringLiteral("shares")},
         {a.copyName, QStringLiteral("name")}, {a.copyIp, QStringLiteral("ip")},

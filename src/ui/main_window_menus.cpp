@@ -23,6 +23,7 @@
 #include "fixed_places.h"
 #include "indented_menu_style.h"
 #include "keyboard_shortcuts.h"
+#include "language_switch.h"
 #include "settings/program_scale.h"
 #include "settings/scaled_sizes.h"
 #include "settings/settings_section_registry.h"
@@ -43,9 +44,10 @@
 #include <tuple>
 
 // --- Version ------------------------------------------------------------
-// main_window_menus.cpp 1.3.110
+// main_window_menus.cpp 1.3.111
 
 // --- Version history ----------------------------------------------------
+// v1.3.111: The menus, the actions and the toolbars follow a change of language (changelist BW)
 // v1.3.110: The Scan button widens for a language whose Scan or Stop is wider than "Scan" (changelist BV)
 // v1.2.108: Every action takes its keys from Settings > Keyboard shortcuts; Help > Keyboard shortcuts... (changelist BS)
 // v1.2.103: Only recognized and Only unrecognized two steps in, under Only listening, and linked to it
@@ -82,19 +84,24 @@ constexpr int buttonWidth = buttonHeight;
 // The Scan icon is larger than the others.
 constexpr int scanIconPixels = 32;
 
-// Its keys come from Settings > Keyboard shortcuts (applyKeys).
-QAction* command(QObject* owner, const QString& text, const QString& icon = {})
+// Its keys come from Settings > Keyboard shortcuts (applyKeys). Its text in the language in use, also after a change;
+// without a text, the caller sets it.
+QAction* command(MainWindow* owner, const char* text, const QString& icon = {})
 {
-    auto* action = new QAction(text, owner);
+    auto* action = new QAction(owner);
+    if (text != nullptr) {
+        showTranslated(owner, [action, text] { action->setText(MainWindow::tr(text)); });
+    }
     if (!icon.isEmpty()) {
         action->setIcon(toolbarIcon(icon));
     }
     return action;
 }
 
-QAction* tick(QObject* owner, const QString& text, bool ticked)
+QAction* tick(MainWindow* owner, const char* text, bool ticked)
 {
-    auto* action = new QAction(text, owner);
+    auto* action = new QAction(owner);
+    showTranslated(owner, [action, text] { action->setText(MainWindow::tr(text)); });
     action->setCheckable(true);
     action->setChecked(ticked);
     return action;
@@ -105,50 +112,54 @@ QAction* tick(QObject* owner, const QString& text, bool ticked)
 void MainWindow::makeActions()
 {
     MainActions& a = m_actions;
-    a.scanFromFile = command(this, tr("Scan from file..."));
-    a.loadFavorites = command(this, tr("Load favorites..."), QStringLiteral("favorites"));
-    a.saveAs = command(this, tr("Save as..."), QStringLiteral("save"));
-    a.printPreview = command(this, tr("Print preview..."), QStringLiteral("print-preview"));
-    a.print = command(this, tr("Print..."), QStringLiteral("print"));
-    a.exit = command(this, tr("Exit"));
-    a.expandAll = command(this, tr("Expand all"), QStringLiteral("expand-all"));
-    a.collapseAll = command(this, tr("Collapse all"), QStringLiteral("collapse-all"));
+    a.scanFromFile = command(this, QT_TR_NOOP("Scan from file..."));
+    a.loadFavorites = command(this, QT_TR_NOOP("Load favorites..."), QStringLiteral("favorites"));
+    a.saveAs = command(this, QT_TR_NOOP("Save as..."), QStringLiteral("save"));
+    a.printPreview = command(this, QT_TR_NOOP("Print preview..."), QStringLiteral("print-preview"));
+    a.print = command(this, QT_TR_NOOP("Print..."), QStringLiteral("print"));
+    a.exit = command(this, QT_TR_NOOP("Exit"));
+    a.expandAll = command(this, QT_TR_NOOP("Expand all"), QStringLiteral("expand-all"));
+    a.collapseAll = command(this, QT_TR_NOOP("Collapse all"), QStringLiteral("collapse-all"));
     // Show alive, narrowed by the Only ticks under it (the owner, 4 December 2026).
-    a.showAlive = tick(this, tr("Show alive"), m_settings.value(QStringLiteral("view/show-alive"), true).toBool());
-    a.onlyListening = tick(this, tr("Only listening"),
+    a.showAlive = tick(this, QT_TR_NOOP("Show alive"), m_settings.value(QStringLiteral("view/show-alive"), true).toBool());
+    a.onlyListening = tick(this, QT_TR_NOOP("Only listening"),
                            m_settings.value(QStringLiteral("view/only-listening"), false).toBool());
-    a.onlyRecognized = tick(this, tr("Only recognized"),
+    a.onlyRecognized = tick(this, QT_TR_NOOP("Only recognized"),
                             m_settings.value(QStringLiteral("view/only-recognized"), false).toBool());
-    a.onlyUnrecognized = tick(this, tr("Only unrecognized"),
+    a.onlyUnrecognized = tick(this, QT_TR_NOOP("Only unrecognized"),
                               m_settings.value(QStringLiteral("view/only-unrecognized"), false).toBool());
-    a.onlySilent = tick(this, tr("Only silent"), m_settings.value(QStringLiteral("view/only-silent"), false).toBool());
-    a.showDead = tick(this, tr("Show dead"), m_settings.value(QStringLiteral("view/show-dead"), true).toBool());
-    a.showUnknown = tick(this, tr("Show unknown"),
+    a.onlySilent = tick(this, QT_TR_NOOP("Only silent"), m_settings.value(QStringLiteral("view/only-silent"), false).toBool());
+    a.showDead = tick(this, QT_TR_NOOP("Show dead"), m_settings.value(QStringLiteral("view/show-dead"), true).toBool());
+    a.showUnknown = tick(this, QT_TR_NOOP("Show unknown"),
                          m_settings.value(QStringLiteral("view/show-unknown"), false).toBool());
-    a.showMiscToolbar = tick(this, tr("Show miscellaneous toolbar"), true);
-    a.showActionToolbar = tick(this, tr("Show action toolbar"), false);
-    a.lockToolbars = tick(this, tr("Lock toolbars"), m_settings.value(QStringLiteral("view/lock-toolbars"), true).toBool());
+    a.showMiscToolbar = tick(this, QT_TR_NOOP("Show miscellaneous toolbar"), true);
+    a.showActionToolbar = tick(this, QT_TR_NOOP("Show action toolbar"), false);
+    a.lockToolbars = tick(this, QT_TR_NOOP("Lock toolbars"), m_settings.value(QStringLiteral("view/lock-toolbars"), true).toBool());
     // Ticked at the first start (the owner, 3 December 2026).
-    a.fitColumns = tick(this, tr("Fit columns"), m_settings.value(QStringLiteral("view/fit-columns"), true).toBool());
-    a.showDetails = tick(this, tr("Show the Details pane"), false);
-    a.options = command(this, tr("Options..."), QStringLiteral("options"));
-    a.supportPage = command(this, tr("Open the support page"), QStringLiteral("support"));
-    a.keyboardShortcuts = command(this, tr("Keyboard shortcuts..."));
-    a.about = command(this, tr("About..."), QStringLiteral("about"));
-    a.scan = command(this, tr("Scan"), QStringLiteral("scan"));
-    a.pause = command(this, tr("Pause"), QStringLiteral("pause"));
+    a.fitColumns = tick(this, QT_TR_NOOP("Fit columns"), m_settings.value(QStringLiteral("view/fit-columns"), true).toBool());
+    a.showDetails = tick(this, QT_TR_NOOP("Show the Details pane"), false);
+    a.options = command(this, QT_TR_NOOP("Options..."), QStringLiteral("options"));
+    a.supportPage = command(this, QT_TR_NOOP("Open the support page"), QStringLiteral("support"));
+    a.keyboardShortcuts = command(this, QT_TR_NOOP("Keyboard shortcuts..."));
+    a.about = command(this, QT_TR_NOOP("About..."), QStringLiteral("about"));
+    a.scan = command(this, nullptr, QStringLiteral("scan"));
+    a.pause = command(this, QT_TR_NOOP("Pause"), QStringLiteral("pause"));
     a.pause->setCheckable(true);
     a.pause->setEnabled(false);
-    a.subnetThis = command(this, tr("IP"), QStringLiteral("subnet-this"));
-    a.subnetThis->setToolTip(tr("Subnet of this machine will be scanned"));
-    a.subnetClassC = command(this, tr("C"), QStringLiteral("subnet-class-c"));
-    a.subnetClassC->setToolTip(tr("Subnet of class \"C\" will be scanned"));
-    a.explore = command(this, tr("Explore"), QStringLiteral("explore"));
-    a.http = command(this, tr("HTTP"), QStringLiteral("http"));
-    a.https = command(this, tr("HTTPS"), QStringLiteral("https"));
-    a.ftp = command(this, tr("FTP"), QStringLiteral("ftp"));
-    a.rdp = command(this, tr("RDP"), QStringLiteral("rdp"));
-    a.wakeOnLan = command(this, tr("Wake-On-LAN"), QStringLiteral("wake-on-lan"));
+    a.subnetThis = command(this, QT_TR_NOOP("IP"), QStringLiteral("subnet-this"));
+    a.subnetClassC = command(this, QT_TR_NOOP("C"), QStringLiteral("subnet-class-c"));
+    // Scan becomes Stop while a scan runs (showScanning).
+    showTranslated(this, [this] {
+        m_actions.scan->setText(isScanning() ? tr("Stop") : tr("Scan"));
+        m_actions.subnetThis->setToolTip(tr("Subnet of this machine will be scanned"));
+        m_actions.subnetClassC->setToolTip(tr("Subnet of class \"C\" will be scanned"));
+    });
+    a.explore = command(this, QT_TR_NOOP("Explore"), QStringLiteral("explore"));
+    a.http = command(this, QT_TR_NOOP("HTTP"), QStringLiteral("http"));
+    a.https = command(this, QT_TR_NOOP("HTTPS"), QStringLiteral("https"));
+    a.ftp = command(this, QT_TR_NOOP("FTP"), QStringLiteral("ftp"));
+    a.rdp = command(this, QT_TR_NOOP("RDP"), QStringLiteral("rdp"));
+    a.wakeOnLan = command(this, QT_TR_NOOP("Wake-On-LAN"), QStringLiteral("wake-on-lan"));
     // The Details pane comes with the device actions (ROADMAP.md, S9).
     a.showDetails->setEnabled(false);
 
@@ -211,7 +222,7 @@ AboutBox* MainWindow::showAbout()
 void MainWindow::makeMenus()
 {
     const MainActions& a = m_actions;
-    QMenu* file = menuBar()->addMenu(tr("&File"));
+    QMenu* file = menuBar()->addMenu(QString());
     file->addAction(a.scanFromFile);
     file->addSeparator();
     file->addAction(a.loadFavorites);
@@ -222,7 +233,7 @@ void MainWindow::makeMenus()
     file->addSeparator();
     file->addAction(a.exit);
 
-    QMenu* view = menuBar()->addMenu(tr("&View"));
+    QMenu* view = menuBar()->addMenu(QString());
     // Layered (the owner, 5 December 2026): Only listening and Only silent one step in under Show alive, Only
     // recognized and Only unrecognized two steps in under Only listening; the program's own style draws the steps.
     indentMenuItem(a.onlyListening, 1);
@@ -248,19 +259,25 @@ void MainWindow::makeMenus()
     view->addSeparator();
     view->addAction(a.showDetails);
 
-    QMenu* settings = menuBar()->addMenu(tr("&Settings"));
+    QMenu* settings = menuBar()->addMenu(QString());
     settings->addAction(a.options);
 
-    QMenu* help = menuBar()->addMenu(tr("&Help"));
+    QMenu* help = menuBar()->addMenu(QString());
     help->addAction(a.supportPage);
     help->addAction(a.keyboardShortcuts);
     help->addAction(a.about);
+    showTranslated(this, [file, view, settings, help] {
+        file->setTitle(tr("&File"));
+        view->setTitle(tr("&View"));
+        settings->setTitle(tr("&Settings"));
+        help->setTitle(tr("&Help"));
+    });
 }
 
 void MainWindow::makeToolbars()
 {
     const MainActions& a = m_actions;
-    m_miscToolbar = addToolBar(tr("Miscellaneous"));
+    m_miscToolbar = addToolBar(QString());
     m_miscToolbar->setObjectName(QStringLiteral("miscellaneous-toolbar"));
     m_miscToolbar->addAction(a.scan);
     m_miscToolbar->addAction(a.pause);
@@ -271,7 +288,11 @@ void MainWindow::makeToolbars()
     m_miscToolbar->addAction(a.expandAll);
     m_miscToolbar->addAction(a.collapseAll);
     m_miscToolbar->addSeparator();
-    m_actionToolbar = addToolBar(tr("Actions"));
+    m_actionToolbar = addToolBar(QString());
+    showTranslated(this, [this] {
+        m_miscToolbar->setWindowTitle(tr("Miscellaneous"));
+        m_actionToolbar->setWindowTitle(tr("Actions"));
+    });
     m_actionToolbar->setObjectName(QStringLiteral("action-toolbar"));
     for (QAction* action : {a.explore, a.http, a.https, a.ftp, a.rdp, a.wakeOnLan}) {
         m_actionToolbar->addAction(action);
@@ -291,7 +312,7 @@ void MainWindow::makeToolbars()
     }
     setScaledIconSize(m_miscToolbar, iconPixels);
     setScaledIconSize(m_actionToolbar, iconPixels);
-    whenScaled(this, [this, scanButton] {
+    const auto fitButtons = [this, scanButton] {
         scanButton->setIconSize(QSize(scaledSize(scanIconPixels), scaledSize(scanIconPixels)));
         // The owner's width holds "Scan"; a language whose Scan or Stop is wider widens the button by that much, so
         // the word is never cut off.
@@ -307,7 +328,10 @@ void MainWindow::makeToolbars()
                 }
             }
         }
-    });
+    };
+    whenScaled(this, fitButtons);
+    // Scan or Stop in another language may be wider.
+    showTranslated(this, fitButtons);
 
     connect(a.showMiscToolbar, &QAction::toggled, m_miscToolbar, &QToolBar::setVisible);
     connect(a.showActionToolbar, &QAction::toggled, m_actionToolbar, &QToolBar::setVisible);

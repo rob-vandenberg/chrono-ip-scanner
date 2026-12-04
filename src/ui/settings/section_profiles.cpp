@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "settings/section_profiles.h"
+#include "language_switch.h"
 #include "name_dialog.h"
 
 #include "expand_collapse_header.h"
@@ -69,9 +70,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.3.110
+// section_profiles.cpp 1.3.111
 
 // --- Version history ----------------------------------------------------
+// v1.3.111: Its texts follow a change of language; the profile, ticks and chosen rows stay (changelist BW)
 // v1.3.110: The translators' notes on the texts with %1 (changelist BV)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.96: changed() on every change of the services or profiles, for Apply
@@ -324,9 +326,9 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     , m_deleteProfile(new QToolButton)
     , m_more(new RoundButton)
     , m_search(new QLineEdit)
-    , m_newButton(new QPushButton(tr("New")))
-    , m_edit(new QPushButton(tr("Edit...")))
-    , m_remove(new QPushButton(tr("Delete")))
+    , m_newButton(new QPushButton)
+    , m_edit(new QPushButton)
+    , m_remove(new QPushButton)
     , m_tree(new QTreeWidget)
     , m_note(new QLabel)
     , m_message(new QLabel)
@@ -337,9 +339,6 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     // Above the grid the profile, below it the services (the owner, 2 December 2026): "Profile:", a short dropdown
     // and the profile's New, Rename and Delete as square icon buttons (the owner's mockup, 3 December 2026), the
     // three dots alone in the upper right corner.
-    m_newProfile->setToolTip(tr("New profile..."));
-    m_renameProfile->setToolTip(tr("Rename profile..."));
-    m_deleteProfile->setToolTip(tr("Delete profile"));
     m_newProfile->setObjectName(QStringLiteral("new-profile"));
     m_renameProfile->setObjectName(QStringLiteral("rename-profile"));
     m_deleteProfile->setObjectName(QStringLiteral("delete-profile"));
@@ -348,12 +347,12 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     connect(m_deleteProfile, &QToolButton::clicked, this, &ProfilesSection::deleteProfile);
     m_choice->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     auto* moreMenu = new QMenu(m_more);
-    moreMenu->addAction(tr("Save profile..."), this, &ProfilesSection::askSaveProfile);
-    moreMenu->addAction(tr("Load profile..."), this, &ProfilesSection::askLoadProfile);
+    QAction* saveProfile = moreMenu->addAction(QString(), this, &ProfilesSection::askSaveProfile);
+    QAction* loadProfile = moreMenu->addAction(QString(), this, &ProfilesSection::askLoadProfile);
     moreMenu->addSeparator();
     // Import first, then Export (the owner); with more than one service chosen, Export only those.
-    moreMenu->addAction(tr("Import services..."), m_actions, &ServiceActions::importServices);
-    moreMenu->addAction(tr("Export services..."), this, [this] {
+    QAction* importServices = moreMenu->addAction(QString(), m_actions, &ServiceActions::importServices);
+    QAction* exportServices = moreMenu->addAction(QString(), this, [this] {
         const QStringList chosen = chosenServices();
         m_actions->exportServices(chosen.size() > 1 ? chosen : QStringList());
     });
@@ -364,9 +363,9 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     m_more->setPopupMode(QToolButton::InstantPopup);
     m_more->setAutoRaise(true);
     m_more->setText(QString(QChar(0x22EE))); // ⋮
-    m_more->setToolTip(tr("More"));
     auto* top = new QHBoxLayout;
-    top->addWidget(new QLabel(tr("Profile:")));
+    auto* profileLabel = new QLabel;
+    top->addWidget(profileLabel);
     // The dropdown and its three buttons 6 pixels apart (the spacing standard), the buttons square and as high as
     // the dropdown at every scale.
     auto* choiceRow = new QHBoxLayout;
@@ -388,7 +387,6 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     m_info = new RoundButton;
     m_info->setCheckable(true);
     m_info->setAutoRaise(true);
-    m_info->setToolTip(tr("Details"));
     top->addWidget(m_info);
     top->addWidget(m_more);
     showMoreLarge();
@@ -397,17 +395,13 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     auto* header = new ExpandCollapseHeader(m_tree, true);
     m_tree->setHeader(header);
     m_toggle = header->button();
-    m_toggle->setToolTip(tr("Expand/Collapse"));
     // Hide unused: the services without a tick out of sight while it is pushed in; kept for the next time (the
     // owner, 1 December 2026).
     m_hideUnused = header->pushCell();
-    m_hideUnused->setToolTip(tr("Hide unused"));
     m_hideUnused->setChecked(m_settings.value(hideUnusedKey, false).toBool());
     showIcons();
     m_tree->setColumnCount(columnCount);
     readShares();
-    m_tree->setHeaderLabels({tr("Name"), tr("Ports"), tr("Protocol"), tr("Service type"), QString()});
-    m_tree->headerItem()->setToolTip(conversationColumn, tr("Conversation"));
     m_tree->header()->setSectionsMovable(false);
     // The columns always fill the list: no column stretches by itself, and there is never a horizontal scroll bar
     // (the owner, 1 December 2026); spreadColumns and showShares keep them so.
@@ -450,15 +444,14 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     rows()->addWidget(m_infoPane->splitter(), 1);
     // Below the grid what is done to the services: New asks whether a service or a group.
     auto* newMenu = new QMenu(m_newButton);
-    newMenu->addAction(tr("Service..."), this, [this] { m_actions->newService(chosenGroup()); });
-    newMenu->addAction(tr("Group..."), m_actions, &ServiceActions::newGroup);
+    QAction* newService = newMenu->addAction(QString(), this, [this] { m_actions->newService(chosenGroup()); });
+    QAction* newGroup = newMenu->addAction(QString(), m_actions, &ServiceActions::newGroup);
     m_newButton->setMenu(newMenu);
     auto* serviceButtons = new QHBoxLayout;
     serviceButtons->addWidget(m_newButton);
     serviceButtons->addWidget(m_edit);
     serviceButtons->addWidget(m_remove);
     serviceButtons->addSpacing(fontMetrics().horizontalAdvance(QLatin1Char('m')));
-    m_search->setPlaceholderText(tr("Search"));
     m_search->setClearButtonEnabled(true);
     serviceButtons->addWidget(m_search, 1);
     rows()->addLayout(serviceButtons);
@@ -467,6 +460,31 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     m_message->setWordWrap(true);
     m_message->hide();
     rows()->addWidget(m_message);
+    // Every text in the language in use, also after it changes in Settings > General (Part A section 5.1); the
+    // profile, the ticks and the chosen rows stay as they are.
+    showTranslated(this, [=, this] {
+        m_newProfile->setToolTip(tr("New profile..."));
+        m_renameProfile->setToolTip(tr("Rename profile..."));
+        m_deleteProfile->setToolTip(tr("Delete profile"));
+        saveProfile->setText(tr("Save profile..."));
+        loadProfile->setText(tr("Load profile..."));
+        importServices->setText(tr("Import services..."));
+        exportServices->setText(tr("Export services..."));
+        m_more->setToolTip(tr("More"));
+        profileLabel->setText(tr("Profile:"));
+        m_info->setToolTip(tr("Details"));
+        m_toggle->setToolTip(tr("Expand/Collapse"));
+        m_hideUnused->setToolTip(tr("Hide unused"));
+        m_tree->setHeaderLabels({tr("Name"), tr("Ports"), tr("Protocol"), tr("Service type"), QString()});
+        m_tree->headerItem()->setToolTip(conversationColumn, tr("Conversation"));
+        newService->setText(tr("Service..."));
+        newGroup->setText(tr("Group..."));
+        m_newButton->setText(tr("New"));
+        m_edit->setText(tr("Edit..."));
+        m_remove->setText(tr("Delete"));
+        m_search->setPlaceholderText(tr("Search"));
+        showDetails();
+    });
     fillHeight();
 
     connect(m_choice, &QComboBox::activated, this, [this] { showProfile(m_choice->currentData().toString()); });

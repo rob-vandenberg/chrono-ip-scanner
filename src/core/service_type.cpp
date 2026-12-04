@@ -20,9 +20,10 @@
 #include <QCoreApplication>
 
 // --- Version ------------------------------------------------------------
-// service_type.cpp 1.0.34
+// service_type.cpp 1.3.111
 
 // --- Version history ----------------------------------------------------
+// v1.3.111: Generic is kept untranslated: typeName shows it in the language in use (changelist BW)
 // v1.0.34: Initial release
 
 namespace chrono_ip_scanner {
@@ -38,7 +39,7 @@ constexpr auto both = ServiceProtocol::TcpAndUdp;
 QList<ServiceType> makeTypes()
 {
     return {
-        {"generic", QCoreApplication::translate("ServiceTypes", "Generic"), 0, tcp, Ask::Connect, Kind::Other},
+        {"generic", QT_TRANSLATE_NOOP("ServiceTypes", "Generic"), 0, tcp, Ask::Connect, Kind::Other},
         {"http", "HTTP", 80, tcp, Ask::Http, Kind::Http},
         {"https", "HTTPS", 443, tcp, Ask::Https, Kind::Https},
         {"smtp", "SMTP", 25, tcp, Ask::Greeting, Kind::Other},

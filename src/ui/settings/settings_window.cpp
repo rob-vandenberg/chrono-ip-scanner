@@ -18,6 +18,7 @@
 
 #include "settings/settings_window.h"
 
+#include "language_switch.h"
 #include "window_place.h"
 
 #include "fixed_dialog.h"
@@ -48,9 +49,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.3.109
+// settings_window.cpp 1.3.111
 
 // --- Version history ----------------------------------------------------
+// v1.3.111: Its title, the section names and Restore Defaults follow a change of language (changelist BW)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.96: Apply is greyed while no change is pending
 // v1.2.87: Apply, where the desktop puts it: what OK does, without closing
@@ -85,7 +87,6 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
     , m_sidebar(new QListWidget)
     , m_pages(new QStackedWidget)
 {
-    setWindowTitle(tr("Chrono IP Scanner %1 - Settings").arg(programVersion()));
     for (const SettingsSectionEntry& entry : SettingsSectionRegistry::instance().entries()) {
         SettingsSection* section = entry.create(context);
         section->load();
@@ -97,7 +98,7 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
         area->setFrameShape(QFrame::NoFrame);
         area->setWidget(section);
         m_pages->addWidget(area);
-        m_sidebar->addItem(QCoreApplication::translate("SettingsSections", entry.caption));
+        m_sidebar->addItem(QString());
         m_ids.append(entry.id);
         m_sections.append(section);
     }
@@ -106,7 +107,7 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
 
     // OK, Apply and Cancel in the order of the desktop's own dialogs.
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Apply | QDialogButtonBox::Cancel);
-    auto* restore = new QPushButton(tr("Restore Defaults"));
+    auto* restore = new QPushButton;
 
     // The spacing standard (APPLICATION-REQUIREMENTS.md, section 2.5, and its picture): 12 pixels at 100% on all
     // four sides, 18 between the sidebar and the section, 24 above the buttons, 6 between two buttons; all scaled.
@@ -147,7 +148,16 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
     connect(&context.appearance, &Appearance::scaleChanged, this, &SettingsWindow::fitToScale);
 
     m_sidebar->setCurrentRow(0);
-    fitSidebar();
+    // In the language in use, also after it changes in Settings > General; the sidebar as wide as its longest name.
+    showTranslated(this, [this, restore] {
+        setWindowTitle(tr("Chrono IP Scanner %1 - Settings").arg(programVersion()));
+        const QList<SettingsSectionEntry> entries = SettingsSectionRegistry::instance().entries();
+        for (int row = 0; row < m_sidebar->count() && row < entries.size(); ++row) {
+            m_sidebar->item(row)->setText(QCoreApplication::translate("SettingsSections", entries.at(row).caption));
+        }
+        restore->setText(tr("Restore Defaults"));
+        fitSidebar();
+    });
     m_firstTime = !context.settings.contains(sizeKey);
     m_sizeAtFullScale = context.settings.value(sizeKey, QSizeF(firstSize)).toSizeF();
     // A size the settings file lost or damaged gives the first size.

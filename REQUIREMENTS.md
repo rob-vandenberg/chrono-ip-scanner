@@ -493,7 +493,9 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
    2026, D-019). Every text of the program is in every language, and so are Qt's own texts the program shows (buttons,
    the file and print windows, key names): Qt's translation where Qt has the language, our own for Português
    (Portugal) and Norsk bokmål. A computer without a Japanese font uses the Noto Sans JP that comes with the program,
-   for this program only; nothing is installed into the system.
+   for this program only; nothing is installed into the system. A language chosen in the list shows at once in every
+   window, as the theme and the scaling do; the devices found, a running scan and what is chosen stay as they are. OK
+   and Apply keep it; Cancel puts back the language shown before (the owner, 4 December 2026).
 2. **Performance:** High-accuracy scanning (lower speed) (ticked at the first start); Scanning speed, a slider from
    "Slow scanning, low CPU usage" to "Fast scanning, high CPU usage".
 3. **Profiles, Services:** one section for the profiles and the services they tick (the owner, 2 December 2026).

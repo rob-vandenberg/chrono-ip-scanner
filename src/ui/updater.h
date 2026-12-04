@@ -26,13 +26,16 @@
 #include <QPointer>
 #include <QTimer>
 
+#include <functional>
+
 class QNetworkReply;
 class QSettings;
 
 // --- Version ------------------------------------------------------------
-// updater.h 1.2.105
+// updater.h 1.3.111
 
 // --- Version history ----------------------------------------------------
+// v1.3.111: The message and the problem are made in the language in use whenever they are read (changelist BW)
 // v1.2.105: Windows (D-017): the setup as an install kind; it starts through Windows, then the program closes
 // v0.0.30: Only Restart closes the program after the install (the owner, Q31)
 // v0.0.29: Initial release
@@ -62,9 +65,10 @@ public:
 
     [[nodiscard]] State state() const { return m_state; }
     // What the state says to the person; empty for an automatic check that found nothing.
-    [[nodiscard]] QString message() const { return m_message; }
+    // Both in the language in use when they are read, also after a change of language.
+    [[nodiscard]] QString message() const { return m_message ? m_message() : QString(); }
     // What went wrong with the last download or install; empty otherwise.
-    [[nodiscard]] QString problem() const { return m_problem; }
+    [[nodiscard]] QString problem() const { return m_problem ? m_problem() : QString(); }
     [[nodiscard]] QString newVersion() const;
     // The new version's release notes on GitHub; empty unless it is a page of this program's own releases.
     [[nodiscard]] QString releasePage() const;
@@ -112,8 +116,14 @@ signals:
     void quitRequested();
 
 private:
+    // A text made again in the language in use each time it is read; empty when there is none.
+    using Text = std::function<QString()>;
     // A problem, when given, is what went wrong with a download or install.
-    void setState(State state, const QString& message, const QString& problem = {});
+    void setState(State state, const Text& message, const Text& problem = {});
+    // "Chrono IP Scanner 1.3.111 is available. You have version 1.3.110."
+    [[nodiscard]] Text availableText() const;
+    // The update was downloaded and checked.
+    [[nodiscard]] Text downloadedText() const;
     void check(bool byHand);
     void answered(const QByteArray& body, bool byHand);
     void finishDownload();
@@ -131,8 +141,8 @@ private:
     QSettings& m_settings;
     InstallKind m_kind = InstallKind::None;
     State m_state = State::Idle;
-    QString m_message;
-    QString m_problem;
+    Text m_message;
+    Text m_problem;
     std::optional<Offer> m_offer;
     QNetworkAccessManager m_network;
     QPointer<QNetworkReply> m_reply;

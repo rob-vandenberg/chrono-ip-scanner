@@ -22,9 +22,10 @@
 #include <QList>
 
 // --- Version ------------------------------------------------------------
-// section_scanning.h 1.0.59
+// section_scanning.h 1.3.111
 
 // --- Version history ----------------------------------------------------
+// v1.3.111: addProgram takes the untranslated label, so it follows a change of language
 // v1.0.59: The key of the column shares of Profiles, Services
 // v1.0.40: Comments point at the renumbered requirement sections
 // v1.0.37: Resources is gone: the profiles tick the Windows resources
@@ -89,7 +90,8 @@ signals:
     void storedDataDeleted();
 
 private:
-    QLineEdit* addProgram(const QString& label);
+    // label: marked with QT_TR_NOOP, shown in the language in use.
+    QLineEdit* addProgram(const char* label);
     void deleteStoredData();
 
     QSettings& m_settings;

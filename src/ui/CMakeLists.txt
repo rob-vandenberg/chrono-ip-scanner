@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 1.3.109
+# src/ui/CMakeLists.txt 1.3.111
 
 # --- Version history ----------------------------------------------------
+# v1.3.111: language_switch.cpp and .h: the language changes at once (changelist BW)
 # v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 # v1.2.108: keyboard_shortcuts.cpp and .h, settings/section_shortcuts.cpp and .h (changelist BS)
 # v1.2.105: Windows (D-017): MSVC warnings, D-Bus on Linux only, the Windows libraries
@@ -97,6 +98,8 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     toolbar_icon.cpp
     keyboard_shortcuts.cpp
     keyboard_shortcuts.h
+    language_switch.cpp
+    language_switch.h
     toolbar_icon.h
     update_available_dialog.cpp
     update_available_dialog.h

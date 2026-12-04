@@ -17,6 +17,7 @@
 
 #include "settings/pane_splitter.h"
 
+#include "language_switch.h"
 #include "settings/program_scale.h"
 
 #include <QApplication>
@@ -26,9 +27,10 @@
 #include <QSplitterHandle>
 
 // --- Version ------------------------------------------------------------
-// pane_splitter.cpp 1.0.54
+// pane_splitter.cpp 1.3.111
 
 // --- Version history ----------------------------------------------------
+// v1.3.111: Its tooltip follows a change of language (changelist BW)
 // v1.0.54: The handle: five dots, no band
 // v1.0.53: Initial release
 
@@ -84,7 +86,7 @@ ClosedPaneStrip::ClosedPaneStrip(QWidget* parent)
 {
     setMouseTracking(true);
     setCursor(Qt::SplitHCursor);
-    setToolTip(tr("Details"));
+    showTranslated(this, [this] { setToolTip(tr("Details")); });
 }
 
 QRect ClosedPaneStrip::tab() const

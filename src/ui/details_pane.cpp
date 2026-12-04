@@ -17,6 +17,7 @@
 
 #include "details_pane.h"
 
+#include "language_switch.h"
 #include "settings/program_scale.h"
 #include "settings/scaled_sizes.h"
 #include "toolbar_icon.h"
@@ -28,9 +29,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// details_pane.cpp 1.3.109
+// details_pane.cpp 1.3.111
 
 // --- Version history ----------------------------------------------------
+// v1.3.111: Its labels follow a change of language; the device shown stays (changelist BW)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.90: Print and Save on the main window's tab bar; the columns resizable and remembered
 // v1.0.32: Services with a name and a port; only the services the Tools open are links
@@ -88,7 +90,6 @@ DetailsPane::DetailsPane(QSettings& settings, QWidget* parent)
     m_title->setFont(bold);
     m_fields->setTextFormat(Qt::RichText);
     m_fields->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    m_services->setHorizontalHeaderLabels({tr("Service"), tr("Details")});
     m_services->verticalHeader()->hide();
     // Both columns can be dragged (the owner, 3 December 2026); Details takes the rest of the width. A width the
     // person gives Service is kept, in lines of text so it scales.
@@ -107,7 +108,11 @@ DetailsPane::DetailsPane(QSettings& settings, QWidget* parent)
     layout->addWidget(m_fields);
     layout->addWidget(m_services, 1);
     setScaledMargins(layout, QMargins(8, 4, 8, 8));
-    showDevice(std::nullopt);
+    // The device shown stays, its labels in the language in use, also after a change (Part A section 5.1).
+    showTranslated(this, [this] {
+        m_services->setHorizontalHeaderLabels({tr("Service"), tr("Details")});
+        showDevice(std::optional<Device>(m_device));
+    });
 }
 
 void DetailsPane::showDevice(const std::optional<Device>& device)

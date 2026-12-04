@@ -889,3 +889,11 @@ font. test_translations checks every text, placeholder and file filter of every 
 notes on the wrong text (fixed); the Scan button cut off longer words, now it widens for them. The keyboard
 shortcuts page keeps its keys beside their buttons (BU).
 
+## 4 December 2026: The language changes at once (1.3.111)
+
+Changelist BW. A language chosen in Settings > General no longer waits for a restart: language_switch swaps the
+program's and Qt's translations while the program runs, and every window sets its texts again when Qt tells it the
+language changed (showTranslated: each text is written once, set when the window is built and again after a change).
+The main window, the lists, the Details pane, the Settings window and its sections, the About box and the update
+window follow; the update messages are made in the language in use whenever they are read, and Generic, the service
+type, too. Cancel puts back the language shown before. test_language_change checks it.

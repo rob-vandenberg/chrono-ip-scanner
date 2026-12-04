@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# tests/integration/CMakeLists.txt 1.3.110
+# tests/integration/CMakeLists.txt 1.3.111
 
 # --- Version history ----------------------------------------------------
+# v1.3.111: test_language_change (changelist BW)
 # v1.3.110: test_translations (changelist BV)
 # v1.2.108: test_keyboard_shortcuts
 # v1.2.73: No test_fingerprint_settings: the conversation is tested in test_service_settings (D-016)
@@ -107,3 +108,8 @@ target_link_libraries(test_translations PRIVATE chrono_ip_scanner_ui Qt6::Test)
 target_compile_definitions(test_translations PRIVATE TRANSLATIONS_DIR="${PROJECT_SOURCE_DIR}/translations")
 chrono_ip_scanner_strict_warnings(test_translations)
 chrono_ip_scanner_add_test(test_translations)
+
+qt_add_executable(test_language_change test_language_change.cpp)
+target_link_libraries(test_language_change PRIVATE chrono_ip_scanner_ui Qt6::Test)
+chrono_ip_scanner_strict_warnings(test_language_change)
+chrono_ip_scanner_add_test(test_language_change)

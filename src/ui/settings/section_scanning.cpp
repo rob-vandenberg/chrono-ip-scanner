@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "settings/section_scanning.h"
+#include "language_switch.h"
 
 #include "settings/settings_section_registry.h"
 
@@ -34,9 +35,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_scanning.cpp 1.2.73
+// section_scanning.cpp 1.3.111
 
 // --- Version history ----------------------------------------------------
+// v1.3.111: Performance and Misc follow a change of language (changelist BW)
 // v1.2.73: Delete stored data names no fingerprints: they are services (D-016)
 // v1.1.69: Delete stored data: the services, profiles and fingerprints come back from the program's files
 // v1.1.68: Delete stored data no longer promises fingerprints back
@@ -93,21 +95,29 @@ int scan_settings::parallelFor(int chosenSpeed)
 
 PerformanceSection::PerformanceSection(const SettingsContext& context)
     : m_settings(context.settings)
-    , m_highAccuracy(new QCheckBox(tr("High-accuracy scanning (lower speed)")))
+    , m_highAccuracy(new QCheckBox)
     , m_speed(new QSlider(Qt::Horizontal))
 {
     rows()->addWidget(m_highAccuracy);
-    rows()->addWidget(new QLabel(tr("Scanning speed")));
+    auto* speed = new QLabel;
+    rows()->addWidget(speed);
     m_speed->setRange(1, 10);
     m_speed->setPageStep(1);
     rows()->addWidget(m_speed);
     auto* ends = new QHBoxLayout;
-    auto* fast = new QLabel(tr("Fast scanning,\nhigh CPU usage"));
+    auto* fast = new QLabel;
     fast->setAlignment(Qt::AlignRight | Qt::AlignTop);
-    ends->addWidget(new QLabel(tr("Slow scanning,\nlow CPU usage")));
+    auto* slow = new QLabel;
+    ends->addWidget(slow);
     ends->addStretch(1);
     ends->addWidget(fast);
     rows()->addLayout(ends);
+    showTranslated(this, [this, speed, fast, slow] {
+        m_highAccuracy->setText(tr("High-accuracy scanning (lower speed)"));
+        speed->setText(tr("Scanning speed"));
+        fast->setText(tr("Fast scanning,\nhigh CPU usage"));
+        slow->setText(tr("Slow scanning,\nlow CPU usage"));
+    });
 }
 
 void PerformanceSection::load()
@@ -130,41 +140,55 @@ void PerformanceSection::showDefaults()
 
 MiscSection::MiscSection(const SettingsContext& context)
     : m_settings(context.settings)
-    , m_alternateRows(new QCheckBox(tr("Alternate background color in tables")))
+    , m_alternateRows(new QCheckBox)
     , m_charset(new QComboBox)
 {
-    m_ssh = addProgram(tr("SSH:"));
-    m_telnet = addProgram(tr("Telnet:"));
-    m_ftp = addProgram(tr("FTP client:"));
-    m_http = addProgram(tr("HTTP client:"));
+    m_ssh = addProgram(QT_TR_NOOP("SSH:"));
+    m_telnet = addProgram(QT_TR_NOOP("Telnet:"));
+    m_ftp = addProgram(QT_TR_NOOP("FTP client:"));
+    m_http = addProgram(QT_TR_NOOP("HTTP client:"));
     addSeparator();
     rows()->addWidget(m_alternateRows);
     addSeparator();
-    rows()->addWidget(new QLabel(tr("NetBIOS names charset:")));
+    auto* charsetLabel = new QLabel;
+    rows()->addWidget(charsetLabel);
     for (const Charset& charset : charsets) {
-        m_charset->addItem(QCoreApplication::translate("Charsets", charset.caption), QLatin1String(charset.name));
+        m_charset->addItem(QString(), QLatin1String(charset.name));
     }
     rows()->addWidget(m_charset);
     addSeparator();
-    auto* erase = new QPushButton(tr("Delete stored data"));
+    auto* erase = new QPushButton;
+    showTranslated(this, [this, charsetLabel, erase] {
+        m_alternateRows->setText(tr("Alternate background color in tables"));
+        charsetLabel->setText(tr("NetBIOS names charset:"));
+        int index = 0;
+        for (const Charset& charset : charsets) {
+            m_charset->setItemText(index++, QCoreApplication::translate("Charsets", charset.caption));
+        }
+        erase->setText(tr("Delete stored data"));
+    });
     connect(erase, &QPushButton::clicked, this, &MiscSection::deleteStoredData);
     rows()->addWidget(erase);
 }
 
-QLineEdit* MiscSection::addProgram(const QString& label)
+QLineEdit* MiscSection::addProgram(const char* label)
 {
     auto* row = new QHBoxLayout;
     auto* field = new QLineEdit;
-    field->setPlaceholderText(tr("The desktop's own"));
     auto* choose = new QPushButton(QStringLiteral("..."));
-    choose->setToolTip(tr("Choose the program"));
+    auto* name = new QLabel;
+    showTranslated(this, [field, choose, name, label] {
+        field->setPlaceholderText(tr("The desktop's own"));
+        choose->setToolTip(tr("Choose the program"));
+        name->setText(tr(label));
+    });
     connect(choose, &QPushButton::clicked, this, [this, field] {
         const QString program = QFileDialog::getOpenFileName(this, tr("Choose the program"), QStringLiteral("/usr/bin"));
         if (!program.isEmpty()) {
             field->setText(program);
         }
     });
-    row->addWidget(new QLabel(label));
+    row->addWidget(name);
     row->addWidget(field, 1);
     row->addWidget(choose);
     rows()->addLayout(row);

@@ -22,6 +22,7 @@
 #include "device_list_model.h"
 #include "device_view.h"
 #include "fixed_places.h"
+#include "language_switch.h"
 #include "range_box.h"
 #include "scan_profiles.h"
 #include "settings/info_pane.h"
@@ -51,9 +52,10 @@
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.3.109
+// main_window.cpp 1.3.111
 
 // --- Version history ----------------------------------------------------
+// v1.3.111: Its texts follow a change of language; the scan results stay (changelist BW)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.108: The keys of Settings > Keyboard shortcuts are applied with the other settings
 // v1.2.102: The View ticks filter only the Results list; the Favorites list shows every favorite
@@ -165,6 +167,23 @@ MainWindow::MainWindow(QSettings& settings, Appearance& appearance, QWidget* par
     m_actions.showMiscToolbar->setChecked(m_miscToolbar->isVisibleTo(this) || !m_miscToolbar->isHidden());
     m_actions.showActionToolbar->setChecked(!m_actionToolbar->isHidden());
     showTab();
+    // Every text in the language in use, also after it changes in Settings > General (Part A section 5.1); the
+    // devices, the scan and what is chosen stay as they are.
+    showTranslated(this, [this] {
+        m_rangeBox->setExample(tr("Example: %1").arg(QStringLiteral("192.0.2.1-100, 192.0.2.200")));
+        m_profileLabel->setText(tr("Profile:"));
+        m_profile->setToolTip(tr("What every device is asked: the profile, set in Settings > Profiles"));
+        m_search->setPlaceholderText(tr("Search"));
+        m_detailsPrint->setToolTip(tr("Print"));
+        m_detailsSave->setToolTip(tr("Save"));
+        m_detailsButton->setToolTip(tr("Details"));
+        m_tabs->setTabText(0, tr("Results"));
+        m_tabs->setTabText(1, tr("Favorites"));
+        fillProfiles();
+        showRangePlaceholder();
+        showStatus();
+        placeParts();
+    });
 }
 
 MainWindow::~MainWindow() = default;
@@ -174,15 +193,12 @@ void MainWindow::makeCentre()
     m_centre = new QWidget;
     setCentralWidget(m_centre);
     m_rangeBox = new RangeBox(m_centre);
-    m_rangeBox->setExample(tr("Example: %1").arg(QStringLiteral("192.0.2.1-100, 192.0.2.200")));
     m_profile = new QComboBox(m_centre);
-    m_profileLabel = new QLabel(tr("Profile:"), m_centre);
+    m_profileLabel = new QLabel(m_centre);
     m_profileLabel->setBuddy(m_profile);
-    m_profile->setToolTip(tr("What every device is asked: the profile, set in Settings > Profiles"));
     // Every profile and "Edit profiles..." without scrolling, up to 16 rows (the owner, 4 December 2026).
     m_profile->setMaxVisibleItems(profileRows);
     m_search = new QLineEdit(m_centre);
-    m_search->setPlaceholderText(tr("Search"));
     m_search->addAction(toolbarIcon(QStringLiteral("search")), QLineEdit::TrailingPosition);
     m_tabs = new QTabWidget(m_centre);
 
@@ -204,14 +220,11 @@ void MainWindow::makeCentre()
     // and closes it on both tabs (the owner, 3 December 2026).
     m_detailsPrint = new QToolButton;
     m_detailsPrint->setIcon(toolbarIcon(QStringLiteral("print")));
-    m_detailsPrint->setToolTip(tr("Print"));
     m_detailsSave = new QToolButton;
     m_detailsSave->setIcon(toolbarIcon(QStringLiteral("save")));
-    m_detailsSave->setToolTip(tr("Save"));
     m_detailsButton = new RoundButton;
     m_detailsButton->setObjectName(QStringLiteral("details"));
     m_detailsButton->setIcon(toolbarIcon(QStringLiteral("about")));
-    m_detailsButton->setToolTip(tr("Details"));
     auto* corner = new QWidget;
     auto* cornerRow = new QHBoxLayout(corner);
     cornerRow->setContentsMargins(0, 0, 0, 0);
@@ -226,9 +239,9 @@ void MainWindow::makeCentre()
         }
     });
     m_tabs->setCornerWidget(corner, Qt::TopRightCorner);
-    const std::tuple<DeviceView*, DetailsPane*, QString> pages[] = {{m_resultsView, m_resultsDetails, tr("Results")},
-                                                                    {m_favoritesView, m_favoritesDetails, tr("Favorites")}};
-    for (const auto& [view, details, name] : pages) {
+    const std::pair<DeviceView*, DetailsPane*> pages[] = {{m_resultsView, m_resultsDetails},
+                                                          {m_favoritesView, m_favoritesDetails}};
+    for (const auto& [view, details] : pages) {
         const bool isFavoritesPage = view == m_favoritesView;
         auto* page = new QWidget;
         auto* layout = new QHBoxLayout(page);
@@ -242,7 +255,7 @@ void MainWindow::makeCentre()
         m_pageLayouts.append(layout);
         // Where the tab widget puts its page decides the margins round the list.
         page->installEventFilter(this);
-        m_tabs->addTab(page, name);
+        m_tabs->addTab(page, QString());
     }
     for (DeviceListModel* model : {m_resultsModel, m_favoritesModel}) {
         connect(model, &QAbstractItemModel::rowsInserted, this, [this] { showStatus(); showListActions(); });
@@ -415,7 +428,7 @@ void MainWindow::showTab()
     // On the Favorites tab Scan scans the favorites: the range box is greyed and says so (B5.4).
     const bool favorites = isFavoritesShown();
     m_rangeBox->setEnabled(!favorites);
-    m_rangeBox->setPlaceholderText(favorites ? tr("Favorites list will be scanned") : QString());
+    showRangePlaceholder();
     if (favorites) {
         m_rangeBox->setProperty("typed", m_rangeBox->text());
         m_rangeBox->clear();
@@ -431,6 +444,11 @@ void MainWindow::showTab()
     if (m_resultsDetails != nullptr && m_detailsPrint != nullptr) {
         showDetailsButtons();
     }
+}
+
+void MainWindow::showRangePlaceholder()
+{
+    m_rangeBox->setPlaceholderText(isFavoritesShown() ? tr("Favorites list will be scanned") : QString());
 }
 
 QString MainWindow::statusText() const

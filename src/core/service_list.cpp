@@ -30,9 +30,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_list.cpp 1.3.109
+// service_list.cpp 1.3.111
 
 // --- Version history ----------------------------------------------------
+// v1.3.111: typeName in the language in use, also after a change of language (changelist BW)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.85: The conversation counts in problem() only where it runs, on a TCP line (a reviewer)
 // v1.2.80: "fingerprint": on or off, on when a file does not say
@@ -178,7 +179,9 @@ QList<ServiceEntry> ServiceList::servicesIn(const QString& groupKey) const
 
 QString typeName(const QString& type)
 {
-    return serviceType(type).name;
+    // In the language in use, also after a change of language: the table is made once (Generic; the other names are
+    // names, which no translation holds).
+    return QCoreApplication::translate("ServiceTypes", serviceType(type).name.toUtf8().constData());
 }
 
 QString newServiceKey()

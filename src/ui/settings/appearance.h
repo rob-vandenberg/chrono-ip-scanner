@@ -25,9 +25,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// appearance.h 1.2.87
+// appearance.h 1.3.111
 
 // --- Version history ----------------------------------------------------
+// v1.3.111: The language too is shown at once, and kept only when it is saved
 // v1.2.87: A theme asked for on the command line wins over the stored one, without being stored
 // v0.0.3: Initial release, adapted from Chrono Rename
 
@@ -50,7 +51,7 @@ public:
     void setTheme(Theme theme);
     int scale() const;
     void setScale(int percent);
-    // "en_US"
+    // "en_US"; shown at once in every window (Part A section 5.1)
     QString language() const { return m_language; }
     void setLanguage(const QString& language);
 

@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "settings/section_shortcuts.h"
+#include "language_switch.h"
 
 #include "settings/program_scale.h"
 #include "settings/settings_section_registry.h"
@@ -34,9 +35,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_shortcuts.cpp 1.3.110
+// section_shortcuts.cpp 1.3.111
 
 // --- Version history ----------------------------------------------------
+// v1.3.111: The list follows a change of language (changelist BW)
 // v1.3.110: The words take the spare room; the keys stand beside their buttons (changelist BV, BU)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.108: Initial release: Settings > Keyboard shortcuts, as Chrono Viewer's page (changelist BS, D-018)
@@ -129,6 +131,9 @@ ShortcutsSection::ShortcutsSection(const SettingsContext& context)
     m_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     rows()->addWidget(m_scroll, 1);
     fillHeight();
+    // The list built again in the language in use after a change (Part A section 5.1): the words, the headings and
+    // the key names; the keys and the place in the list stay.
+    showTranslated(this, [this] { showRows(); });
 }
 
 void ShortcutsSection::load()
