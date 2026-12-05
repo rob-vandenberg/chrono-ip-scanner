@@ -25,9 +25,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// release_check.cpp 1.3.117
+// release_check.cpp 1.3.118
 
 // --- Version history ----------------------------------------------------
+// v1.3.118: The package names without the system: -x86_64.deb, -x86_64.rpm, -x64-setup.exe (changelist CC)
 // v1.3.117: Hyphens in the package names (-linux-x86_64.deb, -linux-x86_64.rpm, -windows-x64-setup.exe); only the
 //           ending is read, so the Windows setup is found (changelist CB)
 // v1.2.105: Windows (D-017): the setup as an install kind; it runs once the program has closed
@@ -112,11 +113,11 @@ QString packageEnding(InstallKind kind)
 {
     switch (kind) {
     case InstallKind::Deb:
-        return QStringLiteral("-linux-x86_64.deb");
+        return QStringLiteral("-x86_64.deb");
     case InstallKind::Rpm:
-        return QStringLiteral("-linux-x86_64.rpm");
+        return QStringLiteral("-x86_64.rpm");
     case InstallKind::Setup:
-        return QStringLiteral("-windows-x64-setup.exe");
+        return QStringLiteral("-x64-setup.exe");
     case InstallKind::None:
         break;
     }

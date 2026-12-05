@@ -939,3 +939,9 @@ chrono-ip-scanner-<version>-windows-x64-setup.exe (build.sh, release.sh, build.b
 only the ending: its extra check for a name starting with chrono-ip-scanner_ kept every Windows install from finding
 an update. Copies of 1.3.116 and older are updated by hand once. test_release_check checks the Windows setup and that
 the old names are no longer taken.
+
+## 6 December 2026: The package names without the system (1.3.118)
+
+Changelist CC (D-021). The packages are chrono-ip-scanner-<version>-x86_64.deb and .rpm and
+chrono-ip-scanner-<version>-x64-setup.exe: -linux- and -windows- are gone (build.sh, release.sh, build.bat, the .iss,
+the updater's endings, the tests).

@@ -20,9 +20,10 @@
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_release_check.cpp 1.3.117
+// test_release_check.cpp 1.3.118
 
 // --- Version history ----------------------------------------------------
+// v1.3.118: The package names without the system (changelist CC)
 // v1.3.117: The package names with hyphens; the Windows setup is found, the old underscore names are not (changelist CB)
 // v0.0.29: Initial release
 
@@ -69,17 +70,17 @@ private slots:
 
     void the_newest_release_with_this_installs_package_is_offered()
     {
-        const QByteArray json = "[" + release(QStringLiteral("0.0.31"), {asset(QStringLiteral("chrono-ip-scanner-0.0.31-linux-x86_64.rpm"))})
-                                + "," + release(QStringLiteral("0.0.30"), {asset(QStringLiteral("chrono-ip-scanner-0.0.30-linux-x86_64.deb")),
-                                                                           asset(QStringLiteral("chrono-ip-scanner-0.0.30-linux-x86_64.rpm"))})
-                                + "," + release(QStringLiteral("0.0.28"), {asset(QStringLiteral("chrono-ip-scanner-0.0.28-linux-x86_64.deb"))}) + "]";
+        const QByteArray json = "[" + release(QStringLiteral("0.0.31"), {asset(QStringLiteral("chrono-ip-scanner-0.0.31-x86_64.rpm"))})
+                                + "," + release(QStringLiteral("0.0.30"), {asset(QStringLiteral("chrono-ip-scanner-0.0.30-x86_64.deb")),
+                                                                           asset(QStringLiteral("chrono-ip-scanner-0.0.30-x86_64.rpm"))})
+                                + "," + release(QStringLiteral("0.0.28"), {asset(QStringLiteral("chrono-ip-scanner-0.0.28-x86_64.deb"))}) + "]";
         const QList<Release> releases = parseReleases(json);
         QCOMPARE(releases.size(), 3);
         const Version running{0, 0, 29};
         const auto deb = newestUpdate(releases, InstallKind::Deb, running, {});
         QVERIFY(deb);
         QCOMPARE(deb->release.version, Version({0, 0, 30}));
-        QCOMPARE(deb->file.name, QStringLiteral("chrono-ip-scanner-0.0.30-linux-x86_64.deb"));
+        QCOMPARE(deb->file.name, QStringLiteral("chrono-ip-scanner-0.0.30-x86_64.deb"));
         QCOMPARE(deb->file.sha256, fingerprint);
         const auto rpm = newestUpdate(releases, InstallKind::Rpm, running, {});
         QVERIFY(rpm);
@@ -97,27 +98,27 @@ private slots:
         const QByteArray json = "[" + release(QStringLiteral("1.3.118"), {asset(QStringLiteral("chrono-ip-scanner_1.3.118_amd64.deb")),
                                                                          asset(QStringLiteral("chrono-ip-scanner_1.3.118_x86_64.rpm")),
                                                                          asset(QStringLiteral("chrono-ip-scanner-1.3.118-setup.exe"))})
-                                + "," + release(QStringLiteral("1.3.117"), {asset(QStringLiteral("chrono-ip-scanner-1.3.117-linux-x86_64.deb")),
-                                                                           asset(QStringLiteral("chrono-ip-scanner-1.3.117-linux-x86_64.rpm")),
-                                                                           asset(QStringLiteral("chrono-ip-scanner-1.3.117-windows-x64-setup.exe"))})
+                                + "," + release(QStringLiteral("1.3.117"), {asset(QStringLiteral("chrono-ip-scanner-1.3.117-x86_64.deb")),
+                                                                           asset(QStringLiteral("chrono-ip-scanner-1.3.117-x86_64.rpm")),
+                                                                           asset(QStringLiteral("chrono-ip-scanner-1.3.117-x64-setup.exe"))})
                                 + "]";
         const QList<Release> releases = parseReleases(json);
         const Version running{1, 2, 107};
         // 1.3.118 carries only the old names: none of them is taken, so 1.3.117 is offered for every install.
         const auto setup = newestUpdate(releases, InstallKind::Setup, running, {});
         QVERIFY(setup);
-        QCOMPARE(setup->file.name, QStringLiteral("chrono-ip-scanner-1.3.117-windows-x64-setup.exe"));
+        QCOMPARE(setup->file.name, QStringLiteral("chrono-ip-scanner-1.3.117-x64-setup.exe"));
         QCOMPARE(newestUpdate(releases, InstallKind::Deb, running, {})->file.name,
-                 QStringLiteral("chrono-ip-scanner-1.3.117-linux-x86_64.deb"));
+                 QStringLiteral("chrono-ip-scanner-1.3.117-x86_64.deb"));
         QCOMPARE(newestUpdate(releases, InstallKind::Rpm, running, {})->file.name,
-                 QStringLiteral("chrono-ip-scanner-1.3.117-linux-x86_64.rpm"));
+                 QStringLiteral("chrono-ip-scanner-1.3.117-x86_64.rpm"));
     }
 
     void a_file_without_a_proper_fingerprint_is_left_out()
     {
         const QByteArray json = "[" + release(QStringLiteral("0.0.30"),
-                                              {asset(QStringLiteral("chrono-ip-scanner-0.0.30-linux-x86_64.deb"), QStringLiteral("")),
-                                               asset(QStringLiteral("chrono-ip-scanner-0.0.30-linux-x86_64.rpm"),
+                                              {asset(QStringLiteral("chrono-ip-scanner-0.0.30-x86_64.deb"), QStringLiteral("")),
+                                               asset(QStringLiteral("chrono-ip-scanner-0.0.30-x86_64.rpm"),
                                                      QStringLiteral("sha256:XYZ"))})
                                 + "]";
         const QList<Release> releases = parseReleases(json);
