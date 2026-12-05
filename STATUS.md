@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.3.116.
+Version 1.3.117.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -142,3 +142,5 @@ HTTPS and FTP; every service has one default, which a double-click opens, also c
 ("Application:"). Delete stored data stands under the heading "Factory reset".
 From 1.3.116 a card's ⋮ stands on a circle, as above Profiles, Services, and a double-click on a card opens its Edit
 window.
+From 1.3.117 the packages are named with hyphens (chrono-ip-scanner-<version>-linux-x86_64.deb and .rpm,
+chrono-ip-scanner-<version>-windows-x64-setup.exe, D-021), and a Windows install finds its updates.

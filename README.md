@@ -87,13 +87,14 @@ Download the package for your system from the
 
 | System | Package |
 |---|---|
-| Debian, Ubuntu, Linux Mint and others | `chrono-ip-scanner_<version>_amd64.deb` |
-| Fedora, openSUSE and others | `chrono-ip-scanner_<version>_x86_64.rpm` |
+| Debian, Ubuntu, Linux Mint and others | `chrono-ip-scanner-<version>-linux-x86_64.deb` |
+| Fedora, openSUSE and others | `chrono-ip-scanner-<version>-linux-x86_64.rpm` |
+| Windows | `chrono-ip-scanner-<version>-windows-x64-setup.exe` |
 
 Open the package with your software installer, or install it from a terminal, for example:
 
 ```bash
-sudo apt install ./chrono-ip-scanner_1.0.56_amd64.deb
+sudo apt install ./chrono-ip-scanner-1.3.117-linux-x86_64.deb
 ```
 
 The package brings everything the program itself needs. For some of its tools it uses programs of your system, which

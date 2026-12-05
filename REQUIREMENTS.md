@@ -215,9 +215,9 @@ The **Check for update** button in the About box always checks, even when the se
 
    | Installed from | File in the release |
    |---|---|
-   | Debian package | `_amd64.deb` |
-   | Red Hat package | `_x86_64.rpm` |
-   | Windows setup | `-setup.exe` |
+   | Debian package | `-linux-x86_64.deb` |
+   | Red Hat package | `-linux-x86_64.rpm` |
+   | Windows setup | `-windows-x64-setup.exe` |
 
 3. A copy that was not installed by an installer is never updated this way, and says so.
 

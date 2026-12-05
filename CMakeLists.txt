@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.3.116 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.3.117 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.3.116
+# CMakeLists.txt 1.3.117
 
 # --- Version history ----------------------------------------------------
+# v1.3.117: Hyphens in every package name; the updater finds the Windows setup
 # v1.3.116: The app cards' three dots on a circle, a double-click edits
 # v1.3.115: The example of an app link uses a documentation address
 # v1.3.114: App links in Settings > Apps, one default per service; the heading Factory reset (changelist BZ, BY)

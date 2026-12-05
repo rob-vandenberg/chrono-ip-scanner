@@ -25,9 +25,11 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// release_check.cpp 1.2.105
+// release_check.cpp 1.3.117
 
 // --- Version history ----------------------------------------------------
+// v1.3.117: Hyphens in the package names (-linux-x86_64.deb, -linux-x86_64.rpm, -windows-x64-setup.exe); only the
+//           ending is read, so the Windows setup is found (changelist CB)
 // v1.2.105: Windows (D-017): the setup as an install kind; it runs once the program has closed
 // v0.0.29: Every release read: the newest above this version that carries this install's package, with its
 //          SHA-256 fingerprint; when an automatic check is due
@@ -41,7 +43,6 @@ constexpr int versionParts = 3;
 constexpr qsizetype longestNumber = 9;
 constexpr qsizetype fingerprintLength = 64;
 const QString fingerprintStart = QStringLiteral("sha256:");
-const QString packageStart = QStringLiteral("chrono-ip-scanner_");
 
 bool isLowerHex(const QString& text)
 {
@@ -111,11 +112,11 @@ QString packageEnding(InstallKind kind)
 {
     switch (kind) {
     case InstallKind::Deb:
-        return QStringLiteral("_amd64.deb");
+        return QStringLiteral("-linux-x86_64.deb");
     case InstallKind::Rpm:
-        return QStringLiteral("_x86_64.rpm");
+        return QStringLiteral("-linux-x86_64.rpm");
     case InstallKind::Setup:
-        return QStringLiteral("-setup.exe");
+        return QStringLiteral("-windows-x64-setup.exe");
     case InstallKind::None:
         break;
     }
@@ -168,7 +169,7 @@ std::optional<Offer> newestUpdate(const QList<Release>& releases, InstallKind ki
             continue;
         }
         for (const ReleaseFile& file : release.files) {
-            if (file.name.startsWith(packageStart) && file.name.endsWith(ending)) {
+            if (file.name.endsWith(ending)) {
                 if (!best || release.version > best->release.version) {
                     best = Offer{.release = release, .file = file};
                 }

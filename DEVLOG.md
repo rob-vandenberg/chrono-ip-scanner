@@ -931,3 +931,11 @@ Changelist CA. The ⋮ of each card in Settings > Apps is the round button of Pr
 28 pixels at 100%, a circle under the mouse, no menu arrow); its menu opens right-aligned under it. A double-click
 anywhere on a card opens its Edit application window. test_app_links_settings checks the round button and the
 double-click.
+
+## 5 December 2026: Hyphens in every package name; the updater finds the Windows setup (1.3.117)
+
+Changelist CB (D-021). The packages are chrono-ip-scanner-<version>-linux-x86_64.deb and .rpm and
+chrono-ip-scanner-<version>-windows-x64-setup.exe (build.sh, release.sh, build.bat, the .iss). The updater reads
+only the ending: its extra check for a name starting with chrono-ip-scanner_ kept every Windows install from finding
+an update. Copies of 1.3.116 and older are updated by hand once. test_release_check checks the Windows setup and that
+the old names are no longer taken.
