@@ -24,6 +24,7 @@
 #include "settings/appearance.h"
 #include "settings/service_window.h"
 #include "settings/settings_section_registry.h"
+#include "settings/round_button.h"
 #include "settings/settings_window.h"
 
 #include <QApplication>
@@ -43,9 +44,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_app_links_settings.cpp 1.3.115
+// test_app_links_settings.cpp 1.3.116
 
 // --- Version history ----------------------------------------------------
+// v1.3.116: The card's three dots are a round button; a double-click on a card edits it (changelist CA)
 // v1.3.115: The example uses a documentation address (192.0.2.20)
 // v1.3.114: Initial release: Settings > Apps, the app link window, Application in Edit service (changelist BZ)
 
@@ -104,6 +106,7 @@ private slots:
     void ok_keeps_the_links_and_cancel_does_not();
     void edit_service_lists_only_the_links_that_open_it();
     void the_default_comes_first_where_the_service_is_opened();
+    void a_double_click_on_a_card_edits_it();
 
 private:
     std::unique_ptr<QTemporaryDir> m_folder;
@@ -133,6 +136,8 @@ void TestAppLinksSettings::apps_shows_a_card_per_link_and_add_application()
     for (const char* key : {"ssh", "telnet", "ftp", "web"}) {
         QVERIFY2(apps->findChild<QWidget*>(QStringLiteral("card-") + QLatin1String(key)) != nullptr, key);
         QVERIFY(apps->findChild<QMenu*>(QStringLiteral("card-menu-") + QLatin1String(key)) != nullptr);
+        // The three dots on a circle, as above Profiles, Services (changelist CA).
+        QVERIFY(apps->findChild<RoundButton*>(QStringLiteral("menu-") + QLatin1String(key)) != nullptr);
     }
     QVERIFY(apps->findChild<QPushButton*>(QStringLiteral("add-application")) != nullptr);
     QCOMPARE(apps->findChild<QLabel*>(QStringLiteral("command-ssh"))->text(), QStringLiteral("ssh -p {port} {ip}"));
@@ -300,6 +305,36 @@ void TestAppLinksSettings::the_default_comes_first_where_the_service_is_opened()
     const DeviceService web{.name = QStringLiteral("HTTP"), .kind = DeviceService::Kind::Http, .port = 8080};
     QCOMPARE(appValues(device, web).value(QStringLiteral("url")), QStringLiteral("http://192.0.2.10:8080/"));
     QCOMPARE(appValues(device, web).value(QStringLiteral("port")), QStringLiteral("8080"));
+}
+
+
+void TestAppLinksSettings::a_double_click_on_a_card_edits_it()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    SettingsSection* apps = window.section(settings_sections::apps);
+    const std::shared_ptr<AppLinksDraft> draft = AppLinksDraft::shared(*m_settings);
+    // The editor opens with the card's own link; a new name and OK change it.
+    QString shownName;
+    auto* timer = new QTimer;
+    QObject::connect(timer, &QTimer::timeout, timer, [timer, &shownName] {
+        for (QWidget* each : QApplication::topLevelWidgets()) {
+            auto* editor = qobject_cast<AppLinkWindow*>(each);
+            if (editor != nullptr && editor->isVisible()) {
+                timer->stop();
+                timer->deleteLater();
+                auto* name = editor->findChild<QLineEdit*>(QStringLiteral("name"));
+                shownName = name->text();
+                name->setText(QStringLiteral("Telnet 2"));
+                editor->accept();
+                return;
+            }
+        }
+    });
+    timer->start(10);
+    // On the card's text, which hands the double-click to its card.
+    QTest::mouseDClick(apps->findChild<QLabel*>(QStringLiteral("command-telnet")), Qt::LeftButton);
+    QCOMPARE(shownName, QStringLiteral("Telnet"));
+    QCOMPARE(draft->links().link(QStringLiteral("telnet"))->name, QStringLiteral("Telnet 2"));
 }
 
 QTEST_MAIN(TestAppLinksSettings)

@@ -23,10 +23,12 @@
 #include "settings/app_link_window.h"
 #include "settings/app_links_draft.h"
 #include "settings/program_scale.h"
+#include "settings/round_button.h"
 #include "settings/scan_setup_draft.h"
 #include "settings/settings_section_registry.h"
 #include "window_place.h"
 
+#include <QEvent>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -35,15 +37,15 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
-#include <QToolButton>
 #include <QVBoxLayout>
 
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// section_apps.cpp 1.3.114
+// section_apps.cpp 1.3.116
 
 // --- Version history ----------------------------------------------------
+// v1.3.116: The three dots on a circle, as above Profiles, Services; a double-click on a card edits it (changelist CA)
 // v1.3.114: Initial release: the app links as cards, each with its menu, and Add application (changelist BZ)
 
 namespace chrono_ip_scanner {
@@ -76,6 +78,8 @@ AppsSection::AppsSection(const SettingsContext& context)
     });
     connect(m_services.get(), &ScanSetupDraft::servicesChanged, this, &AppsSection::showCards);
     showTranslated(this, [this] { showCards(); });
+    // The round three dots as large as the scale draws them.
+    whenScaled(this, [this] { showCards(); });
 }
 
 void AppsSection::load()
@@ -167,13 +171,19 @@ QWidget* AppsSection::card(const AppLink& link)
     command->setForegroundRole(QPalette::PlaceholderText);
     lines->addWidget(command);
 
-    // The three dots in the top right corner: Edit, Make default for, Delete (the owner, topic Q195).
-    auto* dots = new QToolButton;
+    // The three dots in the top right corner, drawn on a circle as above Profiles, Services: Edit, Make default
+    // for, Delete (the owner, topic Q195 and changelist CA).
+    auto* dots = new RoundButton;
     dots->setObjectName(QStringLiteral("menu-") + link.key);
-    dots->setText(QStringLiteral("⋮"));
-    dots->setAutoRaise(true);
+    dots->setText(QString(QChar(0x22EE))); // ⋮
     dots->setPopupMode(QToolButton::InstantPopup);
     dots->setToolTip(tr("More"));
+    QFont large = font();
+    large.setPointSizeF(large.pointSizeF() * 1.6);
+    large.setBold(true);
+    dots->setFont(large);
+    // 28 pixels at 100%, as the three dots above Profiles, Services.
+    dots->setFixedSize(scaledSize(28), scaledSize(28));
     auto* menu = new QMenu(dots);
     menu->setObjectName(QStringLiteral("card-menu-") + link.key);
     const QString key = link.key;
@@ -197,7 +207,12 @@ QWidget* AppsSection::card(const AppLink& link)
     }
     menu->addAction(tr("Delete"), this, [this, key] { deleteLink(key); });
     dots->setMenu(menu);
+    // The menu moves itself as it appears, its right edge on the button's right edge.
+    menu->installEventFilter(this);
     inside->addWidget(dots, 0, Qt::AlignTop);
+    // A double-click anywhere on the card edits it (the owner, changelist CA); the three dots keep theirs.
+    frame->setProperty("linkKey", link.key);
+    frame->installEventFilter(this);
     return frame;
 }
 
@@ -225,6 +240,26 @@ void AppsSection::showCards()
     }
     m_scroll->setWidget(page);
     m_scroll->verticalScrollBar()->setValue(scrolled);
+}
+
+bool AppsSection::eventFilter(QObject* watched, QEvent* event)
+{
+    if (event->type() == QEvent::Show) {
+        auto* menu = qobject_cast<QMenu*>(watched);
+        auto* button = menu != nullptr ? qobject_cast<QToolButton*>(menu->parentWidget()) : nullptr;
+        if (button != nullptr) {
+            const QPoint corner = button->mapToGlobal(QPoint(button->width(), 0));
+            menu->move(corner.x() - menu->width(), menu->y());
+        }
+    }
+    if (event->type() == QEvent::MouseButtonDblClick) {
+        const QString key = watched->property("linkKey").toString();
+        if (!key.isEmpty()) {
+            editLink(key);
+            return true;
+        }
+    }
+    return SettingsSection::eventFilter(watched, event);
 }
 
 void AppsSection::addLink()

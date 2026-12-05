@@ -22,9 +22,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// section_apps.h 1.3.114
+// section_apps.h 1.3.116
 
 // --- Version history ----------------------------------------------------
+// v1.3.116: A double-click on a card edits it; the card's menu opens right-aligned under its round button
 // v1.3.114: Initial release: the app links as cards, each with its menu, and Add application (changelist BZ)
 
 class QScrollArea;
@@ -47,6 +48,9 @@ public:
     void apply() override;
     void showDefaults() override;
     bool hasChanges() const override;
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
     void showCards();

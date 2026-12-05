@@ -682,9 +682,11 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
    system's associated application.
    1. One card per app link, in the order of their names: its name, the services it opens (a whole service type as
       "HTTPS (all)") with a star on each it is the default for, and its command line ("The operating system's
-      associated application" for those). A ⋮ button in the card's top right corner opens Edit, "Make default for"
+      associated application" for those). A ⋮ button in the card's top right corner, drawn on a circle as the ⋮
+      above Profiles, Services, opens a menu right-aligned under it: Edit, "Make default for"
       (the services of the card that other cards also open, a check mark where it is the default; not shown when
-      there are none) and Delete (asked first). [Add application] stands below the last card. Restore Defaults puts
+      there are none) and Delete (asked first). A double-click anywhere on a card opens its Edit window, as Edit does.
+      [Add application] stands below the last card. Restore Defaults puts
       back the four ready-made links.
    2. The four ready-made links, made at the first start of 1.3.114, do what the program did before: SSH (`ssh -p
       {port} {ip}` in a terminal), Telnet (`telnet {ip} {port}` in a terminal), FTP and Web browser (HTTP and HTTPS),

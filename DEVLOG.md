@@ -924,3 +924,10 @@ ready-made links; a chosen program carries over. Settings > General shows "Facto
 New tests: test_app_links, test_app_links_settings; the service menu tests follow the app links. The push scan
 stopped 1.3.114 (a made-up address in the example was a private word), so it is delivered as 1.3.115 with a
 documentation address (192.0.2.20).
+
+## 5 December 2026: The app cards' three dots on a circle, a double-click edits (1.3.116)
+
+Changelist CA. The ⋮ of each card in Settings > Apps is the round button of Profiles, Services (large bold dots,
+28 pixels at 100%, a circle under the mouse, no menu arrow); its menu opens right-aligned under it. A double-click
+anywhere on a card opens its Edit application window. test_app_links_settings checks the round button and the
+double-click.

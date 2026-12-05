@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.3.115.
+Version 1.3.116.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -140,3 +140,5 @@ From 1.3.114 Settings > Apps holds app links (D-020): as many as the person want
 it ticks with a program and its options (values such as {ip} and {port}), or with the desktop's own program for HTTP,
 HTTPS and FTP; every service has one default, which a double-click opens, also chosen in the service's window
 ("Application:"). Delete stored data stands under the heading "Factory reset".
+From 1.3.116 a card's ⋮ stands on a circle, as above Profiles, Services, and a double-click on a card opens its Edit
+window.
