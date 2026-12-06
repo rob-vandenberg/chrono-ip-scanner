@@ -70,9 +70,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.3.111
+// section_profiles.cpp 1.3.122
 
 // --- Version history ----------------------------------------------------
+// v1.3.122: A tick turns Apply on, and back off when ticked back; a profile keeps its own order (changelist CI)
 // v1.3.111: Its texts follow a change of language; the profile, ticks and chosen rows stay (changelist BW)
 // v1.3.110: The translators' notes on the texts with %1 (changelist BV)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
@@ -927,11 +928,28 @@ void ProfilesSection::ticked()
                 }
             }
         }
-        profile.services = services;
+        // The profile keeps its own order, so a tick taken back leaves it as it was: what stays ticked keeps its
+        // place, a new tick comes last (changelist CI).
+        QStringList ordered;
+        for (const QString& key : std::as_const(profile.services)) {
+            if (services.contains(key)) {
+                ordered.append(key);
+            }
+        }
+        for (const QString& key : std::as_const(services)) {
+            if (!ordered.contains(key)) {
+                ordered.append(key);
+            }
+        }
+        profile.services = ordered;
     }
     // The tree stays as it is: only what it shows is kept.
-    const QSignalBlocker quiet(m_draft.get());
-    m_draft->setProfiles(profiles);
+    {
+        const QSignalBlocker quiet(m_draft.get());
+        m_draft->setProfiles(profiles);
+    }
+    // The muted draft does not say so itself: Apply follows the tick (changelist CI).
+    emit changed();
 }
 
 void ProfilesSection::search(const QString& text)

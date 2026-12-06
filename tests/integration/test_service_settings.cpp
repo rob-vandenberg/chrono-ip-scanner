@@ -56,9 +56,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.3.120
+// test_service_settings.cpp 1.3.122
 
 // --- Version history ----------------------------------------------------
+// v1.3.122: A tick in the list turns Apply on, and off again when ticked back (changelist CI)
 // v1.3.120: POST and SHOW stand in a step's command list; 58 services exported
 // v1.3.113: Delete stored data is in Settings > General (changelist BX)
 // v1.3.109: The Keyboard shortcuts section in the sidebar
@@ -193,6 +194,7 @@ private slots:
     void a_new_service_and_group_show_also_while_hide_unused_is_pushed_in();
     void a_service_is_deleted_after_asking();
     void in_profiles_shows_the_ticks_and_ok_keeps_them();
+    void a_tick_in_the_list_turns_apply_on_and_off();
     void several_rows_grey_edit_and_delete_asks_once();
     void chosen_services_move_to_a_group_and_export_alone();
     void the_dragged_picture_is_30_percent_opaque();
@@ -610,6 +612,22 @@ void TestServiceSettings::in_profiles_shows_the_ticks_and_ok_keeps_them()
         window.accept();
     }
     QVERIFY(readScanSetup(*m_settings).profile(defaultProfileKey)->services.contains(QStringLiteral("ssh")));
+}
+
+void TestServiceSettings::a_tick_in_the_list_turns_apply_on_and_off()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    QPushButton* apply = window.findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Apply);
+    QVERIFY(!apply->isEnabled());
+    QTreeWidgetItem* ssh = find(tree(window), QStringLiteral("SSH"));
+    QVERIFY(ssh != nullptr);
+    const Qt::CheckState before = ssh->checkState(0);
+    ssh->setCheckState(0, before == Qt::Checked ? Qt::Unchecked : Qt::Checked);
+    QVERIFY(apply->isEnabled());
+    // Ticked back to what is saved: nothing to apply.
+    find(tree(window), QStringLiteral("SSH"))->setCheckState(0, before);
+    QVERIFY(!apply->isEnabled());
+    window.reject();
 }
 
 void TestServiceSettings::an_empty_ports_field_shows_no_red_line_a_wrong_port_does()

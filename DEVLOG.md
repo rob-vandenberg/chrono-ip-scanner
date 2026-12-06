@@ -969,3 +969,10 @@ services.json.old.
 Changelist CH (D-021, item 5). build.sh and release.sh are the masters' copies, the .iss and build.bat give
 -setup.exe (both done in the owner's rules chat); the updater looks for -amd64.deb, -x86_64.rpm and -setup.exe.
 Copies from 1.3.118 to 1.3.120 are updated by hand once. Tests: test_release_check, test_update.
+
+## 6 December 2026: A tick turns Apply on (1.3.122)
+
+Changelist CI. A tick in the list of Settings > Profiles, Services saved itself with the draft's signals muted, so
+Apply never heard of it; the section now says so itself. The profile keeps its own order, so a tick taken back
+matches what is saved and Apply is greyed again. Test: test_service_settings
+(a_tick_in_the_list_turns_apply_on_and_off), with test_scan_profiles, test_main_window and test_settings_window.
