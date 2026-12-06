@@ -945,3 +945,10 @@ the old names are no longer taken.
 Changelist CC (D-021). The packages are chrono-ip-scanner-<version>-x86_64.deb and .rpm and
 chrono-ip-scanner-<version>-x64-setup.exe: -linux- and -windows- are gone (build.sh, release.sh, build.bat, the .iss,
 the updater's endings, the tests).
+
+## 6 December 2026: The service names line up (1.3.119)
+
+Changelist CE. A service without an icon of its own had a blank 16-pixel icon, while the real icons grow to the
+list's 21 pixels, so its name started 5 pixels to the left. The blank is now larger than any icon size and shrinks to
+the list's, so every service name starts at the same place at every scale. Test:
+test_main_window::the_service_names_line_up_with_or_without_an_icon.

@@ -23,9 +23,10 @@
 #include <QPixmap>
 
 // --- Version ------------------------------------------------------------
-// device_list_model.cpp 1.2.95
+// device_list_model.cpp 1.3.119
 
 // --- Version history ----------------------------------------------------
+// v1.3.119: The blank icon is as large as the real ones, so every service name lines up
 // v1.2.95: No tooltips in the list (the owner)
 // v1.2.74: "not recognized" grey at the end of a service's row
 // v1.0.32: Services with a name and a port; a blank icon for the services without one of their own
@@ -231,9 +232,10 @@ QVariant DeviceListModel::detailData(const Device& device, int detail, int colum
         if (role == Qt::DecorationRole) {
             const QString icon = serviceIcon(service.kind);
             if (icon.isEmpty()) {
-                // A service without an icon of its own keeps its text in line with the others.
+                // A service without an icon of its own keeps its text in line with the others. A picture is never
+                // drawn larger than it is, so the blank is larger than any icon size and shrinks to the list's.
                 static const QIcon blank = [] {
-                    QPixmap empty(16, 16);
+                    QPixmap empty(256, 256);
                     empty.fill(Qt::transparent);
                     return QIcon(empty);
                 }();

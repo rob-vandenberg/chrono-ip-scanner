@@ -46,6 +46,7 @@
 #include <QTemporaryDir>
 #include <QToolBar>
 #include <QStyle>
+#include <QStyleOptionViewItem>
 #include <QStyleOptionTabWidgetFrame>
 #include <QLayout>
 #include <QTabBar>
@@ -58,9 +59,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.2.108
+// test_main_window.cpp 1.3.119
 
 // --- Version history ----------------------------------------------------
+// v1.3.119: The service names line up, with or without an icon
 // v1.2.108: Help > Keyboard shortcuts... in the Help menu
 // v1.2.107: The tab pane keeps its left and right frame line at every scale
 // v1.2.103: The layered Only ticks: a level filters once a tick right under it is on
@@ -135,6 +137,7 @@ private slots:
     void netbios_group_user_and_date_are_hidden_at_first();
     void the_range_box_shows_its_example();
     void a_device_shows_its_services_and_shares_under_it();
+    void the_service_names_line_up_with_or_without_an_icon();
     void the_toolbar_buttons_are_the_owners_height_and_scan_is_centred();
     void the_rows_are_the_owners_height_with_larger_icons();
     void the_first_start_has_the_owners_size_and_column_widths();
@@ -329,6 +332,36 @@ void TestMainWindow::a_device_shows_its_services_and_shares_under_it()
     QCOMPARE(shown->index(1, 0, row).data().toString(), QStringLiteral("HTTPS (443)"));
     QCOMPARE(shown->index(2, 0, row).data().toString(), QStringLiteral("Pictures"));
     QVERIFY(m_window->currentView()->isFirstColumnSpanned(0, row));
+}
+
+void TestMainWindow::the_service_names_line_up_with_or_without_an_icon()
+{
+    // HTTP has an icon of its own, SSH has none: both names start at the same place, at every program scale.
+    Device server = device(QStringLiteral("192.0.2.12"), DeviceStatus::Alive, QStringLiteral("web-box"));
+    server.services = {{.kind = DeviceService::Kind::Http, .port = 80, .banner = {}},
+                       {.kind = DeviceService::Kind::Ssh, .port = 22, .banner = {}}};
+    m_window->results().putDevice(server);
+    DeviceView* view = m_window->currentView();
+    const QModelIndex row = view->model()->index(0, 0);
+    // Where the style puts a row's text, measured as the list's delegate lays the row out: the icon at its own size.
+    const auto textStart = [view](const QModelIndex& index) {
+        QStyleOptionViewItem option;
+        option.initFrom(view);
+        option.rect = QRect(0, 0, 400, view->sizeHintForRow(0));
+        option.features = QStyleOptionViewItem::HasDisplay | QStyleOptionViewItem::HasDecoration;
+        option.text = index.data().toString();
+        option.icon = index.data(Qt::DecorationRole).value<QIcon>();
+        option.decorationSize = option.icon.actualSize(view->iconSize());
+        return view->style()->subElementRect(QStyle::SE_ItemViewItemText, &option, view).left();
+    };
+    for (const int percent : {100, 150}) {
+        m_appearance->setScale(percent);
+        const QModelIndex http = view->model()->index(0, 0, row);
+        const QModelIndex ssh = view->model()->index(1, 0, row);
+        QCOMPARE(view->iconSize(), QSize(scaledSize(21), scaledSize(21)));
+        QCOMPARE(textStart(ssh), textStart(http));
+    }
+    m_appearance->setScale(100);
 }
 
 void TestMainWindow::the_toolbar_buttons_are_the_owners_height_and_scan_is_centred()

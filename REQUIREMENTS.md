@@ -390,7 +390,8 @@ The miscellaneous toolbar, from left to right:
 7. A device row with more to show has an arrow; opened, it shows one row per service found (the services chosen in
    profile, B10.3 and B10.4) and one row per shared folder and printer. A
    service row reads the service's name and port, then what the server tells about itself where it tells something:
-   "SMTP (25), ESMTP Postfix", "HTTP (80), Apache/2", "Home Assistant (8123)". The row of a service with a
+   "SMTP (25), ESMTP Postfix", "HTTP (80), Apache/2", "Home Assistant (8123)". The names of all services under a device
+   start at the same position, with or without an icon. The row of a service with a
    conversation (a fingerprint, B10.6) reads the service type, the port, then the service's name when its conversation
    recognized it,
    then what the server tells about itself (the owner, 2 December 2026): "SMTP (25) Exim", "SMTPS (465) Exim",
