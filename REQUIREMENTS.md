@@ -395,7 +395,8 @@ The miscellaneous toolbar, from left to right:
    conversation (a fingerprint, B10.6) reads the service type, the port, then the service's name when its conversation
    recognized it,
    then what the server tells about itself (the owner, 2 December 2026): "SMTP (25) Exim", "SMTPS (465) Exim",
-   "HTTPS (443) Nextcloud, Apache". The type is the port's own type (465 is SMTPS); a port without one takes the
+   "HTTPS (443) Nextcloud, Apache". What the conversation's SHOW steps found follows the service's name (the owner,
+   6 December 2026, Q228): "HTTPS (443) VMware ESXi 6.7.0 build-15160138". The type is the port's own type (465 is SMTPS); a port without one takes the
    service's type ("HTTPS (2222) DirectAdmin"); a conversation that asked for a web page (GET) reads
    HTTPS or HTTP the way the port was talked to, with the web icon and Tools. The row appears as soon as the port is
    found open; the service's name is added to that same row when the conversation succeeds. The services with a
@@ -675,7 +676,9 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       the program starts with what it could read (without the services file: an empty Default) and keeps nothing,
       so the next start reads them again. No settings or files of older versions are read. The first start also
       copies the file to the folder `chrono-ip-scanner` in the person's Documents folder (whatever the desktop
-      calls it), where a person looks; a file already there is kept. Import services... opens in that
+      calls it), where a person looks. Every later start renews that copy when the program's file changed, unless the
+      person changed the copy; a copy from before 1.3.120, which the program cannot tell apart, is kept beside it as
+      `services.json.old` (the owner, 6 December 2026). A copy the person removed is not brought back. Import services... opens in that
       folder (the owner, 2 December 2026).
 5. **Apps**, last in the sidebar, after Keyboard shortcuts. It replaces Misc, whose other settings moved to General
    and Performance (the owner, 4 December 2026, changelist BX, Q192). It holds the app links (the owner, 4 December
@@ -708,12 +711,17 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
    a conversation with the port, which must succeed from its first step to its last.
    1. The steps, one per line, each a command and its text: SEND (sends the text as one line; the line ending is
       added), GET (asks for a web page, "/status.php"; the program adds the address, the port and the rest of the
-      request), ACCEPT (the last reply must contain the text; an empty text: the server must have said something),
-      REJECT (the last reply must not contain the text), AND and OR (no text), WAIT (a number of seconds, 1 to 60,
-      before the next step).
+      request), POST (sends a body to a web page: the page, a space, then the body, "/sdk <?xml ..."; the program adds
+      the address, the port, the body's length and the rest of the request), ACCEPT (the last reply must contain the
+      text; an empty text: the server must have said something), REJECT (the last reply must not contain the text),
+      SHOW (the value in the last reply right after the text, up to the next "<", double quote, comma or the end of
+      the line, without
+      spaces at its ends, is shown after the service's name; when the text is not in the reply nothing is shown and
+      the conversation goes on; the owner, 6 December 2026, Q227), AND and OR (no text), WAIT (a number of seconds, 1
+      to 60, before the next step).
    2. The ACCEPT and REJECT lines after a reply are its inspection block. An AND or OR line starts a new group in
       it; in an AND group every check must succeed, in an OR group one; every group must succeed. The block starts
-      as AND; SEND and GET end it, so the next block starts as AND again. WAIT ends nothing: the checks after it read
+      as AND; SEND, GET and POST end it, so the next block starts as AND again. A SHOW line reads the same reply. WAIT ends nothing: the checks after it read
       the reply with what arrived during the wait. Upper and lower case do not count.
    3. A conversation is held only on a TCP port that answered; a UDP line of the service is asked as its Service
       type says. The port is talked to encrypted (HTTPS, TLS) when it
@@ -721,7 +729,8 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       (the port it points to is asked itself). Each step waits at most as long as the scan waits for a service; the
       first step that fails ends the conversation: not this program. The port's row appears as soon as the port is
       found open; the service's name is added to it when the conversation succeeds (B6.7).
-   4. A conversation needs at least one ACCEPT or REJECT; a GET's page starts with "/".
+   4. A conversation needs at least one ACCEPT or REJECT (a SHOW is no check); a GET's page starts with "/"; a
+      POST's page starts with "/" and has a body after a space; a SHOW has a text.
    5. A fingerprint is a service with a conversation (the owner, 3 December 2026; D-016): no separate list, section,
       window or file. The service's own Service type is the language its conversation speaks (SMTP for Exim, HTTPS
       for Nextcloud), its own ports are where it is asked, and its name shows after the port when it is recognized.
@@ -730,9 +739,10 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       empty "Choose…" step (B10.4.1); a step with a command picked counts, also when its text is empty. It can be
       switched off without losing its steps ("fingerprint": false in files; on when a file does not say); the info
       pane then reads "Fingerprint (off)" (the owner, 3 December 2026).
-   6. The program's file `data/services.json` (B10.4, item 8) holds 20 services with a conversation: Cockpit,
+   6. The program's file `data/services.json` (B10.4, item 8) holds 21 services with a conversation: Cockpit,
       cPanel, DirectAdmin, Emby, Exim (SMTP on 25, 465, 587), Grafana, Home Assistant, Immich, Jellyfin, Nextcloud,
-      Node-RED, ownCloud, Plex, Plesk, Portainer, Proxmox VE, Synology DSM, UniFi Network, Webmin and WHM, in Control
+      Node-RED, ownCloud, Plex, Plesk, Portainer, Proxmox VE, Synology DSM, UniFi Network, VMware ESXi (any version,
+      shown with its version and build: a POST of the vSphere API's RetrieveServiceContent to /sdk), Webmin and WHM, in Control
       Panels, Home Servers and (Exim) Email. None is in the code.
 7. **Keyboard shortcuts** (the owner, 5 December 2026; D-018), as in Chrono Viewer and Chrono Vault, also opened by
    Help > Keyboard shortcuts...:

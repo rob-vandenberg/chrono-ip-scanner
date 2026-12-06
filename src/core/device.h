@@ -23,9 +23,10 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// device.h 1.2.97
+// device.h 1.3.120
 
 // --- Version history ----------------------------------------------------
+// v1.3.120: A row shows what its conversation's SHOW steps found: "HTTPS (443) VMware ESXi 6.7.0 build-15160138"
 // v1.2.74: A row whose conversation did not match keeps the service's name: "..., not recognized"
 // v1.2.97: portsAsked: whether the device's ports were asked
 // v1.1.69: A service row knows the fingerprint that recognized it
@@ -54,6 +55,7 @@ struct DeviceService
     QString banner{}; // what the server tells about itself; may be empty
     QString recognized{}; // the fingerprint its conversation recognized ("Exim"); empty when none (B10.6)
     QString unrecognized{}; // the service whose conversation the port answered but did not match ("Emby"); empty when none
+    QString shown{}; // what the conversation's SHOW steps found ("6.7.0 build-15160138"); empty when none (B10.6)
 };
 
 // What follows a service whose conversation did not match: "HTTPS (8096) Emby, not recognized" (the owner, B6.7).

@@ -23,3 +23,4 @@ One short file per decision: `decisions/D-nnn.md`.
 19. [D-019](decisions/D-019.md): twelve languages, Qt's own texts in each, and the Japanese font.
 20. [D-020](decisions/D-020.md): app links, with one default per service.
 21. [D-021](decisions/D-021.md): hyphens in every package name.
+22. [D-022](decisions/D-022.md): POST and SHOW in a conversation; VMware ESXi with its version.

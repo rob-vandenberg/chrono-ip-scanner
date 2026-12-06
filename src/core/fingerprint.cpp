@@ -25,9 +25,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// fingerprint.cpp 1.3.109
+// fingerprint.cpp 1.3.120
 
 // --- Version history ----------------------------------------------------
+// v1.3.120: POST and SHOW; shownValue and postRequest; their step checks
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.85: stepsProblem; "The conversation needs at least one ACCEPT or REJECT." (the owner, 3 December 2026)
 // v1.2.73: stepsToJson and stepsFromJson in place of the fingerprints' own lists; no fingerprint service types
@@ -52,8 +53,9 @@ struct CommandName
 };
 
 constexpr CommandName commandNames[] = {
-    {Command::Send, "SEND"}, {Command::Get, "GET"}, {Command::Accept, "ACCEPT"}, {Command::Reject, "REJECT"},
-    {Command::And, "AND"},   {Command::Or, "OR"},   {Command::Wait, "WAIT"},
+    {Command::Send, "SEND"}, {Command::Get, "GET"}, {Command::Post, "POST"}, {Command::Accept, "ACCEPT"},
+    {Command::Reject, "REJECT"}, {Command::Show, "SHOW"}, {Command::And, "AND"}, {Command::Or, "OR"},
+    {Command::Wait, "WAIT"},
 };
 
 bool isCheck(Command command)
@@ -95,6 +97,22 @@ QString stepsProblem(const QList<FingerprintStep>& steps)
             if (!step.text.trimmed().startsWith(QLatin1Char('/'))) {
                 return QCoreApplication::translate(
                            "Fingerprint", "Step %1: GET takes a page that starts with \"/\", for example /status.php.")
+                    .arg(at + 1);
+            }
+            break;
+        case Command::Post: {
+            const PostRequest request = postRequest(step.text);
+            if (!request.page.startsWith(QLatin1Char('/')) || request.body.isEmpty()) {
+                return QCoreApplication::translate(
+                           "Fingerprint", "Step %1: POST takes a page that starts with \"/\", then a space and the body.")
+                    .arg(at + 1);
+            }
+            break;
+        }
+        case Command::Show:
+            if (step.text.isEmpty()) {
+                return QCoreApplication::translate("Fingerprint",
+                                                   "Step %1: SHOW needs the text that stands right before the value.")
                     .arg(at + 1);
             }
             break;
@@ -163,6 +181,35 @@ bool inspectionPasses(const QList<FingerprintStep>& block, const QString& reply)
         allMatched = allMatched && matched;
     }
     return groupPasses();
+}
+
+QString shownValue(const QString& reply, const QString& before)
+{
+    if (before.isEmpty()) {
+        return {};
+    }
+    const qsizetype at = reply.indexOf(before, 0, Qt::CaseInsensitive);
+    if (at < 0) {
+        return {};
+    }
+    const qsizetype start = at + before.size();
+    qsizetype end = start;
+    // It ends where XML, HTML, JSON or a line would end it: "<", a double quote, a comma, a line end.
+    static const QString ends = QStringLiteral("<\",\r\n");
+    while (end < reply.size() && !ends.contains(reply.at(end))) {
+        ++end;
+    }
+    return reply.mid(start, end - start).trimmed();
+}
+
+PostRequest postRequest(const QString& text)
+{
+    const QString trimmed = text.trimmed();
+    const qsizetype space = trimmed.indexOf(QLatin1Char(' '));
+    if (space < 0) {
+        return {.page = trimmed, .body = {}};
+    }
+    return {.page = trimmed.left(space), .body = trimmed.mid(space + 1).trimmed()};
 }
 
 QJsonArray stepsToJson(const QList<FingerprintStep>& steps)

@@ -91,82 +91,82 @@ msgctxt "DefaultData|"
 msgid "The program's file %1 cannot be read: %2"
 msgstr ""
 
-#: ../src/core/device.cpp:96
+#: ../src/core/device.cpp:99
 msgctxt "Device|"
 msgid "not recognized"
 msgstr ""
 
-#: ../src/core/device_export.cpp:43
+#: ../src/core/device_export.cpp:44
 msgctxt "DeviceExport|"
 msgid "On"
 msgstr ""
 
-#: ../src/core/device_export.cpp:45
+#: ../src/core/device_export.cpp:46
 msgctxt "DeviceExport|"
 msgid "Off"
 msgstr ""
 
-#: ../src/core/device_export.cpp:49
+#: ../src/core/device_export.cpp:50
 msgctxt "DeviceExport|"
 msgid "Unknown"
 msgstr ""
 
-#: ../src/core/device_export.cpp:104
+#: ../src/core/device_export.cpp:105
 msgctxt "DeviceExport|"
 msgid "Status"
 msgstr ""
 
-#: ../src/core/device_export.cpp:105
+#: ../src/core/device_export.cpp:106
 msgctxt "DeviceExport|"
 msgid "Name"
 msgstr ""
 
-#: ../src/core/device_export.cpp:106
+#: ../src/core/device_export.cpp:107
 msgctxt "DeviceExport|"
 msgid "IP"
 msgstr ""
 
-#: ../src/core/device_export.cpp:107
+#: ../src/core/device_export.cpp:108
 msgctxt "DeviceExport|"
 msgid "NetBIOS group"
 msgstr ""
 
-#: ../src/core/device_export.cpp:108
+#: ../src/core/device_export.cpp:109
 msgctxt "DeviceExport|"
 msgid "Manufacturer"
 msgstr ""
 
-#: ../src/core/device_export.cpp:109
+#: ../src/core/device_export.cpp:110
 msgctxt "DeviceExport|"
 msgid "MAC address"
 msgstr ""
 
-#: ../src/core/device_export.cpp:110
+#: ../src/core/device_export.cpp:111
 msgctxt "DeviceExport|"
 msgid "User"
 msgstr ""
 
-#: ../src/core/device_export.cpp:111
+#: ../src/core/device_export.cpp:112
 msgctxt "DeviceExport|"
 msgid "Date"
 msgstr ""
 
-#: ../src/core/device_export.cpp:112
+#: ../src/core/device_export.cpp:113
 msgctxt "DeviceExport|"
 msgid "Comments"
 msgstr ""
 
-#: ../src/core/device_export.cpp:154
+#: ../src/core/device_export.cpp:155
 msgctxt "DeviceExport|"
 msgid "Printer"
 msgstr ""
 
-#: ../src/core/device_export.cpp:155
+#: ../src/core/device_export.cpp:156
 msgctxt "DeviceExport|"
 msgid "Shared folder"
 msgstr ""
 
-#: ../src/core/device_export.cpp:296
+#: ../src/core/device_export.cpp:301
 msgctxt "DeviceExport|"
 msgid "Services"
 msgstr ""
@@ -212,31 +212,44 @@ msgid ""
 "\"%1\" could not be started. Check Settings > Apps, or install the program."
 msgstr ""
 
-#: ../src/core/fingerprint.cpp:69
+#: ../src/core/fingerprint.cpp:71
 msgctxt "Fingerprint|"
 msgid "Give the fingerprint a name."
 msgstr ""
 
-#: ../src/core/fingerprint.cpp:77
+#: ../src/core/fingerprint.cpp:79
 msgctxt "Fingerprint|"
 msgid "The conversation needs at least one ACCEPT or REJECT."
 msgstr ""
 
 #. %1 is the step's number, %2 the longest wait in seconds
-#: ../src/core/fingerprint.cpp:87
+#: ../src/core/fingerprint.cpp:89
 #, qt-format
 msgctxt "Fingerprint|"
 msgid "Step %1: WAIT takes a number of seconds from 1 to %2."
 msgstr ""
 
-#: ../src/core/fingerprint.cpp:96
+#: ../src/core/fingerprint.cpp:98
 #, qt-format
 msgctxt "Fingerprint|"
 msgid ""
 "Step %1: GET takes a page that starts with \"/\", for example /status.php."
 msgstr ""
 
-#: ../src/core/fingerprint.cpp:103
+#: ../src/core/fingerprint.cpp:106
+#, qt-format
+msgctxt "Fingerprint|"
+msgid ""
+"Step %1: POST takes a page that starts with \"/\", then a space and the body."
+msgstr ""
+
+#: ../src/core/fingerprint.cpp:114
+#, qt-format
+msgctxt "Fingerprint|"
+msgid "Step %1: SHOW needs the text that stands right before the value."
+msgstr ""
+
+#: ../src/core/fingerprint.cpp:121
 #, qt-format
 msgctxt "Fingerprint|"
 msgid "Step %1: REJECT needs the text that must not be in the reply."
@@ -576,7 +589,7 @@ msgctxt "SettingsSections|"
 msgid "Performance"
 msgstr ""
 
-#: ../src/ui/settings/section_apps.cpp:55
+#: ../src/ui/settings/section_apps.cpp:57
 msgctxt "SettingsSections|"
 msgid "Apps"
 msgstr ""
@@ -612,107 +625,107 @@ msgctxt "chrono_ip_scanner::AboutBox|"
 msgid "Chrono IP Scanner %1: GNU Affero General Public License, version 3"
 msgstr ""
 
-#: ../src/ui/settings/app_link_window.cpp:66
+#: ../src/ui/settings/app_link_window.cpp:67
 msgctxt "chrono_ip_scanner::AppLinkWindow|"
 msgid "This program"
 msgstr ""
 
-#: ../src/ui/settings/app_link_window.cpp:67
+#: ../src/ui/settings/app_link_window.cpp:68
 msgctxt "chrono_ip_scanner::AppLinkWindow|"
 msgid "The operating system's associated application"
 msgstr ""
 
-#: ../src/ui/settings/app_link_window.cpp:71
+#: ../src/ui/settings/app_link_window.cpp:72
 msgctxt "chrono_ip_scanner::AppLinkWindow|"
 msgid "Run in a terminal"
 msgstr ""
 
-#: ../src/ui/settings/app_link_window.cpp:75
+#: ../src/ui/settings/app_link_window.cpp:76
 msgctxt "chrono_ip_scanner::AppLinkWindow|"
 msgid "Add application"
 msgstr ""
 
-#: ../src/ui/settings/app_link_window.cpp:75
+#: ../src/ui/settings/app_link_window.cpp:76
 msgctxt "chrono_ip_scanner::AppLinkWindow|"
 msgid "Edit application"
 msgstr ""
 
-#: ../src/ui/settings/app_link_window.cpp:97
+#: ../src/ui/settings/app_link_window.cpp:98
 msgctxt "chrono_ip_scanner::AppLinkWindow|"
 msgid "Name:"
 msgstr ""
 
-#: ../src/ui/settings/app_link_window.cpp:108
-#: ../src/ui/settings/app_link_window.cpp:155
+#: ../src/ui/settings/app_link_window.cpp:109
+#: ../src/ui/settings/app_link_window.cpp:156
 msgctxt "chrono_ip_scanner::AppLinkWindow|"
 msgid "Choose the program"
 msgstr ""
 
-#: ../src/ui/settings/app_link_window.cpp:111
+#: ../src/ui/settings/app_link_window.cpp:112
 msgctxt "chrono_ip_scanner::AppLinkWindow|"
 msgid "Program:"
 msgstr ""
 
-#: ../src/ui/settings/app_link_window.cpp:112
+#: ../src/ui/settings/app_link_window.cpp:113
 msgctxt "chrono_ip_scanner::AppLinkWindow|"
 msgid "Options:"
 msgstr ""
 
-#: ../src/ui/settings/app_link_window.cpp:135
+#: ../src/ui/settings/app_link_window.cpp:136
 msgctxt "chrono_ip_scanner::AppLinkWindow|"
 msgid "Example:"
 msgstr ""
 
-#: ../src/ui/settings/app_link_window.cpp:141
+#: ../src/ui/settings/app_link_window.cpp:142
 msgctxt "chrono_ip_scanner::AppLinkWindow|"
 msgid "Opens these services:"
 msgstr ""
 
 #. %1 is a service type; the app link opens every service of that type
-#: ../src/ui/settings/section_apps.cpp:131
+#: ../src/ui/settings/section_apps.cpp:135
 #, qt-format
 msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "%1 (all)"
 msgstr ""
 
-#: ../src/ui/settings/section_apps.cpp:140
+#: ../src/ui/settings/section_apps.cpp:144
 msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "No services"
 msgstr ""
 
-#: ../src/ui/settings/section_apps.cpp:162
+#: ../src/ui/settings/section_apps.cpp:166
 msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "The operating system's associated application"
 msgstr ""
 
-#: ../src/ui/settings/section_apps.cpp:176
+#: ../src/ui/settings/section_apps.cpp:180
 msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "More"
 msgstr ""
 
-#: ../src/ui/settings/section_apps.cpp:180
+#: ../src/ui/settings/section_apps.cpp:190
 msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "Edit"
 msgstr ""
 
-#: ../src/ui/settings/section_apps.cpp:183
+#: ../src/ui/settings/section_apps.cpp:193
 msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "Make default for"
 msgstr ""
 
-#: ../src/ui/settings/section_apps.cpp:198
-#: ../src/ui/settings/section_apps.cpp:272
+#: ../src/ui/settings/section_apps.cpp:208
+#: ../src/ui/settings/section_apps.cpp:307
 msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "Delete"
 msgstr ""
 
-#: ../src/ui/settings/section_apps.cpp:214
+#: ../src/ui/settings/section_apps.cpp:229
 msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "Add application"
 msgstr ""
 
 #. %1 is the name of an app link
-#: ../src/ui/settings/section_apps.cpp:274
+#: ../src/ui/settings/section_apps.cpp:309
 #, qt-format
 msgctxt "chrono_ip_scanner::AppsSection|"
 msgid "Delete the application \"%1\"?"
@@ -740,52 +753,62 @@ msgctxt "chrono_ip_scanner::ClosedPaneStrip|"
 msgid "Details"
 msgstr ""
 
-#: ../src/ui/settings/conversation_editor.cpp:150
+#: ../src/ui/settings/conversation_editor.cpp:152
 msgctxt "chrono_ip_scanner::ConversationEditor|"
 msgid "Choose…"
 msgstr ""
 
-#: ../src/ui/settings/conversation_editor.cpp:166
+#: ../src/ui/settings/conversation_editor.cpp:168
 msgctxt "chrono_ip_scanner::ConversationEditor|"
 msgid " s"
 msgstr ""
 
-#: ../src/ui/settings/conversation_editor.cpp:180
+#: ../src/ui/settings/conversation_editor.cpp:182
 msgctxt "chrono_ip_scanner::ConversationEditor|"
 msgid "/page, for example /status.php"
 msgstr ""
 
-#: ../src/ui/settings/conversation_editor.cpp:181
+#: ../src/ui/settings/conversation_editor.cpp:183
+msgctxt "chrono_ip_scanner::ConversationEditor|"
+msgid "/page body, for example /sdk <?xml …"
+msgstr ""
+
+#: ../src/ui/settings/conversation_editor.cpp:184
 msgctxt "chrono_ip_scanner::ConversationEditor|"
 msgid "text the reply must contain"
 msgstr ""
 
-#: ../src/ui/settings/conversation_editor.cpp:182
+#: ../src/ui/settings/conversation_editor.cpp:185
 msgctxt "chrono_ip_scanner::ConversationEditor|"
 msgid "text the reply must not contain"
 msgstr ""
 
-#: ../src/ui/settings/conversation_editor.cpp:183
+#: ../src/ui/settings/conversation_editor.cpp:186
+msgctxt "chrono_ip_scanner::ConversationEditor|"
+msgid "the text right before the value"
+msgstr ""
+
+#: ../src/ui/settings/conversation_editor.cpp:187
 msgctxt "chrono_ip_scanner::ConversationEditor|"
 msgid "the line to send"
 msgstr ""
 
-#: ../src/ui/settings/conversation_editor.cpp:196
+#: ../src/ui/settings/conversation_editor.cpp:200
 msgctxt "chrono_ip_scanner::ConversationEditor|"
 msgid "Move up"
 msgstr ""
 
-#: ../src/ui/settings/conversation_editor.cpp:197
+#: ../src/ui/settings/conversation_editor.cpp:201
 msgctxt "chrono_ip_scanner::ConversationEditor|"
 msgid "Move down"
 msgstr ""
 
-#: ../src/ui/settings/conversation_editor.cpp:198
+#: ../src/ui/settings/conversation_editor.cpp:202
 msgctxt "chrono_ip_scanner::ConversationEditor|"
 msgid "A new step below this one"
 msgstr ""
 
-#: ../src/ui/settings/conversation_editor.cpp:199
+#: ../src/ui/settings/conversation_editor.cpp:203
 msgctxt "chrono_ip_scanner::ConversationEditor|"
 msgid "Remove this step"
 msgstr ""
@@ -888,47 +911,47 @@ msgctxt "chrono_ip_scanner::DetailsPane|"
 msgid "Shared folder: %1"
 msgstr ""
 
-#: ../src/ui/device_list_model.cpp:85
+#: ../src/ui/device_list_model.cpp:86
 msgctxt "chrono_ip_scanner::DeviceListModel|"
 msgid "Status"
 msgstr ""
 
-#: ../src/ui/device_list_model.cpp:87
+#: ../src/ui/device_list_model.cpp:88
 msgctxt "chrono_ip_scanner::DeviceListModel|"
 msgid "Name"
 msgstr ""
 
-#: ../src/ui/device_list_model.cpp:89
+#: ../src/ui/device_list_model.cpp:90
 msgctxt "chrono_ip_scanner::DeviceListModel|"
 msgid "IP"
 msgstr ""
 
-#: ../src/ui/device_list_model.cpp:91
+#: ../src/ui/device_list_model.cpp:92
 msgctxt "chrono_ip_scanner::DeviceListModel|"
 msgid "NetBIOS group"
 msgstr ""
 
-#: ../src/ui/device_list_model.cpp:93
+#: ../src/ui/device_list_model.cpp:94
 msgctxt "chrono_ip_scanner::DeviceListModel|"
 msgid "Manufacturer"
 msgstr ""
 
-#: ../src/ui/device_list_model.cpp:95
+#: ../src/ui/device_list_model.cpp:96
 msgctxt "chrono_ip_scanner::DeviceListModel|"
 msgid "MAC address"
 msgstr ""
 
-#: ../src/ui/device_list_model.cpp:97
+#: ../src/ui/device_list_model.cpp:98
 msgctxt "chrono_ip_scanner::DeviceListModel|"
 msgid "User"
 msgstr ""
 
-#: ../src/ui/device_list_model.cpp:99
+#: ../src/ui/device_list_model.cpp:100
 msgctxt "chrono_ip_scanner::DeviceListModel|"
 msgid "Date"
 msgstr ""
 
-#: ../src/ui/device_list_model.cpp:101
+#: ../src/ui/device_list_model.cpp:102
 msgctxt "chrono_ip_scanner::DeviceListModel|"
 msgid "Comments"
 msgstr ""

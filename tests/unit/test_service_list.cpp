@@ -24,9 +24,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_service_list.cpp 1.2.85
+// test_service_list.cpp 1.3.120
 
 // --- Version history ----------------------------------------------------
+// v1.3.120: 58 services in the program's file: VMware ESXi
 // v1.2.85: A conversation on UDP only does not count in the service's problem
 // v1.2.80: A conversation on or off is kept
 // v1.2.73: Exim is SMTP with a conversation; Import and Restore Defaults carry conversations (D-016)
@@ -65,9 +66,9 @@ private slots:
         QCOMPARE(list.resourcesIn(resourcesGroupKey).size(), 4);
         // Imported into an empty list, the file's two HTTP and two HTTPS all come in.
         const ServiceList imported = addServiceList({}, list);
-        QCOMPARE(imported.services.size(), 57);
+        QCOMPARE(imported.services.size(), 58);
         QCOMPARE(imported.resources.size(), 4);
-        QCOMPARE(list.services.size(), 57);
+        QCOMPARE(list.services.size(), 58);
         QCOMPARE(list.sortedGroups().first().name, QStringLiteral("Control Panels"));
         QCOMPARE(namesIn(list, QStringLiteral("remote-access")), QStringList({"RDP", "SSH", "Telnet", "VNC"}));
         QCOMPARE(list.service(QStringLiteral("smtp"))->type, QStringLiteral("smtp"));

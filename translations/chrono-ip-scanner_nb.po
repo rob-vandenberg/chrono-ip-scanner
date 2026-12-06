@@ -2572,3 +2572,26 @@ msgstr "Program:"
 msgctxt "chrono_ip_scanner::ServiceWindow|"
 msgid "No application"
 msgstr "Ingen program"
+
+#: ../src/core/fingerprint.cpp:106
+#, qt-format
+msgctxt "Fingerprint|"
+msgid ""
+"Step %1: POST takes a page that starts with \"/\", then a space and the body."
+msgstr "Trinn %1: POST krever en side som begynner med \"/\", deretter et mellomrom og innholdet."
+
+#: ../src/core/fingerprint.cpp:114
+#, qt-format
+msgctxt "Fingerprint|"
+msgid "Step %1: SHOW needs the text that stands right before the value."
+msgstr "Trinn %1: SHOW trenger teksten som står rett før verdien."
+
+#: ../src/ui/settings/conversation_editor.cpp:183
+msgctxt "chrono_ip_scanner::ConversationEditor|"
+msgid "/page body, for example /sdk <?xml …"
+msgstr "/side innhold, for eksempel /sdk <?xml …"
+
+#: ../src/ui/settings/conversation_editor.cpp:186
+msgctxt "chrono_ip_scanner::ConversationEditor|"
+msgid "the text right before the value"
+msgstr "teksten rett før verdien"

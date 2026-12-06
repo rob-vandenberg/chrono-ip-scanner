@@ -27,9 +27,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// conversation.cpp 1.1.60
+// conversation.cpp 1.3.120
 
 // --- Version history ----------------------------------------------------
+// v1.3.120: POST sends a page its body; SHOW takes a value from the reply
 // v1.1.60: Initial release
 
 namespace chrono_ip_scanner {
@@ -87,9 +88,10 @@ public:
         return m_socket->waitForBytesWritten(m_milliseconds);
     }
 
-    // Every GET on a connection of its own, which the server closes after its answer; the first takes the
-    // connection that found out how the port talks, as long as nothing was said on it yet.
-    bool get(const QString& page)
+    // Every GET and POST on a connection of its own, which the server closes after its answer; the first takes the
+    // connection that found out how the port talks, as long as nothing was said on it yet. A POST without a body is
+    // a GET.
+    bool web(const QString& page, const QByteArray& body = {})
     {
         const bool unused = m_socket && !m_used && m_socket->state() == QAbstractSocket::ConnectedState;
         if (!unused && !connect()) {
@@ -103,8 +105,13 @@ public:
         m_reply.clear();
         m_untilClosed = true;
         m_fresh = true;
-        m_socket->write("GET " + page.trimmed().toUtf8() + " HTTP/1.1\r\nHost: " + host
-                        + "\r\nUser-Agent: Chrono-IP-Scanner\r\nAccept: */*\r\nConnection: close\r\n\r\n");
+        QByteArray request = (body.isEmpty() ? "GET " : "POST ") + page.trimmed().toUtf8() + " HTTP/1.1\r\nHost: "
+                             + host + "\r\nUser-Agent: Chrono-IP-Scanner\r\nAccept: */*\r\n";
+        if (!body.isEmpty()) {
+            request += "Content-Type: " + contentType(body) + "\r\nContent-Length: " + QByteArray::number(body.size())
+                       + "\r\n";
+        }
+        m_socket->write(request + "Connection: close\r\n\r\n" + body);
         return m_socket->waitForBytesWritten(m_milliseconds);
     }
 
@@ -143,6 +150,19 @@ public:
     }
 
 private:
+    // What the body is, from its first sign: XML, JSON, else a form.
+    static QByteArray contentType(const QByteArray& body)
+    {
+        const QByteArray start = body.trimmed().left(1);
+        if (start == "<") {
+            return "text/xml; charset=utf-8";
+        }
+        if (start == "{" || start == "[") {
+            return "application/json";
+        }
+        return "application/x-www-form-urlencoded";
+    }
+
     bool connect()
     {
         m_used = false;
@@ -181,8 +201,8 @@ std::optional<Recognition> converse(quint32 address, quint16 port, const Fingerp
     if (!talk.open()) {
         return std::nullopt;
     }
-    Recognition recognition{.secure = talk.secure(), .banner = {}};
-    bool lastWasGet = false;
+    Recognition recognition{.secure = talk.secure(), .banner = {}, .shown = {}};
+    bool lastWasGet = false; // the last request was a GET or a POST
     // The checks after a reply, judged together once it has been read; WAIT inside them only lets more arrive.
     QList<FingerprintStep> block;
     const auto blockPasses = [&] {
@@ -193,7 +213,17 @@ std::optional<Recognition> converse(quint32 address, quint16 port, const Fingerp
         if (lastWasGet) {
             recognition.banner = serverHeader(reply);
         }
-        const bool passes = inspectionPasses(block, QString::fromUtf8(reply));
+        const QString text = QString::fromUtf8(reply);
+        const bool passes = inspectionPasses(block, text);
+        // A SHOW that finds nothing shows nothing; it never ends the conversation (the owner, Q227).
+        for (const FingerprintStep& each : block) {
+            if (each.command == Command::Show) {
+                const QString value = shownValue(text, each.text);
+                if (!value.isEmpty()) {
+                    recognition.shown += (recognition.shown.isEmpty() ? QString() : QStringLiteral(" ")) + value;
+                }
+            }
+        }
         block.clear();
         return passes;
     };
@@ -204,20 +234,27 @@ std::optional<Recognition> converse(quint32 address, quint16 port, const Fingerp
         switch (step.command) {
         case Command::Send:
         case Command::Get:
+        case Command::Post: {
             if (!blockPasses()) {
                 return std::nullopt;
             }
-            lastWasGet = step.command == Command::Get;
+            lastWasGet = step.command != Command::Send;
             recognition.web = recognition.web || lastWasGet;
-            if (!(lastWasGet ? talk.get(step.text) : talk.send(step.text.toUtf8()))) {
+            const PostRequest post = postRequest(step.text);
+            const bool sent = step.command == Command::Send  ? talk.send(step.text.toUtf8())
+                              : step.command == Command::Get ? talk.web(step.text)
+                                                             : talk.web(post.page, post.body.toUtf8());
+            if (!sent) {
                 return std::nullopt;
             }
             break;
+        }
         case Command::Wait:
             talk.wait(step.text.trimmed().toInt());
             break;
         case Command::Accept:
         case Command::Reject:
+        case Command::Show:
         case Command::And:
         case Command::Or:
             block.append(step);

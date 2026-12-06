@@ -29,9 +29,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// test_scan_profiles.cpp 1.2.73
+// test_scan_profiles.cpp 1.3.120
 
 // --- Version history ----------------------------------------------------
+// v1.3.120: 21 services with a conversation: VMware ESXi; the Documents copy is renewed unless the person changed it
 // v1.2.73: The conversations are the services' own (D-016)
 // v1.1.71: Import gives a profile that is there the ticks it lacks
 // v1.1.70: The first run copies the program's files to the person's folder, where Import opens
@@ -103,10 +104,10 @@ private slots:
         ScanSetup setup = readScanSetup(settings);
         QVERIFY(holdsServiceList(settings));
         QCOMPARE(setup.profiles.size(), 9);
-        // The 20 services with a conversation (D-016).
+        // The 21 services with a conversation (D-016).
         QCOMPARE(std::count_if(setup.services.services.cbegin(), setup.services.services.cend(),
                                [](const ServiceEntry& each) { return !each.steps.isEmpty(); }),
-                 20);
+                 21);
         // What the person changed stays: the files are not read again.
         setup.services.services.clear();
         setup.forgetGoneServices();
@@ -135,7 +136,7 @@ private slots:
         QVERIFY(holdsServiceList(third));
     }
 
-    void the_first_run_copies_the_programs_files_to_the_persons_folder()
+    void the_programs_files_are_copied_to_the_persons_folder_and_renewed()
     {
         // The owner, 2 December 2026: the files where a person looks, Documents/chrono-ip-scanner.
         QTemporaryDir documents;
@@ -144,7 +145,7 @@ private slots:
         const QString mine = documents.filePath(QStringLiteral("chrono-ip-scanner"));
         qputenv("CHRONO_IP_SCANNER_DOCUMENTS", mine.toUtf8());
         QCOMPARE(importFolder(), QDir::homePath());
-        // A file of the person's own there is kept.
+        // A file there from before the program recorded its copies is kept beside the new copy, as services.json.old.
         QVERIFY(QDir().mkpath(mine));
         QFile own(QDir(mine).filePath(QStringLiteral("services.json")));
         QVERIFY(own.open(QIODevice::WriteOnly));
@@ -153,8 +154,12 @@ private slots:
         QSettings settings(documents.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
         readScanSetup(settings);
         QCOMPARE(importFolder(), mine);
+        QFile kept(QDir(mine).filePath(QStringLiteral("services.json.old")));
+        QVERIFY(kept.open(QIODevice::ReadOnly));
+        QCOMPARE(kept.readAll(), QByteArray("mine"));
         QVERIFY(own.open(QIODevice::ReadOnly));
-        QCOMPARE(own.readAll(), QByteArray("mine"));
+        QVERIFY(own.readAll() != QByteArray("mine"));
+        own.close();
         // A folder without it gets the program's file, the person's to change; there is no fingerprints file (D-016).
         QTemporaryDir other;
         qputenv("CHRONO_IP_SCANNER_DOCUMENTS", other.path().toUtf8());
@@ -167,6 +172,33 @@ private slots:
         QCOMPARE(copy.readAll(), original.readAll());
         QVERIFY(copy.permissions() & QFile::WriteOwner);
         QVERIFY(!QFile::exists(QDir(other.path()).filePath(QStringLiteral("fingerprints.json"))));
+        copy.close();
+        // A newer program file renews a copy the person did not change (the owner, 6 December 2026)...
+        QTemporaryDir data;
+        const QByteArray program = qgetenv("CHRONO_IP_SCANNER_DATA");
+        const auto putData = qScopeGuard([&program] { qputenv("CHRONO_IP_SCANNER_DATA", program); });
+        QVERIFY(original.seek(0));
+        const QByteArray newer = original.readAll() + "\n";
+        QFile file(data.filePath(QStringLiteral("services.json")));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(newer);
+        file.close();
+        qputenv("CHRONO_IP_SCANNER_DATA", data.path().toUtf8());
+        copyDefaultFiles(again, false); // a later start
+        QVERIFY(copy.open(QIODevice::ReadOnly));
+        QCOMPARE(copy.readAll(), newer);
+        copy.close();
+        QVERIFY(!QFile::exists(copy.fileName() + QStringLiteral(".old")));
+        // ...and never one the person changed.
+        QVERIFY(copy.open(QIODevice::WriteOnly));
+        copy.write("edited");
+        copy.close();
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(newer + "\n");
+        file.close();
+        copyDefaultFiles(again, false); // a later start
+        QVERIFY(copy.open(QIODevice::ReadOnly));
+        QCOMPARE(copy.readAll(), QByteArray("edited"));
     }
 
     void the_chosen_profile_falls_back_to_default()

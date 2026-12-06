@@ -25,9 +25,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// conversation.h 1.1.60
+// conversation.h 1.3.120
 
 // --- Version history ----------------------------------------------------
+// v1.3.120: What the SHOW steps found
 // v1.1.60: Initial release
 
 namespace chrono_ip_scanner {
@@ -37,7 +38,8 @@ struct Recognition
 {
     bool secure = false; // encrypted (TLS) rather than plain
     bool web = false;    // the conversation asked for a web page: the port is HTTP or HTTPS
-    QString banner{};    // the server's name from the last GET's answer, when it gave one
+    QString banner{};    // the server's name from the last GET's or POST's answer, when it gave one
+    QString shown{};     // what the SHOW steps found, shown after the service's name; empty when none found anything
 };
 
 // Holds the fingerprint's conversation with the port (REQUIREMENTS.md, B10.6): encrypted when the port answers that

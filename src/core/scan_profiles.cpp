@@ -26,11 +26,13 @@
 #include <QSettings>
 
 #include <algorithm>
+#include <utility>
 
 // --- Version ------------------------------------------------------------
-// scan_profiles.cpp 1.3.109
+// scan_profiles.cpp 1.3.120
 
 // --- Version history ----------------------------------------------------
+// v1.3.120: Every start lets the Documents copy be renewed
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.73: The conversations are the services' own: no fingerprints to read, take or carry (D-016)
 // v1.1.72: A deleted Windows resource is ticked by no profile; Save profile writes the Windows resources it ticks
@@ -143,9 +145,14 @@ ScanSetup readScanSetup(QSettings& settings)
         const ScanSetup setup = defaultSetup(&read);
         if (read) {
             writeScanSetup(settings, setup);
-            copyDefaultFiles();
+            copyDefaultFiles(settings, true);
         }
         return setup;
+    }
+    // Once per start: the program's file does not change while it runs (B10.4.8).
+    static bool copiedThisStart = false;
+    if (!std::exchange(copiedThisStart, true)) {
+        copyDefaultFiles(settings, false);
     }
     ScanSetup setup;
     setup.services = readServiceList(settings);

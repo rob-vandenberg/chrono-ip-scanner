@@ -2580,3 +2580,26 @@ msgstr "Sovellus:"
 msgctxt "chrono_ip_scanner::ServiceWindow|"
 msgid "No application"
 msgstr "Ei sovellusta"
+
+#: ../src/core/fingerprint.cpp:106
+#, qt-format
+msgctxt "Fingerprint|"
+msgid ""
+"Step %1: POST takes a page that starts with \"/\", then a space and the body."
+msgstr "Vaihe %1: POST vaatii sivun, joka alkaa merkillä \"/\", sitten välilyönnin ja sisällön."
+
+#: ../src/core/fingerprint.cpp:114
+#, qt-format
+msgctxt "Fingerprint|"
+msgid "Step %1: SHOW needs the text that stands right before the value."
+msgstr "Vaihe %1: SHOW tarvitsee tekstin, joka on juuri ennen arvoa."
+
+#: ../src/ui/settings/conversation_editor.cpp:183
+msgctxt "chrono_ip_scanner::ConversationEditor|"
+msgid "/page body, for example /sdk <?xml …"
+msgstr "/sivu sisältö, esimerkiksi /sdk <?xml …"
+
+#: ../src/ui/settings/conversation_editor.cpp:186
+msgctxt "chrono_ip_scanner::ConversationEditor|"
+msgid "the text right before the value"
+msgstr "teksti juuri ennen arvoa"

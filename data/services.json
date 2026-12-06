@@ -126,6 +126,7 @@
                 "owncloud",
                 "plex",
                 "synology-dsm",
+                "vmware-esxi",
                 "exim"
             ],
             "shares": true,
@@ -1189,6 +1190,32 @@
             "ports": [
                 {
                     "ports": "5000, 5001",
+                    "protocol": "TCP"
+                }
+            ],
+            "type": "https"
+        },
+        {
+            "conversation": [
+                {
+                    "command": "POST",
+                    "text": "/sdk <?xml version=\"1.0\"?><soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><RetrieveServiceContent xmlns=\"urn:vim25\"><_this type=\"ServiceInstance\">ServiceInstance</_this></RetrieveServiceContent></soap:Body></soap:Envelope>"
+                },
+                {
+                    "command": "ACCEPT",
+                    "text": "<name>VMware ESXi</name>"
+                },
+                {
+                    "command": "SHOW",
+                    "text": "<fullName>VMware ESXi "
+                }
+            ],
+            "group": "home-servers",
+            "key": "vmware-esxi",
+            "name": "VMware ESXi",
+            "ports": [
+                {
+                    "ports": "443",
                     "protocol": "TCP"
                 }
             ],

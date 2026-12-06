@@ -20,9 +20,10 @@
 #include <QCoreApplication>
 
 // --- Version ------------------------------------------------------------
-// device.cpp 1.2.104
+// device.cpp 1.3.120
 
 // --- Version history ----------------------------------------------------
+// v1.3.120: What SHOW found follows the fingerprint's name: "HTTPS (443) VMware ESXi 6.7.0 build-15160138"
 // v1.2.104: "HTTPS (443), not recognized": one row per port, without the fingerprint's name
 // v1.2.74: "HTTPS (8096) Emby, not recognized" when the conversation did not match
 // v1.1.69: The heading ends with the fingerprint that recognized the service
@@ -80,8 +81,10 @@ QString serviceHeading(const DeviceService& service)
 {
     // The service type, the port, then the fingerprint that recognized it: "SMTP (25) Exim" (the owner).
     const QString heading = QStringLiteral("%1 (%2)").arg(serviceName(service)).arg(service.port);
+    // What the conversation's SHOW steps found follows the name (the owner, Q228).
     if (!service.recognized.isEmpty()) {
-        return heading + QLatin1Char(' ') + service.recognized;
+        return heading + QLatin1Char(' ') + service.recognized
+               + (service.shown.isEmpty() ? QString() : QLatin1Char(' ') + service.shown);
     }
     // The port answered, no conversation on it matched: one row for the port, "HTTPS (443), not recognized" (the
     // owner, 5 December 2026).

@@ -1,6 +1,6 @@
 # Status of Chrono IP Scanner
 
-Version 1.3.119.
+Version 1.3.120.
 
 The requirements are written (`REQUIREMENTS.md`): Part A, the requirements of every chrono program; Part B, the
 requirements of this program, from the reference program. The first version is built (`ROADMAP.md`, S1 to S13) and refined with the owner up to 0.0.26: the owner's sizes,
@@ -145,3 +145,5 @@ window.
 From 1.3.117 the packages are named with hyphens, from 1.3.118 without the system (chrono-ip-scanner-<version>-x86_64.deb
 and .rpm, chrono-ip-scanner-<version>-x64-setup.exe, D-021), and a Windows install finds its updates.
 From 1.3.119 the names of all services under a device start at the same position, with or without an icon.
+From 1.3.120 a conversation can POST and SHOW a value of the reply after the service's name (D-022), and VMware ESXi
+is recognized with its version: "HTTPS (443) VMware ESXi 6.7.0 build-15160138".

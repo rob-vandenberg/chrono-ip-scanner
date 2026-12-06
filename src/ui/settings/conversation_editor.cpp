@@ -34,9 +34,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// conversation_editor.cpp 1.2.85
+// conversation_editor.cpp 1.3.120
 
 // --- Version history ----------------------------------------------------
+// v1.3.120: POST and SHOW in the command list, with their hint texts; a SHOW stands in its group like a check
 // v1.2.85: No steps shows one empty step, "Choose…" in its command box, its field and buttons greyed (Q101); [×] on
 //          the last step gives that empty step back
 // v1.2.83: From 9 steps on the steps scroll, the area as high as 8; a step in focus is scrolled into view
@@ -56,14 +57,15 @@ namespace {
 
 using Command = FingerprintStep::Command;
 
-constexpr Command commands[] = {Command::Send, Command::Get, Command::Accept, Command::Reject,
-                                Command::And,  Command::Or,  Command::Wait};
+constexpr Command commands[] = {Command::Send,   Command::Get,  Command::Post, Command::Accept, Command::Reject,
+                                Command::Show,   Command::And,  Command::Or,   Command::Wait};
 constexpr int indentLetters = 3; // a check of an AND or OR group stands this many letters in
 constexpr int stepRoom = 6;      // pixels at 100%: around the steps in their frame, and between steps and buttons
 
+// A line of an inspection block that an AND or OR group indents: a check, or a SHOW that reads the same reply.
 bool isCheck(Command command)
 {
-    return command == Command::Accept || command == Command::Reject;
+    return command == Command::Accept || command == Command::Reject || command == Command::Show;
 }
 
 QToolButton* lineButton(const QString& text, const QString& tip, const QString& name)
@@ -178,8 +180,10 @@ void ConversationEditor::buildSteps(int focusLine)
         } else if (step.command != Command::And && step.command != Command::Or) {
             auto* text = new QLineEdit(step.text);
             text->setPlaceholderText(step.command == Command::Get      ? tr("/page, for example /status.php")
+                                     : step.command == Command::Post   ? tr("/page body, for example /sdk <?xml …")
                                      : step.command == Command::Accept ? tr("text the reply must contain")
                                      : step.command == Command::Reject ? tr("text the reply must not contain")
+                                     : step.command == Command::Show   ? tr("the text right before the value")
                                                                        : tr("the line to send"));
             connect(text, &QLineEdit::textEdited, this, [this, at](const QString& value) {
                 m_steps[at].text = value;

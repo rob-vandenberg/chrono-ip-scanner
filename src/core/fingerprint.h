@@ -26,9 +26,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// fingerprint.h 1.2.85
+// fingerprint.h 1.3.120
 
 // --- Version history ----------------------------------------------------
+// v1.3.120: POST (a page and its body) and SHOW (a value of the reply after the service's name)
 // v1.2.85: stepsProblem: what is wrong with the steps alone
 // v1.2.73: A fingerprint is a service with a conversation: the steps travel with the service (stepsToJson, stepsFromJson)
 // v1.1.69: A fingerprint has a service type: the language its conversation speaks
@@ -44,8 +45,10 @@ struct FingerprintStep
     enum class Command {
         Send,   // sends the text as one line; the line ending is added
         Get,    // asks for a web page ("/status.php"); the program adds the rest of the request
+        Post,   // sends a body to a web page ("/sdk <?xml ..."): the page, a space, the body; the rest is added
         Accept, // the last reply must contain the text (any text at all when it is empty)
         Reject, // the last reply must not contain the text
+        Show,   // shows the value of the last reply right after the text, up to the next "<", '"', "," or line end
         And,    // starts a group of checks of which all must succeed
         Or,     // starts a group of checks of which one must succeed
         Wait,   // pauses the text's number of seconds, 1 to 60
@@ -73,13 +76,26 @@ struct Fingerprint
 
 constexpr int longestWait = 60; // seconds
 
-// The command's word in the editor and in files: "SEND", "GET", "ACCEPT", "REJECT", "AND", "OR", "WAIT".
+// The command's word in the editor and in files: "SEND", "GET", "POST", "ACCEPT", "REJECT", "SHOW", "AND", "OR", "WAIT".
 QString commandWord(FingerprintStep::Command command);
 std::optional<FingerprintStep::Command> commandFromWord(const QString& word);
 
 // Whether the checks of one inspection block (ACCEPT, REJECT, AND and OR lines) all succeed on the reply: AND and OR
 // start a group, the block starts as AND, every group must succeed; upper and lower case do not count.
 bool inspectionPasses(const QList<FingerprintStep>& block, const QString& reply);
+
+// What a SHOW step finds in the reply: the value right after `before`, up to the next "<", double quote, comma or the
+// line's end, without
+// spaces at its ends; empty when `before` is not in the reply. Upper and lower case do not count.
+QString shownValue(const QString& reply, const QString& before);
+
+// A POST step's text split in the page and the body: "/sdk <?xml ..." gives "/sdk" and "<?xml ...".
+struct PostRequest
+{
+    QString page{};
+    QString body{};
+};
+PostRequest postRequest(const QString& text);
 
 // Why the steps cannot be held (no ACCEPT or REJECT, a wrong step), one short line; empty when they can.
 QString stepsProblem(const QList<FingerprintStep>& steps);

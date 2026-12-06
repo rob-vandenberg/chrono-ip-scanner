@@ -34,9 +34,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_fingerprint.cpp 1.2.104
+// test_fingerprint.cpp 1.3.120
 
 // --- Version history ----------------------------------------------------
+// v1.3.120: POST sends its body, SHOW shows a value of the reply; their words and step checks
 // v1.2.104: One row per port for the fingerprints: the match, or one "not recognized" row
 // v1.2.80: A conversation switched off is not held
 // v1.2.74: "..., not recognized" when the conversation does not match; no conversation on UDP
@@ -215,6 +216,12 @@ private slots:
         QVERIFY(!fingerprint({{Command::Wait, "soon"}, {Command::Accept, "x"}}).problem().isEmpty());
         QVERIFY(fingerprint({{Command::Wait, "60"}, {Command::Accept, "x"}}).problem().isEmpty());
         QVERIFY(!fingerprint({{Command::Reject, {}}}).problem().isEmpty());
+        // POST needs a page and a body; SHOW needs its text and is no check.
+        QVERIFY(fingerprint({{Command::Post, "/sdk <x/>"}, {Command::Accept, "x"}}).problem().isEmpty());
+        QVERIFY(!fingerprint({{Command::Post, "/sdk"}, {Command::Accept, "x"}}).problem().isEmpty());
+        QVERIFY(!fingerprint({{Command::Post, "sdk <x/>"}, {Command::Accept, "x"}}).problem().isEmpty());
+        QVERIFY(!fingerprint({{Command::Show, {}}, {Command::Accept, "x"}}).problem().isEmpty());
+        QVERIFY(!fingerprint({{Command::Get, "/"}, {Command::Show, "a"}}).problem().isEmpty());
         Fingerprint nameless = fingerprint({{Command::Accept, "x"}});
         nameless.name = QStringLiteral(" ");
         QVERIFY(!nameless.problem().isEmpty());
@@ -223,12 +230,13 @@ private slots:
     void a_conversation_goes_into_json_and_comes_back()
     {
         const QList<FingerprintStep> steps{{Command::Send, "HELO"}, {Command::Or, {}}, {Command::Accept, "a"},
-                                           {Command::Reject, "b"}, {Command::Wait, "5"}, {Command::Get, "/x"}};
+                                           {Command::Reject, "b"}, {Command::Wait, "5"}, {Command::Get, "/x"},
+                                           {Command::Post, "/sdk <x/>"}, {Command::Show, "<v>VMware ESXi "}};
         bool known = true;
         QCOMPARE(stepsFromJson(stepsToJson(steps), &known), steps);
         QVERIFY(known);
         // A command this version does not know is left out, and said so.
-        QVERIFY(stepsFromJson(QJsonArray{QJsonObject{{"command", "POST"}, {"text", "/"}}}, &known).isEmpty());
+        QVERIFY(stepsFromJson(QJsonArray{QJsonObject{{"command", "PATCH"}, {"text", "/"}}}, &known).isEmpty());
         QVERIFY(!known);
     }
 
@@ -308,6 +316,54 @@ private slots:
         QCOMPARE(cloud->banner, QStringLiteral("testweb"));
         QVERIFY(!converse(localhost, server.port(),
                           fingerprint({{Command::Get, "/other.php"}, {Command::Accept, "nextcloud"}}), wait, stopped));
+    }
+
+    void show_takes_the_value_after_its_text_up_to_the_next_tag()
+    {
+        const QString reply = QStringLiteral("<fullName>VMware ESXi 6.7.0 build-15160138</fullName>\r\nnext");
+        QCOMPARE(shownValue(reply, QStringLiteral("<fullName>VMware ESXi ")), QStringLiteral("6.7.0 build-15160138"));
+        QCOMPARE(shownValue(reply, QStringLiteral("<FULLNAME>")), QStringLiteral("VMware ESXi 6.7.0 build-15160138"));
+        QCOMPARE(shownValue(QStringLiteral("Version: 2.1 \r\nmore"), QStringLiteral("Version:")), QStringLiteral("2.1"));
+        QVERIFY(shownValue(reply, QStringLiteral("<version>")).isEmpty());
+        // On one line of JSON it ends at the double quote or the comma (the owner, 6 December 2026).
+        const QString json = QStringLiteral("{\"installed\":true,\"version\":\"28.0.1\",\"edition\":\"\"}");
+        QCOMPARE(shownValue(json, QStringLiteral("\"version\":\"")), QStringLiteral("28.0.1"));
+        QCOMPARE(shownValue(QStringLiteral("{\"major\":28,\"minor\":0}"), QStringLiteral("\"major\":")), QStringLiteral("28"));
+        QCOMPARE(postRequest(QStringLiteral(" /sdk <a> b ")).page, QStringLiteral("/sdk"));
+        QCOMPARE(postRequest(QStringLiteral(" /sdk <a> b ")).body, QStringLiteral("<a> b"));
+    }
+
+    void post_sends_its_body_and_show_adds_the_value()
+    {
+        // The server answers only a POST to /sdk that carries the body and says how long it is.
+        const QByteArray body = "<?xml version=\"1.0\"?><RetrieveServiceContent/>";
+        const QList<Rule> rules = {
+            {.heard = "Content-Length: " + QByteArray::number(body.size()) + "\r\nConnection: close\r\n\r\n" + body,
+             .answer = "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n<name>VMware ESXi</name>"
+                       "<fullName>VMware ESXi 6.7.0 build-15160138</fullName>",
+             .close = true},
+        };
+        const ScriptServer server({}, rules);
+        const std::atomic<bool> stopped = false;
+        const std::optional<Recognition> esxi =
+            converse(localhost, server.port(),
+                     fingerprint({{Command::Post, "/sdk " + QString::fromUtf8(body)},
+                                  {Command::Accept, "<name>VMware ESXi</name>"},
+                                  {Command::Show, "<fullName>VMware ESXi "}}),
+                     wait, stopped);
+        QVERIFY(esxi.has_value());
+        QVERIFY(esxi->web);
+        QCOMPARE(esxi->shown, QStringLiteral("6.7.0 build-15160138"));
+        // A SHOW whose text is not in the reply shows nothing, and the conversation still matches (the owner, Q227).
+        const ScriptServer other({}, rules);
+        const std::optional<Recognition> plain =
+            converse(localhost, other.port(),
+                     fingerprint({{Command::Post, "/sdk " + QString::fromUtf8(body)},
+                                  {Command::Accept, "<name>VMware ESXi</name>"},
+                                  {Command::Show, "<version>"}}),
+                     wait, stopped);
+        QVERIFY(plain.has_value());
+        QVERIFY(plain->shown.isEmpty());
     }
 
     void an_encrypted_port_is_talked_to_encrypted()

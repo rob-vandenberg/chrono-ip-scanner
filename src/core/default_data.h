@@ -22,12 +22,15 @@
 #include <QList>
 #include <QString>
 
+#include <QSettings>
+
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// default_data.h 1.2.73
+// default_data.h 1.3.120
 
 // --- Version history ----------------------------------------------------
+// v1.3.120: The copy in Documents is renewed when the program's file changed and the person did not change the copy
 // v1.2.73: Only the services file: the conversations are in it (D-016)
 // v1.1.70: The program's files copied to the person's Documents folder
 // v1.1.69: Initial release
@@ -47,8 +50,10 @@ std::optional<ScanSetupFile> defaultServices(QString* why = nullptr);
 // "chrono-ip-scanner" in the Documents folder (whatever the desktop calls it), or the folder
 // CHRONO_IP_SCANNER_DOCUMENTS names (the tests).
 QString personalDataFolder();
-// The first run copies the program's file there (the owner, 2 December 2026); a file already there is kept.
-void copyDefaultFiles();
+// The first run copies the program's file there (the owner, 2 December 2026). Later starts renew the copy when the
+// program's file changed, unless the person changed the copy (the owner, 6 December 2026); a copy made before this
+// was recorded is kept beside it as services.json.old. `settings` records what was copied.
+void copyDefaultFiles(QSettings& settings, bool firstRun);
 // Where Import services... opens: that folder, or the home folder when it is not there.
 QString importFolder();
 

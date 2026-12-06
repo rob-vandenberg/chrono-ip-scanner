@@ -952,3 +952,14 @@ Changelist CE. A service without an icon of its own had a blank 16-pixel icon, w
 list's 21 pixels, so its name started 5 pixels to the left. The blank is now larger than any icon size and shrinks to
 the list's, so every service name starts at the same place at every scale. Test:
 test_main_window::the_service_names_line_up_with_or_without_an_icon.
+
+## 6 December 2026: POST and SHOW; VMware ESXi with its version (1.3.120)
+
+Changelist CG (D-022). A conversation can POST a body to a page and SHOW a value of the reply after the service's
+name. The program's services file holds VMware ESXi in Home Servers (21 services with a conversation, 58 in all): a
+POST of RetrieveServiceContent to /sdk, ACCEPT <name>VMware ESXi</name>, SHOW <fullName>VMware ESXi . A device file
+keeps the shown value. The four new texts are in every language. Tests: test_fingerprint (the words, the checks,
+shownValue, a POST with its body and length, a SHOW that finds nothing), test_service_settings, test_scan_profiles,
+test_service_list. A SHOW value also ends at a double quote and a comma. The Documents copy of services.json
+is renewed when the program's file changed and the person did not change the copy; an older copy stays as
+services.json.old.

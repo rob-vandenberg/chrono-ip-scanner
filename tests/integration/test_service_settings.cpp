@@ -56,9 +56,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.3.113
+// test_service_settings.cpp 1.3.120
 
 // --- Version history ----------------------------------------------------
+// v1.3.120: POST and SHOW stand in a step's command list; 58 services exported
 // v1.3.113: Delete stored data is in Settings > General (changelist BX)
 // v1.3.109: The Keyboard shortcuts section in the sidebar
 // v1.2.88: The sidebar starts at the top of the profile's dropdown
@@ -471,7 +472,7 @@ void TestServiceSettings::export_and_import_adds_only()
     QVERIFY(file.open(QIODevice::ReadOnly));
     const auto read = readScanSetupFile(file.readAll(), nullptr);
     QVERIFY(read.has_value());
-    QCOMPARE(read->services.services.size(), 57);
+    QCOMPARE(read->services.services.size(), 58);
     // Theirs: SMTP on another port, and a service of their own.
     ServiceList theirs = defaultSetup().services;
     theirs.services = {{.key = newServiceKey(), .name = QStringLiteral("smtp"), .group = QStringLiteral("email"),
@@ -1006,7 +1007,10 @@ void TestServiceSettings::the_conversation_message_shows_while_no_step_is_accept
     auto* command = window.findChild<QComboBox*>(QStringLiteral("command-0"));
     QCOMPARE(command->currentIndex(), -1);
     QCOMPARE(command->placeholderText(), QStringLiteral("Choose…"));
-    QCOMPARE(command->count(), 7);
+    QCOMPARE(command->count(), 9);
+    // POST after GET, SHOW after REJECT (Q227).
+    QCOMPARE(command->findText(QStringLiteral("POST")), command->findText(QStringLiteral("GET")) + 1);
+    QCOMPARE(command->findText(QStringLiteral("SHOW")), command->findText(QStringLiteral("REJECT")) + 1);
     QVERIFY(!fieldOf(&window, QStringLiteral("text-0"))->isEnabled());
     QVERIFY(!window.findChild<QToolButton*>(QStringLiteral("add-0"))->isEnabled());
     QVERIFY(!window.findChild<QToolButton*>(QStringLiteral("remove-0"))->isEnabled());

@@ -98,7 +98,7 @@
 <context>
     <name>Device</name>
     <message>
-        <location filename="../src/core/device.cpp" line="+96"/>
+        <location filename="../src/core/device.cpp" line="+99"/>
         <source>not recognized</source>
         <translation type="unfinished"></translation>
     </message>
@@ -106,7 +106,7 @@
 <context>
     <name>DeviceExport</name>
     <message>
-        <location filename="../src/core/device_export.cpp" line="+43"/>
+        <location filename="../src/core/device_export.cpp" line="+44"/>
         <source>On</source>
         <translation type="unfinished"></translation>
     </message>
@@ -176,7 +176,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+141"/>
+        <location line="+145"/>
         <source>Services</source>
         <translation type="unfinished"></translation>
     </message>
@@ -221,7 +221,7 @@
 <context>
     <name>Fingerprint</name>
     <message>
-        <location filename="../src/core/fingerprint.cpp" line="+69"/>
+        <location filename="../src/core/fingerprint.cpp" line="+71"/>
         <source>Give the fingerprint a name.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -239,6 +239,16 @@
     <message>
         <location line="+9"/>
         <source>Step %1: GET takes a page that starts with &quot;/&quot;, for example /status.php.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Step %1: POST takes a page that starts with &quot;/&quot;, then a space and the body.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Step %1: SHOW needs the text that stands right before the value.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -588,7 +598,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/settings/section_apps.cpp" line="+55"/>
+        <location filename="../src/ui/settings/section_apps.cpp" line="+57"/>
         <source>Apps</source>
         <translation type="unfinished"></translation>
     </message>
@@ -629,7 +639,7 @@
 <context>
     <name>chrono_ip_scanner::AppLinkWindow</name>
     <message>
-        <location filename="../src/ui/settings/app_link_window.cpp" line="+66"/>
+        <location filename="../src/ui/settings/app_link_window.cpp" line="+67"/>
         <source>This program</source>
         <translation type="unfinished"></translation>
     </message>
@@ -688,7 +698,7 @@
 <context>
     <name>chrono_ip_scanner::AppsSection</name>
     <message>
-        <location filename="../src/ui/settings/section_apps.cpp" line="+76"/>
+        <location filename="../src/ui/settings/section_apps.cpp" line="+78"/>
         <source>%1 (all)</source>
         <extracomment>%1 is a service type; the app link opens every service of that type</extracomment>
         <translation type="unfinished"></translation>
@@ -709,7 +719,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+10"/>
         <source>Edit</source>
         <translation type="unfinished"></translation>
     </message>
@@ -720,17 +730,17 @@
     </message>
     <message>
         <location line="+15"/>
-        <location line="+74"/>
+        <location line="+99"/>
         <source>Delete</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-58"/>
+        <location line="-78"/>
         <source>Add application</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+80"/>
         <source>Delete the application &quot;%1&quot;?</source>
         <extracomment>%1 is the name of an app link</extracomment>
         <translation type="unfinished"></translation>
@@ -766,7 +776,7 @@
 <context>
     <name>chrono_ip_scanner::ConversationEditor</name>
     <message>
-        <location filename="../src/ui/settings/conversation_editor.cpp" line="+150"/>
+        <location filename="../src/ui/settings/conversation_editor.cpp" line="+152"/>
         <source>Choose…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -782,12 +792,22 @@
     </message>
     <message>
         <location line="+1"/>
+        <source>/page body, for example /sdk &lt;?xml …</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>text the reply must contain</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
         <source>text the reply must not contain</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>the text right before the value</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -918,7 +938,7 @@
 <context>
     <name>chrono_ip_scanner::DeviceListModel</name>
     <message>
-        <location filename="../src/ui/device_list_model.cpp" line="+85"/>
+        <location filename="../src/ui/device_list_model.cpp" line="+86"/>
         <source>Status</source>
         <translation type="unfinished"></translation>
     </message>

@@ -47,9 +47,10 @@
 #include <vector>
 
 // --- Version ------------------------------------------------------------
-// service_probe.cpp 1.2.105
+// service_probe.cpp 1.3.120
 
 // --- Version history ----------------------------------------------------
+// v1.3.120: A recognized row gets what the SHOW steps found
 // v1.2.105: Windows (D-017): the socket calls in one place each for Linux and Windows
 // v1.2.104: One row per port for the fingerprints: the match, or one "not recognized" row
 // v1.2.80: A conversation switched off is not held
@@ -420,6 +421,7 @@ void askTcp(quint32 address, const QList<ServiceRequest>& requests, const std::v
             continue;
         }
         row->recognized = request.fingerprint.name;
+        row->shown = recognized->shown;
         row->banner = recognized->banner;
         if (recognized->web) {
             // A web page opens the way it was talked to.
