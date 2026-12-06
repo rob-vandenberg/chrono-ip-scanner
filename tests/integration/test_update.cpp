@@ -33,9 +33,10 @@
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_update.cpp 1.3.118
+// test_update.cpp 1.3.121
 
 // --- Version history ----------------------------------------------------
+// v1.3.121: The masters' package names: -amd64.deb, -x86_64.rpm (changelist CH)
 // v1.3.118: The package names without the system (changelist CC)
 // v1.3.117: The package names with hyphens (changelist CB)
 // v0.0.30: Close after the install closes only the box; Restart closes the program
@@ -48,11 +49,11 @@ namespace {
 // GitHub's list with one release above every version this program will have for a long time, carrying both packages.
 QByteArray newerRelease(const QString& sha256)
 {
-    const QString file = QStringLiteral("{\"name\":\"chrono-ip-scanner-99.0.0-x86_64.%1\",\"browser_download_url\":"
-                                        "\"https://github.com/x/chrono-ip-scanner-99.0.0-x86_64.%1\",\"digest\":\"sha256:%2\",\"size\":5}");
+    const QString file = QStringLiteral("{\"name\":\"chrono-ip-scanner-99.0.0-%1\",\"browser_download_url\":"
+                                        "\"https://github.com/x/chrono-ip-scanner-99.0.0-%1\",\"digest\":\"sha256:%2\",\"size\":5}");
     return QStringLiteral("[{\"tag_name\":\"99.0.0\",\"html_url\":"
                           "\"https://github.com/rob-vandenberg/chrono-ip-scanner/releases/tag/99.0.0\",\"assets\":[%1,%2]}]")
-        .arg(file.arg(QStringLiteral("deb"), sha256), file.arg(QStringLiteral("rpm"), sha256))
+        .arg(file.arg(QStringLiteral("amd64.deb"), sha256), file.arg(QStringLiteral("x86_64.rpm"), sha256))
         .toUtf8();
 }
 
@@ -113,7 +114,7 @@ private slots:
         Updater updater(settings);
         updater.setInstallKindForTests(InstallKind::Deb);
         updater.answerForTests(newerRelease(someFingerprint), true);
-        const QString path = folder.filePath(QStringLiteral("chrono-ip-scanner-99.0.0-x86_64.deb"));
+        const QString path = folder.filePath(QStringLiteral("chrono-ip-scanner-99.0.0-amd64.deb"));
         QFile file(path);
         QVERIFY(file.open(QIODevice::WriteOnly));
         file.write("other");

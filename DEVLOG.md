@@ -963,3 +963,9 @@ shownValue, a POST with its body and length, a SHOW that finds nothing), test_se
 test_service_list. A SHOW value also ends at a double quote and a comma. The Documents copy of services.json
 is renewed when the program's file changed and the person did not change the copy; an older copy stays as
 services.json.old.
+
+## 6 December 2026: The masters' package names (1.3.121)
+
+Changelist CH (D-021, item 5). build.sh and release.sh are the masters' copies, the .iss and build.bat give
+-setup.exe (both done in the owner's rules chat); the updater looks for -amd64.deb, -x86_64.rpm and -setup.exe.
+Copies from 1.3.118 to 1.3.120 are updated by hand once. Tests: test_release_check, test_update.

@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.3.120 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.3.121 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.3.120
+# CMakeLists.txt 1.3.121
 
 # --- Version history ----------------------------------------------------
+# v1.3.121: The masters' package names: -amd64.deb, -x86_64.rpm, -setup.exe
 # v1.3.120: POST and SHOW; VMware ESXi with its version; the Documents copy renewed
 # v1.3.119: The service names line up, with or without an icon
 # v1.3.118: The package names without the system
