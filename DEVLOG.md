@@ -983,3 +983,9 @@ Changelist CJ. The name, the copyright and the link beside the icon were stacked
 They now stand together exactly as high as the icon, as in Chrono Vault: the name at its top, the link at its bottom,
 the copyright in the middle between the middles of those two, also after a change of the scale. Tests: test_about
 (the_three_lines_are_as_high_as_the_icon), test_language_change.
+
+## 7 December 2026: Room between the About box's icon and the licence text (1.4.125)
+
+Changelist CK. With the lines as high as the icon, the licence text stood almost against it. Now 13 pixels at 100%
+lie between them, as in Chrono Vault, scaled with the program. Test: test_about
+(the_three_lines_are_as_high_as_the_icon), test_language_change.

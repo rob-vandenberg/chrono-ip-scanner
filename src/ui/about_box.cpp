@@ -37,12 +37,14 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSettings>
+#include <QSpacerItem>
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// about_box.cpp 1.4.124
+// about_box.cpp 1.4.125
 
 // --- Version history ----------------------------------------------------
+// v1.4.125: 13 pixels between the icon and the licence text, as in Chrono Vault (changelist CK)
 // v1.4.124: The name, the copyright and the link together exactly as high as the icon (changelist CJ)
 // v1.3.111: Its texts follow a change of language while it is open (changelist BW)
 // v1.1.66: The spacing standard; the licence text flows in paragraphs
@@ -59,6 +61,8 @@ const QString geometryKey = QStringLiteral("about/geometry");
 constexpr int firstWidth = 560;
 constexpr int firstHeight = 440;
 constexpr int iconSize = 64;
+// Between the icon and the licence text, in pixels at 100%, as in Chrono Vault.
+constexpr int belowIcon = 13;
 
 // The three lines beside the icon, together exactly as high as the icon, as in Chrono Vault (Part A section 10):
 // the name at its top, the link at its bottom, the copyright in the middle between the middles of those two.
@@ -184,10 +188,18 @@ AboutBox::AboutBox(QSettings& settings, Updater& updater, QWidget* parent)
 
     auto* layout = new QVBoxLayout(this);
     layout->addLayout(top);
+    // Room that makes belowIcon together with the layout's own spacing, which Qt puts on one side of a spacer only.
+    auto* room = new QSpacerItem(0, 0, QSizePolicy::Minimum, QSizePolicy::Fixed);
+    layout->addSpacerItem(room);
     layout->addWidget(m_licence, 1);
     layout->addLayout(buttons);
     // 12 pixels around, 24 above the buttons (APPLICATION-REQUIREMENTS.md, section 2.5).
     applySpacingStandard(layout);
+    whenScaled(layout, [layout, room] {
+        room->changeSize(0, std::max(0, scaledSize(belowIcon) - std::max(layout->spacing(), 0)), QSizePolicy::Minimum,
+                         QSizePolicy::Fixed);
+        layout->invalidate();
+    });
     setScaledWindowSize(this, QSize(firstWidth, firstHeight));
     // Its size and place as it was left; the first time centred on the main window (Part A section 3).
     if (!restoreGeometry(m_settings.value(geometryKey).toByteArray())) {

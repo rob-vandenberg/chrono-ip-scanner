@@ -24,6 +24,7 @@
 #include "version.h"
 
 #include <QLabel>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSettings>
 #include <QScopeGuard>
@@ -31,9 +32,10 @@
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_about.cpp 1.4.124
+// test_about.cpp 1.4.125
 
 // --- Version history ----------------------------------------------------
+// v1.4.125: The licence text starts 13 scaled pixels below the icon (changelist CK)
 // v1.4.124: The name, the copyright and the link together exactly as high as the icon (changelist CJ)
 // v0.0.29: The release check moved to test_release_check; Check for update answers in the box
 // v0.0.12: Initial release
@@ -52,7 +54,10 @@ void verifyLinedUpWithTheIcon(const AboutBox* about)
     const auto* name = about->findChild<QLabel*>(QStringLiteral("aboutName"));
     const auto* copyright = about->findChild<QLabel*>(QStringLiteral("aboutCopyright"));
     const auto* link = about->findChild<QLabel*>(QStringLiteral("aboutLink"));
-    QVERIFY(icon && name && copyright && link);
+    const auto* licence = about->findChild<QPlainTextEdit*>();
+    QVERIFY(icon && name && copyright && link && licence);
+    // 13 pixels at 100% between the icon and the licence text, as in Chrono Vault.
+    QCOMPARE(topIn(about, licence) - bottomIn(about, icon), scaledSize(13));
     QCOMPARE(icon->height(), icon->pixmap().deviceIndependentSize().toSize().height());
     QCOMPARE(topIn(about, name), topIn(about, icon));
     QCOMPARE(bottomIn(about, link), bottomIn(about, icon));
