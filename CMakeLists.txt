@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.4.123 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.4.124 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.4.123
+# CMakeLists.txt 1.4.124
 
 # --- Version history ----------------------------------------------------
+# v1.4.124: The About box's three lines are as high as the icon (changelist CJ)
 # v1.4.123: The version raised to 1.4 (the owner)
 # v1.3.122: A tick in Settings > Profiles, Services turns Apply on (changelist CI)
 # v1.3.121: The masters' package names: -amd64.deb, -x86_64.rpm, -setup.exe

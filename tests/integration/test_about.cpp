@@ -19,23 +19,52 @@
 #include "app_setup.h"
 #include "main_window.h"
 #include "settings/appearance.h"
+#include "settings/program_scale.h"
 #include "updater.h"
 #include "version.h"
 
 #include <QLabel>
 #include <QPushButton>
 #include <QSettings>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_about.cpp 0.0.29
+// test_about.cpp 1.4.124
 
 // --- Version history ----------------------------------------------------
+// v1.4.124: The name, the copyright and the link together exactly as high as the icon (changelist CJ)
 // v0.0.29: The release check moved to test_release_check; Check for update answers in the box
 // v0.0.12: Initial release
 
 using namespace chrono_ip_scanner;
+
+namespace {
+
+// Where a part of the About box starts and ends, from the top of the box.
+int topIn(const QWidget* box, const QWidget* part) { return part->mapTo(box, QPoint(0, 0)).y(); }
+int bottomIn(const QWidget* box, const QWidget* part) { return topIn(box, part) + part->height(); }
+
+void verifyLinedUpWithTheIcon(const AboutBox* about)
+{
+    const auto* icon = about->findChild<QLabel*>(QStringLiteral("aboutIcon"));
+    const auto* name = about->findChild<QLabel*>(QStringLiteral("aboutName"));
+    const auto* copyright = about->findChild<QLabel*>(QStringLiteral("aboutCopyright"));
+    const auto* link = about->findChild<QLabel*>(QStringLiteral("aboutLink"));
+    QVERIFY(icon && name && copyright && link);
+    QCOMPARE(icon->height(), icon->pixmap().deviceIndependentSize().toSize().height());
+    QCOMPARE(topIn(about, name), topIn(about, icon));
+    QCOMPARE(bottomIn(about, link), bottomIn(about, icon));
+    // The copyright in the middle between the middles of the name and the link, to the pixel.
+    const double nameMiddle = (topIn(about, name) + bottomIn(about, name)) / 2.0;
+    const double linkMiddle = (topIn(about, link) + bottomIn(about, link)) / 2.0;
+    const double copyrightMiddle = (topIn(about, copyright) + bottomIn(about, copyright)) / 2.0;
+    QVERIFY2(qAbs(copyrightMiddle - (nameMiddle + linkMiddle) / 2.0) <= 1.0,
+             qPrintable(QStringLiteral("copyright middle %1, name %2, link %3").arg(copyrightMiddle).arg(nameMiddle).arg(linkMiddle)));
+}
+
+} // namespace
 
 class TestAbout : public QObject
 {
@@ -57,6 +86,27 @@ private slots:
         QCOMPARE(window.updater().state(), Updater::State::NotInstalled);
         QVERIFY(about->answerLabel()->text().contains(QStringLiteral("not installed from a package")));
         QVERIFY(about->checkButton()->isEnabled());
+        about->accept();
+    }
+
+    void the_three_lines_are_as_high_as_the_icon()
+    {
+        QTemporaryDir folder;
+        QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
+        Appearance appearance(settings);
+        MainWindow window(settings, appearance);
+        AboutBox* about = window.showAbout();
+        QVERIFY(QTest::qWaitForWindowExposed(about));
+        verifyLinedUpWithTheIcon(about);
+        if (QTest::currentTestFailed()) {
+            return;
+        }
+        // Also after a change of the scale while the box is open.
+        const auto scaleBack = qScopeGuard([scaleBefore = programScale()] { setProgramScale(scaleBefore); });
+        setProgramScale(150);
+        QCoreApplication::processEvents();
+        QCoreApplication::processEvents();
+        verifyLinedUpWithTheIcon(about);
         about->accept();
     }
 

@@ -976,3 +976,10 @@ Changelist CI. A tick in the list of Settings > Profiles, Services saved itself 
 Apply never heard of it; the section now says so itself. The profile keeps its own order, so a tick taken back
 matches what is saved and Apply is greyed again. Test: test_service_settings
 (a_tick_in_the_list_turns_apply_on_and_off), with test_scan_profiles, test_main_window and test_settings_window.
+
+## 7 December 2026: The About box's lines as high as the icon (1.4.124)
+
+Changelist CJ. The name, the copyright and the link beside the icon were stacked from its top with Qt's own spacing.
+They now stand together exactly as high as the icon, as in Chrono Vault: the name at its top, the link at its bottom,
+the copyright in the middle between the middles of those two, also after a change of the scale. Tests: test_about
+(the_three_lines_are_as_high_as_the_icon), test_language_change.

@@ -27,6 +27,9 @@
 #include "updater.h"
 #include "version.h"
 
+#include <algorithm>
+
+#include <QEvent>
 #include <QFile>
 #include <QHBoxLayout>
 #include <QIcon>
@@ -37,9 +40,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// about_box.cpp 1.3.111
+// about_box.cpp 1.4.124
 
 // --- Version history ----------------------------------------------------
+// v1.4.124: The name, the copyright and the link together exactly as high as the icon (changelist CJ)
 // v1.3.111: Its texts follow a change of language while it is open (changelist BW)
 // v1.1.66: The spacing standard; the licence text flows in paragraphs
 // v0.0.29: Check for update uses the update of Part A section 11; its answers shown in the box
@@ -56,6 +60,71 @@ constexpr int firstWidth = 560;
 constexpr int firstHeight = 440;
 constexpr int iconSize = 64;
 
+// The three lines beside the icon, together exactly as high as the icon, as in Chrono Vault (Part A section 10):
+// the name at its top, the link at its bottom, the copyright in the middle between the middles of those two.
+// When the lines need more room than the icon, they keep their own height.
+class IconHighLines : public QWidget
+{
+public:
+    IconHighLines(QLabel* icon, QLabel* name, QLabel* copyright, QLabel* link)
+        : m_icon(icon)
+        , m_name(name)
+        , m_copyright(copyright)
+        , m_link(link)
+    {
+        for (QLabel* label : {name, copyright, link}) {
+            label->setParent(this);
+        }
+    }
+
+    QSize sizeHint() const override
+    {
+        const QSize name = m_name->sizeHint();
+        const QSize copyright = m_copyright->sizeHint();
+        const QSize link = m_link->sizeHint();
+        const int width = std::max({name.width(), copyright.width(), link.width()});
+        const int height = std::max(m_icon->sizeHint().height(), name.height() + copyright.height() + link.height());
+        return {width, height};
+    }
+
+    QSize minimumSizeHint() const override { return sizeHint(); }
+
+protected:
+    bool event(QEvent* event) override
+    {
+        // A line that changed its size (a new scale, font or language) asks its parent to be laid out again.
+        if (event->type() == QEvent::LayoutRequest) {
+            updateGeometry();
+            placeLines();
+        }
+        return QWidget::event(event);
+    }
+
+    void resizeEvent(QResizeEvent* event) override
+    {
+        QWidget::resizeEvent(event);
+        placeLines();
+    }
+
+private:
+    void placeLines()
+    {
+        const int nameHeight = m_name->sizeHint().height();
+        const int copyrightHeight = m_copyright->sizeHint().height();
+        const int linkHeight = m_link->sizeHint().height();
+        const int linkTop = height() - linkHeight;
+        const double middle = (nameHeight / 2.0 + linkTop + linkHeight / 2.0) / 2.0;
+        m_name->setGeometry(0, 0, width(), nameHeight);
+        m_copyright->setGeometry(0, qRound(middle - copyrightHeight / 2.0), width(), copyrightHeight);
+        m_link->setGeometry(0, linkTop, width(), linkHeight);
+    }
+
+    QLabel* m_icon;
+    QLabel* m_name;
+    QLabel* m_copyright;
+    QLabel* m_link;
+};
+
 } // namespace
 
 AboutBox::AboutBox(QSettings& settings, Updater& updater, QWidget* parent)
@@ -69,7 +138,7 @@ AboutBox::AboutBox(QSettings& settings, Updater& updater, QWidget* parent)
     // A window with its own frame buttons, as every resizable window.
     setWindowFlags(Qt::Window | Qt::WindowTitleHint | Qt::WindowMaximizeButtonHint | Qt::WindowCloseButtonHint);
     auto* icon = new QLabel;
-    whenScaled(icon, [icon] { icon->setPixmap(programIcon().pixmap(scaledSize(iconSize), scaledSize(iconSize))); });
+    icon->setObjectName(QStringLiteral("aboutIcon"));
     auto* name = new QLabel(QStringLiteral("Chrono IP Scanner %1").arg(programVersion()));
     QFont large = name->font();
     large.setBold(true);
@@ -79,13 +148,17 @@ AboutBox::AboutBox(QSettings& settings, Updater& updater, QWidget* parent)
     auto* link = new QLabel(QStringLiteral("<a href=\"%1\">%1</a>").arg(repositoryPage.toString()));
     link->setTextFormat(Qt::RichText);
     link->setOpenExternalLinks(true);
-    auto* words = new QVBoxLayout;
-    words->addWidget(name);
-    words->addWidget(copyright);
-    words->addWidget(link);
+    name->setObjectName(QStringLiteral("aboutName"));
+    copyright->setObjectName(QStringLiteral("aboutCopyright"));
+    link->setObjectName(QStringLiteral("aboutLink"));
+    auto* lines = new IconHighLines(icon, name, copyright, link);
+    whenScaled(icon, [icon, lines] {
+        icon->setPixmap(programIcon().pixmap(scaledSize(iconSize), scaledSize(iconSize)));
+        lines->updateGeometry();
+    });
     auto* top = new QHBoxLayout;
     top->addWidget(icon, 0, Qt::AlignTop);
-    top->addLayout(words, 1);
+    top->addWidget(lines, 1, Qt::AlignTop);
 
     m_licence->setReadOnly(true);
     auto* close = new QPushButton;
