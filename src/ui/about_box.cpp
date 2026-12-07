@@ -47,9 +47,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// about_box.cpp 1.4.127
+// about_box.cpp 1.4.128
 
 // --- Version history ----------------------------------------------------
+// v1.4.128: The faded button text's alpha a float, as Qt asks (the Windows build stopped on it)
 // v1.4.127: The measures, font, colours and scroll bar of APPLICATION-REQUIREMENTS.md section 6; only the licence
 //           file's own text (changelist CM)
 // v1.4.126: The lines 16 pixels after the icon, their last visible row 16 pixels above the licence text (the owner)
@@ -451,7 +452,7 @@ void AboutBox::showColors()
     const AboutColors& colors = colorsInUse();
     // A button that cannot be pressed (while the check runs) shows its text faded.
     QColor fadedText(colors.buttonText);
-    fadedText.setAlphaF(0.45);
+    fadedText.setAlphaF(0.45F);
     const QString buttons = QStringLiteral("QPushButton#aboutCheck, QPushButton#aboutClose");
     const QString gradient = QStringLiteral("qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %2)");
     setStyleSheet(

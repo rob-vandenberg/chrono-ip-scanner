@@ -1018,3 +1018,8 @@ end. LICENSE itself no longer breaks its sentences, and the box shows that file 
 (measures at 100%, enlarged and at 150%, font, colours of both themes, keyboard, licence text); test_main_window checks
 the box once it is centred again after showing (its odd width left the first guess 3 pixels off). Reviewers: one round,
 nothing real found. The README's About picture renewed.
+
+## 7 December 2026: The About box builds on Windows (1.4.128)
+
+Part of changelist CM. The Windows build of 1.4.127 stopped on a warning treated as an error: the faded button text's
+alpha was given as a double where Qt takes a float (about_box.cpp). Now 0.45F. Test: test_about.
