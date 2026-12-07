@@ -989,3 +989,19 @@ the copyright in the middle between the middles of those two, also after a chang
 Changelist CK. With the lines as high as the icon, the licence text stood almost against it. Now 13 pixels at 100%
 lie between them, as in Chrono Vault, scaled with the program. Test: test_about
 (the_three_lines_are_as_high_as_the_icon), test_language_change.
+
+## 7 December 2026: The About box's lines 16 pixels from the icon and the licence text (1.4.126)
+
+The owner's screenshot: 16 empty pixels between the icon and the three lines, 16 between the link's last visible row
+(its underline) and the licence text, which stays 17 below the icon. The icon and the lines now share one header that
+places them; the link's last visible row is measured by drawing its text. Test: test_about
+(the_lines_stand_16_pixels_from_the_icon_and_the_licence_text), also on the real screen; a grab matches the owner's
+screenshot to the pixel.
+
+## 7 December 2026: The README revised (1.4.126)
+
+Changelist CL. The README brought up to 1.4.126: Windows and the 13 languages; fingerprints with their steps (POST
+and SHOW included) and the 21 that come with the program; the View menu's layered Only ticks; Settings in its five
+sections, with Profiles and services, the service window and Apps described in full. Ten pictures, made with
+made-up devices on documentation addresses and the program's own defaults: seven renewed, three new
+(only-recognized-dark, service-fingerprint-dark, apps-light).

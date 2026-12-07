@@ -33,17 +33,20 @@
 #include <QFile>
 #include <QHBoxLayout>
 #include <QIcon>
+#include <QImage>
 #include <QLabel>
+#include <QPainter>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSettings>
-#include <QSpacerItem>
+#include <QTextDocument>
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// about_box.cpp 1.4.125
+// about_box.cpp 1.4.126
 
 // --- Version history ----------------------------------------------------
+// v1.4.126: The lines 16 pixels after the icon, their last visible row 16 pixels above the licence text (the owner)
 // v1.4.125: 13 pixels between the icon and the licence text, as in Chrono Vault (changelist CK)
 // v1.4.124: The name, the copyright and the link together exactly as high as the icon (changelist CJ)
 // v1.3.111: Its texts follow a change of language while it is open (changelist BW)
@@ -61,34 +64,68 @@ const QString geometryKey = QStringLiteral("about/geometry");
 constexpr int firstWidth = 560;
 constexpr int firstHeight = 440;
 constexpr int iconSize = 64;
-// Between the icon and the licence text, in pixels at 100%, as in Chrono Vault.
-constexpr int belowIcon = 13;
+// Empty pixels at 100% between the icon and the lines beside it, and between the lines' last visible row and the
+// licence text (the owner, 7 December 2026).
+constexpr int besideIcon = 16;
+constexpr int belowLines = 16;
+// Empty pixels at 100% between the icon and the licence text (the owner's screenshot, 7 December 2026).
+constexpr int belowIcon = 17;
 
-// The three lines beside the icon, together exactly as high as the icon, as in Chrono Vault (Part A section 10):
-// the name at its top, the link at its bottom, the copyright in the middle between the middles of those two.
-// When the lines need more room than the icon, they keep their own height.
-class IconHighLines : public QWidget
+// The last row of a label's text that shows anything, from the label's top: where the eye sees its text end (the
+// link's underline). Drawn as the label draws it: its text in its font, from its top, without margins.
+int lastVisibleRow(const QLabel* label)
+{
+    QTextDocument document;
+    document.setDocumentMargin(0);
+    document.setDefaultFont(label->font());
+    if (label->textFormat() == Qt::PlainText) {
+        document.setPlainText(label->text());
+    } else {
+        document.setHtml(label->text());
+    }
+    const QSize size = document.size().toSize().expandedTo(label->sizeHint());
+    QImage image(size, QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    {
+        QPainter painter(&image);
+        document.drawContents(&painter);
+    }
+    for (int row = image.height() - 1; row >= 0; --row) {
+        const auto* pixels = reinterpret_cast<const QRgb*>(image.constScanLine(row));
+        for (int column = 0; column < image.width(); ++column) {
+            if (qAlpha(pixels[column]) != 0) {
+                return row;
+            }
+        }
+    }
+    return label->sizeHint().height() - 1;
+}
+
+// The icon with the name, the copyright and the link beside it, and the room below them down to the licence text.
+// The lines stand 16 pixels after the icon; together at least as high as the icon, the name at their top, the link at
+// their bottom, the copyright in the middle between the middles of those two (Part A section 10). Their last visible
+// row is 16 pixels above the licence text, which starts 17 pixels below the icon.
+class AboutHeader : public QWidget
 {
 public:
-    IconHighLines(QLabel* icon, QLabel* name, QLabel* copyright, QLabel* link)
+    AboutHeader(QLabel* icon, QLabel* name, QLabel* copyright, QLabel* link)
         : m_icon(icon)
         , m_name(name)
         , m_copyright(copyright)
         , m_link(link)
     {
-        for (QLabel* label : {name, copyright, link}) {
+        for (QLabel* label : {icon, name, copyright, link}) {
             label->setParent(this);
         }
     }
 
     QSize sizeHint() const override
     {
-        const QSize name = m_name->sizeHint();
-        const QSize copyright = m_copyright->sizeHint();
-        const QSize link = m_link->sizeHint();
-        const int width = std::max({name.width(), copyright.width(), link.width()});
-        const int height = std::max(m_icon->sizeHint().height(), name.height() + copyright.height() + link.height());
-        return {width, height};
+        const Places places = measure();
+        const int width = places.textLeft
+                          + std::max({m_name->sizeHint().width(), m_copyright->sizeHint().width(),
+                                      m_link->sizeHint().width()});
+        return {width, places.height};
     }
 
     QSize minimumSizeHint() const override { return sizeHint(); }
@@ -96,10 +133,10 @@ public:
 protected:
     bool event(QEvent* event) override
     {
-        // A line that changed its size (a new scale, font or language) asks its parent to be laid out again.
+        // A part that changed its size (a new scale, font or language) asks its parent to be laid out again.
         if (event->type() == QEvent::LayoutRequest) {
             updateGeometry();
-            placeLines();
+            placeParts();
         }
         return QWidget::event(event);
     }
@@ -107,26 +144,72 @@ protected:
     void resizeEvent(QResizeEvent* event) override
     {
         QWidget::resizeEvent(event);
-        placeLines();
+        placeParts();
     }
 
 private:
-    void placeLines()
+    struct Places
     {
+        int iconTop = 0;
+        int linesTop = 0;
+        int linesHeight = 0;
+        int textLeft = 0;
+        int height = 0;
+    };
+
+    Places measure() const
+    {
+        Places places;
+        const QSize icon = m_icon->sizeHint();
+        const int lineHeights = m_name->sizeHint().height() + m_copyright->sizeHint().height()
+                                + m_link->sizeHint().height();
+        places.linesHeight = std::max(icon.height(), lineHeights);
+        places.textLeft = icon.width() + scaledSize(besideIcon);
+        // The link's last visible row comes belowIcon - belowLines rows after the icon's last row.
+        const int lastRowAfterIcon = scaledSize(belowIcon) - scaledSize(belowLines);
+        const int linkTop = places.linesHeight - m_link->sizeHint().height();
+        const int linesTopFromIcon = icon.height() - 1 + lastRowAfterIcon - linkLastVisibleRow() - linkTop;
+        places.iconTop = std::max(0, -linesTopFromIcon);
+        places.linesTop = places.iconTop + linesTopFromIcon;
+        places.height = std::max(places.iconTop + icon.height() + scaledSize(belowIcon),
+                                 places.linesTop + places.linesHeight);
+        return places;
+    }
+
+    // Measured once per text and font of the link.
+    int linkLastVisibleRow() const
+    {
+        if (m_measuredText != m_link->text() || m_measuredFont != m_link->font()) {
+            m_measuredText = m_link->text();
+            m_measuredFont = m_link->font();
+            m_lastVisibleRow = lastVisibleRow(m_link);
+        }
+        return m_lastVisibleRow;
+    }
+
+    void placeParts()
+    {
+        const Places places = measure();
+        const QSize icon = m_icon->sizeHint();
+        const int textWidth = std::max(0, width() - places.textLeft);
         const int nameHeight = m_name->sizeHint().height();
         const int copyrightHeight = m_copyright->sizeHint().height();
         const int linkHeight = m_link->sizeHint().height();
-        const int linkTop = height() - linkHeight;
-        const double middle = (nameHeight / 2.0 + linkTop + linkHeight / 2.0) / 2.0;
-        m_name->setGeometry(0, 0, width(), nameHeight);
-        m_copyright->setGeometry(0, qRound(middle - copyrightHeight / 2.0), width(), copyrightHeight);
-        m_link->setGeometry(0, linkTop, width(), linkHeight);
+        const int linkTop = places.linesTop + places.linesHeight - linkHeight;
+        const double middle = (places.linesTop + nameHeight / 2.0 + linkTop + linkHeight / 2.0) / 2.0;
+        m_icon->setGeometry(0, places.iconTop, icon.width(), icon.height());
+        m_name->setGeometry(places.textLeft, places.linesTop, textWidth, nameHeight);
+        m_copyright->setGeometry(places.textLeft, qRound(middle - copyrightHeight / 2.0), textWidth, copyrightHeight);
+        m_link->setGeometry(places.textLeft, linkTop, textWidth, linkHeight);
     }
 
     QLabel* m_icon;
     QLabel* m_name;
     QLabel* m_copyright;
     QLabel* m_link;
+    mutable QString m_measuredText;
+    mutable QFont m_measuredFont;
+    mutable int m_lastVisibleRow = 0;
 };
 
 } // namespace
@@ -155,14 +238,15 @@ AboutBox::AboutBox(QSettings& settings, Updater& updater, QWidget* parent)
     name->setObjectName(QStringLiteral("aboutName"));
     copyright->setObjectName(QStringLiteral("aboutCopyright"));
     link->setObjectName(QStringLiteral("aboutLink"));
-    auto* lines = new IconHighLines(icon, name, copyright, link);
-    whenScaled(icon, [icon, lines] {
+    auto* header = new AboutHeader(icon, name, copyright, link);
+    whenScaled(icon, [icon, header] {
         icon->setPixmap(programIcon().pixmap(scaledSize(iconSize), scaledSize(iconSize)));
-        lines->updateGeometry();
+        header->updateGeometry();
     });
-    auto* top = new QHBoxLayout;
-    top->addWidget(icon, 0, Qt::AlignTop);
-    top->addWidget(lines, 1, Qt::AlignTop);
+    // The header holds the room down to the licence text itself, so nothing lies between them.
+    auto* upper = new QVBoxLayout;
+    upper->setSpacing(0);
+    upper->addWidget(header);
 
     m_licence->setReadOnly(true);
     auto* close = new QPushButton;
@@ -187,19 +271,11 @@ AboutBox::AboutBox(QSettings& settings, Updater& updater, QWidget* parent)
     buttons->addWidget(close);
 
     auto* layout = new QVBoxLayout(this);
-    layout->addLayout(top);
-    // Room that makes belowIcon together with the layout's own spacing, which Qt puts on one side of a spacer only.
-    auto* room = new QSpacerItem(0, 0, QSizePolicy::Minimum, QSizePolicy::Fixed);
-    layout->addSpacerItem(room);
-    layout->addWidget(m_licence, 1);
+    upper->addWidget(m_licence, 1);
+    layout->addLayout(upper, 1);
     layout->addLayout(buttons);
     // 12 pixels around, 24 above the buttons (APPLICATION-REQUIREMENTS.md, section 2.5).
     applySpacingStandard(layout);
-    whenScaled(layout, [layout, room] {
-        room->changeSize(0, std::max(0, scaledSize(belowIcon) - std::max(layout->spacing(), 0)), QSizePolicy::Minimum,
-                         QSizePolicy::Fixed);
-        layout->invalidate();
-    });
     setScaledWindowSize(this, QSize(firstWidth, firstHeight));
     // Its size and place as it was left; the first time centred on the main window (Part A section 3).
     if (!restoreGeometry(m_settings.value(geometryKey).toByteArray())) {

@@ -23,6 +23,7 @@
 #include "updater.h"
 #include "version.h"
 
+#include <QImage>
 #include <QLabel>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -32,9 +33,10 @@
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_about.cpp 1.4.125
+// test_about.cpp 1.4.126
 
 // --- Version history ----------------------------------------------------
+// v1.4.126: 16 pixels after the icon, 16 below the last visible row, 17 below the icon (the owner)
 // v1.4.125: The licence text starts 13 scaled pixels below the icon (changelist CK)
 // v1.4.124: The name, the copyright and the link together exactly as high as the icon (changelist CJ)
 // v0.0.29: The release check moved to test_release_check; Check for update answers in the box
@@ -48,19 +50,39 @@ namespace {
 int topIn(const QWidget* box, const QWidget* part) { return part->mapTo(box, QPoint(0, 0)).y(); }
 int bottomIn(const QWidget* box, const QWidget* part) { return topIn(box, part) + part->height(); }
 
+// The last row of a label that shows anything, from the top of the box: where the eye sees its text end.
+int lastVisibleRowIn(const QWidget* box, QLabel* label)
+{
+    QImage image(label->size(), QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    label->render(&image, QPoint(), QRegion(), QWidget::DrawChildren);
+    for (int row = image.height() - 1; row >= 0; --row) {
+        for (int column = 0; column < image.width(); ++column) {
+            if (qAlpha(image.pixel(column, row)) != 0) {
+                return topIn(box, label) + row;
+            }
+        }
+    }
+    return -1;
+}
+
 void verifyLinedUpWithTheIcon(const AboutBox* about)
 {
     const auto* icon = about->findChild<QLabel*>(QStringLiteral("aboutIcon"));
     const auto* name = about->findChild<QLabel*>(QStringLiteral("aboutName"));
     const auto* copyright = about->findChild<QLabel*>(QStringLiteral("aboutCopyright"));
-    const auto* link = about->findChild<QLabel*>(QStringLiteral("aboutLink"));
+    auto* link = about->findChild<QLabel*>(QStringLiteral("aboutLink"));
     const auto* licence = about->findChild<QPlainTextEdit*>();
     QVERIFY(icon && name && copyright && link && licence);
-    // 13 pixels at 100% between the icon and the licence text, as in Chrono Vault.
-    QCOMPARE(topIn(about, licence) - bottomIn(about, icon), scaledSize(13));
+    // The owner's empty pixels at 100%: 16 between the icon and the lines, 17 between the icon and the licence text,
+    // 16 between the link's last visible row (its underline) and the licence text.
+    for (const QLabel* line : {name, copyright, static_cast<const QLabel*>(link)}) {
+        QCOMPARE(line->mapTo(about, QPoint(0, 0)).x() - (icon->mapTo(about, QPoint(0, 0)).x() + icon->width()),
+                 scaledSize(16));
+    }
+    QCOMPARE(topIn(about, licence) - bottomIn(about, icon), scaledSize(17));
+    QCOMPARE(topIn(about, licence) - (lastVisibleRowIn(about, link) + 1), scaledSize(16));
     QCOMPARE(icon->height(), icon->pixmap().deviceIndependentSize().toSize().height());
-    QCOMPARE(topIn(about, name), topIn(about, icon));
-    QCOMPARE(bottomIn(about, link), bottomIn(about, icon));
     // The copyright in the middle between the middles of the name and the link, to the pixel.
     const double nameMiddle = (topIn(about, name) + bottomIn(about, name)) / 2.0;
     const double linkMiddle = (topIn(about, link) + bottomIn(about, link)) / 2.0;
@@ -94,7 +116,7 @@ private slots:
         about->accept();
     }
 
-    void the_three_lines_are_as_high_as_the_icon()
+    void the_lines_stand_16_pixels_from_the_icon_and_the_licence_text()
     {
         QTemporaryDir folder;
         QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);

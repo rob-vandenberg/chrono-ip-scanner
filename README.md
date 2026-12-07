@@ -1,10 +1,11 @@
 # Chrono IP Scanner
 
-Chrono IP Scanner finds the devices on your network: computers, printers, phones, media players, routers. For each
-device it shows its name, IP address, manufacturer and MAC address, and the web pages, FTP servers, remote desktops,
-shared folders and printers it offers. From the list you open them, wake a computer up or shut it down.
+Chrono IP Scanner finds the devices on your network: computers, printers, phones, media players, routers, servers.
+For each device it shows its name, IP address, manufacturer and MAC address, and the services, shared folders and
+printers it offers. It recognizes the programs behind the ports, such as Nextcloud, Home Assistant, Proxmox VE or a
+VMware ESXi host with its version. From the list you open what it found, wake a computer up or shut it down.
 
-It runs on Linux, in a dark or a light theme, and scales from 50% to 200%.
+It runs on Linux and Windows, in a dark or a light theme, in 13 languages, and scales from 50% to 200%.
 
 ![The main window after a scan (dark theme)](images/readme/main-window-dark.png)
 
@@ -14,7 +15,7 @@ It runs on Linux, in a dark or a light theme, and scales from 50% to 200%.
 
 *The same window in the light theme.*
 
-![A device opened, with the Details pane (dark theme)](images/readme/details-dark.png)
+![Devices opened, with the Details pane (dark theme)](images/readme/details-dark.png)
 
 *Devices opened to show what they offer, with the Details pane on the right.*
 
@@ -27,58 +28,140 @@ It runs on Linux, in a dark or a light theme, and scales from 50% to 200%.
    NetBIOS), IP address, manufacturer (from the MAC address, through a list carried with the program), MAC address
    and your own comment. NetBIOS group, active user and date can be shown too.
 3. **Shows what a device offers:** every service of the chosen profile that answers, such as HTTP, HTTPS, FTP, SSH,
-   SMTP or RDP, each with its port and what the server says about itself ("SMTP (25), ESMTP Postfix"), and its shared
+   SMTP or RDP, each with its port and what the server says about itself ("HTTP (80), nginx"), and its shared
    folders and printers. A double-click opens the shared folders in your file manager, or the service itself.
-4. **Tools for each device:** Ping, Tracert, Telnet, SSH, HTTP, HTTPS, FTP, RDP and Wake-On-LAN; copy its name,
-   address or shared folders; rename it or give it a comment, kept between scans.
-5. **Shut down or restart** a Windows computer, with a time-out and a message, and cancel a shutdown that is still
+4. **Recognizes programs by their fingerprint:** a short conversation with the port tells one program apart from
+   every other web or mail server. The service then reads "HTTPS (443) Nextcloud", "SMTP (25) Exim" or
+   "HTTPS (443) VMware ESXi 8.0.3 build-24022510". A port that answers but does not match reads
+   "..., not recognized". See [Fingerprints](#fingerprints).
+5. **Filters the list:** the View menu shows or hides alive, dead and unknown devices, and narrows the alive ones
+   down in layers: Only listening (devices with an open port), and under it Only recognized (only the services a
+   fingerprint recognized) or Only unrecognized; Only silent shows the devices that were asked and answered on no
+   port. Search filters as you type.
+6. **Tools for each device:** Ping, Tracert, Telnet, SSH, HTTP, HTTPS, FTP, RDP and Wake-On-LAN; copy its name,
+   address or shared folders; rename it or give it a comment, kept between scans. A service opens with the app you
+   chose for it (see [Apps](#apps)).
+7. **Shut down or restart** a Windows computer, with a time-out and a message, and cancel a shutdown that is still
    counting down.
-6. **Favorites:** a second list of the devices you keep an eye on, kept between starts. Add devices from the menu or
+8. **Favorites:** a second list of the devices you keep an eye on, kept between starts. Add devices from the menu or
    drag them onto the Favorites tab. Scan only the favorites with one click.
-7. **Search** the list as you type, and show or hide alive, dead and unknown devices.
-8. **Save and print:** save the list or the chosen devices as HTML, XML or CSV, print it or see a print preview; scan
+9. **Save and print:** save the list or the chosen devices as HTML, XML or CSV, print it or see a print preview; scan
    the ranges in a text file; load favorites from an XML file.
-9. **Updates itself:** it finds a newer version on GitHub, downloads it, checks it against GitHub's SHA-256
-   fingerprint and installs it, after you agree.
+10. **Updates itself:** it finds a newer version on GitHub, downloads it, checks it against GitHub's SHA-256
+    fingerprint and installs it, after you agree.
+
+![View > Only recognized (dark theme)](images/readme/only-recognized-dark.png)
+
+*View > Only recognized: only the services a fingerprint recognized, with VMware ESXi's version.*
 
 ## Settings
 
 Settings > Options... has five sections:
 
-1. **General:** language (the one in use at the top), theme (Light, Dark or Follow the system), alternate row colours,
-   UI scaling from 50% to 200%, how often to check for updates (Daily, Weekly, Monthly or Never), and Delete stored
-   data. A language chosen shows at once.
+1. **General:** the language (the one in use at the top, then the 12 others by name; a language chosen shows at
+   once), the theme (Light, Dark or Follow the system), alternate row colours, UI scaling from 50% to 200%, how
+   often to check for updates (Daily, Weekly, Monthly or Never), and, under Factory reset, Delete stored data.
 2. **Performance:** high-accuracy scanning, the scanning speed, and the character set of NetBIOS names.
-3. **Profiles, Services:** what to look for on each device, in one list of ticks. A profile is a named set of
-   ticks: shared folders and printers, NetBIOS group, active user, date and time, and any of the services. Default,
-   All services, and suggestions such as Web, Email and Printers to start from; the Profile button makes, renames
-   and deletes them. Below come the services, in groups: 37 common ones to start with, and your own. Each service
-   has its ports (`22, 25, 8876-8889`) on TCP, UDP or both, and a service type (SMTP, SSH, DNS, ...) that decides
-   how it is asked, on any port. The list has the columns Name, Ports, Protocol and Service type, sorts by any of
-   them, and takes services from one group to another by dragging. The (i) button opens a pane with the details of
-   the chosen row. The three dots save and load a profile, and import and export the services; Restore Defaults
-   reads the program's own services file again. The Profile box beside the range box picks the profile for the next scan.
-4. **Fingerprints:** recognize a program by a conversation with its port, such as Nextcloud on port 443, which
-   otherwise looks like any web server. A fingerprint is a list of steps: SEND a line, GET a web page, ACCEPT or
-   REJECT a reply that holds a text, AND or OR to group those checks, and WAIT. Choose a fingerprint as a service's
-   service type: the device then shows "HTTPS (443) Nextcloud" as soon as the conversation succeeds, and
-   "SMTP (25) Exim" for a mail server. Encrypted or plain, the program finds out by itself. A fingerprint has the
-   service type its conversation speaks and its default ports, which a new service of that type starts with.
-5. **The program's own files:** the predefined services, groups and profiles are in `data/services.json`, and 20
-   fingerprints (Nextcloud, Immich, Plex, Emby, Home Assistant, DirectAdmin, Exim and others) in
-   `data/fingerprints.json`. The program reads them at its first start; Restore Defaults and the three dots' Import
-   read them again. Changing them changes no code.
-6. **Keyboard shortcuts:** a key, or several, for every command.
-7. **Apps:** app links: the programs, or the desktop's own program, that open the services found, each with its
-   command-line options and values such as `{ip}` and `{port}`; every service has one default.
+3. **Profiles, Services:** what to look for on each device. See [Profiles and services](#profiles-and-services).
+4. **Keyboard shortcuts:** one or more keys for every command of the menus, the toolbar and the right-click menu.
+   A key belongs to one command only; a key already in use is asked about first.
+5. **Apps:** the programs that open the services found. See [Apps](#apps).
 
 ![Settings, General (light theme)](images/readme/settings-light.png)
 
 *Settings > General, light theme.*
 
+### Profiles and services
+
+A **profile** is a named set of ticks: what a scan asks every device. It can tick the Windows resources (shared
+folders and printers, NetBIOS group, active user, date and time) and any of the services. The program starts with
+nine profiles: Default, All services, and suggestions to start from (Web, Email, Remote access, Windows, Printers,
+Network devices and Quick, which only finds the devices, their names and MAC addresses). The buttons beside the
+Profile box make, rename and delete profiles.
+
+Below the profile comes one list of every **service**, in groups: 58 to start with (37 common services and 21
+fingerprints), in Web, Email, Remote access, File transfer, Name and time, Printing, Directory, Databases, Network
+devices, Control Panels and Home Servers, and any of your own.
+
+1. **Columns:** Name with its tick, Ports (`22, 25, 8876-8889`), Protocol (TCP, UDP or TCP+UDP), Service type, and
+   a chat icon for a service with a fingerprint. A click on a header sorts within each group; the columns always fill
+   the list and keep their widths.
+2. **Ticks:** a group's tick ticks all its services, none, or back to what it had. Several rows are chosen as in a
+   file manager; Space ticks or unticks them all.
+3. **Finding a service:** Search looks in every column, and finds the port in a range ("8880" finds 8876-8889).
+   Expand/Collapse opens or closes every group; the eye button hides every row without a tick.
+4. **Changing the list:** New makes a service or a group, Edit... (or a double-click) opens a service, Delete
+   removes it after saying in how many profiles it is ticked. Drag services onto another group, or use the
+   right-click menu's Move to group.
+5. **The details pane:** the (i) button opens a pane beside the list with everything about the chosen row: its
+   ports, its type, its fingerprint, and the profiles that tick it, each a link that shows that profile.
+6. **Files:** the three dots save and load a single profile, and export and import all services, groups and
+   profiles as one JSON file. Import adds what is missing and overwrites nothing. Restore Defaults reads the
+   program's own list again.
+
 ![Settings, Profiles, Services, with the details pane open (dark theme)](images/readme/profiles-services-dark.png)
 
 *Settings > Profiles, Services, dark theme, with the details pane open.*
+
+A **service's window** holds its group, name, service type, one or more lines of ports with their protocol, the app
+that opens it, and the profiles that tick it. The **service type** is the language the service speaks, which
+decides how it is asked on whatever port it stands: Generic, HTTP, HTTPS, SMTP, Submission, POP3, IMAP, SSH, FTP,
+SMTPS, POP3S, IMAPS, Telnet, RDP, VNC, FTPS, DNS, NTP, SNMP, mDNS or UPnP. Typing a usual port proposes its type
+(25 gives SMTP).
+
+### Fingerprints
+
+A fingerprint is a service with a **conversation**: a few steps that must all succeed, from the first to the last.
+Tick **Fingerprint** in the service's window and the steps appear below it:
+
+| Step | What it does |
+|---|---|
+| SEND | Sends a line of text. |
+| GET | Asks for a web page, such as `/status.php`. |
+| POST | Sends a body to a web page: the page, a space, then the body. |
+| ACCEPT | The last reply must contain the text. |
+| REJECT | The last reply must not contain the text. |
+| SHOW | Shows the value right after the text in the last reply after the service's name, such as a version. |
+| AND, OR | Group the ACCEPT and REJECT checks: all of an AND group must succeed, one of an OR group. |
+| WAIT | Waits 1 to 60 seconds before the next step. |
+
+The conversation runs on every TCP port of the service that answers, encrypted or plain as the port answers. When
+it succeeds, the device shows the service's name after the port, and what SHOW found after that. Untick Fingerprint
+to switch the conversation off without losing its steps.
+
+![The service window of VMware ESXi, with its fingerprint (dark theme)](images/readme/service-fingerprint-dark.png)
+
+*The service window of VMware ESXi: a POST to the vSphere API, an ACCEPT, and a SHOW that reads the version.*
+
+The program comes with 21 fingerprints: Cockpit, cPanel, DirectAdmin, Emby, Exim, Grafana, Home Assistant, Immich,
+Jellyfin, Nextcloud, Node-RED, ownCloud, Plex, Plesk, Portainer, Proxmox VE, Synology DSM, UniFi Network,
+VMware ESXi, Webmin and WHM.
+
+**The program's own file:** the services, their fingerprints, the groups and the profiles live in
+`data/services.json`, not in the code. The program reads it at its first start, and again when you choose Restore
+Defaults or import it. The first start also copies it to the folder `chrono-ip-scanner` in your Documents folder,
+where a later version renews it unless you changed your copy. Settings > Profiles, Services > Import services...
+opens in that folder.
+
+### Apps
+
+Settings > Apps holds the **app links**: which program opens which services. Each link is a card with its name, the
+services it opens, and its command line. A link opens its services with a program of your choice, or with your
+operating system's own program for HTTP, HTTPS and FTP.
+
+1. **Add application** makes a link: a name, the program and its options, and the services it opens. A service type
+   ticked whole ("HTTPS (all)") also opens the services of that type you add later.
+2. **Values** in the options are filled in from the device and the service opened: `{ip}`, `{name}`, `{mac}`,
+   `{manufacturer}`, `{workgroup}`, `{user}`, `{port}`, `{service}` and `{url}`. An example shows the command line
+   as it will run. A link can run in a terminal.
+3. **One default per service:** every service has one link that opens it, marked with a star. The ⋮ menu of a card
+   makes it the default for a service, edits it or deletes it; a service's own window chooses its default as well.
+4. **Ready-made links:** SSH (`ssh -p {port} {ip}` in a terminal), Telnet (`telnet {ip} {port}` in a terminal), FTP
+   and Web browser (HTTP and HTTPS, with your operating system's own program). Restore Defaults puts them back.
+
+![Settings, Apps (light theme)](images/readme/apps-light.png)
+
+*Settings > Apps, light theme, with the four ready-made links.*
 
 ## Installing
 
@@ -91,15 +174,17 @@ Download the package for your system from the
 | Fedora, openSUSE and others | `chrono-ip-scanner-<version>-x86_64.rpm` |
 | Windows | `chrono-ip-scanner-<version>-setup.exe` |
 
-Open the package with your software installer, or install it from a terminal, for example:
+On Linux, open the package with your software installer, or install it from a terminal, for example:
 
 ```bash
-sudo apt install ./chrono-ip-scanner-1.3.121-amd64.deb
+sudo apt install ./chrono-ip-scanner-1.4.126-amd64.deb
 ```
 
-The package brings everything the program itself needs. For some of its tools it uses programs of your system, which
-the package installs as well: the Samba client tools (shared folders, date, shut down), `traceroute` and `ping`.
-Telnet, SSH and RDP use the programs you have installed for them.
+On Windows, run the setup.
+
+The package brings everything the program itself needs. On Linux, for some of its tools it uses programs of your
+system, which the package installs as well: the Samba client tools (shared folders, date, shut down), `traceroute`
+and `ping`. Telnet, SSH and the other services open with the apps of Settings > Apps.
 
 The scan needs no administrator rights.
 
