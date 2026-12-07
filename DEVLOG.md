@@ -1005,3 +1005,16 @@ and SHOW included) and the 21 that come with the program; the View menu's layere
 sections, with Profiles and services, the service window and Apps described in full. Ten pictures, made with
 made-up devices on documentation addresses and the program's own defaults: seven renewed, three new
 (only-recognized-dark, service-fingerprint-dark, apps-light).
+
+## 7 December 2026: The About box follows the application requirements, section 6 (1.4.127)
+
+Changelist CM. The About box now has the measures, font and colours of APPLICATION-REQUIREMENTS.md section 6: an 18
+pixel margin, an 80 pixel icon with the lines 18 after it (the name's top at the icon's top, the link's underline on
+its last row), 18 to the licence field of 629 x 302 with 12 inside its border, its own scroll bar 6 beside it (18 wide,
+always shown, arrows at both ends), 24 to the buttons (150 and 100 by 36; Close the default), the answer 16 after the
+check button in 360; first and smallest size 689 x 496. 11 points, the name bold at 1.4 times; the eleven colours of
+both themes, following a change of theme while open. The licence text has the focus; Home and End go to its start and
+end. LICENSE itself no longer breaks its sentences, and the box shows that file and nothing else. Tests: test_about
+(measures at 100%, enlarged and at 150%, font, colours of both themes, keyboard, licence text); test_main_window checks
+the box once it is centred again after showing (its odd width left the first guess 3 pixels off). Reviewers: one round,
+nothing real found. The README's About picture renewed.

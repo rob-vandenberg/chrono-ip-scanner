@@ -24,6 +24,8 @@
 #include "version.h"
 
 #include <QImage>
+#include <QFile>
+#include <QScrollBar>
 #include <QLabel>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -33,9 +35,10 @@
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_about.cpp 1.4.126
+// test_about.cpp 1.4.127
 
 // --- Version history ----------------------------------------------------
+// v1.4.127: The measures, colours, scroll bar, keyboard and licence text of APPLICATION-REQUIREMENTS.md section 6
 // v1.4.126: 16 pixels after the icon, 16 below the last visible row, 17 below the icon (the owner)
 // v1.4.125: The licence text starts 13 scaled pixels below the icon (changelist CK)
 // v1.4.124: The name, the copyright and the link together exactly as high as the icon (changelist CJ)
@@ -66,29 +69,108 @@ int lastVisibleRowIn(const QWidget* box, QLabel* label)
     return -1;
 }
 
-void verifyLinedUpWithTheIcon(const AboutBox* about)
+int leftIn(const QWidget* box, const QWidget* part) { return part->mapTo(box, QPoint(0, 0)).x(); }
+int rightIn(const QWidget* box, const QWidget* part) { return leftIn(box, part) + part->width(); }
+
+template<typename Part>
+Part* partOf(const AboutBox* about, const char* name)
 {
-    const auto* icon = about->findChild<QLabel*>(QStringLiteral("aboutIcon"));
-    const auto* name = about->findChild<QLabel*>(QStringLiteral("aboutName"));
-    const auto* copyright = about->findChild<QLabel*>(QStringLiteral("aboutCopyright"));
-    auto* link = about->findChild<QLabel*>(QStringLiteral("aboutLink"));
-    const auto* licence = about->findChild<QPlainTextEdit*>();
-    QVERIFY(icon && name && copyright && link && licence);
-    // The owner's empty pixels at 100%: 16 between the icon and the lines, 17 between the icon and the licence text,
-    // 16 between the link's last visible row (its underline) and the licence text.
+    return about->findChild<Part*>(QString::fromLatin1(name));
+}
+
+// Every measure of APPLICATION-REQUIREMENTS.md section 6.1, in pixels at 100%, scaled.
+void verifyMeasures(const AboutBox* about)
+{
+    const auto* icon = partOf<QLabel>(about, "aboutIcon");
+    const auto* name = partOf<QLabel>(about, "aboutName");
+    const auto* copyright = partOf<QLabel>(about, "aboutCopyright");
+    auto* link = partOf<QLabel>(about, "aboutLink");
+    const auto* licence = partOf<QPlainTextEdit>(about, "aboutLicence");
+    const auto* scrollBar = partOf<QScrollBar>(about, "aboutScrollBar");
+    const auto* check = partOf<QPushButton>(about, "aboutCheck");
+    const auto* close = partOf<QPushButton>(about, "aboutClose");
+    const auto* answer = partOf<QLabel>(about, "aboutAnswer");
+    QVERIFY(icon && name && copyright && link && licence && scrollBar && check && close && answer);
+    const int margin = scaledSize(18);
+    // 18 around; the icon 80 x 80 in the top-left corner.
+    QCOMPARE(leftIn(about, icon), margin);
+    QCOMPARE(topIn(about, icon), margin);
+    QCOMPARE(icon->size(), QSize(scaledSize(80), scaledSize(80)));
+    QCOMPARE(icon->pixmap().deviceIndependentSize().toSize(), icon->size());
+    // The lines 18 after the icon: the name's top at the icon's top, the link's underline on its last row, the
+    // copyright centred between them.
     for (const QLabel* line : {name, copyright, static_cast<const QLabel*>(link)}) {
-        QCOMPARE(line->mapTo(about, QPoint(0, 0)).x() - (icon->mapTo(about, QPoint(0, 0)).x() + icon->width()),
-                 scaledSize(16));
+        QCOMPARE(leftIn(about, line) - rightIn(about, icon), scaledSize(18));
     }
-    QCOMPARE(topIn(about, licence) - bottomIn(about, icon), scaledSize(17));
-    QCOMPARE(topIn(about, licence) - (lastVisibleRowIn(about, link) + 1), scaledSize(16));
-    QCOMPARE(icon->height(), icon->pixmap().deviceIndependentSize().toSize().height());
-    // The copyright in the middle between the middles of the name and the link, to the pixel.
+    QCOMPARE(topIn(about, name), topIn(about, icon));
+    QCOMPARE(lastVisibleRowIn(about, link), bottomIn(about, icon) - 1);
     const double nameMiddle = (topIn(about, name) + bottomIn(about, name)) / 2.0;
     const double linkMiddle = (topIn(about, link) + bottomIn(about, link)) / 2.0;
     const double copyrightMiddle = (topIn(about, copyright) + bottomIn(about, copyright)) / 2.0;
-    QVERIFY2(qAbs(copyrightMiddle - (nameMiddle + linkMiddle) / 2.0) <= 1.0,
-             qPrintable(QStringLiteral("copyright middle %1, name %2, link %3").arg(copyrightMiddle).arg(nameMiddle).arg(linkMiddle)));
+    QVERIFY(qAbs(copyrightMiddle - (nameMiddle + linkMiddle) / 2.0) <= 1.0);
+    QVERIFY(bottomIn(about, name) <= topIn(about, copyright));
+    // The licence field 18 below the icon; its scroll bar 6 beside it, 18 wide, as high, 18 from the right edge.
+    QCOMPARE(topIn(about, licence) - bottomIn(about, icon), scaledSize(18));
+    QCOMPARE(leftIn(about, licence), margin);
+    QCOMPARE(leftIn(about, scrollBar) - rightIn(about, licence), scaledSize(6));
+    QCOMPARE(scrollBar->width(), scaledSize(18));
+    QCOMPARE(topIn(about, scrollBar), topIn(about, licence));
+    QCOMPARE(scrollBar->height(), licence->height());
+    QVERIFY(scrollBar->isVisible());
+    QCOMPARE(about->width() - rightIn(about, scrollBar), margin);
+    // 12 between the border and the text on all four sides.
+    const QRect text = licence->viewport()->geometry();
+    const int inside = scaledSize(1) + scaledSize(12);
+    QCOMPARE(text.left(), inside);
+    QCOMPARE(text.top(), inside);
+    QCOMPARE(licence->width() - (text.right() + 1), inside);
+    QCOMPARE(licence->height() - (text.bottom() + 1), inside);
+    // The buttons 24 below the field, in the bottom corners: 150 and 100 wide, 36 high; the answer 16 after the
+    // check button, 360 wide.
+    QCOMPARE(topIn(about, check) - bottomIn(about, licence), scaledSize(24));
+    QCOMPARE(check->size(), QSize(scaledSize(150), scaledSize(36)));
+    QCOMPARE(close->size(), QSize(scaledSize(100), scaledSize(36)));
+    QCOMPARE(leftIn(about, check), margin);
+    QCOMPARE(about->width() - rightIn(about, close), margin);
+    QCOMPARE(about->height() - bottomIn(about, check), margin);
+    QCOMPARE(about->height() - bottomIn(about, close), margin);
+    QCOMPARE(leftIn(about, answer) - rightIn(about, check), scaledSize(16));
+    QCOMPARE(answer->width(), scaledSize(360));
+    QVERIFY(answer->wordWrap());
+    QVERIFY(close->isDefault());
+}
+
+// The colour of one pixel of the box as it is drawn.
+QColor pixelOf(AboutBox* about, QPoint place)
+{
+    return about->grab().toImage().pixelColor(place * about->devicePixelRatioF());
+}
+
+void verifyColors(AboutBox* about, bool dark)
+{
+    const auto* licence = partOf<QPlainTextEdit>(about, "aboutLicence");
+    const auto* scrollBar = partOf<QScrollBar>(about, "aboutScrollBar");
+    QVERIFY(licence && scrollBar);
+    const QPoint field = licence->mapTo(about, QPoint(0, 0));
+    QCOMPARE(pixelOf(about, QPoint(2, 2)), QColor(dark ? "#2b2d30" : "#efefef"));
+    QCOMPARE(pixelOf(about, field), QColor(dark ? "#222427" : "#b8b8b8"));
+    QCOMPARE(pixelOf(about, field + QPoint(scaledSize(1) + 2, scaledSize(1) + 2)), QColor(dark ? "#1f2124" : "#ffffff"));
+    QCOMPARE(pixelOf(about, scrollBar->mapTo(about, QPoint(0, scrollBar->height() / 2))),
+             QColor(dark ? "#222427" : "#b8b8b8"));
+    QCOMPARE(about->palette().color(QPalette::WindowText), QColor(dark ? "#e8e8e8" : "#1c1c1c"));
+    QCOMPARE(about->palette().color(QPalette::Link), QColor(dark ? "#5a88b5" : "#5e8abe"));
+    QCOMPARE(about->palette().color(QPalette::Highlight), QColor(dark ? "#3d81c9" : "#2d6fb8"));
+    QCOMPARE(about->palette().color(QPalette::HighlightedText), QColor("#ffffff"));
+    // The buttons' gradient: the top colour just inside the border, the bottom one just above it.
+    const auto* close = partOf<QPushButton>(about, "aboutClose");
+    const QPoint button = close->mapTo(about, QPoint(close->width() / 2, 0));
+    QCOMPARE(pixelOf(about, button), QColor(dark ? "#212224" : "#afafaf"));
+    const QColor top = pixelOf(about, button + QPoint(0, scaledSize(1)));
+    const QColor bottom = pixelOf(about, button + QPoint(0, close->height() - scaledSize(1) - 1));
+    const QColor wantedTop(dark ? "#4b4e52" : "#fefefe");
+    const QColor wantedBottom(dark ? "#404347" : "#e4e4e4");
+    QVERIFY2(qAbs(top.red() - wantedTop.red()) <= 2 && qAbs(bottom.red() - wantedBottom.red()) <= 2,
+             qPrintable(QStringLiteral("top %1, bottom %2").arg(top.name(), bottom.name())));
 }
 
 } // namespace
@@ -116,7 +198,7 @@ private slots:
         about->accept();
     }
 
-    void the_lines_stand_16_pixels_from_the_icon_and_the_licence_text()
+    void the_about_box_has_the_measures_of_section_6()
     {
         QTemporaryDir folder;
         QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
@@ -124,7 +206,18 @@ private slots:
         MainWindow window(settings, appearance);
         AboutBox* about = window.showAbout();
         QVERIFY(QTest::qWaitForWindowExposed(about));
-        verifyLinedUpWithTheIcon(about);
+        // 689 x 496 at first, and never smaller.
+        QCOMPARE(about->size(), QSize(689, 496));
+        QCOMPARE(about->minimumSize(), QSize(689, 496));
+        verifyMeasures(about);
+        if (QTest::currentTestFailed()) {
+            return;
+        }
+        // A larger window gives all the extra room to the licence field.
+        const QSize field = about->findChild<QPlainTextEdit*>()->size();
+        about->resize(about->width() + 100, about->height() + 80);
+        QTRY_COMPARE(about->findChild<QPlainTextEdit*>()->size(), field + QSize(100, 80));
+        verifyMeasures(about);
         if (QTest::currentTestFailed()) {
             return;
         }
@@ -133,7 +226,96 @@ private slots:
         setProgramScale(150);
         QCoreApplication::processEvents();
         QCoreApplication::processEvents();
-        verifyLinedUpWithTheIcon(about);
+        verifyMeasures(about);
+        about->accept();
+    }
+
+    void the_font_is_11_points_and_the_name_14_times_that()
+    {
+        QTemporaryDir folder;
+        QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
+        Appearance appearance(settings);
+        MainWindow window(settings, appearance);
+        AboutBox* about = window.showAbout();
+        QFont font = programFontAtFullSize();
+        font.setPointSizeF(11);
+        QCOMPARE(QFontInfo(about->font()).pixelSize(), QFontInfo(scaledFont(font)).pixelSize());
+        const auto* name = about->findChild<QLabel*>(QStringLiteral("aboutName"));
+        QVERIFY(name->font().bold());
+        QCOMPARE(name->font().pointSizeF(), about->font().pointSizeF() * 1.4);
+        about->accept();
+    }
+
+    void the_colors_of_both_themes_follow_a_change_of_theme()
+    {
+        QTemporaryDir folder;
+        QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
+        Appearance appearance(settings);
+        const auto themeBack = qScopeGuard([&appearance] { appearance.setTheme(Theme::Light); });
+        appearance.setTheme(Theme::Dark);
+        MainWindow window(settings, appearance);
+        AboutBox* about = window.showAbout();
+        QVERIFY(QTest::qWaitForWindowExposed(about));
+        verifyColors(about, true);
+        if (QTest::currentTestFailed()) {
+            return;
+        }
+        appearance.setTheme(Theme::Light);
+        QCoreApplication::processEvents();
+        verifyColors(about, false);
+        about->accept();
+    }
+
+    void the_keyboard_scrolls_the_licence_and_escape_closes()
+    {
+        QTemporaryDir folder;
+        QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
+        Appearance appearance(settings);
+        MainWindow window(settings, appearance);
+        AboutBox* about = window.showAbout();
+        QVERIFY(QTest::qWaitForWindowActive(about));
+        auto* licence = about->findChild<QPlainTextEdit*>(QStringLiteral("aboutLicence"));
+        const auto* scrollBar = about->findChild<QScrollBar*>(QStringLiteral("aboutScrollBar"));
+        QTRY_COMPARE(QApplication::focusWidget(), licence);
+        QVERIFY(scrollBar->maximum() > 0);
+        QCOMPARE(scrollBar->value(), 0);
+        QTest::keyClick(licence, Qt::Key_Down);
+        QCOMPARE(scrollBar->value(), 1);
+        QTest::keyClick(licence, Qt::Key_Up);
+        QCOMPARE(scrollBar->value(), 0);
+        QTest::keyClick(licence, Qt::Key_PageDown);
+        QCOMPARE(scrollBar->value(), licence->verticalScrollBar()->pageStep());
+        QCOMPARE(scrollBar->pageStep(), licence->verticalScrollBar()->pageStep());
+        QTest::keyClick(licence, Qt::Key_PageUp);
+        QCOMPARE(scrollBar->value(), 0);
+        QTest::keyClick(licence, Qt::Key_End);
+        QCOMPARE(scrollBar->value(), scrollBar->maximum());
+        QTest::keyClick(licence, Qt::Key_Home);
+        QCOMPARE(scrollBar->value(), 0);
+        // The scroll bar beside the text scrolls it too.
+        const_cast<QScrollBar*>(scrollBar)->triggerAction(QAbstractSlider::SliderPageStepAdd);
+        QCOMPARE(licence->verticalScrollBar()->value(), scrollBar->value());
+        QVERIFY(scrollBar->value() > 0);
+        QTest::keyClick(licence, Qt::Key_Escape);
+        QTRY_VERIFY(!about->isVisible());
+    }
+
+    void the_box_shows_only_the_licence_file()
+    {
+        QTemporaryDir folder;
+        QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
+        Appearance appearance(settings);
+        MainWindow window(settings, appearance);
+        AboutBox* about = window.showAbout();
+        QFile file(QStringLiteral(":/LICENSE"));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QString wanted = QString::fromUtf8(file.readAll());
+        QCOMPARE(about->findChild<QPlainTextEdit*>()->toPlainText(), wanted);
+        QVERIFY(wanted.startsWith(QStringLiteral("                    GNU AFFERO GENERAL PUBLIC LICENSE")));
+        // No hard wrap inside a sentence: the first sentence of the preamble is one line.
+        QVERIFY(wanted.contains(QStringLiteral(
+            "  The GNU Affero General Public License is a free, copyleft license for software and other kinds of works, "
+            "specifically designed to ensure cooperation with the community in the case of network server software.\n")));
         about->accept();
     }
 
@@ -166,8 +348,8 @@ private slots:
         }
         QCOMPARE(buttons, QStringList({"Check for update", "Close"}));
         about->move(40, 50);
-        about->resize(500, 400);
-        QTRY_COMPARE(about->size(), QSize(500, 400));
+        about->resize(760, 560);
+        QTRY_COMPARE(about->size(), QSize(760, 560));
         about->accept();
         QVERIFY(settings.contains(QStringLiteral("about/geometry")));
     }

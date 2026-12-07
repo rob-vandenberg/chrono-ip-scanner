@@ -59,9 +59,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.3.119
+// test_main_window.cpp 1.4.127
 
 // --- Version history ----------------------------------------------------
+// v1.4.127: The About box is checked once it is centred again after showing (changelist CM)
 // v1.3.119: The service names line up, with or without an icon
 // v1.2.108: Help > Keyboard shortcuts... in the Help menu
 // v1.2.107: The tab pane keeps its left and right frame line at every scale
@@ -526,10 +527,11 @@ void TestMainWindow::the_windows_open_centred_on_the_main_window_the_first_time(
                             .arg(middle.x()).arg(middle.y())));
     settings->close();
     QWidget* about = m_window->showAbout();
-    QVERIFY2((about->frameGeometry().center() - middle).manhattanLength() <= 2,
-             qPrintable(QStringLiteral("about at %1,%2 (%3 by %4), main window's middle %5,%6")
-                            .arg(about->x()).arg(about->y()).arg(about->width()).arg(about->height())
-                            .arg(middle.x()).arg(middle.y())));
+    // Centred again once it shows, when its frame is known: its odd width (689) leaves the first guess 3 pixels off.
+    QTRY_VERIFY2((about->frameGeometry().center() - middle).manhattanLength() <= 2,
+                 qPrintable(QStringLiteral("about at %1,%2 (%3 by %4), main window's middle %5,%6")
+                                .arg(about->x()).arg(about->y()).arg(about->width()).arg(about->height())
+                                .arg(middle.x()).arg(middle.y())));
     about->close();
 }
 

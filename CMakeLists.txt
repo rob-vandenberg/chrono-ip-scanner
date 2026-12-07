@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.4.126 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.4.127 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.4.126
+# CMakeLists.txt 1.4.127
 
 # --- Version history ----------------------------------------------------
+# v1.4.127: The About box follows APPLICATION-REQUIREMENTS.md section 6; LICENSE without hard wraps (changelist CM)
 # v1.4.126: The About box's lines 16 pixels from the icon and from the licence text (the owner)
 # v1.4.125: 13 pixels between the About box's icon and the licence text (changelist CK)
 # v1.4.124: The About box's three lines are as high as the icon (changelist CJ)

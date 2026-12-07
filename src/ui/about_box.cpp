@@ -16,7 +16,6 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "about_box.h"
-#include "window_spacing.h"
 
 #include "app_setup.h"
 #include "fixed_dialog.h"
@@ -29,23 +28,30 @@
 
 #include <algorithm>
 
+#include <QApplication>
 #include <QEvent>
 #include <QFile>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QImage>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QPainter>
+#include <QPainterPath>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QScrollBar>
 #include <QSettings>
+#include <QStyleOptionSlider>
 #include <QTextDocument>
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// about_box.cpp 1.4.126
+// about_box.cpp 1.4.127
 
 // --- Version history ----------------------------------------------------
+// v1.4.127: The measures, font, colours and scroll bar of APPLICATION-REQUIREMENTS.md section 6; only the licence
+//           file's own text (changelist CM)
 // v1.4.126: The lines 16 pixels after the icon, their last visible row 16 pixels above the licence text (the owner)
 // v1.4.125: 13 pixels between the icon and the licence text, as in Chrono Vault (changelist CK)
 // v1.4.124: The name, the copyright and the link together exactly as high as the icon (changelist CJ)
@@ -60,16 +66,64 @@ namespace chrono_ip_scanner {
 namespace {
 
 const QString geometryKey = QStringLiteral("about/geometry");
-// Its first size, in pixels at 100% (the example of the chrono programs).
-constexpr int firstWidth = 560;
-constexpr int firstHeight = 440;
-constexpr int iconSize = 64;
-// Empty pixels at 100% between the icon and the lines beside it, and between the lines' last visible row and the
-// licence text (the owner, 7 December 2026).
-constexpr int besideIcon = 16;
-constexpr int belowLines = 16;
-// Empty pixels at 100% between the icon and the licence text (the owner's screenshot, 7 December 2026).
-constexpr int belowIcon = 17;
+
+// The measures of APPLICATION-REQUIREMENTS.md section 6.1, in pixels at 100%.
+constexpr int outerMargin = 18;
+constexpr int iconSize = 80;
+constexpr int besideIcon = 18;
+constexpr int belowIcon = 18;
+constexpr int fieldWidth = 629;
+constexpr int fieldHeight = 302;
+constexpr int fieldBorder = 1;
+constexpr int fieldPadding = 12;
+constexpr int beforeScrollBar = 6;
+constexpr int scrollBarWidth = 18;
+constexpr int aboveButtons = 24;
+constexpr int buttonHeight = 36;
+constexpr int checkWidth = 150;
+constexpr int closeWidth = 100;
+constexpr int beforeAnswer = 16;
+constexpr int answerWidth = 360;
+constexpr int buttonRounding = 3;
+// The first and smallest size of the window: the sum of the parts.
+constexpr int firstWidth = outerMargin + fieldWidth + beforeScrollBar + scrollBarWidth + outerMargin;
+constexpr int firstHeight = outerMargin + iconSize + belowIcon + fieldHeight + aboveButtons + buttonHeight + outerMargin;
+// Its font, in points at 100%; the name is bold and 1.4 times as large.
+constexpr double fontPoints = 11.0;
+constexpr double nameFactor = 1.4;
+
+// The colours of both themes (section 6, all mandatory).
+struct AboutColors
+{
+    QRgb window;
+    QRgb text;
+    QRgb field;
+    QRgb border;
+    QRgb handle;
+    QRgb buttonTop;
+    QRgb buttonBottom;
+    QRgb link;
+    QRgb buttonText;
+    QRgb buttonOutline;
+    QRgb selection;
+    QRgb selectedText;
+};
+
+constexpr AboutColors darkColors{0xff2b2d30, 0xffe8e8e8, 0xff1f2124, 0xff222427, 0xff707173, 0xff4b4e52,
+                                 0xff404347, 0xff5a88b5, 0xffe8e8e8, 0xff212224, 0xff3d81c9, 0xffffffff};
+constexpr AboutColors lightColors{0xffefefef, 0xff1c1c1c, 0xffffffff, 0xffb8b8b8, 0xffa4a4a4, 0xfffefefe,
+                                  0xffe4e4e4, 0xff5e8abe, 0xff1c1c1c, 0xffafafaf, 0xff2d6fb8, 0xffffffff};
+
+// The program shows its theme through the application's palette: a dark window there is the dark theme.
+const AboutColors& colorsInUse()
+{
+    return QApplication::palette().color(QPalette::Window).lightness() < 128 ? darkColors : lightColors;
+}
+
+QString hex(QRgb color)
+{
+    return QColor(color).name();
+}
 
 // The last row of a label's text that shows anything, from the label's top: where the eye sees its text end (the
 // link's underline). Drawn as the label draws it: its text in its font, from its top, without margins.
@@ -101,10 +155,10 @@ int lastVisibleRow(const QLabel* label)
     return label->sizeHint().height() - 1;
 }
 
-// The icon with the name, the copyright and the link beside it, and the room below them down to the licence text.
-// The lines stand 16 pixels after the icon; together at least as high as the icon, the name at their top, the link at
-// their bottom, the copyright in the middle between the middles of those two (Part A section 10). Their last visible
-// row is 16 pixels above the licence text, which starts 17 pixels below the icon.
+// The icon with the name, the copyright and the link beside it, 18 pixels after the icon (section 6.1, item 4): the
+// name's top at the icon's top, the link's last visible row (its underline) on the icon's last row, the copyright
+// centred between the middles of those two. The header is as high as the icon; the empty rows of the link's label
+// below its underline fall outside it.
 class AboutHeader : public QWidget
 {
 public:
@@ -121,11 +175,10 @@ public:
 
     QSize sizeHint() const override
     {
-        const Places places = measure();
-        const int width = places.textLeft
+        const int width = textLeft()
                           + std::max({m_name->sizeHint().width(), m_copyright->sizeHint().width(),
                                       m_link->sizeHint().width()});
-        return {width, places.height};
+        return {width, m_icon->sizeHint().height()};
     }
 
     QSize minimumSizeHint() const override { return sizeHint(); }
@@ -148,33 +201,7 @@ protected:
     }
 
 private:
-    struct Places
-    {
-        int iconTop = 0;
-        int linesTop = 0;
-        int linesHeight = 0;
-        int textLeft = 0;
-        int height = 0;
-    };
-
-    Places measure() const
-    {
-        Places places;
-        const QSize icon = m_icon->sizeHint();
-        const int lineHeights = m_name->sizeHint().height() + m_copyright->sizeHint().height()
-                                + m_link->sizeHint().height();
-        places.linesHeight = std::max(icon.height(), lineHeights);
-        places.textLeft = icon.width() + scaledSize(besideIcon);
-        // The link's last visible row comes belowIcon - belowLines rows after the icon's last row.
-        const int lastRowAfterIcon = scaledSize(belowIcon) - scaledSize(belowLines);
-        const int linkTop = places.linesHeight - m_link->sizeHint().height();
-        const int linesTopFromIcon = icon.height() - 1 + lastRowAfterIcon - linkLastVisibleRow() - linkTop;
-        places.iconTop = std::max(0, -linesTopFromIcon);
-        places.linesTop = places.iconTop + linesTopFromIcon;
-        places.height = std::max(places.iconTop + icon.height() + scaledSize(belowIcon),
-                                 places.linesTop + places.linesHeight);
-        return places;
-    }
+    int textLeft() const { return m_icon->sizeHint().width() + scaledSize(besideIcon); }
 
     // Measured once per text and font of the link.
     int linkLastVisibleRow() const
@@ -189,18 +216,18 @@ private:
 
     void placeParts()
     {
-        const Places places = measure();
         const QSize icon = m_icon->sizeHint();
-        const int textWidth = std::max(0, width() - places.textLeft);
+        const int left = textLeft();
+        const int textWidth = std::max(0, width() - left);
         const int nameHeight = m_name->sizeHint().height();
         const int copyrightHeight = m_copyright->sizeHint().height();
         const int linkHeight = m_link->sizeHint().height();
-        const int linkTop = places.linesTop + places.linesHeight - linkHeight;
-        const double middle = (places.linesTop + nameHeight / 2.0 + linkTop + linkHeight / 2.0) / 2.0;
-        m_icon->setGeometry(0, places.iconTop, icon.width(), icon.height());
-        m_name->setGeometry(places.textLeft, places.linesTop, textWidth, nameHeight);
-        m_copyright->setGeometry(places.textLeft, qRound(middle - copyrightHeight / 2.0), textWidth, copyrightHeight);
-        m_link->setGeometry(places.textLeft, linkTop, textWidth, linkHeight);
+        const int linkTop = icon.height() - 1 - linkLastVisibleRow();
+        const double middle = (nameHeight / 2.0 + linkTop + linkHeight / 2.0) / 2.0;
+        m_icon->setGeometry(0, 0, icon.width(), icon.height());
+        m_name->setGeometry(left, 0, textWidth, nameHeight);
+        m_copyright->setGeometry(left, qRound(middle - copyrightHeight / 2.0), textWidth, copyrightHeight);
+        m_link->setGeometry(left, linkTop, textWidth, linkHeight);
     }
 
     QLabel* m_icon;
@@ -212,6 +239,56 @@ private:
     mutable int m_lastVisibleRow = 0;
 };
 
+// The scroll bar beside the licence text, outside its border (section 6.1, item 6): always shown, with arrows at both
+// ends, in the colours of section 6. Where its parts are, and so what a click does, is the style's own.
+class AboutScrollBar : public QScrollBar
+{
+public:
+    AboutScrollBar()
+        : QScrollBar(Qt::Vertical)
+    {
+    }
+
+protected:
+    void paintEvent(QPaintEvent* /*event*/) override
+    {
+        const AboutColors& colors = colorsInUse();
+        QStyleOptionSlider option;
+        initStyleOption(&option);
+        const QRect up = style()->subControlRect(QStyle::CC_ScrollBar, &option, QStyle::SC_ScrollBarSubLine, this);
+        const QRect down = style()->subControlRect(QStyle::CC_ScrollBar, &option, QStyle::SC_ScrollBarAddLine, this);
+        const QRect handle = style()->subControlRect(QStyle::CC_ScrollBar, &option, QStyle::SC_ScrollBarSlider, this);
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        const int border = scaledSize(fieldBorder);
+        painter.fillRect(rect(), QColor(colors.border));
+        painter.fillRect(rect().adjusted(border, border, -border, -border), QColor(colors.field));
+        // The handle stands inside the border with a little room on each side; nothing to scroll leaves no handle.
+        if (maximum() > minimum()) {
+            const int room = border + scaledSize(2);
+            const QRectF shown = QRectF(handle).adjusted(room, scaledSize(1), -room, -scaledSize(1));
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(QColor(colors.handle));
+            painter.drawRoundedRect(shown, shown.width() / 3.0, shown.width() / 3.0);
+        }
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(isEnabled() && maximum() > minimum() ? QColor(colors.handle) : QColor(colors.border));
+        const auto arrow = [&painter](const QRect& area, bool pointsUp) {
+            const QPointF centre = QRectF(area).center();
+            const double half = area.width() / 4.0;
+            const double tip = pointsUp ? -half / 2.0 : half / 2.0;
+            QPainterPath path;
+            path.moveTo(centre.x() - half, centre.y() - tip);
+            path.lineTo(centre.x() + half, centre.y() - tip);
+            path.lineTo(centre.x(), centre.y() + tip);
+            path.closeSubpath();
+            painter.drawPath(path);
+        };
+        arrow(up, true);
+        arrow(down, false);
+    }
+};
+
 } // namespace
 
 AboutBox::AboutBox(QSettings& settings, Updater& updater, QWidget* parent)
@@ -219,6 +296,7 @@ AboutBox::AboutBox(QSettings& settings, Updater& updater, QWidget* parent)
     , m_settings(settings)
     , m_updater(updater)
     , m_licence(new QPlainTextEdit)
+    , m_scrollBar(new AboutScrollBar)
     , m_check(new QPushButton)
     , m_answer(new QLabel)
 {
@@ -227,10 +305,6 @@ AboutBox::AboutBox(QSettings& settings, Updater& updater, QWidget* parent)
     auto* icon = new QLabel;
     icon->setObjectName(QStringLiteral("aboutIcon"));
     auto* name = new QLabel(QStringLiteral("Chrono IP Scanner %1").arg(programVersion()));
-    QFont large = name->font();
-    large.setBold(true);
-    large.setPointSizeF(large.pointSizeF() * 1.3);
-    name->setFont(large);
     auto* copyright = new QLabel;
     auto* link = new QLabel(QStringLiteral("<a href=\"%1\">%1</a>").arg(repositoryPage.toString()));
     link->setTextFormat(Qt::RichText);
@@ -239,44 +313,91 @@ AboutBox::AboutBox(QSettings& settings, Updater& updater, QWidget* parent)
     copyright->setObjectName(QStringLiteral("aboutCopyright"));
     link->setObjectName(QStringLiteral("aboutLink"));
     auto* header = new AboutHeader(icon, name, copyright, link);
-    whenScaled(icon, [icon, header] {
+    // 11 points, the name bold at 1.4 times that, all scaled (section 6, item 5; 6.1, item 4).
+    whenScaled(this, [this, icon, name, header] {
+        QFont font = programFontAtFullSize();
+        font.setPointSizeF(fontPoints);
+        setFont(scaledFont(font));
+        font.setBold(true);
+        font.setPointSizeF(fontPoints * nameFactor);
+        name->setFont(scaledFont(font));
         icon->setPixmap(programIcon().pixmap(scaledSize(iconSize), scaledSize(iconSize)));
         header->updateGeometry();
+        showColors();
     });
-    // The header holds the room down to the licence text itself, so nothing lies between them.
-    auto* upper = new QVBoxLayout;
-    upper->setSpacing(0);
-    upper->addWidget(header);
 
+    // Only the licence file's own text, which has no hard wraps inside its sentences (section 6).
+    m_licence->setObjectName(QStringLiteral("aboutLicence"));
     m_licence->setReadOnly(true);
+    m_licence->setPlainText(licenceText());
+    m_licence->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_licence->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    setScaledMinimumWidth(m_licence, fieldWidth);
+    setScaledMinimumHeight(m_licence, fieldHeight);
+    // The scroll bar beside it scrolls it and follows it: the text box's own scroll bar, hidden, holds the place.
+    m_scrollBar->setObjectName(QStringLiteral("aboutScrollBar"));
+    setScaledFixedWidth(m_scrollBar, scrollBarWidth);
+    QScrollBar* inner = m_licence->verticalScrollBar();
+    const auto follow = [this, inner] {
+        m_scrollBar->setRange(inner->minimum(), inner->maximum());
+        m_scrollBar->setPageStep(inner->pageStep());
+        m_scrollBar->setSingleStep(inner->singleStep());
+        m_scrollBar->setValue(inner->value());
+    };
+    connect(inner, &QScrollBar::rangeChanged, this, follow);
+    connect(inner, &QScrollBar::valueChanged, m_scrollBar, &QScrollBar::setValue);
+    connect(m_scrollBar, &QScrollBar::valueChanged, inner, &QScrollBar::setValue);
+    m_licence->installEventFilter(this);
+    qApp->installEventFilter(this);
+    follow();
+
     auto* close = new QPushButton;
+    close->setObjectName(QStringLiteral("aboutClose"));
+    m_check->setObjectName(QStringLiteral("aboutCheck"));
+    setScaledFixedSize(m_check, QSize(checkWidth, buttonHeight));
+    setScaledFixedSize(close, QSize(closeWidth, buttonHeight));
+    m_check->setAutoDefault(false);
+    close->setDefault(true);
     connect(close, &QPushButton::clicked, this, &QDialog::accept);
     // It always checks, even when Settings > General says Never (Part A 11.2).
     connect(m_check, &QPushButton::clicked, &m_updater, &Updater::checkNow);
     connect(&m_updater, &Updater::stateChanged, this, &AboutBox::showAnswer);
+    m_answer->setObjectName(QStringLiteral("aboutAnswer"));
     m_answer->setTextFormat(Qt::PlainText);
     m_answer->setWordWrap(true);
+    setScaledFixedWidth(m_answer, answerWidth);
     // In the language in use, also after a change while it is open (Part A section 5.1).
     showTranslated(this, [this, copyright, close] {
         setWindowTitle(tr("About Chrono IP Scanner"));
         copyright->setText(tr("Copyright © 2026 Rob Vandenberg"));
-        m_licence->setPlainText(licenceText());
         m_check->setText(tr("Check for update"));
         close->setText(tr("Close"));
         showAnswer();
     });
-    auto* buttons = new QHBoxLayout;
-    buttons->addWidget(m_check);
-    buttons->addWidget(m_answer, 1);
-    buttons->addWidget(close);
 
+    // Section 6.1: 18 around, the icon, 18, the licence field with 6 to its scroll bar, 24, the buttons.
+    auto* field = new QHBoxLayout;
+    field->addWidget(m_licence, 1);
+    setScaledSpacing(field, beforeScrollBar);
+    field->addWidget(m_scrollBar);
+    auto* buttons = new QHBoxLayout;
+    buttons->setSpacing(0);
+    buttons->addWidget(m_check);
+    addScaledSpacing(buttons, beforeAnswer);
+    buttons->addWidget(m_answer);
+    buttons->addStretch(1);
+    buttons->addWidget(close);
     auto* layout = new QVBoxLayout(this);
-    upper->addWidget(m_licence, 1);
-    layout->addLayout(upper, 1);
+    layout->setSpacing(0);
+    setScaledMargins(layout, QMargins(outerMargin, outerMargin, outerMargin, outerMargin));
+    layout->addWidget(header);
+    addScaledSpacing(layout, belowIcon);
+    layout->addLayout(field, 1);
+    addScaledSpacing(layout, aboveButtons);
     layout->addLayout(buttons);
-    // 12 pixels around, 24 above the buttons (APPLICATION-REQUIREMENTS.md, section 2.5).
-    applySpacingStandard(layout);
     setScaledWindowSize(this, QSize(firstWidth, firstHeight));
+    // The licence text has the keyboard focus when the window opens (section 6.1).
+    m_licence->setFocus();
     // Its size and place as it was left; the first time centred on the main window (Part A section 3).
     if (!restoreGeometry(m_settings.value(geometryKey).toByteArray())) {
         centreOnMainWindow(this);
@@ -285,26 +406,87 @@ AboutBox::AboutBox(QSettings& settings, Updater& updater, QWidget* parent)
 
 QString AboutBox::licenceText() const
 {
+    // The licence file itself, as the package carries it (section 6 and 8.2): nothing added, nothing joined.
     QFile file(QStringLiteral(":/LICENSE"));
-    const QString text = file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
-    // The file breaks every line; each paragraph flows here, so it wraps with the window (the owner, 2 December 2026).
-    QStringList paragraphs;
-    QStringList lines;
-    for (const QString& line : text.split(QLatin1Char('\n'))) {
-        if (line.trimmed().isEmpty()) {
-            if (!lines.isEmpty()) {
-                paragraphs.append(lines.join(QLatin1Char(' ')));
-                lines.clear();
+    return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
+}
+
+bool AboutBox::eventFilter(QObject* watched, QEvent* event)
+{
+    // A change of the theme changes the program's palette; the box, with a palette of its own, is not told itself.
+    if (watched == qApp && event->type() == QEvent::ApplicationPaletteChange) {
+        showColors();
+    }
+    // Home and End go to the start and the end of the licence text (section 6.1), not the hidden cursor.
+    if (watched == m_licence && event->type() == QEvent::KeyPress) {
+        const auto* key = static_cast<QKeyEvent*>(event);
+        if (key->modifiers() == Qt::NoModifier && (key->key() == Qt::Key_Home || key->key() == Qt::Key_End)) {
+            QScrollBar* inner = m_licence->verticalScrollBar();
+            if (key->key() == Qt::Key_Home) {
+                inner->triggerAction(QAbstractSlider::SliderToMinimum);
+                return true;
             }
-            continue;
+            // The text box lays out the text below only when it gets there, which may make the end lie further on.
+            for (int tries = 0; tries < 10 && inner->value() < inner->maximum(); ++tries) {
+                inner->triggerAction(QAbstractSlider::SliderToMaximum);
+            }
+            return true;
         }
-        lines.append(line.trimmed());
     }
-    if (!lines.isEmpty()) {
-        paragraphs.append(lines.join(QLatin1Char(' ')));
+    // A new size of the text box gives it a new page; the scroll bar beside it takes that over.
+    if (watched == m_licence && event->type() == QEvent::Resize) {
+        QMetaObject::invokeMethod(
+            this,
+            [this] {
+                const QScrollBar* inner = m_licence->verticalScrollBar();
+                m_scrollBar->setPageStep(inner->pageStep());
+            },
+            Qt::QueuedConnection);
     }
-    return tr("Chrono IP Scanner %1: GNU Affero General Public License, version 3").arg(programVersion())
-           + QStringLiteral("\n\n") + paragraphs.join(QStringLiteral("\n\n"));
+    return QDialog::eventFilter(watched, event);
+}
+
+void AboutBox::showColors()
+{
+    const AboutColors& colors = colorsInUse();
+    // A button that cannot be pressed (while the check runs) shows its text faded.
+    QColor fadedText(colors.buttonText);
+    fadedText.setAlphaF(0.45);
+    const QString buttons = QStringLiteral("QPushButton#aboutCheck, QPushButton#aboutClose");
+    const QString gradient = QStringLiteral("qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %2)");
+    setStyleSheet(
+        QStringLiteral("QPlainTextEdit#aboutLicence { background: %1; color: %2; border: %3px solid %4; padding: %5px;"
+                       " selection-background-color: %6; selection-color: %7; }")
+            .arg(hex(colors.field), hex(colors.text), QString::number(scaledSize(fieldBorder)), hex(colors.border),
+                 QString::number(scaledSize(fieldPadding)), hex(colors.selection), hex(colors.selectedText))
+        + QStringLiteral(" %1 { color: %2; border: %3px solid %4; border-radius: %5px; background: %6; }")
+              .arg(buttons, hex(colors.buttonText), QString::number(scaledSize(fieldBorder)), hex(colors.buttonOutline),
+                   QString::number(scaledSize(buttonRounding)),
+                   gradient.arg(hex(colors.buttonTop), hex(colors.buttonBottom)))
+        + QStringLiteral(" QPushButton#aboutCheck:pressed, QPushButton#aboutClose:pressed { background: %1; }")
+              .arg(gradient.arg(hex(colors.buttonBottom), hex(colors.buttonTop)))
+        + QStringLiteral(" QPushButton#aboutCheck:focus, QPushButton#aboutClose:focus { border-color: %1; }")
+              .arg(hex(colors.selection))
+        + QStringLiteral(" QPushButton#aboutCheck:disabled, QPushButton#aboutClose:disabled { color: %1; }")
+              .arg(QStringLiteral("rgba(%1, %2, %3, %4)")
+                       .arg(fadedText.red())
+                       .arg(fadedText.green())
+                       .arg(fadedText.blue())
+                       .arg(fadedText.alpha())));
+    // After the style sheet: a new style sheet puts back the palette the box had when the first one came.
+    QPalette palette = this->palette();
+    palette.setColor(QPalette::Window, QColor(colors.window));
+    for (const QPalette::ColorRole role : {QPalette::WindowText, QPalette::Text}) {
+        palette.setColor(role, QColor(colors.text));
+    }
+    palette.setColor(QPalette::Base, QColor(colors.field));
+    palette.setColor(QPalette::ButtonText, QColor(colors.buttonText));
+    palette.setColor(QPalette::Link, QColor(colors.link));
+    palette.setColor(QPalette::LinkVisited, QColor(colors.link));
+    palette.setColor(QPalette::Highlight, QColor(colors.selection));
+    palette.setColor(QPalette::HighlightedText, QColor(colors.selectedText));
+    setPalette(palette);
+    m_scrollBar->update();
 }
 
 void AboutBox::done(int result)
