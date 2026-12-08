@@ -4,11 +4,12 @@
 // Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 //
 // --- Version ------------------------------------------------------------
-// chrono-ip-scanner.rc 1.2.106
+// chrono-ip-scanner.rc 1.4.129
 //
 // --- Version history ----------------------------------------------------
+// v1.4.129: The Windows icon is made from art/chrono-ip-scanner.svg at every build (G-51), no longer a stored .ico
 // v1.2.106: Initial release
 //
 // The Windows program file carries its own icon (D-017): Explorer, the Start menu and the taskbar take a program's
 // icon from its file, not from what the program draws once it runs.
-IDI_ICON1 ICON "../art/chrono-ip-scanner.ico"
+IDI_ICON1 ICON "icons/chrono-ip-scanner.ico"

@@ -1023,3 +1023,7 @@ nothing real found. The README's About picture renewed.
 
 Part of changelist CM. The Windows build of 1.4.127 stopped on a warning treated as an error: the faded button text's
 alpha was given as a double where Qt takes a float (about_box.cpp). Now 0.45F. Test: test_about.
+
+## 1.4.129 (2026-12-08): The Windows icon made from art/ at every build
+
+The Windows program file and the setup take their icon from `packaging/icons/chrono-ip-scanner.ico`, made from `art/chrono-ip-scanner.svg` at every Windows build by `src/tools/icon_maker.cpp` (Chrono Viewer's), instead of the stored `art/chrono-ip-scanner.ico`, which left git and stays on disk (G-51, the owner, 8 December 2026).

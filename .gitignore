@@ -20,3 +20,7 @@ reference-screens/
 
 # Artwork the program does not use stays off GitHub (the owner, Q114)
 art/backup/
+
+# the Windows icon, made from art/chrono-ip-scanner.svg at every build (G-51); the old stored one stays on disk
+packaging/icons/*.ico
+art/chrono-ip-scanner.ico

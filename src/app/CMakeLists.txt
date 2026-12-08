@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/app/CMakeLists.txt 1.3.110
+# src/app/CMakeLists.txt 1.4.129
 
 # --- Version history ----------------------------------------------------
+# v1.4.129: The Windows icon is made from art/chrono-ip-scanner.svg at every build (G-51), no longer a stored .ico
 # v1.3.110: The Japanese font beside the program, in fonts/ (changelist BV)
 # v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 # v1.2.106: A window program, never a console one; the icon in the Windows program file
@@ -33,6 +34,22 @@ qt_add_executable(chrono-ip-scanner
 # A window program, never a console one; on Windows its file carries the program's icon (D-017).
 set_target_properties(chrono-ip-scanner PROPERTIES WIN32_EXECUTABLE ON)
 if(WIN32)
+    # The application icon is art/chrono-ip-scanner.svg (G-51): the Windows icon is made from it at every build, so
+    # packaging/chrono-ip-scanner.rc and the setup find packaging/icons/chrono-ip-scanner.ico, never kept in git.
+    qt_add_executable(chrono-ip-scanner-icon-maker "${PROJECT_SOURCE_DIR}/src/tools/icon_maker.cpp")
+    set_target_properties(chrono-ip-scanner-icon-maker PROPERTIES WIN32_EXECUTABLE OFF)
+    target_link_libraries(chrono-ip-scanner-icon-maker PRIVATE Qt6::Gui Qt6::Svg)
+    set(chrono_ip_scanner_windows_icon "${PROJECT_SOURCE_DIR}/packaging/icons/chrono-ip-scanner.ico")
+    string(REPLACE ";" "$<SEMICOLON>" chrono_ip_scanner_path "$ENV{PATH}")
+    add_custom_command(OUTPUT "${chrono_ip_scanner_windows_icon}"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${PROJECT_SOURCE_DIR}/packaging/icons"
+        COMMAND ${CMAKE_COMMAND} -E env "PATH=$<TARGET_FILE_DIR:Qt6::Core>$<SEMICOLON>${chrono_ip_scanner_path}"
+                $<TARGET_FILE:chrono-ip-scanner-icon-maker> "${PROJECT_SOURCE_DIR}/art/chrono-ip-scanner.svg"
+                "${chrono_ip_scanner_windows_icon}"
+        DEPENDS chrono-ip-scanner-icon-maker "${PROJECT_SOURCE_DIR}/art/chrono-ip-scanner.svg"
+        VERBATIM)
+    add_custom_target(chrono-ip-scanner-windows-icon DEPENDS "${chrono_ip_scanner_windows_icon}")
+    add_dependencies(chrono-ip-scanner chrono-ip-scanner-windows-icon)
     target_sources(chrono-ip-scanner PRIVATE "${PROJECT_SOURCE_DIR}/packaging/chrono-ip-scanner.rc")
 endif()
 target_link_libraries(chrono-ip-scanner PRIVATE chrono_ip_scanner_ui)
