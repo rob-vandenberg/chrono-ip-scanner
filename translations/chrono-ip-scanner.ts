@@ -1677,7 +1677,7 @@ low CPU usage</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>NetBIOS names charset:</source>
+        <source>NetBIOS names charset</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

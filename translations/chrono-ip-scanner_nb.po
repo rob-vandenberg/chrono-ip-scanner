@@ -1433,8 +1433,8 @@ msgstr "Vekslende bakgrunnsfarge i tabeller"
 
 #: ../src/ui/settings/section_scanning.cpp:143
 msgctxt "chrono_ip_scanner::PerformanceSection|"
-msgid "NetBIOS names charset:"
-msgstr "Tegnsett for NetBIOS-navn:"
+msgid "NetBIOS names charset"
+msgstr "Tegnsett for NetBIOS-navn"
 
 #: ../src/ui/settings/section_scanning.cpp:149
 #: ../src/ui/settings/section_scanning.cpp:178

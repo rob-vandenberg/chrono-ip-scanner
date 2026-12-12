@@ -1452,8 +1452,8 @@ msgstr "Abwechselnde Hintergrundfarbe in Tabellen"
 
 #: ../src/ui/settings/section_scanning.cpp:143
 msgctxt "chrono_ip_scanner::PerformanceSection|"
-msgid "NetBIOS names charset:"
-msgstr "Zeichensatz der NetBIOS-Namen:"
+msgid "NetBIOS names charset"
+msgstr "Zeichensatz der NetBIOS-Namen"
 
 #: ../src/ui/settings/section_scanning.cpp:149
 #: ../src/ui/settings/section_scanning.cpp:178

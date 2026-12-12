@@ -1445,8 +1445,8 @@ msgstr "Cor de fundo alternada nas tabelas"
 
 #: ../src/ui/settings/section_scanning.cpp:143
 msgctxt "chrono_ip_scanner::PerformanceSection|"
-msgid "NetBIOS names charset:"
-msgstr "Codificação dos nomes NetBIOS:"
+msgid "NetBIOS names charset"
+msgstr "Codificação dos nomes NetBIOS"
 
 #: ../src/ui/settings/section_scanning.cpp:149
 #: ../src/ui/settings/section_scanning.cpp:178

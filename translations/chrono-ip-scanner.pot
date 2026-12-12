@@ -1599,7 +1599,7 @@ msgstr ""
 
 #: ../src/ui/settings/section_scanning.cpp:131
 msgctxt "chrono_ip_scanner::PerformanceSection|"
-msgid "NetBIOS names charset:"
+msgid "NetBIOS names charset"
 msgstr ""
 
 #: ../src/ui/settings/port_lines_editor.cpp:123

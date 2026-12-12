@@ -1446,8 +1446,8 @@ msgstr "Couleur de fond alternée dans les tableaux"
 
 #: ../src/ui/settings/section_scanning.cpp:143
 msgctxt "chrono_ip_scanner::PerformanceSection|"
-msgid "NetBIOS names charset:"
-msgstr "Jeu de caractères des noms NetBIOS :"
+msgid "NetBIOS names charset"
+msgstr "Jeu de caractères des noms NetBIOS"
 
 #: ../src/ui/settings/section_scanning.cpp:149
 #: ../src/ui/settings/section_scanning.cpp:178

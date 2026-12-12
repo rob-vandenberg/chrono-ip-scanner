@@ -517,9 +517,10 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
    Cancel, deletes every settings file and restarts the program as after a first install, the folder chrono-ip-scanner in
    Documents included (the owner, Q246; downloaded updates stay, Q247); the services and profiles
    come back from the program's file (B10.4, item 8) (application-requirements.md, section 12; changelist CO).
-2. **Performance:** High-accuracy scanning (lower speed) (ticked at the first start); Scanning speed, a slider from
-   "Slow scanning, low CPU usage" to "Fast scanning, high CPU usage"; last in the section, NetBIOS names charset (a
-   dropdown, US English at the first start) (the owner, changelist BX, Q193).
+2. **Performance:** two framed groups (the owner, changelist CV). "Scanning": High-accuracy scanning (lower speed)
+   (ticked at the first start), then Scanning speed, a slider from "Slow scanning, low CPU usage" to "Fast scanning,
+   high CPU usage". Last in the section, "NetBIOS names charset": a dropdown, US English at the first start (the
+   owner, changelist BX, Q193).
 3. **Profiles, Services:** one section for the profiles and the services they tick (the owner, 2 December 2026).
    A profile is a set of ticks under a name: the Windows resources (Shared folders and printers, NetBIOS group,
    Active user name; Date, time, time zone) and the services of B10.4.

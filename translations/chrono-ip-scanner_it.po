@@ -1439,8 +1439,8 @@ msgstr "Alterna il colore di sfondo nelle tabelle"
 
 #: ../src/ui/settings/section_scanning.cpp:143
 msgctxt "chrono_ip_scanner::PerformanceSection|"
-msgid "NetBIOS names charset:"
-msgstr "Set di caratteri dei nomi NetBIOS:"
+msgid "NetBIOS names charset"
+msgstr "Set di caratteri dei nomi NetBIOS"
 
 #: ../src/ui/settings/section_scanning.cpp:149
 #: ../src/ui/settings/section_scanning.cpp:178

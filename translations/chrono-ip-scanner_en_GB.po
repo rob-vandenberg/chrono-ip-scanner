@@ -1429,8 +1429,8 @@ msgstr "Alternating background colour in tables"
 
 #: ../src/ui/settings/section_scanning.cpp:143
 msgctxt "chrono_ip_scanner::PerformanceSection|"
-msgid "NetBIOS names charset:"
-msgstr "NetBIOS names charset:"
+msgid "NetBIOS names charset"
+msgstr "NetBIOS names charset"
 
 #: ../src/ui/settings/section_scanning.cpp:149
 #: ../src/ui/settings/section_scanning.cpp:178

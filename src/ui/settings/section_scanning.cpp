@@ -31,9 +31,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_scanning.cpp 1.3.114
+// section_scanning.cpp 1.5.138
 
 // --- Version history ----------------------------------------------------
+// v1.5.138: Two framed groups, Scanning and NetBIOS names charset (changelist CV)
 // v1.3.114: Apps moved to section_apps: the app links (changelist BZ)
 // v1.3.113: Misc is gone: Apps holds the programs, Performance the charset; Delete stored data moved to General (changelist BX)
 // v1.3.112: The charset dropdown measures its width again after a change of language (Q190)
@@ -96,6 +97,8 @@ PerformanceSection::PerformanceSection(const SettingsContext& context)
     , m_speed(new QSlider(Qt::Horizontal))
     , m_charset(new QComboBox)
 {
+    // Two groups, each a heading with a frame under it (the owner, changelist CV).
+    QLabel* scanningHeading = addHeading({});
     rows()->addWidget(m_highAccuracy);
     auto* speed = new QLabel;
     rows()->addWidget(speed);
@@ -110,10 +113,9 @@ PerformanceSection::PerformanceSection(const SettingsContext& context)
     ends->addStretch(1);
     ends->addWidget(fast);
     rows()->addLayout(ends);
-    // Last in the section (the owner, Q193).
     addSeparator();
-    auto* charsetLabel = new QLabel;
-    rows()->addWidget(charsetLabel);
+    // Last in the section (the owner, Q193).
+    QLabel* charsetHeading = addHeading({});
     // Measured again when its words change: another language's are wider (the owner, Q190).
     m_charset->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     for (const Charset& charset : charsets) {
@@ -123,12 +125,14 @@ PerformanceSection::PerformanceSection(const SettingsContext& context)
     charsetRow->addWidget(m_charset);
     charsetRow->addStretch(1);
     rows()->addLayout(charsetRow);
-    showTranslated(this, [this, speed, fast, slow, charsetLabel] {
+    addSeparator();
+    showTranslated(this, [this, scanningHeading, speed, fast, slow, charsetHeading] {
+        scanningHeading->setText(tr("Scanning"));
         m_highAccuracy->setText(tr("High-accuracy scanning (lower speed)"));
         speed->setText(tr("Scanning speed"));
         fast->setText(tr("Fast scanning,\nhigh CPU usage"));
         slow->setText(tr("Slow scanning,\nlow CPU usage"));
-        charsetLabel->setText(tr("NetBIOS names charset:"));
+        charsetHeading->setText(tr("NetBIOS names charset"));
         int index = 0;
         for (const Charset& charset : charsets) {
             m_charset->setItemText(index++, QCoreApplication::translate("Charsets", charset.caption));

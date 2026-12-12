@@ -1428,8 +1428,8 @@ msgstr "表の背景色を交互に変える"
 
 #: ../src/ui/settings/section_scanning.cpp:143
 msgctxt "chrono_ip_scanner::PerformanceSection|"
-msgid "NetBIOS names charset:"
-msgstr "NetBIOS 名の文字セット:"
+msgid "NetBIOS names charset"
+msgstr "NetBIOS 名の文字セット"
 
 #: ../src/ui/settings/section_scanning.cpp:149
 #: ../src/ui/settings/section_scanning.cpp:178

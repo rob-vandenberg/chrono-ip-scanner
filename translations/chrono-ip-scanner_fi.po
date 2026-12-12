@@ -1438,8 +1438,8 @@ msgstr "Vaihtuva taustaväri taulukoissa"
 
 #: ../src/ui/settings/section_scanning.cpp:143
 msgctxt "chrono_ip_scanner::PerformanceSection|"
-msgid "NetBIOS names charset:"
-msgstr "NetBIOS-nimien merkistö:"
+msgid "NetBIOS names charset"
+msgstr "NetBIOS-nimien merkistö"
 
 #: ../src/ui/settings/section_scanning.cpp:149
 #: ../src/ui/settings/section_scanning.cpp:178
