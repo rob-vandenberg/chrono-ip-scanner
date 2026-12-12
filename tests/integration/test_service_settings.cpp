@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "app_setup.h"
+#include "c_message_box.h"
 #include "main_window.h"
 #include "name_dialog.h"
 #include "service_list.h"
@@ -41,7 +42,6 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QSettings>
 #include <QSplitter>
@@ -57,9 +57,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.5.141
+// test_service_settings.cpp 1.5.142
 
 // --- Version history ----------------------------------------------------
+// v1.5.142: The boxes are CMessageBoxes (changelist CZ)
 // v1.5.141: The strip stays while the pane is open, points left, is clicked only (changelist CY)
 // v1.5.140: The Details pane opens outward: grows, moves, follows the section, divider, triangle (changelist CX)
 // v1.5.131: Delete stored data is gone: the factory reset replaces it (test_settings_window, changelist CO)
@@ -109,7 +110,7 @@ void answerNext(const QString& button)
     auto* timer = new QTimer;
     QObject::connect(timer, &QTimer::timeout, timer, [timer, button] {
         for (QWidget* each : QApplication::topLevelWidgets()) {
-            auto* box = qobject_cast<QMessageBox*>(each);
+            auto* box = qobject_cast<CMessageBox*>(each);
             if (box == nullptr || !box->isVisible()) {
                 continue;
             }
@@ -434,7 +435,7 @@ void TestServiceSettings::a_group_with_services_stays_and_an_empty_one_is_delete
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
     tree(window)->setCurrentItem(find(tree(window), QStringLiteral("Databases")));
     QString said;
-    inNext<QMessageBox>([&said](QMessageBox* box) {
+    inNext<CMessageBox>([&said](CMessageBox* box) {
         said = box->text();
         box->accept();
     });
@@ -654,9 +655,9 @@ void TestServiceSettings::several_rows_grey_edit_and_delete_asks_once()
     }
     QVERIFY(!edit->isEnabled());
     QString asked;
-    inNext<QMessageBox>([&asked](QMessageBox* box) {
+    inNext<CMessageBox>([&asked](CMessageBox* box) {
         asked = box->text();
-        box->button(QMessageBox::Yes)->click();
+        box->button(CMessageBox::Yes)->click();
     });
     section(window)->deleteChosen();
     QVERIFY(asked.contains(QStringLiteral("2 chosen services")));

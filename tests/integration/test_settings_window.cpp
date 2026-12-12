@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "app_setup.h"
+#include "c_message_box.h"
 #include "device_view.h"
 #include "main_window.h"
 #include "settings/appearance.h"
@@ -35,7 +36,6 @@
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QListWidget>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QTimer>
 #include <QFile>
@@ -63,9 +63,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.5.139
+// test_settings_window.cpp 1.5.142
 
 // --- Version history ----------------------------------------------------
+// v1.5.142: The boxes are CMessageBoxes (changelist CZ)
 // v1.5.139: 760 x 596, the sidebar and the Factory reset frame level (changelist CW)
 // v1.5.137: The smallest and first size are 760 x 632 of content (changelist CU)
 // v1.5.134: The slider's handle fits at every scale; tick marks of exactly 4 pixels (changelist CR)
@@ -152,7 +153,7 @@ private:
 void TestSettingsWindow::answerWarning(const QString& button, QString* asked)
 {
     QTimer::singleShot(0, [button, asked] {
-        auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+        auto* box = qobject_cast<CMessageBox*>(QApplication::activeModalWidget());
         QVERIFY(box != nullptr);
         *asked = box->windowTitle() + QStringLiteral(": ") + box->text();
         for (QAbstractButton* each : box->buttons()) {
@@ -554,11 +555,11 @@ void TestSettingsWindow::restore_defaults_asks_first_and_cancel_changes_nothing(
     QString restoreTitle;
     const auto answer = [&restoreTitle](const QString& button, QString* asked) {
         QTimer::singleShot(0, [button, asked, &restoreTitle] {
-            auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+            auto* box = qobject_cast<CMessageBox*>(QApplication::activeModalWidget());
             QVERIFY(box != nullptr);
             *asked = box->text();
             restoreTitle = box->windowTitle();
-            QCOMPARE(box->defaultButton(), box->button(QMessageBox::Cancel));
+            QCOMPARE(box->defaultButton(), box->button(CMessageBox::Cancel));
             for (QAbstractButton* each : box->buttons()) {
                 if (each->text().remove(QLatin1Char('&')) == button) {
                     each->click();
@@ -612,7 +613,7 @@ void TestSettingsWindow::cancel_and_the_close_button_warn_with_discard_save_and_
     QStringList order;
     QString asked;
     QTimer::singleShot(0, [&order] {
-        auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+        auto* box = qobject_cast<CMessageBox*>(QApplication::activeModalWidget());
         QVERIFY(box != nullptr);
         QList<QAbstractButton*> buttons = box->buttons();
         std::sort(buttons.begin(), buttons.end(),
@@ -670,7 +671,7 @@ void TestSettingsWindow::the_factory_reset_asks_reset_or_cancel_first()
     QStringList order;
     const auto answer = [&title, &order](const QString& button) {
         QTimer::singleShot(0, [button, &title, &order] {
-            auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+            auto* box = qobject_cast<CMessageBox*>(QApplication::activeModalWidget());
             QVERIFY(box != nullptr);
             title = box->windowTitle();
             QList<QAbstractButton*> buttons = box->buttons();
@@ -787,7 +788,7 @@ void TestSettingsWindow::apply_is_greyed_without_pending_changes()
     // Restore Defaults shows defaults that differ from what is saved: Apply is enabled.
     window.showSection(settings_sections::general);
     QTimer::singleShot(0, [] {
-        auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+        auto* box = qobject_cast<CMessageBox*>(QApplication::activeModalWidget());
         QVERIFY(box != nullptr);
         for (QAbstractButton* each : box->buttons()) {
             if (each->text().remove(QLatin1Char('&')) == QStringLiteral("Restore Defaults")) {

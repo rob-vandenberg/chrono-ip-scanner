@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "settings/section_profiles.h"
+#include "c_message_box.h"
 
 #include "file_dialogs.h"
 #include "language_switch.h"
@@ -50,7 +51,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
-#include <QMessageBox>
 #include <QPainter>
 #include <QPushButton>
 #include <QSaveFile>
@@ -71,9 +71,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.5.140
+// section_profiles.cpp 1.5.142
 
 // --- Version history ----------------------------------------------------
+// v1.5.142: CMessageBox in place of QMessageBox, so the boxes scale (changelist CZ)
 // v1.5.140: The Details pane's room comes and goes with the section (changelist CX)
 // v1.5.131: Every file dialog is Qt's own, with the program's icons (changelist CO)
 // v1.3.122: A tick turns Apply on, and back off when ticked back; a profile keeps its own order (changelist CI)
@@ -566,7 +567,7 @@ void ProfilesSection::askNewProfile()
     const QString name = NameDialog::ask(this, tr("New profile"), tr("Name of the new profile:"), QString(), &ok);
     if (ok) {
         if (const QString why = addProfile(name); !why.isEmpty()) {
-            QMessageBox::warning(this, tr("New profile"), why);
+            CMessageBox::warning(this, tr("New profile"), why);
         }
     }
 }
@@ -577,7 +578,7 @@ void ProfilesSection::askRenameProfile()
     const QString name = NameDialog::ask(this, tr("Rename profile"), tr("New name of the profile:"), m_choice->currentText(), &ok);
     if (ok) {
         if (const QString why = renameProfile(name); !why.isEmpty()) {
-            QMessageBox::warning(this, tr("Rename profile"), why);
+            CMessageBox::warning(this, tr("Rename profile"), why);
         }
     }
 }
@@ -596,7 +597,7 @@ void ProfilesSection::askSaveProfile()
             return;
         }
         if (const QString why = saveProfileTo(path); !why.isEmpty()) {
-            QMessageBox::warning(this, tr("Save profile"), why);
+            CMessageBox::warning(this, tr("Save profile"), why);
         }
     }
 }
@@ -610,7 +611,7 @@ void ProfilesSection::askLoadProfile()
             return;
         }
         if (const QString why = loadProfileFrom(path); !why.isEmpty()) {
-            QMessageBox::warning(this, tr("Load profile"),
+            CMessageBox::warning(this, tr("Load profile"),
                                  //: %1 is why the file could not be loaded
                                  tr("Nothing was loaded. %1").arg(why));
         }
@@ -775,7 +776,7 @@ void ProfilesSection::showDefaults()
 {
     // The program's services file overwrites the groups, services and profiles it holds; the rest stays (B10.4).
     if (const QString why = m_actions->restoreDefaults(); !why.isEmpty()) {
-        QMessageBox::warning(this, tr("Restore Defaults"),
+        CMessageBox::warning(this, tr("Restore Defaults"),
                              //: %1 is why the defaults could not be read
                              tr("Nothing was restored. %1").arg(why));
         return;
@@ -1672,9 +1673,9 @@ void ProfilesSection::deleteProfile()
     if (profile == nullptr || profile->isDefault()) {
         return;
     }
-    if (QMessageBox::question(this, tr("Profiles"), tr("Delete the profile \"%1\"?").arg(profile->name),
-                              QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
-        != QMessageBox::Yes) {
+    if (CMessageBox::question(this, tr("Profiles"), tr("Delete the profile \"%1\"?").arg(profile->name),
+                              CMessageBox::Yes | CMessageBox::No, CMessageBox::No)
+        != CMessageBox::Yes) {
         return;
     }
     const QString key = profile->key;
@@ -1726,8 +1727,8 @@ QString ProfilesSection::loadProfileFrom(const QString& path)
                                      //: %1 is the list of the profiles' names, each in quotes
                                      : tr("The profiles %1 already exist. Replace them?")
                                            .arg(QStringLiteral("\"%1\"").arg(taken.join(QStringLiteral("\", \""))));
-        QMessageBox ask(QMessageBox::Question, tr("Load profile"), question, QMessageBox::Cancel, this);
-        QPushButton* replace = ask.addButton(tr("Replace"), QMessageBox::AcceptRole);
+        CMessageBox ask(CMessageBox::Question, tr("Load profile"), question, CMessageBox::Cancel, this);
+        QPushButton* replace = ask.addButton(tr("Replace"), CMessageBox::AcceptRole);
         ask.setDefaultButton(replace);
         ask.exec();
         if (ask.clickedButton() != replace) {

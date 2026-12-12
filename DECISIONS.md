@@ -26,3 +26,4 @@ One short file per decision: `decisions/D-nnn.md`.
 22. [D-022](decisions/D-022.md): POST and SHOW in a conversation; VMware ESXi with its version.
 23. [D-023](decisions/D-023.md): window sizes are content, without the title bar and frame; Settings 760 by 596 (CU, CW).
 24. [D-024](decisions/D-024.md): the Details pane opens outward; the window grows and shrinks with it (CX).
+25. [D-025](decisions/D-025.md): CMessageBox replaces QMessageBox and scales; reusable in every Chrono program (CZ).

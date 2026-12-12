@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "settings/section_apps.h"
+#include "c_message_box.h"
 #include "language_switch.h"
 
 #include "app_links.h"
@@ -33,7 +34,6 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -42,9 +42,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// section_apps.cpp 1.3.116
+// section_apps.cpp 1.5.142
 
 // --- Version history ----------------------------------------------------
+// v1.5.142: CMessageBox in place of QMessageBox, so the boxes scale (changelist CZ)
 // v1.3.116: The three dots on a circle, as above Profiles, Services; a double-click on a card edits it (changelist CA)
 // v1.3.114: Initial release: the app links as cards, each with its menu, and Add application (changelist BZ)
 
@@ -304,12 +305,12 @@ void AppsSection::deleteLink(const QString& key)
     if (found == nullptr) {
         return;
     }
-    QMessageBox asking(QMessageBox::Question, tr("Delete"),
+    CMessageBox asking(CMessageBox::Question, tr("Delete"),
                        //: %1 is the name of an app link
-                       tr("Delete the application \"%1\"?").arg(found->name), QMessageBox::Yes | QMessageBox::No, this);
+                       tr("Delete the application \"%1\"?").arg(found->name), CMessageBox::Yes | CMessageBox::No, this);
     asking.setObjectName(QStringLiteral("delete-application"));
-    asking.setDefaultButton(QMessageBox::No);
-    if (asking.exec() != QMessageBox::Yes) {
+    asking.setDefaultButton(CMessageBox::No);
+    if (asking.exec() != CMessageBox::Yes) {
         return;
     }
     AppLinks links = m_draft->links();

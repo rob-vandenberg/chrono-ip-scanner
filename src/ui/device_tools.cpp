@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "device_tools.h"
+#include "c_message_box.h"
 
 #include "app_links.h"
 #include "scan_profiles.h"
@@ -26,7 +27,6 @@
 #include <QCoreApplication>
 #include <QDesktopServices>
 #include <QFileInfo>
-#include <QMessageBox>
 #include <QProcess>
 #include <QSettings>
 #include <QStandardPaths>
@@ -34,9 +34,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// device_tools.cpp 1.3.114
+// device_tools.cpp 1.5.142
 
 // --- Version history ----------------------------------------------------
+// v1.5.142: CMessageBox in place of QMessageBox, so the boxes scale (changelist CZ)
 // v1.3.114: Services and Tools open their default app link; without one as before; the old chosen programs are app links now (changelist BZ)
 // v1.3.113: The message sends the person to Settings > Apps (changelist BX)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
@@ -51,7 +52,7 @@ namespace {
 
 void tell(QWidget* parent, const QString& text)
 {
-    QMessageBox::information(parent, QStringLiteral("Chrono IP Scanner"), text);
+    CMessageBox::information(parent, QStringLiteral("Chrono IP Scanner"), text);
 }
 
 // Starts it apart from this program; false when it is not on the computer or does not start.

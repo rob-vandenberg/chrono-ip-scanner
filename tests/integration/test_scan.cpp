@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "app_setup.h"
+#include "c_message_box.h"
 #include "device_list_model.h"
 #include "main_window.h"
 #include "range_box.h"
@@ -24,13 +25,13 @@
 #include "settings/appearance.h"
 
 #include <QHostAddress>
+#include <QPushButton>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QAbstractButton>
 #include <QComboBox>
 #include <QLabel>
-#include <QMessageBox>
 #include <QTimer>
 #include <QElapsedTimer>
 #include <QtTest>
@@ -38,9 +39,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_scan.cpp 1.2.97
+// test_scan.cpp 1.5.142
 
 // --- Version history ----------------------------------------------------
+// v1.5.142: The boxes are CMessageBoxes (changelist CZ)
 // v1.2.94: Scan right after Stop starts at once
 // v1.2.97: A favorite that does not answer a Results scan is dead, another address unknown
 // v1.2.89: Scan empties the Results list; a wrong range and the favorites keep theirs
@@ -170,7 +172,7 @@ private slots:
         window.rangeBox()->setText(QStringLiteral("not a range"));
         QTimer::singleShot(0, &window, [] {
             for (QWidget* each : QApplication::topLevelWidgets()) {
-                if (auto* box = qobject_cast<QMessageBox*>(each); box != nullptr && box->isVisible()) {
+                if (auto* box = qobject_cast<CMessageBox*>(each); box != nullptr && box->isVisible()) {
                     box->close();
                 }
             }
@@ -262,9 +264,9 @@ private slots:
         QString asked;
         QTimer::singleShot(0, &window, [&asked] {
             for (QWidget* each : QApplication::topLevelWidgets()) {
-                if (auto* box = qobject_cast<QMessageBox*>(each); box != nullptr && box->isVisible()) {
+                if (auto* box = qobject_cast<CMessageBox*>(each); box != nullptr && box->isVisible()) {
                     asked = box->text();
-                    box->button(QMessageBox::Cancel)->click();
+                    box->button(CMessageBox::Cancel)->click();
                 }
             }
         });

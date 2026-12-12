@@ -17,6 +17,7 @@
 
 
 #include "settings/section_general.h"
+#include "c_message_box.h"
 
 #include "language_switch.h"
 #include "settings/appearance.h"
@@ -31,7 +32,6 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLocale>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSettings>
@@ -39,9 +39,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_general.cpp 1.5.135
+// section_general.cpp 1.5.142
 
 // --- Version history ----------------------------------------------------
+// v1.5.142: CMessageBox in place of QMessageBox, so the boxes scale (changelist CZ)
 // v1.5.135: Alternating background color in tables (changelist CS)
 // v1.5.132: No line under the language in use (changelist CP)
 // v1.5.131: UI scaling; Quarterly; the dropdown 30% wider; Check Now; 5% page steps; 20 languages; the computer's
@@ -257,13 +258,13 @@ void GeneralSection::showDefaults()
 void GeneralSection::askFactoryReset()
 {
     // The warning first (application-requirements.md, section 12.1): Reset alone on the left, Cancel on the right.
-    QMessageBox ask(QMessageBox::Warning, tr("Factory reset"),
+    CMessageBox ask(CMessageBox::Warning, tr("Factory reset"),
                     tr("Every profile, template and setting will be deleted. Backup your data first if you want to "
                        "keep them. A factory reset cannot be undone."),
-                    QMessageBox::Cancel, this);
-    QPushButton* reset = ask.addButton(tr("Reset"), QMessageBox::ResetRole);
-    ask.setDefaultButton(QMessageBox::Cancel);
-    ask.setEscapeButton(QMessageBox::Cancel);
+                    CMessageBox::Cancel, this);
+    QPushButton* reset = ask.addButton(tr("Reset"), CMessageBox::ResetRole);
+    ask.setDefaultButton(CMessageBox::Cancel);
+    ask.setEscapeButton(CMessageBox::Cancel);
     ask.exec();
     if (ask.clickedButton() == reset) {
         emit factoryResetRequested();

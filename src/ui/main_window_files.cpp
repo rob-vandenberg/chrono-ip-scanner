@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "main_window.h"
+#include "c_message_box.h"
 
 #include "file_dialogs.h"
 
@@ -31,7 +32,6 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QGridLayout>
-#include <QMessageBox>
 #include <QPrintDialog>
 #include <QPrintPreviewDialog>
 #include <QPrinter>
@@ -41,9 +41,10 @@
 #include <QTextDocument>
 
 // --- Version ------------------------------------------------------------
-// main_window_files.cpp 1.5.131
+// main_window_files.cpp 1.5.142
 
 // --- Version history ----------------------------------------------------
+// v1.5.142: CMessageBox in place of QMessageBox, so the boxes scale (changelist CZ)
 // v1.5.131: Every file dialog is Qt's own, with the program's icons (changelist CO)
 // v1.3.110: The translator's note on the file filter, not on Open (changelist BV)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
@@ -88,7 +89,7 @@ void MainWindow::makeFileActions()
                                                           //: Keep "(*.xml)" exactly: it chooses the files shown
                                                           tr("Xml files (*.xml)"));
         if (!path.isEmpty() && !loadFavorites(path)) {
-            QMessageBox::warning(this, windowTitle(), tr("%1 holds no favorites this program can read.").arg(path));
+            CMessageBox::warning(this, windowTitle(), tr("%1 holds no favorites this program can read.").arg(path));
         }
     });
     connect(a.print, &QAction::triggered, this, [this] {
@@ -196,7 +197,7 @@ void MainWindow::askSave(const QList<Device>& devices)
     }
     m_settings.setValue(QStringLiteral("save/comma"), comma->isChecked());
     if (!saveDevices(devices, path, comma->isChecked())) {
-        QMessageBox::warning(this, windowTitle(), tr("%1 could not be written. Is the disk full, or the folder read-only?").arg(path));
+        CMessageBox::warning(this, windowTitle(), tr("%1 could not be written. Is the disk full, or the folder read-only?").arg(path));
     }
 }
 
@@ -238,7 +239,7 @@ bool MainWindow::readRanges(const QString& path)
 {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text) || file.size() > largestRangesFile) {
-        QMessageBox::warning(this, windowTitle(), tr("%1 could not be read.").arg(path));
+        CMessageBox::warning(this, windowTitle(), tr("%1 could not be read.").arg(path));
         return false;
     }
     // One range per line, or several on a line; lines starting with # are notes.

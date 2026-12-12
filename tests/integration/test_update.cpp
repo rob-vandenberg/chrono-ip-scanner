@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "about_box.h"
+#include "c_message_box.h"
 #include "app_setup.h"
 #include "main_window.h"
 #include "settings/appearance.h"
@@ -28,7 +29,6 @@
 #include <QComboBox>
 #include <QFile>
 #include <QLabel>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QSettings>
 #include <QTemporaryDir>
@@ -36,9 +36,10 @@
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_update.cpp 1.5.131
+// test_update.cpp 1.5.142
 
 // --- Version history ----------------------------------------------------
+// v1.5.142: The boxes are CMessageBoxes (changelist CZ)
 // v1.5.131: The texts and buttons of application-requirements.md 11.4 and 11.7; Quarterly (changelist CO)
 // v1.3.121: The masters' package names: -amd64.deb, -x86_64.rpm (changelist CH)
 // v1.3.118: The package names without the system (changelist CC)
@@ -187,12 +188,12 @@ private slots:
         QString title;
         QString text;
         QTimer::singleShot(0, [&title, &text] {
-            auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+            auto* box = qobject_cast<CMessageBox*>(QApplication::activeModalWidget());
             QVERIFY(box != nullptr);
             title = box->windowTitle();
             text = box->text();
             QCOMPARE(box->buttons().size(), 1);
-            box->button(QMessageBox::Close)->click();
+            box->button(CMessageBox::Close)->click();
         });
         updater.cancelAnsweredForTests();
         QCOMPARE(title, QStringLiteral("Installation cancelled"));

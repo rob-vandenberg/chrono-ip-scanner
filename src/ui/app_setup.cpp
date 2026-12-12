@@ -16,6 +16,9 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "app_setup.h"
+#include "c_message_box.h"
+#include "settings/program_scale.h"
+#include "toolbar_icon.h"
 #include "window_spacing.h"
 
 #include "version.h"
@@ -29,9 +32,10 @@
 #include <QTranslator>
 
 // --- Version ------------------------------------------------------------
-// app_setup.cpp 1.5.131
+// app_setup.cpp 1.5.142
 
 // --- Version history ----------------------------------------------------
+// v1.5.142: CMessageBox gets the program's scaling and icons (changelist CZ)
 // v1.5.131: Noto Sans 10pt, never the desktop's size (changelist CO)
 // v1.3.110: The bundled Japanese font, used only on a computer without one (changelist BV)
 // v1.3.109: The US English file installed for the program and the tests: the plural forms of the counts
@@ -70,6 +74,23 @@ void setUpApplication()
     QApplication::setApplicationName(QStringLiteral("chrono-ip-scanner"));
     // Qt's message boxes keep the spacing standard too (APPLICATION-REQUIREMENTS.md, section 2.5).
     spaceMessageBoxes();
+    // The program's own message boxes, drawn at its UI scaling with its own icons (decisions/D-025.md).
+    CMessageBox::setScaling([](int pixels) { return scaledSize(pixels); });
+    CMessageBox::setIcons([](CMessageBox::Icon icon) {
+        switch (icon) {
+        case CMessageBox::Information:
+            return toolbarIcon(QStringLiteral("message-information"));
+        case CMessageBox::Warning:
+            return toolbarIcon(QStringLiteral("message-warning"));
+        case CMessageBox::Critical:
+            return toolbarIcon(QStringLiteral("message-critical"));
+        case CMessageBox::Question:
+            return toolbarIcon(QStringLiteral("message-question"));
+        case CMessageBox::NoIcon:
+            break;
+        }
+        return QIcon();
+    });
     QApplication::setApplicationVersion(programVersion());
     // Wayland finds the icon and the name through the start menu entry.
     QGuiApplication::setDesktopFileName(QStringLiteral("chrono-ip-scanner"));

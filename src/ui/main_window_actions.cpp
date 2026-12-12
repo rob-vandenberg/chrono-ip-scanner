@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "main_window.h"
+#include "c_message_box.h"
 
 #include "app_links.h"
 #include "details_pane.h"
@@ -33,7 +34,6 @@
 #include <QPointer>
 #include <QGuiApplication>
 #include <QMenu>
-#include <QMessageBox>
 #include <QProcess>
 #include <QSettings>
 #include <QTabWidget>
@@ -45,9 +45,10 @@
 #endif
 
 // --- Version ------------------------------------------------------------
-// main_window_actions.cpp 1.3.114
+// main_window_actions.cpp 1.5.142
 
 // --- Version history ----------------------------------------------------
+// v1.5.142: CMessageBox in place of QMessageBox, so the boxes scale (changelist CZ)
 // v1.3.114: A service opens its default app link; its right-click menu lists every app link, the default bold (changelist BZ)
 // v1.3.111: The actions of the right-click menu follow a change of language (changelist BW)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
@@ -81,10 +82,10 @@ void runInBackground(const ToolCommand& command, const QString& address, QWidget
     QObject::connect(process, &QProcess::errorOccurred, parent, [process, parent, afterwards](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart) {
 #ifdef Q_OS_WIN
-            QMessageBox::warning(parent, QStringLiteral("Chrono IP Scanner"),
+            CMessageBox::warning(parent, QStringLiteral("Chrono IP Scanner"),
                                  MainWindow::tr("Windows' shutdown.exe could not be started, so this cannot be done."));
 #else
-            QMessageBox::warning(parent, QStringLiteral("Chrono IP Scanner"),
+            CMessageBox::warning(parent, QStringLiteral("Chrono IP Scanner"),
                                  MainWindow::tr("The Samba tools (net) are not installed, so this cannot be done."));
 #endif
             if (afterwards) {
@@ -99,7 +100,7 @@ void runInBackground(const ToolCommand& command, const QString& address, QWidget
         }
         if (status != QProcess::NormalExit || code != 0) {
             const QString answer = toolText(process->readAllStandardError() + process->readAllStandardOutput()).trimmed();
-            QMessageBox::warning(parent, QStringLiteral("Chrono IP Scanner"),
+            CMessageBox::warning(parent, QStringLiteral("Chrono IP Scanner"),
                                  //: %1 is the IP address of the computer, %2 the answer of the shutdown tool
                                  MainWindow::tr("%1 did not accept it.\n\n%2").arg(address, answer));
         }
@@ -200,7 +201,7 @@ void MainWindow::makeDeviceActions()
                         return;
                     }
                     if (!refused.isEmpty()) {
-                        QMessageBox::warning(window, QStringLiteral("Chrono IP Scanner"),
+                        CMessageBox::warning(window, QStringLiteral("Chrono IP Scanner"),
                                              //: %1 is the IP address of the computer, %2 the answer of Windows
                                              tr("%1 did not accept it.\n\n%2").arg(request.address, refused));
                         return;

@@ -95,7 +95,10 @@ All chrono programs share a similar Settings window:
    box (unless the screen has no room there). Section 2 of the application requirements (window or dialog box, a
    window keeps its size and place and opens centred the first time, a dialog box is fixed and centred, the spacing
    standard) holds in every window and dialog box except the main window, Qt's message boxes included; the name
-   window (New group, Rename group, New profile, Rename profile) is a dialog box of our own. Sizes at 100%, scaled,
+   window (New group, Rename group, New profile, Rename profile) is a dialog box of our own. Every message box of the
+   program is a CMessageBox (D-025), a dialog box of our own called as QMessageBox is: a fixed size that scales with
+   the program up and down, its text wrapping at 500 pixels at 100% unless a box asks for another width, the program's
+   icons, Esc and the close button pressing the button that cancels (the owner, changelist CZ). Sizes at 100%, scaled,
    are content, without the title bar and frame (D-023): Settings first and at least 760 by 596, the height at which
    the sidebar and the Factory reset frame end on the same row (the owner, changelists CU and CW, 12 December 2026); the service
    window first 640 wide, as high as it needs (the owner, 3 December 2026). The About box's licence text flows in paragraphs and wraps with the

@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "settings/section_shortcuts.h"
+#include "c_message_box.h"
 #include "settings/scaled_sizes.h"
 #include "language_switch.h"
 
@@ -27,7 +28,6 @@
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -36,9 +36,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_shortcuts.cpp 1.5.136
+// section_shortcuts.cpp 1.5.142
 
 // --- Version history ----------------------------------------------------
+// v1.5.142: CMessageBox in place of QMessageBox, so the boxes scale (changelist CZ)
 // v1.5.136: 24 pixels between a key and its × (changelist CT)
 // v1.3.111: The list follows a change of language (changelist BW)
 // v1.3.110: The words take the spare room; the keys stand beside their buttons (changelist BV, BU)
@@ -231,14 +232,14 @@ bool ShortcutsSection::mayTake(const QString& id, const QKeySequence& key)
     if (taken.isEmpty()) {
         return true;
     }
-    QMessageBox asking(QMessageBox::Question, tr("Keyboard shortcuts"), tr("This key has already been assigned"),
-                       QMessageBox::Ok | QMessageBox::Cancel, this);
+    CMessageBox asking(CMessageBox::Question, tr("Keyboard shortcuts"), tr("This key has already been assigned"),
+                       CMessageBox::Ok | CMessageBox::Cancel, this);
     asking.setObjectName(QStringLiteral("key-already-assigned"));
     //: %1 is the key; %2 and %3 are actions, each with its headings
     asking.setInformativeText(tr("%1 is assigned to \"%2\". Reassign it to \"%3\"?")
                                   .arg(key.toString(QKeySequence::NativeText), placeOf(taken), placeOf(id)));
-    asking.setDefaultButton(QMessageBox::Cancel);
-    if (asking.exec() != QMessageBox::Ok) {
+    asking.setDefaultButton(CMessageBox::Cancel);
+    if (asking.exec() != CMessageBox::Ok) {
         return false;
     }
     QList<QKeySequence> others = keysOf(m_keys, taken);

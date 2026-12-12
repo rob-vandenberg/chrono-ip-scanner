@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "app_links.h"
+#include "c_message_box.h"
 #include "app_setup.h"
 #include "device_tools.h"
 #include "scan_profiles.h"
@@ -32,7 +33,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSettings>
@@ -44,9 +44,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_app_links_settings.cpp 1.3.116
+// test_app_links_settings.cpp 1.5.142
 
 // --- Version history ----------------------------------------------------
+// v1.5.142: The boxes are CMessageBoxes (changelist CZ)
 // v1.3.116: The card's three dots are a round button; a double-click on a card edits it (changelist CA)
 // v1.3.115: The example uses a documentation address (192.0.2.20)
 // v1.3.114: Initial release: Settings > Apps, the app link window, Application in Edit service (changelist BZ)
@@ -61,7 +62,7 @@ void answerNext(const QString& button)
     auto* timer = new QTimer;
     QObject::connect(timer, &QTimer::timeout, timer, [timer, button] {
         for (QWidget* each : QApplication::topLevelWidgets()) {
-            auto* box = qobject_cast<QMessageBox*>(each);
+            auto* box = qobject_cast<CMessageBox*>(each);
             if (box == nullptr || !box->isVisible()) {
                 continue;
             }

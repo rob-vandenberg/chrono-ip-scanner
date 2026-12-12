@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "app_setup.h"
+#include "c_message_box.h"
 #include "keyboard_shortcuts.h"
 #include "main_window.h"
 #include "settings/appearance.h"
@@ -26,7 +27,7 @@
 
 #include <QAbstractButton>
 #include <QApplication>
-#include <QMessageBox>
+#include <QPushButton>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -38,9 +39,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_keyboard_shortcuts.cpp 1.5.136
+// test_keyboard_shortcuts.cpp 1.5.142
 
 // --- Version history ----------------------------------------------------
+// v1.5.142: The boxes are CMessageBoxes (changelist CZ)
 // v1.5.136: 24 pixels between a key and its × (changelist CT)
 // v1.2.108: Initial release: the table of keys and Settings > Keyboard shortcuts (changelist BS)
 
@@ -66,10 +68,10 @@ void pressInTheNextBox(QKeyCombination key)
     whenOpen([key](QWidget* box) { QTest::keyClick(box, key.key(), key.keyboardModifiers()); });
 }
 
-void answerTheNextQuestion(QMessageBox::StandardButton answer)
+void answerTheNextQuestion(CMessageBox::StandardButton answer)
 {
     whenOpen([answer](QWidget* box) {
-        auto* asking = qobject_cast<QMessageBox*>(box);
+        auto* asking = qobject_cast<CMessageBox*>(box);
         QVERIFY(asking != nullptr);
         QCOMPARE(asking->objectName(), QStringLiteral("key-already-assigned"));
         // Each action named with its place: some words stand under two headings.
@@ -245,13 +247,13 @@ void TestKeyboardShortcuts::a_key_in_use_moves_after_ok_and_stays_after_cancel()
     ShortcutsSection* page = section(window);
 
     pressInTheNextBox(Qt::CTRL | Qt::Key_S);
-    answerTheNextQuestion(QMessageBox::Cancel);
+    answerTheNextQuestion(CMessageBox::Cancel);
     page->addKey(QStringLiteral("ping"));
     QVERIFY(keysOf(page->keys(), QStringLiteral("ping")).isEmpty());
     QCOMPARE(keysOf(page->keys(), QStringLiteral("save_as")), QList<QKeySequence>({QKeySequence(Qt::CTRL | Qt::Key_S)}));
 
     pressInTheNextBox(Qt::CTRL | Qt::Key_S);
-    answerTheNextQuestion(QMessageBox::Ok);
+    answerTheNextQuestion(CMessageBox::Ok);
     page->addKey(QStringLiteral("ping"));
     QCOMPARE(keysOf(page->keys(), QStringLiteral("ping")), QList<QKeySequence>({QKeySequence(Qt::CTRL | Qt::Key_S)}));
     QVERIFY(keysOf(page->keys(), QStringLiteral("save_as")).isEmpty());

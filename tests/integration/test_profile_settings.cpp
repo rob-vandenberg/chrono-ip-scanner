@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "app_setup.h"
+#include "c_message_box.h"
 #include "name_dialog.h"
 #include "scan_profiles.h"
 #include "settings/appearance.h"
@@ -32,7 +33,6 @@
 #include <QHeaderView>
 #include <QLineEdit>
 #include <QMenu>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QScrollBar>
 #include <QSettings>
@@ -47,9 +47,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_profile_settings.cpp 1.5.137
+// test_profile_settings.cpp 1.5.142
 
 // --- Version history ----------------------------------------------------
+// v1.5.142: The boxes are CMessageBoxes (changelist CZ)
 // v1.5.137: Comment names the new smallest size (changelist CU)
 // v1.2.88: New, Rename and Delete are icon buttons after the dropdown
 // v1.2.86: The section opens with the profile last shown there
@@ -78,7 +79,7 @@ void answerNext(const QString& button)
     auto* timer = new QTimer;
     QObject::connect(timer, &QTimer::timeout, timer, [timer, button] {
         for (QWidget* each : QApplication::topLevelWidgets()) {
-            auto* box = qobject_cast<QMessageBox*>(each);
+            auto* box = qobject_cast<CMessageBox*>(each);
             if (box == nullptr || !box->isVisible()) {
                 continue;
             }
@@ -478,9 +479,9 @@ void TestProfileSettings::a_new_service_shows_unticked_and_a_deleted_one_leaves_
     QString asked;
     QTimer::singleShot(0, this, [&asked] {
         for (QWidget* each : QApplication::topLevelWidgets()) {
-            if (auto* box = qobject_cast<QMessageBox*>(each); box != nullptr && box->isVisible()) {
+            if (auto* box = qobject_cast<CMessageBox*>(each); box != nullptr && box->isVisible()) {
                 asked = box->text();
-                box->button(QMessageBox::Yes)->click();
+                box->button(CMessageBox::Yes)->click();
             }
         }
     });

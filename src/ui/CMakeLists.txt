@@ -82,6 +82,7 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     device_view.h
     file_dialogs.cpp
     file_dialogs.h
+    c_message_box.cpp
     fixed_dialog.cpp
     fixed_dialog.h
     main_window.cpp

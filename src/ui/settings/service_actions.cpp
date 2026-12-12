@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "settings/service_actions.h"
+#include "c_message_box.h"
 
 #include "file_dialogs.h"
 #include "default_data.h"
@@ -31,16 +32,16 @@
 #include <QHash>
 #include <QJsonArray>
 #include <QMenu>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QSaveFile>
 
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_actions.cpp 1.5.131
+// service_actions.cpp 1.5.142
 
 // --- Version history ----------------------------------------------------
+// v1.5.142: CMessageBox in place of QMessageBox, so the boxes scale (changelist CZ)
 // v1.5.131: Every file dialog is Qt's own, with the program's icons (changelist CO)
 // v1.3.114: The Edit service window chooses the service's default app link (changelist BZ)
 // v1.3.110: The translator's note on the text with %1 (changelist BV)
@@ -215,8 +216,8 @@ void ServiceActions::deleteService(const QString& key)
                          : service ? tr("Delete the service \"%1\"? It is ticked in %n profile(s).", nullptr, using_)
                                          .arg(name)
                                    : tr("Delete \"%1\"? It is ticked in %n profile(s).", nullptr, using_).arg(name);
-    if (QMessageBox::question(m_parent, service ? tr("Delete service") : tr("Delete"), text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
-        != QMessageBox::Yes) {
+    if (CMessageBox::question(m_parent, service ? tr("Delete service") : tr("Delete"), text, CMessageBox::Yes | CMessageBox::No, CMessageBox::No)
+        != CMessageBox::Yes) {
         return;
     }
     m_draft.setServices(without(m_draft.services(), {key}, {}));
@@ -262,9 +263,9 @@ void ServiceActions::deleteServices(const QStringList& keys, const QStringList& 
     if (ticked > 0) {
         text += QLatin1Char(' ') + tr("%n of them are ticked in profiles.", nullptr, static_cast<int>(ticked));
     }
-    if (QMessageBox::question(m_parent, onlyServices ? tr("Delete services") : tr("Delete"), text,
-                              QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
-        != QMessageBox::Yes) {
+    if (CMessageBox::question(m_parent, onlyServices ? tr("Delete services") : tr("Delete"), text,
+                              CMessageBox::Yes | CMessageBox::No, CMessageBox::No)
+        != CMessageBox::Yes) {
         return;
     }
     m_draft.setServices(without(list, rows, groups));
@@ -302,7 +303,7 @@ void ServiceActions::newGroup()
         return;
     }
     if (groupNameTaken(m_draft.services(), name, {})) {
-        QMessageBox::warning(m_parent, tr("New group"), tr("There is already a group named \"%1\".").arg(name));
+        CMessageBox::warning(m_parent, tr("New group"), tr("There is already a group named \"%1\".").arg(name));
         return;
     }
     ServiceList list = m_draft.services();
@@ -325,7 +326,7 @@ void ServiceActions::renameGroup(const QString& key)
         return;
     }
     if (groupNameTaken(m_draft.services(), name, key)) {
-        QMessageBox::warning(m_parent, tr("Rename group"), tr("There is already a group named \"%1\".").arg(name));
+        CMessageBox::warning(m_parent, tr("Rename group"), tr("There is already a group named \"%1\".").arg(name));
         return;
     }
     ServiceList list = m_draft.services();
@@ -347,7 +348,7 @@ void ServiceActions::deleteGroup(const QString& key)
     const qsizetype services = m_draft.services().servicesIn(key).size();
     const qsizetype count = services + m_draft.services().resourcesIn(key).size();
     if (count > 0) {
-        QMessageBox::information(m_parent, tr("Delete group"),
+        CMessageBox::information(m_parent, tr("Delete group"),
                                  //: %1 is the name of the group
                                  (count == services ? tr("The group \"%1\" still holds %n service(s).", nullptr,
                                                          static_cast<int>(count))
@@ -358,9 +359,9 @@ void ServiceActions::deleteGroup(const QString& key)
                                      + QLatin1Char(' ') + tr("Move or delete them first."));
         return;
     }
-    if (QMessageBox::question(m_parent, tr("Delete group"), tr("Delete the group \"%1\"?").arg(group->name),
-                              QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
-        != QMessageBox::Yes) {
+    if (CMessageBox::question(m_parent, tr("Delete group"), tr("Delete the group \"%1\"?").arg(group->name),
+                              CMessageBox::Yes | CMessageBox::No, CMessageBox::No)
+        != CMessageBox::Yes) {
         return;
     }
     ServiceList list = m_draft.services();
@@ -454,7 +455,7 @@ void ServiceActions::exportServices(const QStringList& only)
         return;
     }
     if (const QString why = exportTo(path, only); !why.isEmpty()) {
-        QMessageBox::warning(m_parent, tr("Export services"), why);
+        CMessageBox::warning(m_parent, tr("Export services"), why);
     }
 }
 
@@ -466,7 +467,7 @@ void ServiceActions::importServices()
         return;
     }
     if (const QString why = importFrom(path); !why.isEmpty()) {
-        QMessageBox::warning(m_parent, tr("Import services"),
+        CMessageBox::warning(m_parent, tr("Import services"),
                              //: %1 is why the file could not be imported
                              tr("Nothing was imported. %1").arg(why));
     }

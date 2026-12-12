@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "update_available_dialog.h"
+#include "c_message_box.h"
 #include "window_spacing.h"
 
 #include "settings/program_scale.h"
@@ -25,7 +26,6 @@
 #include <QDesktopServices>
 #include <QDialogButtonBox>
 #include <QLabel>
-#include <QMessageBox>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QStyle>
@@ -33,9 +33,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// update_available_dialog.cpp 1.5.131
+// update_available_dialog.cpp 1.5.142
 
 // --- Version history ----------------------------------------------------
+// v1.5.142: CMessageBox in place of QMessageBox, so the boxes scale (changelist CZ)
 // v1.5.131: The buttons and titles of application-requirements.md 11.4: Skip This Update, Update, Close; only Stop;
 //           Installing update with Cancel; Update complete with Restart and Later; Download stopped and Installation
 //           cancelled in boxes of their own (changelist CO)
@@ -221,7 +222,7 @@ void UpdateAvailableDialog::showState()
 void UpdateAvailableDialog::confirm(const QString& title, const QString& text)
 {
     // Only Close (section 11.4 steps 2 and 3).
-    QMessageBox box(QMessageBox::Information, title, text, QMessageBox::Close, parentWidget());
+    CMessageBox box(CMessageBox::Information, title, text, CMessageBox::Close, parentWidget());
     box.exec();
 }
 

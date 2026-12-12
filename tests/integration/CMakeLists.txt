@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# tests/integration/CMakeLists.txt 1.3.114
+# tests/integration/CMakeLists.txt 1.5.142
 
 # --- Version history ----------------------------------------------------
+# v1.5.142: test_c_message_box (changelist CZ)
 # v1.3.114: test_app_links_settings (changelist BZ)
 # v1.3.111: test_language_change (changelist BW)
 # v1.3.110: test_translations (changelist BV)
@@ -119,3 +120,8 @@ qt_add_executable(test_language_change test_language_change.cpp)
 target_link_libraries(test_language_change PRIVATE chrono_ip_scanner_ui Qt6::Test)
 chrono_ip_scanner_strict_warnings(test_language_change)
 chrono_ip_scanner_add_test(test_language_change)
+
+qt_add_executable(test_c_message_box test_c_message_box.cpp)
+target_link_libraries(test_c_message_box PRIVATE chrono_ip_scanner_ui Qt6::Test)
+chrono_ip_scanner_strict_warnings(test_c_message_box)
+chrono_ip_scanner_add_test(test_c_message_box)
