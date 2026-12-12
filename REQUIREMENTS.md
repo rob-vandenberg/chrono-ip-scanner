@@ -96,8 +96,8 @@ All chrono programs share a similar Settings window:
    window keeps its size and place and opens centred the first time, a dialog box is fixed and centred, the spacing
    standard) holds in every window and dialog box except the main window, Qt's message boxes included; the name
    window (New group, Rename group, New profile, Rename profile) is a dialog box of our own. Sizes at 100%, scaled,
-   are content, without the title bar and frame (D-023): Settings first and at least 760 by 632, the smallest height at
-   which General needs no scroll bar (the owner, changelist CU, 12 December 2026); the service
+   are content, without the title bar and frame (D-023): Settings first and at least 760 by 596, the height at which
+   the sidebar and the Factory reset frame end on the same row (the owner, changelists CU and CW, 12 December 2026); the service
    window first 640 wide, as high as it needs (the owner, 3 December 2026). The About box's licence text flows in paragraphs and wraps with the
    window.
 4. **Restore Defaults** first asks, titled "Restore defaults", "Restore the default values on this page?", with

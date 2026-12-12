@@ -49,9 +49,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.5.137
+// settings_window.cpp 1.5.139
 
 // --- Version history ----------------------------------------------------
+// v1.5.139: 760 x 596: the sidebar and the Factory reset frame end on the same row (changelist CW)
 // v1.5.137: The smallest and the first size are 760 x 632 of content, without the title bar (changelist CU)
 // v1.5.131: A window; its title without the version; the sidebar at least 160 px; the Restore defaults question and
 //           the Unsaved changes warning on Cancel, Esc and the close button (application-requirements.md, changelist CO)
@@ -77,10 +78,10 @@ namespace {
 
 constexpr QLatin1StringView sizeKey("settings-window/size-at-full-scale");
 constexpr QLatin1StringView positionKey("settings-window/position");
-// Window sizes are content, without the title bar and frame, at 100% (the owner, changelist CU): the smallest height
-// at which Settings > General needs no scroll bar, also the first size.
-constexpr QSize firstSize(760, 632);
-constexpr QSize smallestSize(760, 632);
+// Window sizes are content, without the title bar and frame, at 100% (the owner, changelist CU). The height is General
+// exactly: the bottom of the sidebar and of the Factory reset frame on the same row (the owner, changelist CW).
+constexpr QSize firstSize(760, 596);
+constexpr QSize smallestSize(760, 596);
 constexpr double largestPartOfScreen = 0.9;
 
 } // namespace

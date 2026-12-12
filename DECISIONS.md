@@ -24,4 +24,4 @@ One short file per decision: `decisions/D-nnn.md`.
 20. [D-020](decisions/D-020.md): app links, with one default per service.
 21. [D-021](decisions/D-021.md): hyphens in every package name; the Windows setup ends with -x64-setup.exe (CO).
 22. [D-022](decisions/D-022.md): POST and SHOW in a conversation; VMware ESXi with its version.
-23. [D-023](decisions/D-023.md): window sizes are content, without the title bar and frame; Settings 760 by 632 (CU).
+23. [D-023](decisions/D-023.md): window sizes are content, without the title bar and frame; Settings 760 by 596 (CU, CW).
