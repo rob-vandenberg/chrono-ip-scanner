@@ -62,9 +62,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.5.133
+// test_settings_window.cpp 1.5.134
 
 // --- Version history ----------------------------------------------------
+// v1.5.134: The slider's handle fits at every scale; tick marks of exactly 4 pixels (changelist CR)
 // v1.5.133: The slider and the number box in the named colours (changelist CQ)
 // v1.5.132: No line in the Language list; the factory reset deletes the Documents folder too (changelist CP)
 // v1.5.131: The title, the Restore defaults question, the Unsaved changes warning, the program's own icons, the
@@ -130,6 +131,7 @@ private slots:
     void the_factory_reset_asks_reset_or_cancel_first();
     void the_factory_reset_deletes_every_settings_file_and_the_helper_waits_30_seconds();
     void the_slider_and_the_number_box_have_the_named_colours();
+    void the_slider_is_as_tall_as_its_handle_at_every_scale();
 
 private:
     void choose(SettingsWindow& window, const QString& theme) const;
@@ -806,6 +808,29 @@ void TestSettingsWindow::apply_is_greyed_without_pending_changes()
 }
 
 QTEST_MAIN(TestSettingsWindow)
+void TestSettingsWindow::the_slider_is_as_tall_as_its_handle_at_every_scale()
+{
+    QSlider slider(Qt::Horizontal);
+    slider.setRange(50, 200);
+    slider.setTickInterval(25);
+    slider.setTickPosition(QSlider::TicksAbove);
+    for (int scale = 50; scale <= 200; scale += 5) {
+        m_appearance->setScale(scale);
+        QStyleOptionSlider option;
+        option.initFrom(&slider);
+        option.orientation = Qt::Horizontal;
+        option.minimum = 50;
+        option.maximum = 200;
+        option.sliderPosition = 100;
+        option.tickPosition = QSlider::TicksAbove;
+        option.tickInterval = 25;
+        option.rect = QRect(QPoint(0, 0), QSize(400, slider.sizeHint().height()));
+        const QRect handle = slider.style()->subControlRect(QStyle::CC_Slider, &option, QStyle::SC_SliderHandle, &slider);
+        QVERIFY2(handle.bottom() < option.rect.height(), qPrintable(QStringLiteral("at %1%").arg(scale)));
+    }
+    m_appearance->setScale(100);
+}
+
 void TestSettingsWindow::the_slider_and_the_number_box_have_the_named_colours()
 {
     for (const Theme theme : {Theme::Dark, Theme::Light}) {
@@ -853,6 +878,17 @@ void TestSettingsWindow::the_slider_and_the_number_box_have_the_named_colours()
             tick = pixel(x, 1) == themeColour(ThemeColour::SliderTick, dark);
         }
         QVERIFY(tick);
+        // The handle's bottom outline is drawn, not cut off; a tick mark is exactly 4 pixels, with no blended fifth.
+        const QColor below = pixel(handle.center().x(), handle.bottom());
+        QVERIFY2(below == themeColour(ThemeColour::ButtonBorder, dark) || below == themeColour(ThemeColour::Focus, dark),
+                 qPrintable(below.name()));
+        QVERIFY(handle.bottom() < slider->height());
+        int tickX = groove.left();
+        while (pixel(tickX, 1) != themeColour(ThemeColour::SliderTick, dark)) {
+            ++tickX;
+        }
+        QCOMPARE(pixel(tickX, 3), themeColour(ThemeColour::SliderTick, dark));
+        QCOMPARE(pixel(tickX, 4), pixel(tickX - 1, 4));
         // The number box: a field_border outline and a base fill.
         const QImage field = box->grab().toImage();
         const qreal boxRatio = box->devicePixelRatioF();

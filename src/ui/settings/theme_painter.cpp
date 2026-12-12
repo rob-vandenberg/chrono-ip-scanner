@@ -31,9 +31,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// theme_painter.cpp 1.5.133
+// theme_painter.cpp 1.5.134
 
 // --- Version history ----------------------------------------------------
+// v1.5.134: Tick marks with flat ends (changelist CR)
 // v1.5.133: The whole slider (groove, fill, tick marks, handle) and the number boxes (changelist CQ)
 // v1.5.131: Initial release: the parts Fusion would shade itself, drawn from the named colours (changelist CO)
 
@@ -288,7 +289,10 @@ void paintSlider(const QStyle& style, const QStyleOptionSlider& slider, QPainter
         const QRectF realHandle = QRectF(real.map(handle));
         const qreal length = scaledSize(4);
         const qreal span = realGroove.width() - realHandle.width();
-        painter.setPen(QPen(colour(ThemeColour::SliderTick), 1));
+        // Flat ends: exactly as long as the mark, never half a pixel past them (as in Chrono Thumbnails 3.1.152).
+        QPen tickPen(colour(ThemeColour::SliderTick), 1);
+        tickPen.setCapStyle(Qt::FlatCap);
+        painter.setPen(tickPen);
         for (int value = slider.minimum; value <= slider.maximum; value += slider.tickInterval) {
             const qreal x = qFloor(realGroove.left() + realHandle.width() / 2
                                    + QStyle::sliderPositionFromValue(slider.minimum, slider.maximum, value,

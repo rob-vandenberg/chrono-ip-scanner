@@ -20,11 +20,14 @@
 #include <QProxyStyle>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.h 1.1.64
+// scaled_style.h 1.5.134
 
 // --- Version history ----------------------------------------------------
+// v1.5.134: roomForTheHandle (changelist CR)
 // v1.1.64: styleHint: a dropdown's list opens below it
 // v0.0.3: Initial release, adapted from Chrono Rename
+
+class QStyleOptionSlider;
 
 namespace chrono_ip_scanner {
 
@@ -68,6 +71,8 @@ public:
                        const QWidget* widget = nullptr) const override;
 
 private:
+    // A slider grows until its handle fits inside it.
+    QSize roomForTheHandle(const QStyleOptionSlider& slider, QSize size, const QWidget* widget) const;
     QSize scaledSizeFromContents(ContentsType type, const QStyleOption* option, const QSize& contents,
                                  const QWidget* widget) const;
 };

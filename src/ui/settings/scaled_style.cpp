@@ -34,9 +34,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 1.5.133
+// scaled_style.cpp 1.5.134
 
 // --- Version history ----------------------------------------------------
+// v1.5.134: A slider as tall as its handle reaches, so its last row is never cut off (changelist CR)
 // v1.5.133: The whole slider and the number boxes are drawn from the named colours (changelist CQ)
 // v1.5.131: Apply carries the tick icon too; the message box and file dialog icons are the program's own; the parts
 //           Fusion would shade itself are drawn from the named colours (theme_painter, changelist CO)
@@ -418,6 +419,9 @@ QSize ScaledStyle::sizeFromContents(ContentsType type, const QStyleOption* optio
                                     const QWidget* widget) const
 {
     const QSize size = scaledSizeFromContents(type, option, contents, widget);
+    if (const auto* slider = qstyleoption_cast<const QStyleOptionSlider*>(option); type == CT_Slider && slider != nullptr) {
+        return roomForTheHandle(*slider, size, widget);
+    }
     const auto* button = qstyleoption_cast<const QStyleOptionToolButton*>(option);
     if (type != CT_ToolButton || button == nullptr || !isToolbarButton(widget)) {
         return size;
@@ -426,6 +430,27 @@ QSize ScaledStyle::sizeFromContents(ContentsType type, const QStyleOption* optio
     const bool hasArrow = (button->features & QStyleOptionToolButton::MenuButtonPopup) != 0;
     const int arrow = hasArrow ? pixelMetric(PM_MenuButtonIndicator, option, widget) : 0;
     return {qMax(size.width(), size.height() + arrow), size.height()};
+}
+
+QSize ScaledStyle::roomForTheHandle(const QStyleOptionSlider& slider, QSize size, const QWidget* widget) const
+{
+    // A slider at least as thick as its handle reaches: with tick marks Qt asks for less room than the style puts the
+    // handle in, which cut off the handle's last row of pixels (the owner, changelist CR, as in Chrono Thumbnails
+    // 3.1.152). The handle stays where the style puts it, on the groove; a few turns are enough to settle.
+    constexpr int mostSteps = 4;
+    const bool horizontal = slider.orientation == Qt::Horizontal;
+    QStyleOptionSlider placed(slider);
+    for (int step = 0; step < mostSteps; ++step) {
+        placed.rect = QRect(QPoint(0, 0), size);
+        const QRect handle = subControlRect(CC_Slider, &placed, SC_SliderHandle, widget);
+        const int reach = horizontal ? handle.bottom() + 1 : handle.right() + 1;
+        const int have = horizontal ? size.height() : size.width();
+        if (reach <= have) {
+            break;
+        }
+        size = horizontal ? QSize(size.width(), reach) : QSize(reach, size.height());
+    }
+    return size;
 }
 
 QSize ScaledStyle::scaledSizeFromContents(ContentsType type, const QStyleOption* option, const QSize& contents,
