@@ -762,8 +762,8 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       keys; its menu item shows the first.
    2. The rows stand under the headings File, View, Settings, Help, Toolbar and Right-click menu, with Tools, Copy
       and Advanced under Right-click menu. A row shows the words of its menu item, each key on a line of its own
-      with a x button that takes that key away, and one + button that adds a key. An action without keys shows "no
-      key" in grey.
+      with a x button that takes that key away, and one + button that adds a key: key, x, +, with 24 pixels at 100%
+      before the x and 6 between x and + (the owner, changelist CT). An action without keys shows "no key" in grey.
    3. + opens a box that takes the next key pressed. Escape cancels it and is never taken; so does its Cancel button.
    4. A key belongs to one action only. A key another action has is asked first: "This key has already been
       assigned", naming both actions with their heading ("Right-click menu > Copy > IP"). OK takes that one key

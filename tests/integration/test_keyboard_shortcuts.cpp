@@ -22,6 +22,7 @@
 #include "settings/section_shortcuts.h"
 #include "settings/settings_section_registry.h"
 #include "settings/settings_window.h"
+#include "settings/program_scale.h"
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -30,15 +31,17 @@
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QToolButton>
+#include <QLabel>
 #include <QtTest>
 
 #include <functional>
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_keyboard_shortcuts.cpp 1.2.108
+// test_keyboard_shortcuts.cpp 1.5.136
 
 // --- Version history ----------------------------------------------------
+// v1.5.136: 24 pixels between a key and its × (changelist CT)
 // v1.2.108: Initial release: the table of keys and Settings > Keyboard shortcuts (changelist BS)
 
 using namespace chrono_ip_scanner;
@@ -91,6 +94,7 @@ private slots:
     void every_action_of_the_table_is_an_action_with_its_words();
     void a_key_in_use_is_found();
     void plus_adds_a_key_and_x_takes_it_away();
+    void a_key_stands_24_pixels_before_its_x();
     void escape_cancels_the_key_box();
     void a_key_in_use_moves_after_ok_and_stays_after_cancel();
     void restore_defaults_puts_the_keys_back();
@@ -206,6 +210,23 @@ void TestKeyboardShortcuts::plus_adds_a_key_and_x_takes_it_away()
     QCOMPARE(keysOf(page->keys(), QStringLiteral("ping")), QList<QKeySequence>({QKeySequence(Qt::CTRL | Qt::Key_J)}));
     // Nothing is saved before OK.
     QVERIFY(!m_settings->contains(QStringLiteral("shortcuts/ping")));
+}
+
+void TestKeyboardShortcuts::a_key_stands_24_pixels_before_its_x()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.showSection(settings_sections::shortcuts);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    ShortcutsSection* page = section(window);
+    const auto* key = page->findChild<QLabel*>(QStringLiteral("key-save_as-0"));
+    const auto* remove = page->findChild<QToolButton*>(QStringLiteral("remove-save_as-0"));
+    const auto* add = page->findChild<QToolButton*>(QStringLiteral("add-save_as"));
+    QVERIFY(key != nullptr && remove != nullptr && add != nullptr);
+    // The key's column ends 24 pixels at 100% before the ×; then × and + in that order, 6 pixels apart.
+    QTRY_COMPARE(remove->x() - (key->x() + key->width()), scaledSize(24));
+    QVERIFY(remove->x() < add->x());
+    QCOMPARE(add->x() - (remove->x() + remove->width()), scaledSize(6));
 }
 
 void TestKeyboardShortcuts::escape_cancels_the_key_box()

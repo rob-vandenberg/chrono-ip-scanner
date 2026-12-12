@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "settings/section_shortcuts.h"
+#include "settings/scaled_sizes.h"
 #include "language_switch.h"
 
 #include "settings/program_scale.h"
@@ -35,9 +36,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_shortcuts.cpp 1.3.111
+// section_shortcuts.cpp 1.5.136
 
 // --- Version history ----------------------------------------------------
+// v1.5.136: 24 pixels between a key and its × (changelist CT)
 // v1.3.111: The list follows a change of language (changelist BW)
 // v1.3.110: The words take the spare room; the keys stand beside their buttons (changelist BV, BU)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
@@ -254,8 +256,13 @@ void ShortcutsSection::showRows()
     grid->setContentsMargins(0, 0, scaledSize(4), 0);
     grid->setHorizontalSpacing(scaledSize(6));
     grid->setVerticalSpacing(scaledSize(2));
-    // The words take all the spare room, so each key stands right beside its × and + (as in Chrono Viewer).
+    // The words take all the spare room, so each key stands right beside its × and + (as in Chrono Viewer). Column 2
+    // is the room between a key and its ×: 24 pixels at 100% with the spacing on both sides (the owner, changelist CT).
     grid->setColumnStretch(0, 1);
+    constexpr int beforeRemove = 24;
+    whenScaled(page, [grid] {
+        grid->setColumnMinimumWidth(2, qMax(0, scaledSize(beforeRemove) - 2 * grid->horizontalSpacing()));
+    });
     const int indent = scaledSize(16);
     QFont bold = font();
     bold.setBold(true);
@@ -273,7 +280,7 @@ void ShortcutsSection::showRows()
             if (row > 0) {
                 grid->setRowMinimumHeight(row++, scaledSize(8));
             }
-            grid->addWidget(label, row++, 0, 1, 4);
+            grid->addWidget(label, row++, 0, 1, 5);
         }
         if (subheading != QLatin1String(action.subheading)) {
             subheading = QLatin1String(action.subheading);
@@ -281,7 +288,7 @@ void ShortcutsSection::showRows()
                 auto* label = new QLabel(QCoreApplication::translate("KeyboardShortcuts", action.subheading));
                 label->setFont(bold);
                 label->setContentsMargins(indent, 0, 0, 0);
-                grid->addWidget(label, row++, 0, 1, 4);
+                grid->addWidget(label, row++, 0, 1, 5);
             }
         }
         auto* words = new QLabel(QCoreApplication::translate("chrono_ip_scanner::MainWindow", action.words));
@@ -305,11 +312,11 @@ void ShortcutsSection::showRows()
             QToolButton* remove =
                 squareButton(QStringLiteral("×"), QStringLiteral("remove-%1-%2").arg(action.id).arg(at));
             connect(remove, &QToolButton::clicked, this, [this, id = action.id, key] { removeKey(id, key); });
-            grid->addWidget(remove, row + static_cast<int>(at), 2);
+            grid->addWidget(remove, row + static_cast<int>(at), 3);
         }
         QToolButton* add = squareButton(QStringLiteral("+"), QStringLiteral("add-") + action.id);
         connect(add, &QToolButton::clicked, this, [this, id = action.id] { addKey(id); });
-        grid->addWidget(add, row, 3);
+        grid->addWidget(add, row, 4);
         row += std::max<int>(1, static_cast<int>(keys.size()));
     }
     grid->setRowStretch(row, 1);
