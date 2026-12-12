@@ -54,9 +54,10 @@
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.5.131
+// main_window.cpp 1.5.140
 
 // --- Version history ----------------------------------------------------
+// v1.5.140: The kept size without the Details pane (changelist CX)
 // v1.5.131: keepPlaces; the factory reset restarts through the one restart function (changelist CO)
 // v1.3.113: Delete stored data is in Settings > General (changelist BX)
 // v1.3.111: Its texts follow a change of language; the scan results stay (changelist BW)
@@ -95,6 +96,8 @@ namespace chrono_ip_scanner {
 namespace {
 
 const QString geometryKey = QStringLiteral("window/geometry");
+// How much wider the kept size was because of the Details pane: the size is used without it (the owner, Q267).
+const QString detailsExtraKey = QStringLiteral("window/details-extra");
 const QString stateKey = QStringLiteral("window/toolbars");
 // The client area at the first start: the owner's own, in the program's pixels at 100% (his screenshot of 0.0.20).
 constexpr int firstWidth = 1092;
@@ -158,8 +161,8 @@ MainWindow::MainWindow(QSettings& settings, Appearance& appearance, QWidget* par
     resize(scaledSize(firstWidth), scaledSize(firstHeight));
     // The size and place it had when it closed (REQUIREMENTS.md, Part A section 3); a damaged value is ignored.
     const QByteArray kept = m_settings.value(geometryKey).toByteArray();
-    if (!kept.isEmpty()) {
-        restoreGeometry(kept);
+    if (!kept.isEmpty() && restoreGeometry(kept) && !isMaximized()) {
+        resize(width() - std::clamp(m_settings.value(detailsExtraKey, 0).toInt(), 0, width() / 2), height());
     }
     restoreState(m_settings.value(stateKey).toByteArray());
     makeScan();
@@ -547,6 +550,7 @@ void MainWindow::comeToFront(const QByteArray& activationToken)
 void MainWindow::keepPlaces()
 {
     m_settings.setValue(geometryKey, saveGeometry());
+    m_settings.setValue(detailsExtraKey, InfoPane::extraWidth(this));
     m_settings.setValue(stateKey, saveState());
     m_resultsView->keepColumns();
     m_favoritesView->keepColumns();

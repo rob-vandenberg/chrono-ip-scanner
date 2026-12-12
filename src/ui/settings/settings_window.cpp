@@ -20,6 +20,7 @@
 
 #include "language_switch.h"
 #include "window_place.h"
+#include "settings/info_pane.h"
 
 #include "fixed_dialog.h"
 #include "settings/appearance.h"
@@ -49,9 +50,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.5.139
+// settings_window.cpp 1.5.140
 
 // --- Version history ----------------------------------------------------
+// v1.5.140: Sizes kept without the Details pane while it widens the window (changelist CX)
 // v1.5.139: 760 x 596: the sidebar and the Factory reset frame end on the same row (changelist CW)
 // v1.5.137: The smallest and the first size are 760 x 632 of content, without the title bar (changelist CU)
 // v1.5.131: A window; its title without the version; the sidebar at least 160 px; the Restore defaults question and
@@ -302,6 +304,10 @@ void SettingsWindow::reject()
 
 void SettingsWindow::done(int result)
 {
+    // Kept without the Details pane, whose own width is kept beside it (the owner, Q267).
+    if (InfoPane::widensWindow(this)) {
+        m_sizeAtFullScale = QSizeF(size() - QSize(InfoPane::extraWidth(this), 0)) * 100.0 / m_context.appearance.scale();
+    }
     m_context.settings.setValue(sizeKey, m_sizeAtFullScale);
     m_context.settings.setValue(positionKey, pos());
     QDialog::done(result);
@@ -385,7 +391,8 @@ void SettingsWindow::fitToScale()
 void SettingsWindow::resizeToScale()
 {
     // From the person's own size, so that going up and down again ends where it began.
-    m_givenSize = withinScreen((m_sizeAtFullScale * m_context.appearance.scale() / 100.0).toSize());
+    m_givenSize = withinScreen((m_sizeAtFullScale * m_context.appearance.scale() / 100.0).toSize()
+                               + QSize(InfoPane::extraWidth(this), 0));
     layout()->activate();
     resize(m_givenSize);
 }
@@ -399,7 +406,8 @@ void SettingsWindow::keepSmallest()
 void SettingsWindow::resizeEvent(QResizeEvent* event)
 {
     QDialog::resizeEvent(event);
-    if (isVisible() && !m_fitting && event->size() != m_givenSize) {
+    // While a Details pane widens it, its own size is the size without the pane: taken as it closes (changelist CX).
+    if (isVisible() && !m_fitting && event->size() != m_givenSize && !InfoPane::widensWindow(this)) {
         m_sizeAtFullScale = QSizeF(event->size()) * 100.0 / m_context.appearance.scale();
         m_givenSize = {};
     }

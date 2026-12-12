@@ -71,9 +71,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.5.131
+// section_profiles.cpp 1.5.140
 
 // --- Version history ----------------------------------------------------
+// v1.5.140: The Details pane's room comes and goes with the section (changelist CX)
 // v1.5.131: Every file dialog is Qt's own, with the program's icons (changelist CO)
 // v1.3.122: A tick turns Apply on, and back off when ticked back; a profile keeps its own order (changelist CI)
 // v1.3.111: Its texts follow a change of language; the profile, ticks and chosen rows stay (changelist BW)
@@ -444,6 +445,8 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     m_infoPane = new InfoPane(this, m_tree, pane, m_info, m_settings, {detailsOpenKey, detailsWidthKey}, [this] {
         return fontMetrics().horizontalAdvance(tr("Shared folders and printers")) + 4 * fontMetrics().averageCharWidth();
     });
+    // Its room comes and goes with this section (the owner, changelist CX).
+    m_infoPane->followSection();
     rows()->addWidget(m_infoPane->splitter(), 1);
     // Below the grid what is done to the services: New asks whether a service or a group.
     auto* newMenu = new QMenu(m_newButton);

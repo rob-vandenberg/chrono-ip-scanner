@@ -27,6 +27,7 @@
 #include "main_window.h"
 #include "range_box.h"
 #include "settings/appearance.h"
+#include "settings/info_pane.h"
 #include "settings/program_scale.h"
 #include "details_pane.h"
 #include "settings/pane_splitter.h"
@@ -59,9 +60,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.4.127
+// test_main_window.cpp 1.5.140
 
 // --- Version history ----------------------------------------------------
+// v1.5.140: The Details pane opens outward; a wider window goes to it; the size kept without it (changelist CX)
 // v1.4.127: The About box is checked once it is centred again after showing (changelist CM)
 // v1.3.119: The service names line up, with or without an icon
 // v1.2.108: Help > Keyboard shortcuts... in the Help menu
@@ -1030,15 +1032,33 @@ void TestMainWindow::the_details_pane_opens_from_the_i_the_strip_and_the_menu()
     const auto place = [this](QWidget* widget) { return QRect(widget->mapTo(m_window.get(), QPoint(0, 0)), widget->size()); };
     QCOMPARE(place(strip).left(), place(split).right() + 1);
     QVERIFY(place(strip).right() < place(m_window->tabs()).right());
-    // (i) opens it, and View > Show the Details pane follows.
+    // (i) opens it outward, and View > Show the Details pane follows: the window grows by the pane and its handle, the
+    // list keeps its width (the owner, changelist CX).
+    m_window->resize(scaledSize(500), m_window->height());
+    QTRY_COMPARE(m_window->width(), scaledSize(500));
+    const int windowBefore = m_window->width();
+    const int listBefore = split->width();
     info->click();
     QVERIFY(!m_window->detailsPane()->isHidden());
     QVERIFY(m_window->actions().showDetails->isChecked());
     QTRY_VERIFY(!strip->isVisible());
-    // The menu closes it again; the strip opens it.
+    QTRY_COMPARE(m_window->width(), windowBefore + split->sizes().value(1) + split->handleWidth());
+    QCOMPARE(split->sizes().value(0), listBefore);
+    // A narrower window takes from the pane; the list keeps its width.
+    const int paneBefore = split->sizes().value(1);
+    m_window->resize(m_window->width() - 20, m_window->height());
+    QTRY_COMPARE(split->sizes().value(1), paneBefore - 20);
+    QCOMPARE(split->sizes().value(0), listBefore);
+    // Its size is kept without the pane (the owner, Q267): keepPlaces stores what the pane adds.
+    QTRY_COMPARE(InfoPane::extraWidth(m_window.get()), paneBefore - 20 + split->handleWidth());
+    m_window->resize(m_window->width() + 20, m_window->height());
+    QTRY_COMPARE(split->sizes().value(1), paneBefore);
+    // The menu closes it again, narrower by the pane: the list as wide as before; the strip opens it.
     m_window->actions().showDetails->setChecked(false);
     QVERIFY(!info->isChecked());
     QTRY_VERIFY(strip->isVisible());
+    QTRY_COMPARE(m_window->width(), windowBefore);
+    QCOMPARE(split->width(), listBefore);
     QTest::mouseClick(strip, Qt::LeftButton, {}, QPoint(1, strip->height() / 2));
     QTRY_VERIFY(split->sizes().value(1) > 0);
     QVERIFY(m_window->actions().showDetails->isChecked());

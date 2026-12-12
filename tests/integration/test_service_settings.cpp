@@ -21,6 +21,7 @@
 #include "service_list.h"
 #include "scan_profiles.h"
 #include "settings/appearance.h"
+#include "settings/info_pane.h"
 #include "settings/pane_splitter.h"
 #include "settings/program_scale.h"
 #include "settings/round_button.h"
@@ -56,9 +57,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.5.131
+// test_service_settings.cpp 1.5.140
 
 // --- Version history ----------------------------------------------------
+// v1.5.140: The Details pane opens outward: grows, moves, follows the section, divider, triangle (changelist CX)
 // v1.5.131: Delete stored data is gone: the factory reset replaces it (test_settings_window, changelist CO)
 // v1.3.122: A tick in the list turns Apply on, and off again when ticked back (changelist CI)
 // v1.3.120: POST and SHOW stand in a step's command list; 58 services exported
@@ -877,23 +879,78 @@ void TestServiceSettings::the_layout_lines_up_and_the_closed_pane_opens_from_its
     QVERIFY(!strip->isVisible());
     window.showSection(settings_sections::profiles);
     QVERIFY(strip->isVisible());
+    // Its tab's triangle points right: the pane opens outward (the owner, changelist CX). More ink left than right.
+    {
+        const QImage tab = strip->grab().toImage();
+        const QColor band = tab.pixelColor(0, 0);
+        int left = 0;
+        int right = 0;
+        const int middle = tab.width() / 2;
+        for (int y = 0; y < tab.height(); ++y) {
+            for (int x = 0; x < tab.width(); ++x) {
+                const QColor ink = tab.pixelColor(x, y);
+                const int away = std::abs(ink.red() - band.red()) + std::abs(ink.green() - band.green());
+                (x < middle ? left : right) += x == middle ? 0 : away;
+            }
+        }
+        QVERIFY2(left > right, qPrintable(QStringLiteral("%1 %2").arg(left).arg(right)));
+    }
+    // A click on its tab opens the pane outward: the window grows and the list keeps its width; only what the screen
+    // has no room for is taken from the list (the owner, changelist CX).
+    const auto details = [profiles] {
+        for (QToolButton* each : profiles->findChildren<QToolButton*>()) {
+            if (each->toolTip() == QStringLiteral("Details")) {
+                each->click();
+            }
+        }
+    };
+    const int listBefore = split->width();
+    const int windowBefore = window.width();
+    const QRect room = window.screen()->availableGeometry();
     QTest::mouseClick(strip, Qt::LeftButton, {}, QPoint(1, strip->height() / 2));
     QTRY_VERIFY(split->sizes().value(1) > 0);
     QVERIFY(!strip->isVisible());
-    // Closed again with (i); dragged from the strip, it opens to where it is let go.
-    for (QToolButton* each : profiles->findChildren<QToolButton*>()) {
-        if (each->toolTip() == QStringLiteral("Details")) {
-            each->click();
-        }
-    }
+    const int added = split->sizes().value(1) + split->handleWidth();
+    const int grown = window.width() - windowBefore;
+    QVERIFY(grown > 0);
+    QVERIFY(window.frameGeometry().right() <= room.right());
+    QVERIFY(window.frameGeometry().left() >= room.left());
+    QCOMPARE(split->sizes().value(0), listBefore - (added - grown));
+    QCOMPARE(InfoPane::extraWidth(&window), grown);
+    // Leaving the section narrows the window again; coming back with the pane open widens it.
+    window.showSection(settings_sections::general);
+    QTRY_COMPARE(window.width(), windowBefore);
+    window.showSection(settings_sections::profiles);
+    QTRY_COMPARE(window.width(), windowBefore + grown);
+    QTRY_COMPARE(split->sizes().value(0), listBefore - (added - grown));
+    // The divider keeps the window's width: the list and the pane share it.
+    const QList<int> shared{split->sizes().value(0) + 10, split->sizes().value(1) - 10};
+    split->setSizes(shared);
+    emit split->splitterMoved(shared.value(0), 1);
+    QCOMPARE(window.width(), windowBefore + grown);
+    QCOMPARE(split->sizes(), shared);
+    // A narrower window takes from the pane; the list keeps its width (the owner, changelist CX).
+    window.resize(window.width() - 20, window.height());
+    QTRY_COMPARE(split->sizes().value(1), shared.value(1) - 20);
+    QCOMPARE(split->sizes().value(0), shared.value(0));
+    // Its own size is the size without the pane (the owner, Q267).
+    QTRY_COMPARE(InfoPane::extraWidth(&window), shared.value(1) - 20 + split->handleWidth() - (added - grown));
+    window.resize(window.width() + 20, window.height());
+    QTRY_COMPARE(split->sizes().value(1), shared.value(1));
+    // Closed with (i): narrower by what the pane added, the list keeping the width it has.
+    details();
     QTRY_VERIFY(strip->isVisible());
+    QTRY_COMPARE(window.width(), windowBefore + 10);
+    QCOMPARE(split->width(), listBefore + 10);
+    QCOMPARE(InfoPane::extraWidth(&window), 0);
+    // Dragged outward from the strip, it opens to where it is let go.
     QTest::mousePress(strip, Qt::LeftButton, {}, QPoint(2, 5));
-    QTest::mouseMove(strip, QPoint(-60, 5));
+    QTest::mouseMove(strip, QPoint(60, 5));
     // While the mouse is held, the strip stays: a hidden widget would get no more of the mouse.
     QVERIFY(strip->isVisible());
-    QTest::mouseMove(strip, QPoint(-180, 5));
-    QTest::mouseRelease(strip, Qt::LeftButton, {}, QPoint(-180, 5));
-    QVERIFY(std::abs(split->sizes().value(1) - 180) <= 12);
+    QTest::mouseMove(strip, QPoint(150, 5));
+    QTest::mouseRelease(strip, Qt::LeftButton, {}, QPoint(150, 5));
+    QVERIFY2(std::abs(split->sizes().value(1) - 150) <= 12, qPrintable(QString::number(split->sizes().value(1))));
     QVERIFY(!strip->isVisible());
     QVERIFY(m_settings->value(QStringLiteral("profiles/details-open")).toBool());
     // The three dots' menu stays inside the window.

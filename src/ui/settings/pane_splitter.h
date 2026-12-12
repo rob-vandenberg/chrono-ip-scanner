@@ -21,9 +21,10 @@
 #include <QSplitter>
 
 // --- Version ------------------------------------------------------------
-// pane_splitter.h 1.0.53
+// pane_splitter.h 1.5.140
 
 // --- Version history ----------------------------------------------------
+// v1.5.140: Dragged outward, the triangle points right (changelist CX)
 // v1.0.53: Initial release
 
 namespace chrono_ip_scanner {
@@ -41,8 +42,8 @@ protected:
     QSplitterHandle* createHandle() override;
 };
 
-// Right of the list while the pane is closed: dragged to the left it opens the pane to where it is let go; its tab
-// with a small left-pointing triangle opens it when clicked (the owner's mockup, 2 December 2026).
+// Right of the list while the pane is closed: dragged to the right it opens the pane outward to where it is let go;
+// its tab with a small right-pointing triangle opens it when clicked (the owner, changelist CX).
 class ClosedPaneStrip : public QWidget
 {
     Q_OBJECT

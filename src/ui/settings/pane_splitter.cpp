@@ -27,9 +27,10 @@
 #include <QSplitterHandle>
 
 // --- Version ------------------------------------------------------------
-// pane_splitter.cpp 1.3.111
+// pane_splitter.cpp 1.5.140
 
 // --- Version history ----------------------------------------------------
+// v1.5.140: The tab's triangle points right: the pane opens outward (changelist CX)
 // v1.3.111: Its tooltip follows a change of language (changelist BW)
 // v1.0.54: The handle: five dots, no band
 // v1.0.53: Initial release
@@ -103,13 +104,13 @@ void ClosedPaneStrip::paintEvent(QPaintEvent*)
     painter.setRenderHint(QPainter::Antialiasing);
     const QRect place = tab();
     painter.fillRect(place, bandColour(palette()));
-    // A small triangle pointing left: something opens to that side.
+    // A small triangle pointing right: the pane opens outward, the window growing (the owner, changelist CX).
     const qreal size = place.width() * 0.45;
     const QPointF centre = QRectF(place).center();
     QPainterPath arrow;
-    arrow.moveTo(centre.x() - size / 2, centre.y());
-    arrow.lineTo(centre.x() + size / 2, centre.y() - size);
-    arrow.lineTo(centre.x() + size / 2, centre.y() + size);
+    arrow.moveTo(centre.x() + size / 2, centre.y());
+    arrow.lineTo(centre.x() - size / 2, centre.y() - size);
+    arrow.lineTo(centre.x() - size / 2, centre.y() + size);
     arrow.closeSubpath();
     painter.fillPath(arrow, palette().color(QPalette::PlaceholderText));
 }

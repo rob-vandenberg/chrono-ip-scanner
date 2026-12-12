@@ -328,7 +328,8 @@ installed with an installer.
    between list and pane (8 pixels wide to the mouse, five dots) drags it wider or narrower and closes it when dragged
    past its least width; while it is closed, a strip in the margin right of the list, which never makes the list
    narrower, opens it when clicked or dragged. Open or closed and its width are remembered. Its Print and Save
-   buttons stand on the tab bar left of the (i), only while the pane is shown (the owner, 3 December 2026). The
+   buttons stand on the tab bar left of the (i), only while the pane is shown (the owner, 3 December 2026). It opens
+   outward as in B10.3.1, item 13a (D-024). The
    Service and Details columns of its table can be dragged wider or narrower; Service starts as wide as its names,
    and a width given to it is remembered.
 5. Options... opens the Settings window (B10).
@@ -596,13 +597,22 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       13. An (i) button in the upper right corner opens and closes a pane right of the list, on a handle that drags
           it wider or narrower (8 pixels wide to the mouse at all times, drawn only as five dots in its middle) and closes it when
           dragged past its least width. Closed, the pane leaves the list to the Search field's right edge; right of
-          the list, in the window's margin, a strip dragged to the left opens it, and a narrow tab with a small left-pointing triangle in its
+          the list, in the window's margin, a strip dragged to the right opens it, and a narrow tab with a small right-pointing triangle in its
           middle opens it when clicked. It starts closed, fairly narrow; open
           or closed and its width are kept in the settings file. It only shows, never changes: for a service its
           name in bold with its group, every port line with its protocol, its type with one line on what it does,
           and "In profiles:", each profile a link that shows that profile with the service still chosen; for a
           group its name and how many of its services the profile ticks; for several rows how many; for none a
           grey "Choose a service to see its details."
+      13a. The pane opens outward (the owner, changelist CX; D-024), here and in the main window (B3, item 4a):
+          opening it makes the window wider to the right by the pane and its handle, and closing it makes the window
+          narrower by them again; the list keeps its width. Without room to the right the window first moves left,
+          as far as the screen's left edge; only what still does not fit is taken from the list, as is all of it in a
+          maximized window. Closing never moves the window back. The divider keeps the window's width: the list and
+          the pane share it. Dragging the window wider or narrower changes only the pane, within its least width and
+          at most half the list's width without the pane; with the pane closed the list takes it. The window's size
+          is kept without the pane, the pane's width beside it. In Settings, arriving on Profiles, Services with the
+          pane open widens the window and leaving it narrows it again; with the pane closed nothing changes.
    2. A click on a group's "–" box (or Space on it) ticks all its services, the next click none, the next gives
       back the ticks it had, and round again, until something else is clicked; a group that was ticked or empty
       only goes between ticked and empty.
