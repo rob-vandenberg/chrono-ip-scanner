@@ -124,7 +124,8 @@ The first section of the Settings window is **General**. It holds at least these
 
 Each setting is a heading in the normal font with a frame under it. Every icon is the program's own, in the theme in
 use, the message boxes and Qt's file dialogs included; nothing comes from the desktop's icon theme. Every colour is
-one of the 48 named colours of the shared palette (APPLICATION-REQUIREMENTS.md, section 3.9.2).
+one of the 51 named colours of the shared palette (APPLICATION-REQUIREMENTS.md, section 3.9.2); the slider and
+the number boxes are drawn from them too (changelist CQ).
 
 ![Example: the minimum required for Settings > General (Chrono Rename)](images/settings-general-example.png)
 

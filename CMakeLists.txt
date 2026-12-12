@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.5.132 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.5.133 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.5.132
+# CMakeLists.txt 1.5.133
 
 # --- Version history ----------------------------------------------------
+# v1.5.133: The slider and the number boxes drawn from the named colours (changelist CQ)
 # v1.5.132: The Language list without a line; the factory reset deletes the Documents folder too (changelist CP)
 # v1.5.131: Settings, theme, factory reset, updater and About box follow application-requirements.md (changelist CO)
 # v1.4.130: The version raised by one (the owner)

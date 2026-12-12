@@ -34,9 +34,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 1.5.131
+// scaled_style.cpp 1.5.133
 
 // --- Version history ----------------------------------------------------
+// v1.5.133: The whole slider and the number boxes are drawn from the named colours (changelist CQ)
 // v1.5.131: Apply carries the tick icon too; the message box and file dialog icons are the program's own; the parts
 //           Fusion would shade itself are drawn from the named colours (theme_painter, changelist CO)
 // v1.2.107: Every frame line at every scale: the middle of the 100% edge pixels lands on the middle of the real ones;
@@ -598,15 +599,9 @@ void ScaledStyle::drawComplexControl(ComplexControl control, const QStyleOptionC
     // its title would otherwise fade out like any one-pixel outline in a
     // reduced painter. Its frame is a line, its title words, and both are
     // as large as the program draws them already.
-    // The scroll bar from the theme's named colours; the slider's groove too, the rest of the slider is Fusion's.
+    // The scroll bar, the slider and the number boxes from the theme's named colours.
     if (paintThemedComplex(this, control, option, painter, widget)) {
         return;
-    }
-    QStyleOptionSlider withoutGroove;
-    if (const auto* slider = qstyleoption_cast<const QStyleOptionSlider*>(option); control == CC_Slider && slider != nullptr) {
-        withoutGroove = *slider;
-        withoutGroove.subControls &= ~SC_SliderGroove;
-        option = &withoutGroove;
     }
     const double factor = scaleFactor();
     if (factor == 1.0 || measuringAtFullSize || control == CC_GroupBox) {

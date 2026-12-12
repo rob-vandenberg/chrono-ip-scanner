@@ -26,6 +26,7 @@
 #include "settings/settings_window.h"
 #include "settings/section_general.h"
 #include "program_restart.h"
+#include "settings/theme.h"
 #include "toolbar_icon.h"
 #include "version.h"
 
@@ -51,6 +52,9 @@
 #include <QRadioButton>
 #include <QSettings>
 #include <QSlider>
+#include <QSpinBox>
+#include <QStyleOptionSlider>
+#include <QVBoxLayout>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -58,9 +62,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.5.132
+// test_settings_window.cpp 1.5.133
 
 // --- Version history ----------------------------------------------------
+// v1.5.133: The slider and the number box in the named colours (changelist CQ)
 // v1.5.132: No line in the Language list; the factory reset deletes the Documents folder too (changelist CP)
 // v1.5.131: The title, the Restore defaults question, the Unsaved changes warning, the program's own icons, the
 //           sidebar's width, the factory reset and the restart helper (application-requirements.md, changelist CO)
@@ -124,6 +129,7 @@ private slots:
     void the_sidebar_is_at_least_160_pixels_wide();
     void the_factory_reset_asks_reset_or_cancel_first();
     void the_factory_reset_deletes_every_settings_file_and_the_helper_waits_30_seconds();
+    void the_slider_and_the_number_box_have_the_named_colours();
 
 private:
     void choose(SettingsWindow& window, const QString& theme) const;
@@ -800,4 +806,59 @@ void TestSettingsWindow::apply_is_greyed_without_pending_changes()
 }
 
 QTEST_MAIN(TestSettingsWindow)
+void TestSettingsWindow::the_slider_and_the_number_box_have_the_named_colours()
+{
+    for (const Theme theme : {Theme::Dark, Theme::Light}) {
+        m_appearance->setTheme(theme);
+        const bool dark = theme == Theme::Dark;
+        QWidget page;
+        auto* layout = new QVBoxLayout(&page);
+        auto* slider = new QSlider(Qt::Horizontal);
+        slider->setRange(50, 200);
+        slider->setTickInterval(25);
+        slider->setTickPosition(QSlider::TicksAbove);
+        slider->setValue(100);
+        auto* box = new QSpinBox;
+        layout->addWidget(slider);
+        layout->addWidget(box);
+        page.resize(400, 120);
+        page.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&page));
+        const QImage image = slider->grab().toImage();
+        if (qEnvironmentVariableIsSet("CHRONO_SAVE_SLIDER")) {
+            image.save(qEnvironmentVariable("CHRONO_SAVE_SLIDER") + (dark ? QStringLiteral("-dark.png") : QStringLiteral("-light.png")));
+        }
+        QStyleOptionSlider option;
+        option.initFrom(slider);
+        option.orientation = Qt::Horizontal;
+        option.minimum = slider->minimum();
+        option.maximum = slider->maximum();
+        option.sliderPosition = slider->value();
+        option.sliderValue = slider->value();
+        option.tickPosition = slider->tickPosition();
+        option.tickInterval = slider->tickInterval();
+        option.subControls = QStyle::SC_All;
+        const QRect groove = slider->style()->subControlRect(QStyle::CC_Slider, &option, QStyle::SC_SliderGroove, slider);
+        const QRect handle = slider->style()->subControlRect(QStyle::CC_Slider, &option, QStyle::SC_SliderHandle, slider);
+        const qreal ratio = slider->devicePixelRatioF();
+        const auto pixel = [&image, ratio](int x, int y) { return image.pixelColor(QPointF(x * ratio, y * ratio).toPoint()); };
+        const int middle = groove.center().y();
+        // The groove filled up to the handle, then the plain groove, then the handle itself.
+        QCOMPARE(pixel(groove.left() + 6, middle), themeColour(ThemeColour::SliderFill, dark));
+        QCOMPARE(pixel(groove.right() - 6, middle), themeColour(ThemeColour::SliderGroove, dark));
+        QCOMPARE(pixel(handle.center().x(), handle.center().y()), themeColour(ThemeColour::SliderHandle, dark));
+        // The first tick mark, at 50%, above the groove.
+        bool tick = false;
+        for (int x = groove.left(); x < groove.left() + handle.width() && !tick; ++x) {
+            tick = pixel(x, 1) == themeColour(ThemeColour::SliderTick, dark);
+        }
+        QVERIFY(tick);
+        // The number box: a field_border outline and a base fill.
+        const QImage field = box->grab().toImage();
+        const qreal boxRatio = box->devicePixelRatioF();
+        QCOMPARE(field.pixelColor(QPointF(box->width() / 2 * boxRatio, 0).toPoint()), themeColour(ThemeColour::FieldBorder, dark));
+        QCOMPARE(field.pixelColor(QPointF(4 * boxRatio, box->height() / 2 * boxRatio).toPoint()), themeColour(ThemeColour::Base, dark));
+    }
+}
+
 #include "test_settings_window.moc"

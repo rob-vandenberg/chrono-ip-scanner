@@ -22,9 +22,10 @@
 #include <QPalette>
 
 // --- Version ------------------------------------------------------------
-// theme.h 1.5.131
+// theme.h 1.5.133
 
 // --- Version history ----------------------------------------------------
+// v1.5.133: slider_fill, slider_handle and slider_tick: 51 named colours (changelist CQ)
 // v1.5.131: The 48 named colours of application-requirements.md (APPLICATION-REQUIREMENTS.md 3.9.2), changelist CO
 // v0.0.3: Initial release, adapted from Chrono Rename
 
@@ -77,6 +78,9 @@ enum class ThemeColour {
     ScrollbarHandle,
     ScrollbarHandleHover,
     SliderGroove,
+    SliderFill,
+    SliderHandle,
+    SliderTick,
     IndicatorBorder,
     IndicatorFill,
     IndicatorMark,
