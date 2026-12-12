@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.4.129 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.4.130 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.4.129
+# CMakeLists.txt 1.4.130
 
 # --- Version history ----------------------------------------------------
+# v1.4.130: The version raised by one (the owner)
 # v1.4.129: The Windows icon is made from art/chrono-ip-scanner.svg at every build (G-51), no longer a stored .ico
 # v1.4.128: The About box builds on Windows again (a float, not a double)
 # v1.4.127: The About box follows APPLICATION-REQUIREMENTS.md section 6; LICENSE without hard wraps (changelist CM)
