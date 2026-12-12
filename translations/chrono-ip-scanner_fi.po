@@ -1433,7 +1433,7 @@ msgstr "Pysäytä"
 
 #: ../src/ui/settings/section_scanning.cpp:133
 msgctxt "chrono_ip_scanner::GeneralSection|"
-msgid "Alternate background color in tables"
+msgid "Alternating background color in tables"
 msgstr "Vaihtuva taustaväri taulukoissa"
 
 #: ../src/ui/settings/section_scanning.cpp:143

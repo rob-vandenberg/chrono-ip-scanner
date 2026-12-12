@@ -511,7 +511,7 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
    for this program only; nothing is installed into the system. A language chosen in the list shows at once in every
    window, as the theme and the scaling do; the devices found, a running scan and what is chosen stay as they are. OK
    and Apply keep it; Cancel puts back the language shown before (the owner, 4 December 2026). Below the three Theme
-   buttons: Alternate background color in tables. Last in the section, under the heading "Factory reset" (the
+   buttons: Alternating background color in tables. Last in the section, under the heading "Factory reset" (the
    owner's mockup, 4 December 2026, changelist BY): Delete All Settings, which, after the warning with Reset and
    Cancel, deletes every settings file and restarts the program as after a first install, the folder chrono-ip-scanner in
    Documents included (the owner, Q246; downloaded updates stay, Q247); the services and profiles

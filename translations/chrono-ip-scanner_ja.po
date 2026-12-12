@@ -1423,7 +1423,7 @@ msgstr "停止"
 
 #: ../src/ui/settings/section_scanning.cpp:133
 msgctxt "chrono_ip_scanner::GeneralSection|"
-msgid "Alternate background color in tables"
+msgid "Alternating background color in tables"
 msgstr "表の背景色を交互に変える"
 
 #: ../src/ui/settings/section_scanning.cpp:143

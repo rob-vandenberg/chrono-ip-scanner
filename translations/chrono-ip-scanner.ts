@@ -1030,7 +1030,7 @@
     </message>
     <message>
         <location line="+9"/>
-        <source>Alternate background color in tables</source>
+        <source>Alternating background color in tables</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

@@ -39,9 +39,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_general.cpp 1.5.132
+// section_general.cpp 1.5.135
 
 // --- Version history ----------------------------------------------------
+// v1.5.135: Alternating background color in tables (changelist CS)
 // v1.5.132: No line under the language in use (changelist CP)
 // v1.5.131: UI scaling; Quarterly; the dropdown 30% wider; Check Now; 5% page steps; 20 languages; the computer's
 //           language as default; Factory reset: Delete All Settings, Reset or Cancel, then the restart (changelist CO)
@@ -127,7 +128,7 @@ GeneralSection::GeneralSection(const SettingsContext& context)
         m_updates->addItem({}, static_cast<int>(each));
     }
     showTranslated(this, [this, erase] {
-        m_alternateRows->setText(tr("Alternate background color in tables"));
+        m_alternateRows->setText(tr("Alternating background color in tables"));
         erase->setText(tr("Delete All Settings"));
         m_checkNow->setText(tr("Check Now"));
         m_light->setText(tr("Light"));
