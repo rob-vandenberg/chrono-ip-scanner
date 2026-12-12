@@ -27,9 +27,10 @@ class QKeyEvent;
 class QShowEvent;
 
 // --- Version ------------------------------------------------------------
-// settings_window.h 1.5.131
+// settings_window.h 1.5.137
 
 // --- Version history ----------------------------------------------------
+// v1.5.137: Sizes are content, the frame is no longer measured (changelist CU)
 // v1.5.131: cancel() and closeEvent: the Unsaved changes warning (changelist CO)
 // v1.2.96: showApply: Apply greyed while no change is pending
 // v1.2.87: Apply: what OK does, without closing
@@ -101,8 +102,7 @@ private:
     QSizeF m_sizeAtFullScale; // the person's own, as it is at 100%
     QSize m_givenSize;        // the one given for a scale, which is not the person's
     bool m_fitting = false;
-    bool m_firstTime = false; // no size kept yet: the first size, the title bar included, at the first show
-    QSize m_frame;            // the title bar and frame around the window, once it shows
+    bool m_firstTime = false; // no size kept yet: centred again once the title bar is known
 };
 
 } // namespace chrono_ip_scanner

@@ -49,9 +49,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.5.131
+// settings_window.cpp 1.5.137
 
 // --- Version history ----------------------------------------------------
+// v1.5.137: The smallest and the first size are 760 x 632 of content, without the title bar (changelist CU)
 // v1.5.131: A window; its title without the version; the sidebar at least 160 px; the Restore defaults question and
 //           the Unsaved changes warning on Cancel, Esc and the close button (application-requirements.md, changelist CO)
 // v1.3.111: Its title, the section names and Restore Defaults follow a change of language (changelist BW)
@@ -76,9 +77,10 @@ namespace {
 
 constexpr QLatin1StringView sizeKey("settings-window/size-at-full-scale");
 constexpr QLatin1StringView positionKey("settings-window/position");
-// At 100%, the title bar included (the owner, 2 December 2026).
-constexpr QSize firstSize(960, 640);
-constexpr QSize smallestSize(720, 640);
+// Window sizes are content, without the title bar and frame, at 100% (the owner, changelist CU): the smallest height
+// at which Settings > General needs no scroll bar, also the first size.
+constexpr QSize firstSize(760, 632);
+constexpr QSize smallestSize(760, 632);
 constexpr double largestPartOfScreen = 0.9;
 
 } // namespace
@@ -307,35 +309,16 @@ void SettingsWindow::done(int result)
 void SettingsWindow::showEvent(QShowEvent* event)
 {
     QDialog::showEvent(event);
-    // The title bar and frame are known now: the first size and the smallest size include them.
-    m_frame = frameAround(this);
     keepSmallest();
     if (m_firstTime) {
         m_firstTime = false;
-        // Some desktops tell the title bar's size only once the window is on screen: measured and sized again then.
+        // Some desktops tell the title bar's size only once the window is on screen: centred on the main window again
+        // then, unless it has a place of its own already.
         QMetaObject::invokeMethod(this, [this] {
-            const QSize frame = frameAround(this);
-            if (frame == m_frame) {
-                return;
-            }
-            m_frame = frame;
-            keepSmallest();
-            m_fitting = true;
-            resize(withinScreen(QSize(scaledSize(firstSize.width()), scaledSize(firstSize.height())) - m_frame));
-            m_sizeAtFullScale = QSizeF(size()) * 100.0 / m_context.appearance.scale();
-            m_fitting = false;
             if (!m_context.settings.contains(positionKey)) {
                 centreOnMainWindow(this);
             }
         }, Qt::QueuedConnection);
-        m_fitting = true;
-        resize(withinScreen(QSize(scaledSize(firstSize.width()), scaledSize(firstSize.height())) - m_frame));
-        m_sizeAtFullScale = QSizeF(size()) * 100.0 / m_context.appearance.scale();
-        m_fitting = false;
-        // Still centred on the main window at its new size, unless it has a place of its own already.
-        if (!m_context.settings.contains(positionKey)) {
-            centreOnMainWindow(this);
-        }
     }
     // The button box makes OK the default as it is shown, before this: taken back, Enter never presses OK.
     for (QPushButton* each : findChildren<QPushButton*>()) {
@@ -409,7 +392,7 @@ void SettingsWindow::resizeToScale()
 void SettingsWindow::keepSmallest()
 {
     // Never more than the screen holds, so that the window can always be made to fit and its buttons stay in reach.
-    setMinimumSize(withinScreen(QSize(scaledSize(smallestSize.width()), scaledSize(smallestSize.height())) - m_frame));
+    setMinimumSize(withinScreen(QSize(scaledSize(smallestSize.width()), scaledSize(smallestSize.height()))));
 }
 
 void SettingsWindow::resizeEvent(QResizeEvent* event)

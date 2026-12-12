@@ -47,9 +47,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_profile_settings.cpp 1.2.88
+// test_profile_settings.cpp 1.5.137
 
 // --- Version history ----------------------------------------------------
+// v1.5.137: Comment names the new smallest size (changelist CU)
 // v1.2.88: New, Rename and Delete are icon buttons after the dropdown
 // v1.2.86: The section opens with the profile last shown there
 // v1.2.83: The Conversation column; the four other columns share the rest of the list
@@ -782,7 +783,7 @@ void TestProfileSettings::the_columns_always_fill_the_list_and_a_wider_column_na
 
 void TestProfileSettings::the_columns_keep_their_shares_through_a_narrow_window_and_a_drag_is_remembered()
 {
-    const QSize size(1000, 700); // above the Settings window's smallest size, 720 by 640
+    const QSize size(1000, 700); // above the Settings window's smallest size, 760 by 632
     const auto widths = [](QTreeWidget* view) {
         QList<int> each;
         for (int column = 0; column < view->columnCount(); ++column) {

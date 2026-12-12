@@ -50,6 +50,7 @@
 #include <QLineEdit>
 #include <QTreeWidget>
 #include <QRadioButton>
+#include <QScreen>
 #include <QSettings>
 #include <QSlider>
 #include <QSpinBox>
@@ -62,9 +63,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.5.134
+// test_settings_window.cpp 1.5.137
 
 // --- Version history ----------------------------------------------------
+// v1.5.137: The smallest and first size are 760 x 632 of content (changelist CU)
 // v1.5.134: The slider's handle fits at every scale; tick marks of exactly 4 pixels (changelist CR)
 // v1.5.133: The slider and the number box in the named colours (changelist CQ)
 // v1.5.132: No line in the Language list; the factory reset deletes the Documents folder too (changelist CP)
@@ -132,6 +134,7 @@ private slots:
     void the_factory_reset_deletes_every_settings_file_and_the_helper_waits_30_seconds();
     void the_slider_and_the_number_box_have_the_named_colours();
     void the_slider_is_as_tall_as_its_handle_at_every_scale();
+    void the_smallest_and_first_size_are_760_by_632_of_content();
 
 private:
     void choose(SettingsWindow& window, const QString& theme) const;
@@ -283,19 +286,21 @@ void TestSettingsWindow::ok_keeps_the_theme_and_the_scaling_in_the_file()
 
 void TestSettingsWindow::the_settings_window_grows_and_shrinks_with_the_scaling()
 {
-    // Small enough to grow on the test screen of 800 by 600, whose 90% caps every window.
+    // From 75%: at 100% the smallest width already fills the test screen's 90%, which caps every window.
+    m_appearance->setScale(75);
     m_settings->setValue(QStringLiteral("settings-window/size-at-full-scale"), QSizeF(400, 300));
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
-    const QSize atFullSize = window.size();
+    const QSize atStart = window.size();
     auto* slider = window.section(settings_sections::general)->findChild<QSlider*>();
-    slider->setValue(150);
-    QTRY_VERIFY(window.width() > atFullSize.width() && window.height() > atFullSize.height());
-    slider->setValue(75);
-    QTRY_VERIFY(window.width() < atFullSize.width() && window.height() < atFullSize.height());
     slider->setValue(100);
-    QTRY_COMPARE(window.size(), atFullSize);
+    QTRY_VERIFY(window.width() > atStart.width() && window.height() > atStart.height());
+    slider->setValue(50);
+    QTRY_VERIFY(window.width() < atStart.width() && window.height() < atStart.height());
+    slider->setValue(75);
+    QTRY_COMPARE(window.size(), atStart);
+    m_appearance->setScale(100);
 }
 
 void TestSettingsWindow::the_frames_of_a_list_and_a_text_box_have_all_four_lines_at_every_scale()
@@ -808,6 +813,26 @@ void TestSettingsWindow::apply_is_greyed_without_pending_changes()
 }
 
 QTEST_MAIN(TestSettingsWindow)
+void TestSettingsWindow::the_smallest_and_first_size_are_760_by_632_of_content()
+{
+    // Content, without the title bar and frame (the owner, changelist CU); never more than 90% of the screen.
+    for (const int scale : {100, 150}) {
+        m_appearance->setScale(scale);
+        m_settings->remove(QStringLiteral("settings-window"));
+        SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        const QSize most = window.screen()->availableGeometry().size() * 0.9;
+        const QSize expected = QSize(scaledSize(760), scaledSize(632)).boundedTo(most);
+        QCOMPARE(window.minimumSize(), expected);
+        // At 150% the test screen is smaller than the window's contents, which then decide its width.
+        if (scale == 100) {
+            QCOMPARE(window.size(), expected);
+        }
+    }
+    m_appearance->setScale(100);
+}
+
 void TestSettingsWindow::the_slider_is_as_tall_as_its_handle_at_every_scale()
 {
     QSlider slider(Qt::Horizontal);
