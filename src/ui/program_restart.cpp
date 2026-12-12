@@ -17,6 +17,8 @@
 
 #include "program_restart.h"
 
+#include "default_data.h"
+
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -30,9 +32,10 @@
 #endif
 
 // --- Version ------------------------------------------------------------
-// program_restart.cpp 1.5.131
+// program_restart.cpp 1.5.132
 
 // --- Version history ----------------------------------------------------
+// v1.5.132: The factory reset deletes the Documents folder too (changelist CP)
 // v1.5.131: Initial release: the one restart of the update and the factory reset (changelist CO)
 
 namespace chrono_ip_scanner {
@@ -114,13 +117,22 @@ void deleteAllSettings(QSettings& settings)
     }
 }
 
+void deleteEverythingCreated(QSettings& settings)
+{
+    // As right after the install (the owner, Q246): the settings and the folder the first start fills in Documents
+    // (~/Documents/chrono-ip-scanner); the next start copies services.json there again. Files the person saved
+    // elsewhere, and downloaded updates, stay (the owner, Q247).
+    deleteAllSettings(settings);
+    QDir(personalDataFolder()).removeRecursively();
+}
+
 void finishRestart(QSettings& settings)
 {
     if (!asked) {
         return;
     }
     if (deleteAsked) {
-        deleteAllSettings(settings);
+        deleteEverythingCreated(settings);
     } else {
         settings.sync();
     }

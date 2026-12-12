@@ -120,7 +120,7 @@ The first section of the Settings window is **General**. It holds at least these
 | 2 | Theme | Light, Dark, Follow the system | Follow the system |
 | 3 | UI scaling | A slider from 50% to 200% that scales the entire UI (see section 7) | 100% |
 | 4 | Check for updates | Daily, Weekly, Monthly, Quarterly (3 calendar months), Never, with Check Now to its right (see section 11) | Daily |
-| 5 | Factory reset | Delete All Settings: asks with Reset and Cancel, deletes every settings file and restarts | |
+| 5 | Factory reset | Delete All Settings: asks with Reset and Cancel, deletes every settings file and the folder chrono-ip-scanner in Documents, and restarts | |
 
 Each setting is a heading in the normal font with a frame under it. Every icon is the program's own, in the theme in
 use, the message boxes and Qt's file dialogs included; nothing comes from the desktop's icon theme. Every colour is
@@ -501,8 +501,8 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
 "Discard your changes?" when something was changed (the owner, 2 December 2026). Its sections, in this order:
 
 1. **General** (Part A, section 5.1). The Language list holds 13 languages, each named in its own language and never
-   translated. The language in use when Settings opens stands at the top, a line below it, then the others in the
-   order of their names: Dansk, Deutsch, English (United Kingdom), English (United States), Español, Français,
+   translated. The language in use when Settings opens stands at the top, without a line below it, then the others
+   in the order of their names: Dansk, Deutsch, English (United Kingdom), English (United States), Español, Français,
    Italiano, Nederlands, Norsk bokmål, Português (Portugal), Suomi, Svenska, 日本語; the list keeps that order while
    languages are tried (the owner, 5 December 2026, D-019; 4 December 2026, Q191). Every text of the program is in every language, and so are Qt's own texts the program shows (buttons,
    the file and print windows, key names): Qt's translation where Qt has the language, our own for Português
@@ -512,7 +512,8 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
    and Apply keep it; Cancel puts back the language shown before (the owner, 4 December 2026). Below the three Theme
    buttons: Alternate background color in tables. Last in the section, under the heading "Factory reset" (the
    owner's mockup, 4 December 2026, changelist BY): Delete All Settings, which, after the warning with Reset and
-   Cancel, deletes every settings file and restarts the program as after a first install; the services and profiles
+   Cancel, deletes every settings file and restarts the program as after a first install, the folder chrono-ip-scanner in
+   Documents included (the owner, Q246; downloaded updates stay, Q247); the services and profiles
    come back from the program's file (B10.4, item 8) (application-requirements.md, section 12; changelist CO).
 2. **Performance:** High-accuracy scanning (lower speed) (ticked at the first start); Scanning speed, a slider from
    "Slow scanning, low CPU usage" to "Fast scanning, high CPU usage"; last in the section, NetBIOS names charset (a

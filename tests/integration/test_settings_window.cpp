@@ -58,9 +58,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.5.131
+// test_settings_window.cpp 1.5.132
 
 // --- Version history ----------------------------------------------------
+// v1.5.132: No line in the Language list; the factory reset deletes the Documents folder too (changelist CP)
 // v1.5.131: The title, the Restore defaults question, the Unsaved changes warning, the program's own icons, the
 //           sidebar's width, the factory reset and the restart helper (application-requirements.md, changelist CO)
 // v1.3.114: Apps has its own test now (test_app_links): ok_keeps_performance (changelist BZ)
@@ -368,8 +369,8 @@ void TestSettingsWindow::the_sections_are_general_performance_profiles_services_
 
 void TestSettingsWindow::the_language_in_use_is_first_then_the_others_by_name()
 {
-    // Q191: the language in use at the top, a line, then the others in the order of their own names; the list keeps
-    // that order while another language is tried.
+    // The language in use at the top, then the others in the order of their own names, without a line between
+    // (application-requirements.md, section 8.1 item 3); the list keeps that order while another language is tried.
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
     QComboBox* list = nullptr;
     for (QComboBox* box : window.section(settings_sections::general)->findChildren<QComboBox*>()) {
@@ -378,7 +379,7 @@ void TestSettingsWindow::the_language_in_use_is_first_then_the_others_by_name()
         }
     }
     QVERIFY(list != nullptr);
-    QStringList expected = {QStringLiteral("en_US"), QString()};
+    QStringList expected = {QStringLiteral("en_US")};
     for (const Appearance::Language& language : Appearance::languages()) {
         if (language.code != QLatin1String("en_US")) {
             expected.append(language.code);
@@ -695,7 +696,20 @@ void TestSettingsWindow::the_factory_reset_deletes_every_settings_file_and_the_h
         QFile other(folder + QStringLiteral("/kept-on-the-fly.conf"));
         QVERIFY(other.open(QIODevice::WriteOnly));
         other.close();
-        deleteAllSettings(settings);
+        // The program's folder in Documents goes too; a file the person saved beside it stays.
+        const QString documents = home.filePath(QStringLiteral("Documents/chrono-ip-scanner"));
+        QVERIFY(QDir().mkpath(documents));
+        QFile services(documents + QStringLiteral("/services.json"));
+        QVERIFY(services.open(QIODevice::WriteOnly));
+        services.close();
+        QFile saved(home.filePath(QStringLiteral("Documents/my scan.xml")));
+        QVERIFY(saved.open(QIODevice::WriteOnly));
+        saved.close();
+        qputenv("CHRONO_IP_SCANNER_DOCUMENTS", documents.toUtf8());
+        const auto putBack = qScopeGuard([] { qunsetenv("CHRONO_IP_SCANNER_DOCUMENTS"); });
+        deleteEverythingCreated(settings);
+        QVERIFY(!QFileInfo::exists(documents));
+        QVERIFY(QFileInfo::exists(saved.fileName()));
     }
     QVERIFY(!QFileInfo::exists(folder));
     // The helper: /bin/sh looking every 0.2 seconds, at most 150 times, then the program; PowerShell with every quote

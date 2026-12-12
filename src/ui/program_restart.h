@@ -20,9 +20,10 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// program_restart.h 1.5.131
+// program_restart.h 1.5.132
 
 // --- Version history ----------------------------------------------------
+// v1.5.132: deleteEverythingCreated (changelist CP)
 // v1.5.131: Initial release: the one restart of the update and the factory reset (changelist CO)
 
 namespace chrono_ip_scanner {
@@ -40,6 +41,9 @@ void finishRestart(QSettings& settings);
 
 // Deletes every settings file of the program: the settings themselves and their folder (section 12.2).
 void deleteAllSettings(QSettings& settings);
+// The factory reset: every settings file and the program's folder in Documents, so the program is as after its
+// install (section 12.2).
+void deleteEverythingCreated(QSettings& settings);
 
 // The helper, apart from the program: what it runs, to wait at most 30 seconds for the process number to be gone
 // and then start the program file. On Linux /bin/sh with its arguments; on Windows a hidden PowerShell command.

@@ -39,9 +39,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_general.cpp 1.5.131
+// section_general.cpp 1.5.132
 
 // --- Version history ----------------------------------------------------
+// v1.5.132: No line under the language in use (changelist CP)
 // v1.5.131: UI scaling; Quarterly; the dropdown 30% wider; Check Now; 5% page steps; 20 languages; the computer's
 //           language as default; Factory reset: Delete All Settings, Reset or Cancel, then the restart (changelist CO)
 // v1.3.114: The heading "Factory reset" above Delete stored data (changelist BY)
@@ -178,8 +179,9 @@ GeneralSection::GeneralSection(const SettingsContext& context)
 
 void GeneralSection::showLanguages()
 {
-    // The language in use when Settings opens stands at the top, a line below it, then the others in the order of
-    // their own names; the list keeps this order while languages are tried (the owner, Q191).
+    // The language in use when Settings opens stands at the top, then the others in the order of their own names,
+    // without a line between (application-requirements.md, section 8.1 item 3); the list keeps this order while
+    // languages are tried.
     const QSignalBlocker quiet(m_language);
     m_language->clear();
     const QList<Appearance::Language> languages = Appearance::languages();
@@ -188,7 +190,6 @@ void GeneralSection::showLanguages()
             m_language->addItem(language.name, language.code);
         }
     }
-    m_language->insertSeparator(m_language->count());
     for (const Appearance::Language& language : languages) {
         if (language.code != m_languageBefore) {
             m_language->addItem(language.name, language.code);

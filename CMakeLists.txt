@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.5.131 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.5.132 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.5.131
+# CMakeLists.txt 1.5.132
 
 # --- Version history ----------------------------------------------------
+# v1.5.132: The Language list without a line; the factory reset deletes the Documents folder too (changelist CP)
 # v1.5.131: Settings, theme, factory reset, updater and About box follow application-requirements.md (changelist CO)
 # v1.4.130: The version raised by one (the owner)
 # v1.4.129: The Windows icon is made from art/chrono-ip-scanner.svg at every build (G-51), no longer a stored .ico
