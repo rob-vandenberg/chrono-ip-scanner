@@ -56,9 +56,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.3.122
+// test_service_settings.cpp 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: Delete stored data is gone: the factory reset replaces it (test_settings_window, changelist CO)
 // v1.3.122: A tick in the list turns Apply on, and off again when ticked back (changelist CI)
 // v1.3.120: POST and SHOW stand in a step's command list; 58 services exported
 // v1.3.113: Delete stored data is in Settings > General (changelist BX)
@@ -209,7 +210,6 @@ private slots:
     void an_old_or_broken_file_changes_nothing();
     void ok_keeps_and_cancel_takes_back();
     void restore_defaults_overwrites_what_the_file_holds_and_keeps_the_rest();
-    void delete_stored_data_brings_back_the_programs_files();
     void every_row_the_windows_resources_too_is_deleted_renamed_moved_and_restored();
     void a_fingerprint_is_a_service_whose_conversation_opens_below_its_ports();
     void the_conversation_message_shows_while_no_step_is_accept_or_reject();
@@ -554,27 +554,6 @@ void TestServiceSettings::restore_defaults_overwrites_what_the_file_holds_and_ke
     QVERIFY(find(tree(window), QStringLiteral("Robot")) != nullptr);
     window.reject();
     QCOMPARE(readServiceList(*m_settings).service(QStringLiteral("smtp"))->lines.first().ports, QStringLiteral("2525"));
-}
-
-void TestServiceSettings::delete_stored_data_brings_back_the_programs_files()
-{
-    ServiceList list = defaultSetup().services;
-    const QString first = list.groups.first().key;
-    const qsizetype outside = list.servicesIn(first).size() + list.resourcesIn(first).size();
-    list.groups.removeFirst();
-    writeServiceList(*m_settings, list);
-    MainWindow main(*m_settings, *m_appearance);
-    SettingsWindow* window = main.showSettings();
-    // The rows of the group stay, outside any group.
-    QCOMPARE(tree(*window)->topLevelItemCount(), list.groups.size() + outside);
-    answerNext(QStringLiteral("Yes"));
-    for (QPushButton* each : window->section(settings_sections::general)->findChildren<QPushButton*>()) {
-        if (each->text() == QStringLiteral("Delete stored data")) {
-            each->click();
-        }
-    }
-    QCOMPARE(tree(*window)->topLevelItemCount(), 1 + 11);
-    window->reject();
 }
 
 void TestServiceSettings::in_profiles_shows_the_ticks_and_ok_keeps_them()

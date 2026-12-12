@@ -22,13 +22,15 @@
 
 #include <QDialog>
 
+class QCloseEvent;
 class QKeyEvent;
 class QShowEvent;
 
 // --- Version ------------------------------------------------------------
-// settings_window.h 1.2.96
+// settings_window.h 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: cancel() and closeEvent: the Unsaved changes warning (changelist CO)
 // v1.2.96: showApply: Apply greyed while no change is pending
 // v1.2.87: Apply: what OK does, without closing
 // v1.1.70: No message label
@@ -61,7 +63,10 @@ public:
     void restoreDefaults();
 
     void accept() override;
+    // Undoes every change and closes, without asking.
     void reject() override;
+    // Cancel, Esc and the close button: asks first when something is not saved, then saves or discards.
+    void cancel();
     // What OK does, without closing: false when the person chose to stay with an edit not saved yet.
     bool apply();
 
@@ -72,6 +77,7 @@ signals:
 protected:
     void done(int result) override;
     void changeEvent(QEvent* event) override;
+    void closeEvent(QCloseEvent* event) override;
     // Enter never presses OK; Esc asks first when something was changed (the owner, 2 December 2026).
     void keyPressEvent(QKeyEvent* event) override;
     void showEvent(QShowEvent* event) override;

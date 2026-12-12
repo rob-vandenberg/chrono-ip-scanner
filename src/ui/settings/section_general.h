@@ -22,9 +22,10 @@
 #include "settings/theme.h"
 
 // --- Version ------------------------------------------------------------
-// section_general.h 1.3.113
+// section_general.h 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: Check Now and its answer; the factory reset asks for the restart (changelist CO)
 // v1.3.113: Alternate background color and Delete stored data, from the old Misc (changelist BX)
 // v1.3.111: The language shown before, put back by Cancel
 // v0.0.29: Check for updates: Daily, Weekly, Monthly, Never
@@ -32,6 +33,8 @@
 
 class QCheckBox;
 class QComboBox;
+class QLabel;
+class QPushButton;
 class QRadioButton;
 class QSettings;
 class QSlider;
@@ -52,11 +55,16 @@ public:
     void revert() override;
 
 signals:
-    // The favorites, the names and comments, the ranges and the custom services were deleted (Delete stored data).
-    void storedDataDeleted();
+    // Delete All Settings was confirmed: every settings file goes and the program starts again
+    // (application-requirements.md, section 12).
+    void factoryResetRequested();
 
 private:
-    void deleteStoredData();
+    void askFactoryReset();
+    // The Check for updates dropdown 30% wider than its longest item needs (section 11.1 item 2).
+    void fitUpdates();
+    // Check Now's answer beside it, greyed while a check runs (section 11.1 item 5).
+    void showUpdateAnswer();
     // The Language list, the language in use first.
     void showLanguages();
     void showTheme(Theme theme);
@@ -71,6 +79,9 @@ private:
     QSlider* m_scale;
     QLabel* m_scaleText;
     QComboBox* m_updates;
+    QPushButton* m_checkNow;
+    QLabel* m_updateAnswer;
+    Updater* m_updater;
     QCheckBox* m_alternateRows;
     Theme m_themeBefore = Theme::System;
     int m_scaleBefore = 100;

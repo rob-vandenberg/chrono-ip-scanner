@@ -25,73 +25,156 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// theme.cpp 0.0.3
+// theme.cpp 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: The 48 named colours of APPLICATION-REQUIREMENTS.md 3.9.2; the palette built from them (changelist CO)
 // v0.0.3: Initial release, adapted from Chrono Rename
 
 namespace chrono_ip_scanner {
 
 namespace {
 
-using Colors = std::array<std::pair<QPalette::ColorRole, QRgb>, 21>;
+constexpr int colourCount = static_cast<int>(ThemeColour::Danger) + 1;
+using Colours = std::array<QRgb, colourCount>;
 
-constexpr Colors lightColors{{
-    {QPalette::Window, 0xffeef1f4},
-    {QPalette::WindowText, 0xff1b1f24},
-    {QPalette::Base, 0xffffffff},
-    {QPalette::AlternateBase, 0xfff5f7f9},
-    {QPalette::Text, 0xff1b1f24},
-    {QPalette::PlaceholderText, 0xff78828c},
-    {QPalette::Button, 0xffe3e8ed},
-    {QPalette::ButtonText, 0xff1b1f24},
-    {QPalette::BrightText, 0xffffffff},
-    {QPalette::Highlight, 0xff2f72b5},
-    {QPalette::HighlightedText, 0xffffffff},
-    {QPalette::Link, 0xff1b5fa5},
-    {QPalette::LinkVisited, 0xff6b429c},
-    {QPalette::ToolTipBase, 0xfffbfbe6},
-    {QPalette::ToolTipText, 0xff1b1f24},
-    {QPalette::Light, 0xffffffff},
-    {QPalette::Midlight, 0xfff3f5f7},
-    {QPalette::Mid, 0xffb5bdc5},
-    {QPalette::Dark, 0xff8e98a2},
-    {QPalette::Shadow, 0xff6a737c},
-    {QPalette::Accent, 0xff2f72b5},
-}};
+// In the order of ThemeColour.
+constexpr Colours darkColours{
+    0xff202326, // window
+    0xfffcfcfc, // window_text
+    0xff1a1c1f, // base
+    0xff1d1f22, // alternate_base
+    0xfffcfcfc, // text
+    0xffa1a9b1, // placeholder
+    0xff6e7175, // disabled_text
+    0xff292c30, // button
+    0xff3d4044, // button_top
+    0xff34373a, // button_bottom
+    0xff1e5774, // button_pressed
+    0xff505357, // button_border
+    0xfffcfcfc, // button_text
+    0xff505357, // field_border
+    0xff191b1d, // view_border
+    0xff303336, // frame
+    0xff37393d, // header_top
+    0xff323538, // header_bottom
+    0xff4f5154, // header_border
+    0xff3daee9, // highlight
+    0xfffcfcfc, // highlighted_text
+    0xff3daee9, // focus
+    0xff292c30, // tooltip_base
+    0xfffcfcfc, // tooltip_text
+    0xff1d99f3, // link
+    0xff9b59b6, // link_visited
+    0xffda4453, // bright_text
+    0xff3c3f43, // light
+    0xff33363a, // midlight
+    0xff1a1c1e, // mid
+    0xff0f1012, // dark
+    0xff000000, // shadow
+    0xff202326, // scrollbar_groove
+    0xff4e5155, // scrollbar_handle
+    0xff3daee9, // scrollbar_handle_hover
+    0xff4e5155, // slider_groove
+    0xff8e9093, // indicator_border
+    0xff1a1c1f, // indicator_fill
+    0xff3daee9, // indicator_mark
+    0xff292c30, // menu_base
+    0xff3c3f43, // separator
+    0xfffcfcfc, // icon
+    0xff3daee9, // icon_folder
+    0xff3daee9, // icon_information
+    0xfff67400, // icon_warning
+    0xffda4453, // icon_critical
+    0xffffffff, // icon_on_colour
+    0xffd9302c, // danger
+};
 
-constexpr Colors darkColors{{
-    {QPalette::Window, 0xff2a2e33},
-    {QPalette::WindowText, 0xffe6e9ec},
-    {QPalette::Base, 0xff1e2226},
-    {QPalette::AlternateBase, 0xff25292e},
-    {QPalette::Text, 0xffe6e9ec},
-    {QPalette::PlaceholderText, 0xff89939d},
-    {QPalette::Button, 0xff363b41},
-    {QPalette::ButtonText, 0xffe6e9ec},
-    {QPalette::BrightText, 0xffffffff},
-    {QPalette::Highlight, 0xff3b7dc0},
-    {QPalette::HighlightedText, 0xffffffff},
-    {QPalette::Link, 0xff70aeee},
-    {QPalette::LinkVisited, 0xffb294e0},
-    {QPalette::ToolTipBase, 0xff3a4047},
-    {QPalette::ToolTipText, 0xffe6e9ec},
-    {QPalette::Light, 0xff464c53},
-    {QPalette::Midlight, 0xff393e44},
-    {QPalette::Mid, 0xff22262a},
-    {QPalette::Dark, 0xff191c20},
-    {QPalette::Shadow, 0xff121417},
-    {QPalette::Accent, 0xff3b7dc0},
-}};
+constexpr Colours lightColours{
+    0xffeff0f1, // window
+    0xff232629, // window_text
+    0xffffffff, // base
+    0xfff7f7f7, // alternate_base
+    0xff232629, // text
+    0xff707d8a, // placeholder
+    0xffa0a4a8, // disabled_text
+    0xfffcfcfc, // button
+    0xfffcfcfc, // button_top
+    0xfff0f0f1, // button_bottom
+    0xffa3d4fa, // button_pressed
+    0xffb8babc, // button_border
+    0xff232629, // button_text
+    0xffb8babc, // field_border
+    0xffb8babc, // view_border
+    0xffc6c8ca, // frame
+    0xfff3f4f5, // header_top
+    0xffe3e5e7, // header_bottom
+    0xffc6c8ca, // header_border
+    0xff3daee9, // highlight
+    0xffffffff, // highlighted_text
+    0xff3daee9, // focus
+    0xfff7f7f7, // tooltip_base
+    0xff232629, // tooltip_text
+    0xff2980b9, // link
+    0xff7f8c8d, // link_visited
+    0xffda4453, // bright_text
+    0xffffffff, // light
+    0xfff7f7f7, // midlight
+    0xffc6c8ca, // mid
+    0xff888e93, // dark
+    0xff474a4c, // shadow
+    0xffeff0f1, // scrollbar_groove
+    0xffb8babc, // scrollbar_handle
+    0xff3daee9, // scrollbar_handle_hover
+    0xffc6c8ca, // slider_groove
+    0xff8c9196, // indicator_border
+    0xffffffff, // indicator_fill
+    0xff3daee9, // indicator_mark
+    0xffffffff, // menu_base
+    0xffd1d3d5, // separator
+    0xff232629, // icon
+    0xff3daee9, // icon_folder
+    0xff3daee9, // icon_information
+    0xfff67400, // icon_warning
+    0xffda4453, // icon_critical
+    0xffffffff, // icon_on_colour
+    0xffd9302c, // danger
+};
 
-QPalette makePalette(const Colors& colors, QRgb disabledText)
+bool darkInUse = false;
+
+QPalette makePalette(bool dark)
 {
+    const auto colour = [dark](ThemeColour name) { return themeColour(name, dark); };
     QPalette palette;
-    for (const auto& [role, color] : colors) {
-        palette.setColor(role, QColor(color));
+    const std::pair<QPalette::ColorRole, ThemeColour> roles[] = {
+        {QPalette::Window, ThemeColour::Window},
+        {QPalette::WindowText, ThemeColour::WindowText},
+        {QPalette::Base, ThemeColour::Base},
+        {QPalette::AlternateBase, ThemeColour::AlternateBase},
+        {QPalette::Text, ThemeColour::Text},
+        {QPalette::PlaceholderText, ThemeColour::Placeholder},
+        {QPalette::Button, ThemeColour::Button},
+        {QPalette::ButtonText, ThemeColour::ButtonText},
+        {QPalette::BrightText, ThemeColour::BrightText},
+        {QPalette::Highlight, ThemeColour::Highlight},
+        {QPalette::HighlightedText, ThemeColour::HighlightedText},
+        {QPalette::Link, ThemeColour::Link},
+        {QPalette::LinkVisited, ThemeColour::LinkVisited},
+        {QPalette::ToolTipBase, ThemeColour::TooltipBase},
+        {QPalette::ToolTipText, ThemeColour::TooltipText},
+        {QPalette::Light, ThemeColour::Light},
+        {QPalette::Midlight, ThemeColour::Midlight},
+        {QPalette::Mid, ThemeColour::Mid},
+        {QPalette::Dark, ThemeColour::Dark},
+        {QPalette::Shadow, ThemeColour::Shadow},
+        {QPalette::Accent, ThemeColour::Highlight},
+    };
+    for (const auto& [role, name] : roles) {
+        palette.setColor(role, colour(name));
     }
     for (const QPalette::ColorRole role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText}) {
-        palette.setColor(QPalette::Disabled, role, QColor(disabledText));
+        palette.setColor(QPalette::Disabled, role, colour(ThemeColour::DisabledText));
     }
     return palette;
 }
@@ -118,14 +201,34 @@ bool isDark(Theme theme)
                                   : theme == Theme::Dark;
 }
 
+QColor themeColour(ThemeColour name, bool dark)
+{
+    return QColor((dark ? darkColours : lightColours).at(static_cast<std::size_t>(name)));
+}
+
+QColor themeColour(ThemeColour name)
+{
+    return themeColour(name, darkInUse);
+}
+
+void useDarkColours(bool dark)
+{
+    darkInUse = dark;
+}
+
+bool usesDarkColours()
+{
+    return darkInUse;
+}
+
 QPalette lightPalette()
 {
-    return makePalette(lightColors, 0xff9aa2aa);
+    return makePalette(false);
 }
 
 QPalette darkPalette()
 {
-    return makePalette(darkColors, 0xff737b83);
+    return makePalette(true);
 }
 
 } // namespace chrono_ip_scanner

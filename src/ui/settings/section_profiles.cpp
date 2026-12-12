@@ -16,6 +16,8 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "settings/section_profiles.h"
+
+#include "file_dialogs.h"
 #include "language_switch.h"
 #include "name_dialog.h"
 
@@ -38,7 +40,6 @@
 #include <QDir>
 #include <QDrag>
 #include <QFile>
-#include <QFileDialog>
 #include <QEvent>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -70,9 +71,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.3.122
+// section_profiles.cpp 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: Every file dialog is Qt's own, with the program's icons (changelist CO)
 // v1.3.122: A tick turns Apply on, and back off when ticked back; a profile keeps its own order (changelist CI)
 // v1.3.111: Its texts follow a change of language; the profile, ticks and chosen rows stay (changelist BW)
 // v1.3.110: The translators' notes on the texts with %1 (changelist BV)
@@ -585,7 +587,7 @@ void ProfilesSection::askSaveProfile()
         const QString proposed = profile != nullptr ? QString(profile->name).replace(QLatin1Char('/'), QLatin1Char('-'))
                                                           + QStringLiteral(".json")
                                                     : QString();
-        const QString path = QFileDialog::getSaveFileName(this, tr("Save profile"), QDir::home().filePath(proposed),
+        const QString path = chooseFileToSave(this, tr("Save profile"), QDir::home().filePath(proposed),
                                                           tr("JSON files (*.json)"));
         if (path.isEmpty()) {
             return;
@@ -599,7 +601,7 @@ void ProfilesSection::askSaveProfile()
 void ProfilesSection::askLoadProfile()
 {
     {
-        const QString path = QFileDialog::getOpenFileName(this, tr("Load profile"), QDir::homePath(),
+        const QString path = chooseFileToOpen(this, tr("Load profile"), QDir::homePath(),
                                                           tr("JSON files (*.json)"));
         if (path.isEmpty()) {
             return;

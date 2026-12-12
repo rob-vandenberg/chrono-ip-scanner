@@ -24,6 +24,9 @@
 #include "settings/section_scanning.h"
 #include "settings/settings_section_registry.h"
 #include "settings/settings_window.h"
+#include "settings/section_general.h"
+#include "program_restart.h"
+#include "toolbar_icon.h"
 #include "version.h"
 
 #include <QApplication>
@@ -36,7 +39,10 @@
 #include <QTimer>
 #include <QFile>
 #include <QFontInfo>
+#include <QDir>
+#include <QFileInfo>
 #include <QIcon>
+#include <QSignalSpy>
 #include <QScopeGuard>
 #include <QLabel>
 #include <QLayout>
@@ -52,9 +58,11 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.3.114
+// test_settings_window.cpp 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: The title, the Restore defaults question, the Unsaved changes warning, the program's own icons, the
+//           sidebar's width, the factory reset and the restart helper (application-requirements.md, changelist CO)
 // v1.3.114: Apps has its own test now (test_app_links): ok_keeps_performance (changelist BZ)
 // v1.3.113: Misc is gone: Apps last, the charset in Performance, the alternate rows in General; the Language list
 //          has the language in use first (changelist BX)
@@ -111,9 +119,15 @@ private slots:
     void apply_saves_like_ok_and_keeps_the_window_open();
     void apply_is_greyed_without_pending_changes();
     void the_icons_follow_the_programs_theme_not_the_desktops();
+    void cancel_and_the_close_button_warn_with_discard_save_and_cancel();
+    void the_sidebar_is_at_least_160_pixels_wide();
+    void the_factory_reset_asks_reset_or_cancel_first();
+    void the_factory_reset_deletes_every_settings_file_and_the_helper_waits_30_seconds();
 
 private:
     void choose(SettingsWindow& window, const QString& theme) const;
+    // The next warning: its title and text noted as "title: text", then the button of that text clicked.
+    static void answerWarning(const QString& button, QString* asked);
     // OK, Apply and Cancel from left to right, in whatever order the desktop puts them.
     static QList<QPushButton*> buttonsLeftToRight(const SettingsWindow& window);
 
@@ -121,6 +135,21 @@ private:
     std::unique_ptr<QSettings> m_settings;
     std::unique_ptr<Appearance> m_appearance;
 };
+
+void TestSettingsWindow::answerWarning(const QString& button, QString* asked)
+{
+    QTimer::singleShot(0, [button, asked] {
+        auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+        QVERIFY(box != nullptr);
+        *asked = box->windowTitle() + QStringLiteral(": ") + box->text();
+        for (QAbstractButton* each : box->buttons()) {
+            if (each->text().remove(QLatin1Char('&')) == button) {
+                each->click();
+                return;
+            }
+        }
+    });
+}
 
 void TestSettingsWindow::init()
 {
@@ -161,7 +190,7 @@ void TestSettingsWindow::it_opens_on_general_with_the_name_and_the_version()
     SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
-    QCOMPARE(window.windowTitle(), QStringLiteral("Chrono IP Scanner %1 - Settings").arg(programVersion()));
+    QCOMPARE(window.windowTitle(), QStringLiteral("Chrono IP Scanner - Settings"));
     QCOMPARE(window.currentSection(), settings_sections::general);
 }
 
@@ -481,23 +510,13 @@ void TestSettingsWindow::esc_closes_at_once_without_changes_and_asks_after_one()
     auto* accuracy = window.section(settings_sections::performance)->findChild<QCheckBox*>();
     const bool before = accuracy->isChecked();
     accuracy->click();
-    const auto answer = [](QMessageBox::StandardButton choice, QString* asked) {
-        QTimer::singleShot(0, [choice, asked] {
-            for (QWidget* each : QApplication::topLevelWidgets()) {
-                if (auto* box = qobject_cast<QMessageBox*>(each); box != nullptr && box->isVisible()) {
-                    *asked = box->text();
-                    box->button(choice)->click();
-                }
-            }
-        });
-    };
     QString asked;
-    answer(QMessageBox::Cancel, &asked);
+    answerWarning(QStringLiteral("Cancel"), &asked);
     QTest::keyClick(&window, Qt::Key_Escape);
-    QCOMPARE(asked, QStringLiteral("Discard your changes?"));
+    QCOMPARE(asked, QStringLiteral("Unsaved changes: Save the changes you made in Settings?"));
     QVERIFY(window.isVisible());
     asked.clear();
-    answer(QMessageBox::Discard, &asked);
+    answerWarning(QStringLiteral("Discard"), &asked);
     QTest::keyClick(&window, Qt::Key_Escape);
     QVERIFY(!asked.isEmpty());
     QVERIFY(!window.isVisible());
@@ -517,11 +536,13 @@ void TestSettingsWindow::restore_defaults_asks_first_and_cancel_changes_nothing(
     }
     QVERIFY(restore != nullptr);
     // The warning comes first, Cancel is what Enter chooses; it names the section and says everything is overwritten.
-    const auto answer = [](const QString& button, QString* asked) {
-        QTimer::singleShot(0, [button, asked] {
+    QString restoreTitle;
+    const auto answer = [&restoreTitle](const QString& button, QString* asked) {
+        QTimer::singleShot(0, [button, asked, &restoreTitle] {
             auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
             QVERIFY(box != nullptr);
             *asked = box->text();
+            restoreTitle = box->windowTitle();
             QCOMPARE(box->defaultButton(), box->button(QMessageBox::Cancel));
             for (QAbstractButton* each : box->buttons()) {
                 if (each->text().remove(QLatin1Char('&')) == button) {
@@ -533,7 +554,8 @@ void TestSettingsWindow::restore_defaults_asks_first_and_cancel_changes_nothing(
     QString asked;
     answer(QStringLiteral("Cancel"), &asked);
     restore->click();
-    QCOMPARE(asked, QStringLiteral("Restore the defaults of General? Everything will be overwritten."));
+    QCOMPARE(asked, QStringLiteral("Restore the default values on this page?"));
+    QCOMPARE(restoreTitle, QStringLiteral("Restore defaults"));
     QCOMPARE(m_appearance->theme(), Theme::Dark);
     answer(QStringLiteral("Restore Defaults"), &asked);
     restore->click();
@@ -547,26 +569,144 @@ void TestSettingsWindow::restore_defaults_asks_first_and_cancel_changes_nothing(
 
 void TestSettingsWindow::the_icons_follow_the_programs_theme_not_the_desktops()
 {
-    // Breeze Dark's icons are white: in the light theme they could not be seen (the owner, 2 December 2026).
-    // Off screen Qt looks in no icon folder of the system; a desktop's Qt does.
-    const QStringList before = QIcon::themeSearchPaths();
-    const auto putBack = qScopeGuard([&before] { QIcon::setThemeSearchPaths(before); });
-    QIcon::setThemeSearchPaths(before + QStringList{QStringLiteral("/usr/share/icons")});
-    const auto installed = [](const QString& name) {
-        for (const QString& folder : QIcon::themeSearchPaths()) {
-            if (QFile::exists(folder + QLatin1Char('/') + name + QStringLiteral("/index.theme"))) {
-                return true;
-            }
-        }
-        return false;
-    };
-    if (!installed(QStringLiteral("breeze")) || !installed(QStringLiteral("breeze-dark"))) {
-        QSKIP("Breeze is not installed here.");
+    // The message box and file dialog icons are the program's own, in the theme in use, never the desktop's icon theme
+    // (application-requirements.md, section 9.4).
+    const QString desktop = QIcon::themeName();
+    const auto image = [](const QIcon& icon) { return icon.pixmap(24, 24).toImage(); };
+    for (const Theme theme : {Theme::Light, Theme::Dark}) {
+        m_appearance->setTheme(theme);
+        QCOMPARE(QIcon::themeName(), desktop);
+        QCOMPARE(image(QApplication::style()->standardIcon(QStyle::SP_MessageBoxWarning)),
+                 image(toolbarIcon(QStringLiteral("message-warning"))));
+        QCOMPARE(image(QApplication::style()->standardIcon(QStyle::SP_DirIcon)), image(toolbarIcon(QStringLiteral("folder"))));
+        QCOMPARE(image(QApplication::style()->standardIcon(QStyle::SP_DialogApplyButton)),
+                 image(toolbarIcon(QStringLiteral("ok"))));
     }
-    m_appearance->setTheme(Theme::Light);
-    QCOMPARE(QIcon::themeName(), QStringLiteral("breeze"));
-    m_appearance->setTheme(Theme::Dark);
-    QCOMPARE(QIcon::themeName(), QStringLiteral("breeze-dark"));
+    QVERIFY(image(toolbarIcon(QStringLiteral("file"))) != QImage());
+}
+
+void TestSettingsWindow::cancel_and_the_close_button_warn_with_discard_save_and_cancel()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto* accuracy = window.section(settings_sections::performance)->findChild<QCheckBox*>();
+    const bool before = accuracy->isChecked();
+    accuracy->click();
+    // Discard alone on the left, Save and Cancel on the right; Cancel keeps the window open with the change.
+    QStringList order;
+    QString asked;
+    QTimer::singleShot(0, [&order] {
+        auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+        QVERIFY(box != nullptr);
+        QList<QAbstractButton*> buttons = box->buttons();
+        std::sort(buttons.begin(), buttons.end(),
+                  [](const QAbstractButton* one, const QAbstractButton* other) { return one->x() < other->x(); });
+        for (const QAbstractButton* each : buttons) {
+            order.append(each->text().remove(QLatin1Char('&')));
+        }
+    });
+    answerWarning(QStringLiteral("Cancel"), &asked);
+    QDialogButtonBox* box = window.findChild<QDialogButtonBox*>();
+    box->button(QDialogButtonBox::Cancel)->click();
+    QCOMPARE(order, QStringList({"Discard", "Save", "Cancel"}));
+    QVERIFY(window.isVisible());
+    QCOMPARE(accuracy->isChecked(), !before);
+    // The title bar's close button asks the same; Save keeps the change, as OK does.
+    asked.clear();
+    answerWarning(QStringLiteral("Save"), &asked);
+    window.close();
+    QCOMPARE(asked, QStringLiteral("Unsaved changes: Save the changes you made in Settings?"));
+    QVERIFY(!window.isVisible());
+    SettingsWindow again({.settings = *m_settings, .appearance = *m_appearance});
+    QCOMPARE(again.section(settings_sections::performance)->findChild<QCheckBox*>()->isChecked(), !before);
+    // Without changes, Cancel closes at once.
+    again.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&again));
+    again.findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Cancel)->click();
+    QVERIFY(!again.isVisible());
+}
+
+void TestSettingsWindow::the_sidebar_is_at_least_160_pixels_wide()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto* sidebar = window.findChild<QListWidget*>();
+    QVERIFY(sidebar->width() >= scaledSize(160));
+    QVERIFY(sidebar->width() >= sidebar->sizeHintForColumn(0) + scaledSize(12));
+    // A window: minimize, maximize and close (application-requirements.md, section 2.2).
+    QVERIFY(window.windowFlags().testFlag(Qt::WindowMinimizeButtonHint));
+    QVERIFY(window.windowFlags().testFlag(Qt::WindowMaximizeButtonHint));
+}
+
+void TestSettingsWindow::the_factory_reset_asks_reset_or_cancel_first()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    auto* general = qobject_cast<GeneralSection*>(window.section(settings_sections::general));
+    QVERIFY(general != nullptr);
+    QSignalSpy asked(general, &GeneralSection::factoryResetRequested);
+    QPushButton* erase = nullptr;
+    for (QPushButton* each : general->findChildren<QPushButton*>()) {
+        erase = each->text() == QLatin1String("Delete All Settings") ? each : erase;
+    }
+    QVERIFY(erase != nullptr);
+    QString title;
+    QStringList order;
+    const auto answer = [&title, &order](const QString& button) {
+        QTimer::singleShot(0, [button, &title, &order] {
+            auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+            QVERIFY(box != nullptr);
+            title = box->windowTitle();
+            QList<QAbstractButton*> buttons = box->buttons();
+            std::sort(buttons.begin(), buttons.end(),
+                      [](const QAbstractButton* one, const QAbstractButton* other) { return one->x() < other->x(); });
+            order.clear();
+            for (const QAbstractButton* each : buttons) {
+                order.append(each->text().remove(QLatin1Char('&')));
+            }
+            for (QAbstractButton* each : buttons) {
+                if (each->text().remove(QLatin1Char('&')) == button) {
+                    each->click();
+                }
+            }
+        });
+    };
+    answer(QStringLiteral("Cancel"));
+    erase->click();
+    QCOMPARE(title, QStringLiteral("Factory reset"));
+    QCOMPARE(order, QStringList({"Reset", "Cancel"}));
+    QCOMPARE(asked.count(), 0);
+    answer(QStringLiteral("Reset"));
+    erase->click();
+    QCOMPARE(asked.count(), 1);
+}
+
+void TestSettingsWindow::the_factory_reset_deletes_every_settings_file_and_the_helper_waits_30_seconds()
+{
+    // The settings folder goes as a whole when it is the program's own; a file elsewhere goes alone.
+    QTemporaryDir home;
+    const QString folder = home.filePath(QCoreApplication::organizationName());
+    QVERIFY(QDir().mkpath(folder));
+    {
+        QSettings settings(folder + QStringLiteral("/chrono-ip-scanner.conf"), QSettings::IniFormat);
+        settings.setValue(QStringLiteral("appearance/theme"), QStringLiteral("dark"));
+        settings.sync();
+        QFile other(folder + QStringLiteral("/kept-on-the-fly.conf"));
+        QVERIFY(other.open(QIODevice::WriteOnly));
+        other.close();
+        deleteAllSettings(settings);
+    }
+    QVERIFY(!QFileInfo::exists(folder));
+    // The helper: /bin/sh looking every 0.2 seconds, at most 150 times, then the program; PowerShell with every quote
+    // of the path doubled.
+    const QStringList linux = linuxHelperArguments(4242, QStringLiteral("/opt/chrono-ip-scanner/chrono-ip-scanner"));
+    QCOMPARE(linux.at(0), QStringLiteral("-c"));
+    QVERIFY(linux.at(1).contains(QLatin1String("sleep 0.2")) && linux.at(1).contains(QLatin1String("-gt 150")));
+    QCOMPARE(linux.mid(3), QStringList({"4242", "/opt/chrono-ip-scanner/chrono-ip-scanner"}));
+    QCOMPARE(windowsHelperCommand(4242, QStringLiteral("C:\\Rob's programs\\chrono-ip-scanner.exe")),
+             QStringLiteral("Wait-Process -Id 4242 -Timeout 30 -ErrorAction SilentlyContinue; "
+                            "Start-Process 'C:\\Rob''s programs\\chrono-ip-scanner.exe'"));
 }
 
 void TestSettingsWindow::apply_saves_like_ok_and_keeps_the_window_open()

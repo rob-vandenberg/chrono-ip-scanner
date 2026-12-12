@@ -5,7 +5,9 @@ the shared application requirements). Part B holds the requirements of this prog
 
 # Part A: Application requirements
 
-These requirements apply to every chrono program.
+These requirements apply to every chrono program. The Settings window, the About window, the theme, UI scaling, the
+updates and the factory reset follow the shared document `application-requirements.md` (Settings window and About
+window); where a line below differs from it, that document wins (the owner, changelist CO, 12 December 2026).
 
 ---
 
@@ -97,9 +99,12 @@ All chrono programs share a similar Settings window:
    bar included, scaled: Settings first 960 by 640, at least 720 by 640 (the owner, 2 December 2026); the service
    window first 640 wide, as high as it needs (the owner, 3 December 2026). The About box's licence text flows in paragraphs and wraps with the
    window.
-4. **Restore Defaults** first asks "Restore the defaults of <section>? Everything will be overwritten.", with Restore
-   Defaults and Cancel (Cancel is what Enter chooses); Cancel changes nothing. No message follows it (the owner,
-   2 December 2026).
+4. **Restore Defaults** first asks, titled "Restore defaults", "Restore the default values on this page?", with
+   Restore Defaults and Cancel (Cancel is what Enter chooses); Cancel changes nothing. No message follows it.
+   The title is `Chrono IP Scanner - Settings`, without the version. The Settings window is a window: minimize,
+   maximize and close. Cancel, Esc and the close button warn when something is not saved, titled "Unsaved changes",
+   "Save the changes you made in Settings?", with Discard on the left, Save and Cancel on the right
+   (application-requirements.md, section 5.3).
 5. **Apply** does exactly what OK does, and leaves the window open (the owner, 3 December 2026): it saves every
    section and puts it in use, and asks first about an edit not saved yet, as OK does. It is greyed while no change
    is pending (the owner, 4 December 2026): a change in any section enables it, setting it back greys it again. After it,
@@ -111,15 +116,15 @@ The first section of the Settings window is **General**. It holds at least these
 
 | # | Setting | Values | Default |
 |---|---|---|---|
-| 1 | Language | The available translations | US English |
-| 2 | Theme | Dark, Light, Follow the system | Follow the system |
+| 1 | Language | The available translations | The computer's language when the program has it, else US English |
+| 2 | Theme | Light, Dark, Follow the system | Follow the system |
+| 3 | UI scaling | A slider from 50% to 200% that scales the entire UI (see section 7) | 100% |
+| 4 | Check for updates | Daily, Weekly, Monthly, Quarterly (3 calendar months), Never, with Check Now to its right (see section 11) | Daily |
+| 5 | Factory reset | Delete All Settings: asks with Reset and Cancel, deletes every settings file and restarts | |
 
-Every icon on every button is visible in both themes, in every window and dialog box, Qt's file, print and message
-windows included, whatever theme the desktop has: the program uses the icon theme Breeze in its light theme and
-Breeze Dark in its dark theme, and the desktop's icons only when Breeze is not installed (the owner, 2 December
-2026).
-| 3 | UI Scaling | A slider from 50% to 200% that scales the entire UI (see section 7) | 100% |
-| 4 | Check for updates | Daily, Weekly, Monthly, Never (see section 11) | Daily |
+Each setting is a heading in the normal font with a frame under it. Every icon is the program's own, in the theme in
+use, the message boxes and Qt's file dialogs included; nothing comes from the desktop's icon theme. Every colour is
+one of the 48 named colours of the shared palette (APPLICATION-REQUIREMENTS.md, section 3.9.2).
 
 ![Example: the minimum required for Settings > General (Chrono Rename)](images/settings-general-example.png)
 
@@ -185,7 +190,8 @@ What scales:
 1. Every chrono application has an About box that opens with the F1 keyboard shortcut.
 2. The About box shows the project name, the version number and the copyright notice.
 3. If the project has a GitHub repository, the About box also shows a link to that repository and a
-   "Check for update" button.
+   "Check for Update" button. The licence field is 580 by 286 pixels at 100%, the window 640 by 480; the answers
+   beside Check for Update are at most 320 pixels wide.
 4. The About box shows the full license text in a scrollable text box.
 
 ![Example: the About box (Chrono Vault)](images/about-box-example.png)
@@ -205,7 +211,8 @@ What scales:
 
 ### 11.2 Manual check
 
-The **Check for update** button in the About box always checks, even when the setting is "Never".
+The **Check for Update** button in the About box and **Check Now** in Settings > General always check, even when the
+setting is "Never".
 
 ### 11.3 How an update is found
 
@@ -217,32 +224,34 @@ The **Check for update** button in the About box always checks, even when the se
    |---|---|
    | Debian package | `-amd64.deb` |
    | Red Hat package | `-x86_64.rpm` |
-   | Windows setup | `-setup.exe` |
+   | Windows setup | `-x64-setup.exe` |
 
 3. A copy that was not installed by an installer is never updated this way, and says so.
 
 ### 11.4 The offer
 
 1. An **Update available** window says which version is available and which version the user has.
-2. It has a link to the release notes on GitHub, and the buttons **Download** (the default), **Skip this update** and
-   **Cancel**.
+2. It has a link to the release notes on GitHub, **Skip This Update** alone on the left, and **Update** (the default)
+   and **Close** on the right. No text of the update names the program (application-requirements.md, 11.7).
 3. A skipped version is not offered again by the automatic check.
 4. When the automatic check finds an update, the window waits until the main window is on screen, and it never takes
    the keyboard from someone who is typing.
 
 ### 11.5 The download
 
-1. The download goes to the Downloads folder, shows its progress and can be stopped.
+1. The download goes to the Downloads folder, shows its progress and only **Stop**; Stop removes the partly
+   downloaded file, closes the box and says so in a box of its own, **Download stopped**.
 2. It is checked against GitHub's SHA-256 fingerprint of the file. A file that does not match is never kept or
    installed.
 
 ### 11.6 Installing
 
 1. **Linux:** the update is installed through the system's own software installer, which asks for the password
-   itself. The program then offers **Restart** and **Close**:
-   1. **Restart** closes the program and starts the new version.
-   2. **Close** closes only that window. The program keeps running the old version until it is started again;
-      "Check for update" in the About box brings the window back with Restart.
+   itself. While it installs, the box **Installing update** has only **Cancel**, and a cancelled installation says
+   so in a box of its own, **Installation cancelled**. Then **Update complete** offers **Restart** and **Later**:
+   1. **Restart** ends the program through its one restart function and starts the new version.
+   2. **Later** closes only that window. The program keeps running the old version until it is started again;
+      any later check brings the window back with Restart.
 2. **Windows:** the program closes, then the setup runs and starts the new version.
 
 ### 11.7 Privacy
@@ -502,9 +511,9 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
    window, as the theme and the scaling do; the devices found, a running scan and what is chosen stay as they are. OK
    and Apply keep it; Cancel puts back the language shown before (the owner, 4 December 2026). Below the three Theme
    buttons: Alternate background color in tables. Last in the section, under the heading "Factory reset" (the
-   owner's mockup, 4 December 2026, changelist BY): Delete stored data, which, after a
-   confirmation, removes the stored favorites, names, comments and ranges, and the services and profiles, which come
-   back from the program's file (B10.4, item 8) (the owner, 4 December 2026, changelist BX, Q193).
+   owner's mockup, 4 December 2026, changelist BY): Delete All Settings, which, after the warning with Reset and
+   Cancel, deletes every settings file and restarts the program as after a first install; the services and profiles
+   come back from the program's file (B10.4, item 8) (application-requirements.md, section 12; changelist CO).
 2. **Performance:** High-accuracy scanning (lower speed) (ticked at the first start); Scanning speed, a slider from
    "Slow scanning, low CPU usage" to "Fast scanning, high CPU usage"; last in the section, NetBIOS names charset (a
    dropdown, US English at the first start) (the owner, changelist BX, Q193).
@@ -546,7 +555,7 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
          edge changes the column left of it, and the columns right of it give or take the difference, the nearest
          first, none narrower than its header. Each column has a share of the list's width, together 100%: only
          the first fit and a drag of an edge set the shares, and a drag's shares are kept in the settings file
-         (Delete stored data removes them). A wider or narrower window, maximizing, restoring and another scale
+         (Delete All Settings removes them). A wider or narrower window, maximizing, restoring and another scale
          keep every column's share. A value that is cut off ends in "..." and shows whole when the pointer rests
          on it.
       4. Search looks in every column: "3306" finds MySQL.
@@ -670,7 +679,7 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       with their conversations, the Windows resources and the profiles, in the format of Export services...), beside
       the program, in the package at `/opt/chrono-ip-scanner/data/`. Nothing of them is in the code. They are imported
       once, at the first start, when the settings file holds no services; again only by the person's action
-      (Restore Defaults, Import..., or Delete stored data, after which the next read is a first start). A person who
+      (Restore Defaults, Import..., or Delete All Settings, after which the next read is a first start). A person who
       deleted a service gets it back by importing the same file. A new version of these files needs
       no new code and keeps the version number; an earlier settings file is not changed by it. Without the files
       the program starts with what it could read (without the services file: an empty Default) and keeps nothing,

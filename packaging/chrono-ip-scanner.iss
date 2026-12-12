@@ -4,9 +4,10 @@
 ; Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 ;
 ; --- Version ------------------------------------------------------------
-; chrono-ip-scanner.iss 1.4.129
+; chrono-ip-scanner.iss 1.5.131
 ;
 ; --- Version history ----------------------------------------------------
+; v1.5.131: The setup is named chrono-ip-scanner-<version>-x64-setup.exe (application-requirements.md, changelist CO)
 ; v1.4.129: The Windows icon is made from art/chrono-ip-scanner.svg at every build (G-51), no longer a stored .ico
 ; v1.3.121: The setup is named chrono-ip-scanner-<version>-setup.exe, as in every project (the owner)
 ; v1.3.118: The setup is named chrono-ip-scanner-<version>-x64-setup.exe (changelist CC)
@@ -46,7 +47,7 @@ DefaultGroupName=Chrono IP Scanner
 DisableProgramGroupPage=yes
 LicenseFile={#ProjectRoot}\LICENSE
 OutputDir={#OutDir}
-OutputBaseFilename=chrono-ip-scanner-{#ChronoVersion}-setup
+OutputBaseFilename=chrono-ip-scanner-{#ChronoVersion}-x64-setup
 SetupIconFile={#ProjectRoot}\packaging\icons\chrono-ip-scanner.ico
 Compression=lzma2/max
 SolidCompression=yes

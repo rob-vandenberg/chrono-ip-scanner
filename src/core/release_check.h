@@ -26,9 +26,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// release_check.h 1.2.105
+// release_check.h 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: Quarterly (changelist CO)
 // v1.2.105: Windows (D-017): the setup as an install kind; it runs once the program has closed
 // v0.0.29: Every release read: the newest above this version that carries this install's package, with its
 //          SHA-256 fingerprint; when an automatic check is due
@@ -90,7 +91,8 @@ struct Offer
                                                 const Version& skipped);
 
 // Settings > General, "Check for updates"; the numbers are what the settings file keeps.
-enum class CheckFrequency { Daily = 0, Weekly = 1, Monthly = 2, Never = 3 };
+// The stored numbers stay as they were; Quarterly came later and stands before Never in the list.
+enum class CheckFrequency { Daily = 0, Weekly = 1, Monthly = 2, Never = 3, Quarterly = 4 };
 
 // Whether an automatic check is due: never when it is off, always when no check was ever answered.
 [[nodiscard]] bool isCheckDue(CheckFrequency frequency, const QDateTime& lastAnswered, const QDateTime& now);

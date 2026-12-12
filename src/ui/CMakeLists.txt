@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 1.3.114
+# src/ui/CMakeLists.txt 1.5.131
 
 # --- Version history ----------------------------------------------------
+# v1.5.131: program_restart, file_dialogs; the message box and file dialog icons (changelist CO)
 # v1.3.114: settings/section_apps, app_link_window and app_links_draft (changelist BZ)
 # v1.3.111: language_switch.cpp and .h: the language changes at once (changelist BW)
 # v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
@@ -79,6 +80,8 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     device_tools.cpp
     device_tools.h
     device_view.h
+    file_dialogs.cpp
+    file_dialogs.h
     fixed_dialog.cpp
     fixed_dialog.h
     main_window.cpp
@@ -88,6 +91,8 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     main_window_menus.cpp
     main_window_scan.cpp
     main_window_updates.cpp
+    program_restart.cpp
+    program_restart.h
     range_box.cpp
     range_box.h
     share_properties.cpp
@@ -165,6 +170,8 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     settings/settings_window.cpp
     settings/settings_window.h
     settings/theme.cpp
+    settings/theme_painter.cpp
+    settings/theme_painter.h
     settings/theme.h
 )
 target_include_directories(chrono_ip_scanner_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
@@ -214,6 +221,19 @@ qt_add_resources(chrono_ip_scanner_ui chrono_ip_scanner_assets
         "${PROJECT_SOURCE_DIR}/art/icons-dark/toolbar-more.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/unknown.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/wake-on-lan.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/drive.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/file.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/folder.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/folder-new.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/folder-up.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/go-back.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/go-forward.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/message-critical.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/message-information.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/message-question.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/message-warning.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/view-detail.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-dark/view-list.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/about.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/cancel.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/close.svg"
@@ -250,6 +270,19 @@ qt_add_resources(chrono_ip_scanner_ui chrono_ip_scanner_assets
         "${PROJECT_SOURCE_DIR}/art/icons-light/toolbar-more.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/unknown.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-light/wake-on-lan.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/drive.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/file.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/folder.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/folder-new.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/folder-up.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/go-back.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/go-forward.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/message-critical.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/message-information.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/message-question.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/message-warning.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/view-detail.svg"
+        "${PROJECT_SOURCE_DIR}/art/icons-light/view-list.svg"
         "${PROJECT_SOURCE_DIR}/fonts/NotoSans-Regular.ttf"
         "${PROJECT_SOURCE_DIR}/fonts/NotoSans-Bold.ttf"
         "${PROJECT_SOURCE_DIR}/fonts/NotoSansMono-Regular.ttf"

@@ -29,9 +29,10 @@
 #include <QTranslator>
 
 // --- Version ------------------------------------------------------------
-// app_setup.cpp 1.3.110
+// app_setup.cpp 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: Noto Sans 10pt, never the desktop's size (changelist CO)
 // v1.3.110: The bundled Japanese font, used only on a computer without one (changelist BV)
 // v1.3.109: The US English file installed for the program and the tests: the plural forms of the counts
 // v1.2.87: --dark and --light: the theme of this run
@@ -74,13 +75,16 @@ void setUpApplication()
     QGuiApplication::setDesktopFileName(QStringLiteral("chrono-ip-scanner"));
     QApplication::setWindowIcon(programIcon());
     QApplication::setStyle(QStringLiteral("Fusion"));
-    // The program's text is Noto Sans at the desktop's own size (REQUIREMENTS.md, Part A section 8).
+    // The program's text is Noto Sans 10pt, never the desktop's font or size (application-requirements.md, sections
+    // 10.1 item 4 and 14).
     for (const char* file : {":/fonts/NotoSans-Regular.ttf", ":/fonts/NotoSans-Bold.ttf",
                              ":/fonts/NotoSansMono-Regular.ttf"}) {
         QFontDatabase::addApplicationFont(QLatin1String(file));
     }
     QFont font = QApplication::font();
     font.setFamily(QStringLiteral("Noto Sans"));
+    constexpr double programPoints = 10.0;
+    font.setPointSizeF(programPoints);
     if (const QString japanese = japaneseFontWhenMissing(); !japanese.isEmpty()) {
         font.setFamilies({QStringLiteral("Noto Sans"), japanese});
     }

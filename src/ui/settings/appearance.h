@@ -25,9 +25,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// appearance.h 1.3.111
+// appearance.h 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: defaultLanguage: the computer's language at the first start (changelist CO)
 // v1.3.111: The language too is shown at once, and kept only when it is saved
 // v1.2.87: A theme asked for on the command line wins over the stored one, without being stored
 // v0.0.3: Initial release, adapted from Chrono Rename
@@ -65,6 +66,8 @@ public:
     static QList<Language> languages();
     // The language these settings choose, without putting anything in use.
     static QString languageOf(const QSettings& settings);
+    // The language of a first start: the computer's (a QLocale name such as nl_NL) when the program has it.
+    static QString defaultLanguage(const QString& computer);
 
 signals:
     // The colors or the theme changed; what keeps colors of its own makes them again.

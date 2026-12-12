@@ -23,7 +23,6 @@
 
 #include "fixed_dialog.h"
 #include "settings/appearance.h"
-#include "version.h"
 #include "settings/settings_section_registry.h"
 
 #include "settings/program_scale.h"
@@ -31,6 +30,7 @@
 #include "settings/scaled_sizes.h"
 
 #include <QAbstractButton>
+#include <QCloseEvent>
 #include <QDialogButtonBox>
 #include <QEvent>
 #include <QKeyEvent>
@@ -49,9 +49,11 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.3.111
+// settings_window.cpp 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: A window; its title without the version; the sidebar at least 160 px; the Restore defaults question and
+//           the Unsaved changes warning on Cancel, Esc and the close button (application-requirements.md, changelist CO)
 // v1.3.111: Its title, the section names and Restore Defaults follow a change of language (changelist BW)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.96: Apply is greyed while no change is pending
@@ -87,6 +89,8 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
     , m_sidebar(new QListWidget)
     , m_pages(new QStackedWidget)
 {
+    // A window, never a dialog box (application-requirements.md, section 2.2): minimize, maximize and close.
+    setWindowFlags(Qt::Window | Qt::WindowTitleHint | Qt::WindowMinMaxButtonsHint | Qt::WindowCloseButtonHint);
     for (const SettingsSectionEntry& entry : SettingsSectionRegistry::instance().entries()) {
         SettingsSection* section = entry.create(context);
         section->load();
@@ -138,7 +142,7 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
     }
     connect(m_sidebar, &QListWidget::currentRowChanged, m_pages, &QStackedWidget::setCurrentIndex);
     connect(buttons, &QDialogButtonBox::accepted, this, &SettingsWindow::accept);
-    connect(buttons, &QDialogButtonBox::rejected, this, &SettingsWindow::reject);
+    connect(buttons, &QDialogButtonBox::rejected, this, &SettingsWindow::cancel);
     m_apply = buttons->button(QDialogButtonBox::Apply);
     connect(m_apply, &QPushButton::clicked, this, &SettingsWindow::apply);
     // Nothing to apply yet (the owner, 4 December 2026).
@@ -150,7 +154,7 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
     m_sidebar->setCurrentRow(0);
     // In the language in use, also after it changes in Settings > General; the sidebar as wide as its longest name.
     showTranslated(this, [this, restore] {
-        setWindowTitle(tr("Chrono IP Scanner %1 - Settings").arg(programVersion()));
+        setWindowTitle(tr("Chrono IP Scanner - Settings"));
         const QList<SettingsSectionEntry> entries = SettingsSectionRegistry::instance().entries();
         for (int row = 0; row < m_sidebar->count() && row < entries.size(); ++row) {
             m_sidebar->item(row)->setText(QCoreApplication::translate("SettingsSections", entries.at(row).caption));
@@ -194,10 +198,9 @@ SettingsSection* SettingsWindow::section(const QString& id) const
 
 void SettingsWindow::restoreDefaults()
 {
-    // Asked first, before anything changes (the owner, 2 December 2026); Cancel is what Enter and Esc choose.
-    //: %1 is the name of the section of the settings
-    QMessageBox ask(QMessageBox::Warning, windowTitle(),
-                    tr("Restore the defaults of %1? Everything will be overwritten.").arg(m_sidebar->currentItem()->text()),
+    // Asked first, the same in every program and every section (application-requirements.md, section 5.3 rule 3);
+    // Cancel is what Enter and Esc choose.
+    QMessageBox ask(QMessageBox::Warning, tr("Restore defaults"), tr("Restore the default values on this page?"),
                     QMessageBox::Cancel, this);
     QPushButton* restore = ask.addButton(tr("Restore Defaults"), QMessageBox::AcceptRole);
     ask.setDefaultButton(QMessageBox::Cancel);
@@ -205,6 +208,36 @@ void SettingsWindow::restoreDefaults()
     if (ask.clickedButton() == restore) {
         m_sections.at(m_sidebar->currentRow())->showDefaults();
     }
+}
+
+void SettingsWindow::cancel()
+{
+    const bool changed = std::any_of(m_sections.cbegin(), m_sections.cend(),
+                                     [](const SettingsSection* section) { return section->hasChanges(); });
+    if (!changed) {
+        reject();
+        return;
+    }
+    // The warning on Cancel, Esc and the close button (application-requirements.md, section 5.3 rule 7): Discard
+    // alone on the left, Save and Cancel on the right.
+    QMessageBox ask(QMessageBox::Warning, tr("Unsaved changes"), tr("Save the changes you made in Settings?"),
+                    QMessageBox::Save | QMessageBox::Cancel, this);
+    QPushButton* discard = ask.addButton(tr("Discard"), QMessageBox::ResetRole);
+    ask.setDefaultButton(QMessageBox::Cancel);
+    ask.setEscapeButton(QMessageBox::Cancel);
+    ask.exec();
+    if (ask.clickedButton() == discard) {
+        reject();
+    } else if (ask.clickedButton() == ask.button(QMessageBox::Save)) {
+        accept();
+    }
+}
+
+void SettingsWindow::closeEvent(QCloseEvent* event)
+{
+    // The title bar's close button is a click on Cancel, warning included (section 5.3 rule 6).
+    event->ignore();
+    cancel();
 }
 
 void SettingsWindow::accept()
@@ -322,18 +355,10 @@ void SettingsWindow::keyPressEvent(QKeyEvent* event)
         event->accept();
         return;
     }
-    // Esc closes it, and asks first when something was changed.
+    // Esc is a click on Cancel (section 5.3 rule 5).
     if (event->key() == Qt::Key_Escape && event->modifiers() == Qt::NoModifier) {
         event->accept();
-        const bool changed = std::any_of(m_sections.cbegin(), m_sections.cend(),
-                                         [](const SettingsSection* section) { return section->hasChanges(); });
-        if (changed
-            && QMessageBox::question(this, windowTitle(), tr("Discard your changes?"),
-                                     QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Cancel)
-                   != QMessageBox::Discard) {
-            return;
-        }
-        reject();
+        cancel();
         return;
     }
     QDialog::keyPressEvent(event);
@@ -347,11 +372,14 @@ void SettingsWindow::changeEvent(QEvent* event)
     }
 }
 
-// As wide as its longest name.
 void SettingsWindow::fitSidebar()
 {
-    m_sidebar->setFixedWidth(m_sidebar->sizeHintForColumn(0) + 2 * m_sidebar->frameWidth()
-                             + 3 * m_sidebar->fontMetrics().horizontalAdvance(QLatin1Char('m')));
+    // At least 160 pixels at 100%, wider when the longest name needs it, with 12 pixels after that name
+    // (application-requirements.md, section 3.2 item 4).
+    constexpr int narrowest = 160;
+    constexpr int afterName = 12;
+    m_sidebar->setFixedWidth(qMax(scaledSize(narrowest), m_sidebar->sizeHintForColumn(0) + 2 * m_sidebar->frameWidth()
+                                                             + scaledSize(afterName)));
 }
 
 QSize SettingsWindow::withinScreen(const QSize& size) const

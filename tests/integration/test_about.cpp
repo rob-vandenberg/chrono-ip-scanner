@@ -35,9 +35,10 @@
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_about.cpp 1.4.127
+// test_about.cpp 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: The colours of the theme file, 640 x 480, 320 px answer, Check for Update (changelist CO)
 // v1.4.127: The measures, colours, scroll bar, keyboard and licence text of APPLICATION-REQUIREMENTS.md section 6
 // v1.4.126: 16 pixels after the icon, 16 below the last visible row, 17 below the icon (the owner)
 // v1.4.125: The licence text starts 13 scaled pixels below the icon (changelist CK)
@@ -126,7 +127,7 @@ void verifyMeasures(const AboutBox* about)
     QCOMPARE(licence->width() - (text.right() + 1), inside);
     QCOMPARE(licence->height() - (text.bottom() + 1), inside);
     // The buttons 24 below the field, in the bottom corners: 150 and 100 wide, 36 high; the answer 16 after the
-    // check button, 360 wide.
+    // check button, 320 wide.
     QCOMPARE(topIn(about, check) - bottomIn(about, licence), scaledSize(24));
     QCOMPARE(check->size(), QSize(scaledSize(150), scaledSize(36)));
     QCOMPARE(close->size(), QSize(scaledSize(100), scaledSize(36)));
@@ -135,7 +136,7 @@ void verifyMeasures(const AboutBox* about)
     QCOMPARE(about->height() - bottomIn(about, check), margin);
     QCOMPARE(about->height() - bottomIn(about, close), margin);
     QCOMPARE(leftIn(about, answer) - rightIn(about, check), scaledSize(16));
-    QCOMPARE(answer->width(), scaledSize(360));
+    QCOMPARE(answer->width(), scaledSize(320));
     QVERIFY(answer->wordWrap());
     QVERIFY(close->isDefault());
 }
@@ -152,23 +153,23 @@ void verifyColors(AboutBox* about, bool dark)
     const auto* scrollBar = partOf<QScrollBar>(about, "aboutScrollBar");
     QVERIFY(licence && scrollBar);
     const QPoint field = licence->mapTo(about, QPoint(0, 0));
-    QCOMPARE(pixelOf(about, QPoint(2, 2)), QColor(dark ? "#2b2d30" : "#efefef"));
-    QCOMPARE(pixelOf(about, field), QColor(dark ? "#222427" : "#b8b8b8"));
-    QCOMPARE(pixelOf(about, field + QPoint(scaledSize(1) + 2, scaledSize(1) + 2)), QColor(dark ? "#1f2124" : "#ffffff"));
+    QCOMPARE(pixelOf(about, QPoint(2, 2)), QColor(dark ? "#202326" : "#eff0f1"));
+    QCOMPARE(pixelOf(about, field), QColor(dark ? "#505357" : "#b8babc"));
+    QCOMPARE(pixelOf(about, field + QPoint(scaledSize(1) + 2, scaledSize(1) + 2)), QColor(dark ? "#1a1c1f" : "#ffffff"));
     QCOMPARE(pixelOf(about, scrollBar->mapTo(about, QPoint(0, scrollBar->height() / 2))),
-             QColor(dark ? "#222427" : "#b8b8b8"));
-    QCOMPARE(about->palette().color(QPalette::WindowText), QColor(dark ? "#e8e8e8" : "#1c1c1c"));
-    QCOMPARE(about->palette().color(QPalette::Link), QColor(dark ? "#5a88b5" : "#5e8abe"));
-    QCOMPARE(about->palette().color(QPalette::Highlight), QColor(dark ? "#3d81c9" : "#2d6fb8"));
-    QCOMPARE(about->palette().color(QPalette::HighlightedText), QColor("#ffffff"));
+             QColor(dark ? "#505357" : "#b8babc"));
+    QCOMPARE(about->palette().color(QPalette::WindowText), QColor(dark ? "#fcfcfc" : "#232629"));
+    QCOMPARE(about->palette().color(QPalette::Link), QColor(dark ? "#1d99f3" : "#2980b9"));
+    QCOMPARE(about->palette().color(QPalette::Highlight), QColor("#3daee9"));
+    QCOMPARE(about->palette().color(QPalette::HighlightedText), QColor(dark ? "#fcfcfc" : "#ffffff"));
     // The buttons' gradient: the top colour just inside the border, the bottom one just above it.
     const auto* close = partOf<QPushButton>(about, "aboutClose");
     const QPoint button = close->mapTo(about, QPoint(close->width() / 2, 0));
-    QCOMPARE(pixelOf(about, button), QColor(dark ? "#212224" : "#afafaf"));
+    QCOMPARE(pixelOf(about, button), QColor(dark ? "#505357" : "#b8babc"));
     const QColor top = pixelOf(about, button + QPoint(0, scaledSize(1)));
     const QColor bottom = pixelOf(about, button + QPoint(0, close->height() - scaledSize(1) - 1));
-    const QColor wantedTop(dark ? "#4b4e52" : "#fefefe");
-    const QColor wantedBottom(dark ? "#404347" : "#e4e4e4");
+    const QColor wantedTop(dark ? "#3d4044" : "#fcfcfc");
+    const QColor wantedBottom(dark ? "#34373a" : "#f0f0f1");
     QVERIFY2(qAbs(top.red() - wantedTop.red()) <= 2 && qAbs(bottom.red() - wantedBottom.red()) <= 2,
              qPrintable(QStringLiteral("top %1, bottom %2").arg(top.name(), bottom.name())));
 }
@@ -206,9 +207,9 @@ private slots:
         MainWindow window(settings, appearance);
         AboutBox* about = window.showAbout();
         QVERIFY(QTest::qWaitForWindowExposed(about));
-        // 689 x 496 at first, and never smaller.
-        QCOMPARE(about->size(), QSize(689, 496));
-        QCOMPARE(about->minimumSize(), QSize(689, 496));
+        // 640 x 480 at first, and never smaller.
+        QCOMPARE(about->size(), QSize(640, 480));
+        QCOMPARE(about->minimumSize(), QSize(640, 480));
         verifyMeasures(about);
         if (QTest::currentTestFailed()) {
             return;
@@ -346,7 +347,7 @@ private slots:
         for (const QPushButton* button : about->findChildren<QPushButton*>()) {
             buttons.append(button->text());
         }
-        QCOMPARE(buttons, QStringList({"Check for update", "Close"}));
+        QCOMPARE(buttons, QStringList({"Check for Update", "Close"}));
         about->move(40, 50);
         about->resize(760, 560);
         QTRY_COMPARE(about->size(), QSize(760, 560));

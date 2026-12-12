@@ -16,6 +16,8 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "settings/service_actions.h"
+
+#include "file_dialogs.h"
 #include "default_data.h"
 #include "name_dialog.h"
 #include "window_place.h"
@@ -26,7 +28,6 @@
 
 #include <QDir>
 #include <QFile>
-#include <QFileDialog>
 #include <QHash>
 #include <QJsonArray>
 #include <QMenu>
@@ -37,9 +38,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// service_actions.cpp 1.3.114
+// service_actions.cpp 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: Every file dialog is Qt's own, with the program's icons (changelist CO)
 // v1.3.114: The Edit service window chooses the service's default app link (changelist BZ)
 // v1.3.110: The translator's note on the text with %1 (changelist BV)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
@@ -446,7 +448,7 @@ void ServiceActions::join(const ScanSetupFile& read, bool overwrite)
 
 void ServiceActions::exportServices(const QStringList& only)
 {
-    const QString path = QFileDialog::getSaveFileName(m_parent, tr("Export services"),
+    const QString path = chooseFileToSave(m_parent, tr("Export services"),
                                                       QDir::home().filePath(proposedName), tr("JSON files (*.json)"));
     if (path.isEmpty()) {
         return;
@@ -458,7 +460,7 @@ void ServiceActions::exportServices(const QStringList& only)
 
 void ServiceActions::importServices()
 {
-    const QString path = QFileDialog::getOpenFileName(m_parent, tr("Import services"), importFolder(),
+    const QString path = chooseFileToOpen(m_parent, tr("Import services"), importFolder(),
                                                       tr("JSON files (*.json)"));
     if (path.isEmpty()) {
         return;

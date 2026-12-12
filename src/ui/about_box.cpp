@@ -23,6 +23,7 @@
 #include "release_check.h"
 #include "settings/program_scale.h"
 #include "settings/scaled_sizes.h"
+#include "settings/theme.h"
 #include "updater.h"
 #include "version.h"
 
@@ -47,9 +48,11 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// about_box.cpp 1.4.128
+// about_box.cpp 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: Colours by name from the theme file; licence field 580 x 286; answer 320 px; Check for Update; Page Up
+//           and Page Down scroll one page (changelist CO)
 // v1.4.128: The faded button text's alpha a float, as Qt asks (the Windows build stopped on it)
 // v1.4.127: The measures, font, colours and scroll bar of APPLICATION-REQUIREMENTS.md section 6; only the licence
 //           file's own text (changelist CM)
@@ -73,8 +76,8 @@ constexpr int outerMargin = 18;
 constexpr int iconSize = 80;
 constexpr int besideIcon = 18;
 constexpr int belowIcon = 18;
-constexpr int fieldWidth = 629;
-constexpr int fieldHeight = 302;
+constexpr int fieldWidth = 580;
+constexpr int fieldHeight = 286;
 constexpr int fieldBorder = 1;
 constexpr int fieldPadding = 12;
 constexpr int beforeScrollBar = 6;
@@ -84,7 +87,7 @@ constexpr int buttonHeight = 36;
 constexpr int checkWidth = 150;
 constexpr int closeWidth = 100;
 constexpr int beforeAnswer = 16;
-constexpr int answerWidth = 360;
+constexpr int answerWidth = 320;
 constexpr int buttonRounding = 3;
 // The first and smallest size of the window: the sum of the parts.
 constexpr int firstWidth = outerMargin + fieldWidth + beforeScrollBar + scrollBarWidth + outerMargin;
@@ -100,6 +103,7 @@ struct AboutColors
     QRgb text;
     QRgb field;
     QRgb border;
+    QRgb groove;
     QRgb handle;
     QRgb buttonTop;
     QRgb buttonBottom;
@@ -110,15 +114,17 @@ struct AboutColors
     QRgb selectedText;
 };
 
-constexpr AboutColors darkColors{0xff2b2d30, 0xffe8e8e8, 0xff1f2124, 0xff222427, 0xff707173, 0xff4b4e52,
-                                 0xff404347, 0xff5a88b5, 0xffe8e8e8, 0xff212224, 0xff3d81c9, 0xffffffff};
-constexpr AboutColors lightColors{0xffefefef, 0xff1c1c1c, 0xffffffff, 0xffb8b8b8, 0xffa4a4a4, 0xfffefefe,
-                                  0xffe4e4e4, 0xff5e8abe, 0xff1c1c1c, 0xffafafaf, 0xff2d6fb8, 0xffffffff};
-
-// The program shows its theme through the application's palette: a dark window there is the dark theme.
-const AboutColors& colorsInUse()
+// By name from the theme file (application-requirements.md, section 16): window, window_text, base, field_border,
+// scrollbar_groove, scrollbar_handle, button_top, button_bottom, link, button_text, button_border, highlight,
+// highlighted_text.
+AboutColors colorsInUse()
 {
-    return QApplication::palette().color(QPalette::Window).lightness() < 128 ? darkColors : lightColors;
+    const auto rgb = [](ThemeColour name) { return themeColour(name).rgba(); };
+    return {rgb(ThemeColour::Window),       rgb(ThemeColour::WindowText),      rgb(ThemeColour::Base),
+            rgb(ThemeColour::FieldBorder),  rgb(ThemeColour::ScrollbarGroove), rgb(ThemeColour::ScrollbarHandle),
+            rgb(ThemeColour::ButtonTop),    rgb(ThemeColour::ButtonBottom),    rgb(ThemeColour::Link),
+            rgb(ThemeColour::ButtonText),   rgb(ThemeColour::ButtonBorder),    rgb(ThemeColour::Highlight),
+            rgb(ThemeColour::HighlightedText)};
 }
 
 QString hex(QRgb color)
@@ -253,7 +259,7 @@ public:
 protected:
     void paintEvent(QPaintEvent* /*event*/) override
     {
-        const AboutColors& colors = colorsInUse();
+        const AboutColors colors = colorsInUse();
         QStyleOptionSlider option;
         initStyleOption(&option);
         const QRect up = style()->subControlRect(QStyle::CC_ScrollBar, &option, QStyle::SC_ScrollBarSubLine, this);
@@ -263,7 +269,7 @@ protected:
         painter.setRenderHint(QPainter::Antialiasing);
         const int border = scaledSize(fieldBorder);
         painter.fillRect(rect(), QColor(colors.border));
-        painter.fillRect(rect().adjusted(border, border, -border, -border), QColor(colors.field));
+        painter.fillRect(rect().adjusted(border, border, -border, -border), QColor(colors.groove));
         // The handle stands inside the border with a little room on each side; nothing to scroll leaves no handle.
         if (maximum() > minimum()) {
             const int room = border + scaledSize(2);
@@ -371,7 +377,7 @@ AboutBox::AboutBox(QSettings& settings, Updater& updater, QWidget* parent)
     showTranslated(this, [this, copyright, close] {
         setWindowTitle(tr("About Chrono IP Scanner"));
         copyright->setText(tr("Copyright © 2026 Rob Vandenberg"));
-        m_check->setText(tr("Check for update"));
+        m_check->setText(tr("Check for Update"));
         close->setText(tr("Close"));
         showAnswer();
     });
@@ -418,9 +424,18 @@ bool AboutBox::eventFilter(QObject* watched, QEvent* event)
     if (watched == qApp && event->type() == QEvent::ApplicationPaletteChange) {
         showColors();
     }
-    // Home and End go to the start and the end of the licence text (section 6.1), not the hidden cursor.
+    // Home and End go to the start and the end of the licence text (section 6.1), not the hidden cursor; Page Up and
+    // Page Down scroll exactly one page (application-requirements.md, section 16): moving the hidden cursor a page
+    // scrolled one line more.
     if (watched == m_licence && event->type() == QEvent::KeyPress) {
         const auto* key = static_cast<QKeyEvent*>(event);
+        if (key->modifiers() == Qt::NoModifier && (key->key() == Qt::Key_PageUp || key->key() == Qt::Key_PageDown)) {
+            // Set directly: the text box turns a page action into a move of its hidden cursor by its whole height,
+            // which counts the line shown in part as well.
+            QScrollBar* inner = m_licence->verticalScrollBar();
+            inner->setValue(inner->value() + (key->key() == Qt::Key_PageUp ? -inner->pageStep() : inner->pageStep()));
+            return true;
+        }
         if (key->modifiers() == Qt::NoModifier && (key->key() == Qt::Key_Home || key->key() == Qt::Key_End)) {
             QScrollBar* inner = m_licence->verticalScrollBar();
             if (key->key() == Qt::Key_Home) {
@@ -449,7 +464,7 @@ bool AboutBox::eventFilter(QObject* watched, QEvent* event)
 
 void AboutBox::showColors()
 {
-    const AboutColors& colors = colorsInUse();
+    const AboutColors colors = colorsInUse();
     // A button that cannot be pressed (while the check runs) shows its text faded.
     QColor fadedText(colors.buttonText);
     fadedText.setAlphaF(0.45F);

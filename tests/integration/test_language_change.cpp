@@ -39,9 +39,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_language_change.cpp 1.3.113
+// test_language_change.cpp 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: The first start keeps its language at once (changelist CO)
 // v1.3.113: The charset is in Performance (changelist BX)
 // v1.3.112: Every word of a dropdown fits after the change (Q190)
 // v1.3.111: Initial release: a language chosen shows at once, Cancel puts it back, OK keeps it (changelist BW)
@@ -147,7 +148,8 @@ void TestLanguageChange::cancel_puts_back_the_language_and_ok_keeps_it()
     QTRY_VERIFY(m_window->findChild<SettingsWindow*>() == nullptr);
     QTRY_COMPARE(m_window->menuBar()->actions().constFirst()->text(), QStringLiteral("&File"));
     QCOMPARE(m_appearance->language(), QStringLiteral("en_US"));
-    QVERIFY(!m_settings->contains(QStringLiteral("appearance/language")));
+    // Cancel left the language of the first start as it was kept (application-requirements.md, section 8.1).
+    QCOMPARE(m_settings->value(QStringLiteral("appearance/language")).toString(), QStringLiteral("en_US"));
 
     settings = m_window->showSettings();
     choose(*settings, QStringLiteral("de"));

@@ -16,6 +16,8 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "settings/app_link_window.h"
+
+#include "file_dialogs.h"
 #include "device_tools.h"
 #include "settings/program_scale.h"
 #include "service_type.h"
@@ -23,7 +25,6 @@
 
 #include <QCheckBox>
 #include <QDialogButtonBox>
-#include <QFileDialog>
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -37,9 +38,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// app_link_window.cpp 1.3.115
+// app_link_window.cpp 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: Every file dialog is Qt's own, with the program's icons (changelist CO)
 // v1.3.115: The example uses a documentation address (192.0.2.20)
 // v1.3.114: Initial release: the window that adds or edits an app link (changelist BZ, topic Q195)
 
@@ -153,7 +155,7 @@ AppLinkWindow::AppLinkWindow(const AppLink& link, const ServiceList& services, Q
     applySpacingStandard(layout);
 
     connect(choose, &QPushButton::clicked, this, [this] {
-        const QString program = QFileDialog::getOpenFileName(this, tr("Choose the program"), QStringLiteral("/usr/bin"));
+        const QString program = chooseFileToOpen(this, tr("Choose the program"), QStringLiteral("/usr/bin"));
         if (!program.isEmpty()) {
             m_program->setText(program);
         }

@@ -23,19 +23,23 @@
 #include "settings/settings_section.h"
 #include "update_available_dialog.h"
 #include "updater.h"
+#include "version.h"
 
 #include <QComboBox>
 #include <QFile>
 #include <QLabel>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QSettings>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_update.cpp 1.3.121
+// test_update.cpp 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: The texts and buttons of application-requirements.md 11.4 and 11.7; Quarterly (changelist CO)
 // v1.3.121: The masters' package names: -amd64.deb, -x86_64.rpm (changelist CH)
 // v1.3.118: The package names without the system (changelist CC)
 // v1.3.117: The package names with hyphens (changelist CB)
@@ -93,7 +97,7 @@ private slots:
         for (const QLabel* label : dialog->findChildren<QLabel*>()) {
             texts.append(label->text());
         }
-        QVERIFY(texts.join(QLatin1Char(' ')).contains(QStringLiteral("What is new in Chrono IP Scanner 99.0.0")));
+        QVERIFY(texts.join(QLatin1Char(' ')).contains(QStringLiteral("What is new in version 99.0.0")));
         // Skip this update: the automatic check never offers it again, a check by hand does.
         dialog->skipButton()->click();
         QVERIFY(!dialog->isVisible());
@@ -157,6 +161,59 @@ private slots:
         QVERIFY(updater.restartArmedForTests());
     }
 
+    void the_sequence_has_the_titles_and_buttons_of_the_requirements()
+    {
+        QTemporaryDir folder;
+        QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
+        Updater updater(settings);
+        updater.setInstallKindForTests(InstallKind::Rpm);
+        updater.answerForTests(newerRelease(someFingerprint), true);
+        UpdateAvailableDialog dialog(updater);
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        // The offer: Skip This Update, Update and Close; no text names the program.
+        QCOMPARE(dialog.skipButton()->text(), QStringLiteral("Skip This Update"));
+        QCOMPARE(dialog.downloadButton()->text(), QStringLiteral("Update"));
+        QCOMPARE(dialog.closeButton()->text(), QStringLiteral("Close"));
+        QVERIFY(dialog.skipButton()->x() < dialog.downloadButton()->x());
+        QVERIFY(dialog.downloadButton()->x() < dialog.closeButton()->x());
+        QCOMPARE(updater.message(), QStringLiteral("Version 99.0.0 is available. You have version %1.").arg(programVersion()));
+        // Downloaded: Install and Close.
+        updater.downloadedForTests(folder.filePath(QStringLiteral("file")));
+        QCOMPARE(dialog.windowTitle(), QStringLiteral("Update downloaded"));
+        QVERIFY(dialog.installButton()->isVisible());
+        QCOMPARE(dialog.closeButton()->text(), QStringLiteral("Close"));
+        // Cancel accepted by the installer: the box closes, Installation cancelled says so with only Close.
+        QString title;
+        QString text;
+        QTimer::singleShot(0, [&title, &text] {
+            auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+            QVERIFY(box != nullptr);
+            title = box->windowTitle();
+            text = box->text();
+            QCOMPARE(box->buttons().size(), 1);
+            box->button(QMessageBox::Close)->click();
+        });
+        updater.cancelAnsweredForTests();
+        QCOMPARE(title, QStringLiteral("Installation cancelled"));
+        QCOMPARE(text, QStringLiteral("The installation has been cancelled.\nThe update has not been installed."));
+        QVERIFY(!dialog.isVisible());
+        // Installed: Update complete, Restart the default and Later, which closes only the box.
+        updater.installAnsweredForTests(true, {});
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        QCOMPARE(dialog.windowTitle(), QStringLiteral("Update complete"));
+        QCOMPARE(updater.message(), QStringLiteral("Version 99.0.0 has been installed.\nRestart to use the new version."));
+        QVERIFY(dialog.restartButton()->isDefault());
+        QCOMPARE(dialog.closeButton()->text(), QStringLiteral("Later"));
+        dialog.closeButton()->click();
+        QVERIFY(!dialog.isVisible());
+        // An automatic check later brings it back.
+        QSignalSpy offered(&updater, &Updater::offered);
+        updater.checkNow();
+        QCOMPARE(offered.count(), 1);
+    }
+
     void the_install_is_known_from_the_package_folder_only()
     {
         const QString packaged = QStringLiteral("/opt/chrono-ip-scanner");
@@ -178,9 +235,12 @@ private slots:
         for (int index = 0; index < choice->count(); ++index) {
             values.append(choice->itemText(index));
         }
-        QCOMPARE(values, QStringList({"Daily", "Weekly", "Monthly", "Never"}));
+        QCOMPARE(values, QStringList({"Daily", "Weekly", "Monthly", "Quarterly", "Never"}));
         QCOMPARE(choice->currentText(), QStringLiteral("Daily"));
         choice->setCurrentIndex(3);
+        section.apply();
+        QCOMPARE(settings.value(update_settings::frequency).toInt(), static_cast<int>(CheckFrequency::Quarterly));
+        choice->setCurrentIndex(4);
         section.apply();
         QCOMPARE(settings.value(update_settings::frequency).toInt(), static_cast<int>(CheckFrequency::Never));
         section.showDefaults();

@@ -20,9 +20,10 @@
 #include "fixed_dialog.h"
 
 // --- Version ------------------------------------------------------------
-// update_available_dialog.h 0.0.30
+// update_available_dialog.h 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: confirm; closeButton (changelist CO)
 // v0.0.30: Close after the install closes only the box (the owner, Q31)
 // v0.0.29: Initial release
 
@@ -53,16 +54,19 @@ public:
     QPushButton* stopButton() const { return m_stop; }
     QPushButton* installButton() const { return m_install; }
     QPushButton* restartButton() const { return m_restart; }
+    QPushButton* closeButton() const { return m_close; }
     QLabel* problemLabel() const { return m_problem; }
 
 public slots:
-    // Cancel, Close, Esc or the close button: a download under way stops; after the install only
-    // the box closes, and Check for update in the About box brings it back with Restart.
+    // Close, Later, Esc or the close button: nothing while the file downloads or the system installs; after the
+    // install only the box closes, and any later check brings it back with Restart.
     void reject() override;
 
 private:
     void showState();
     void refit();
+    // Download stopped, Installation cancelled: a box of its own with only Close.
+    void confirm(const QString& title, const QString& text);
 
     Updater& m_updater;
     QLabel* m_message;

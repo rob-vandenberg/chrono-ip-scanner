@@ -22,6 +22,7 @@
 #include "service_list.h"
 #include "service_type.h"
 #include "settings/program_scale.h"
+#include "settings/theme.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -39,9 +40,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_editor.cpp 1.3.114
+// service_editor.cpp 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: The red of a problem is the theme file's danger colour (changelist CO)
 // v1.3.114: "Application:" below Ports (the owner's mockup, changelist BZ)
 // v1.3.111: The service types by typeName, in the language in use (changelist BW)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
@@ -96,7 +98,8 @@ ServiceEditor::ServiceEditor(QWidget* parent)
                           "answers"));
     m_problem->setWordWrap(true);
     QPalette red = m_problem->palette();
-    red.setColor(QPalette::WindowText, QColor(0xd3, 0x2f, 0x2f));
+    // The theme file's red, the same in both themes (application-requirements.md, section 9.2 item 4).
+    red.setColor(QPalette::WindowText, themeColour(ThemeColour::Danger));
     m_problem->setPalette(red);
     // The conversation's message: red, a size smaller, one line in the room below the frame (the owner's mockup).
     m_stepsProblem->setObjectName(QStringLiteral("conversation-problem"));

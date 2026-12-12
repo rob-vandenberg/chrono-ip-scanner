@@ -20,6 +20,7 @@
 
 #include "settings/program_scale.h"
 #include "settings/scaled_sizes.h"
+#include "settings/theme.h"
 
 #include <QAbstractButton>
 #include <QAbstractSlider>
@@ -27,6 +28,8 @@
 #include <QComboBox>
 #include <QEvent>
 #include <QFrame>
+#include <QPainter>
+#include <QPen>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -36,9 +39,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_section.cpp 1.2.96
+// settings_section.cpp 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: Each heading starts a group: the heading in the normal font, a frame with the rows under it (changelist CO)
 // v1.2.96: watchFields: changed() on every change of a field
 // v1.1.64: No left margin either: the window keeps 18 pixels between the sidebar and the section
 // v1.0.58: No right margin of its own: the window's margin ends the section
@@ -50,24 +54,34 @@ namespace chrono_ip_scanner {
 
 namespace {
 
-// Keeps its own size when the program's font changes.
-class HeadingLabel : public QLabel
+constexpr int frameRounding = 4;
+constexpr int insideFrame = 12;
+constexpr int betweenControls = 6;
+constexpr int headingToFrame = 6;
+constexpr int betweenGroups = 18;
+
+// The frame of a group: a 1 pixel outline in the palette's frame colour with rounded corners, the window's own
+// background inside (application-requirements.md, section 4 item 2).
+class GroupFrame : public QFrame
 {
 public:
-    explicit HeadingLabel(const QString& text)
-        : QLabel(text)
+    GroupFrame()
     {
-        whenScaled(this, [this] { enlarge(); });
+        auto* inside = new QVBoxLayout(this);
+        setScaledMargins(inside, QMargins(insideFrame, insideFrame, insideFrame, insideFrame));
+        setScaledSpacing(inside, betweenControls);
     }
 
-
-private:
-    void enlarge()
+protected:
+    void paintEvent(QPaintEvent* /*event*/) override
     {
-        QFont font = programFontAtFullSize();
-        font.setBold(true);
-        font.setPointSizeF(font.pointSizeF() * 1.15);
-        setFont(scaledFont(font));
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(QPen(themeColour(ThemeColour::Frame), 1));
+        painter.setBrush(Qt::NoBrush);
+        // A 1 pixel line through the middle of whole pixels, at every scale (section 10.8, trap 14).
+        const qreal rounding = scaledSize(frameRounding);
+        painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), rounding, rounding);
     }
 };
 
@@ -81,15 +95,29 @@ SettingsSection::SettingsSection(QWidget* parent)
     // 2026): no margin of its own on any side; the window keeps the room around it (APPLICATION-REQUIREMENTS.md,
     // section 2.5).
     outer->setContentsMargins(0, 0, 0, 0);
-    m_rows = new QVBoxLayout;
-    outer->addLayout(m_rows);
+    m_page = new QVBoxLayout;
+    m_rows = m_page;
+    outer->addLayout(m_page);
     outer->addStretch(1);
 }
 
 QLabel* SettingsSection::addHeading(const QString& text)
 {
-    auto* heading = new HeadingLabel(text);
-    m_rows->addWidget(heading);
+    // Every group is a heading in the program's normal font, with its frame under it (application-requirements.md,
+    // section 4): the rows that follow go inside the frame.
+    // A page of groups has only the gaps of the spacing standard between them.
+    if (m_groups == 0) {
+        m_page->setSpacing(0);
+    } else {
+        addScaledSpacing(m_page, betweenGroups);
+    }
+    ++m_groups;
+    auto* heading = new QLabel(text);
+    m_page->addWidget(heading);
+    addScaledSpacing(m_page, headingToFrame);
+    auto* frame = new GroupFrame;
+    m_page->addWidget(frame);
+    m_rows = static_cast<QVBoxLayout*>(frame->layout());
     return heading;
 }
 
@@ -102,6 +130,11 @@ void SettingsSection::fillHeight()
 
 void SettingsSection::addSeparator()
 {
+    // A group ends here: the next heading starts the next one, with its own room above it.
+    if (m_rows != m_page) {
+        m_rows = m_page;
+        return;
+    }
     auto* line = new QFrame;
     line->setFrameShape(QFrame::HLine);
     line->setFrameShadow(QFrame::Sunken);

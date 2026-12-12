@@ -20,9 +20,10 @@
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_release_check.cpp 1.3.121
+// test_release_check.cpp 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: -x64-setup.exe; Quarterly (changelist CO)
 // v1.3.121: The masters' package names: -amd64.deb, -x86_64.rpm, -setup.exe (changelist CH)
 // v1.3.118: The package names without the system (changelist CC)
 // v1.3.117: The package names with hyphens; the Windows setup is found, the old underscore names are not (changelist CB)
@@ -99,17 +100,17 @@ private slots:
         const QByteArray json = "[" + release(QStringLiteral("1.3.122"), {asset(QStringLiteral("chrono-ip-scanner_1.3.122_amd64.deb")),
                                                                          asset(QStringLiteral("chrono-ip-scanner-1.3.122-x86_64.deb")),
                                                                          asset(QStringLiteral("chrono-ip-scanner_1.3.122_x86_64.rpm")),
-                                                                         asset(QStringLiteral("chrono-ip-scanner_1.3.122_setup.exe"))})
+                                                                         asset(QStringLiteral("chrono-ip-scanner-1.3.122-setup.exe"))})
                                 + "," + release(QStringLiteral("1.3.121"), {asset(QStringLiteral("chrono-ip-scanner-1.3.121-amd64.deb")),
                                                                            asset(QStringLiteral("chrono-ip-scanner-1.3.121-x86_64.rpm")),
-                                                                           asset(QStringLiteral("chrono-ip-scanner-1.3.121-setup.exe"))})
+                                                                           asset(QStringLiteral("chrono-ip-scanner-1.3.121-x64-setup.exe"))})
                                 + "]";
         const QList<Release> releases = parseReleases(json);
         const Version running{1, 2, 107};
         // 1.3.122 carries only names that are not the masters': none of them is taken, so 1.3.121 is offered.
         const auto setup = newestUpdate(releases, InstallKind::Setup, running, {});
         QVERIFY(setup);
-        QCOMPARE(setup->file.name, QStringLiteral("chrono-ip-scanner-1.3.121-setup.exe"));
+        QCOMPARE(setup->file.name, QStringLiteral("chrono-ip-scanner-1.3.121-x64-setup.exe"));
         QCOMPARE(newestUpdate(releases, InstallKind::Deb, running, {})->file.name,
                  QStringLiteral("chrono-ip-scanner-1.3.121-amd64.deb"));
         QCOMPARE(newestUpdate(releases, InstallKind::Rpm, running, {})->file.name,
@@ -140,6 +141,8 @@ private slots:
         QVERIFY(isCheckDue(CheckFrequency::Weekly, now.addDays(-7), now));
         QVERIFY(!isCheckDue(CheckFrequency::Monthly, now.addDays(-20), now));
         QVERIFY(isCheckDue(CheckFrequency::Monthly, now.addMonths(-1), now));
+        QVERIFY(!isCheckDue(CheckFrequency::Quarterly, now.addMonths(-2), now));
+        QVERIFY(isCheckDue(CheckFrequency::Quarterly, now.addMonths(-3), now));
     }
 };
 

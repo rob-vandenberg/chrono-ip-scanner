@@ -24,6 +24,7 @@
 #ifndef Q_OS_WIN
 #include <QDBusConnection>
 #include <QDBusInterface>
+#include <QDBusMessage>
 #include <QDBusObjectPath>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
@@ -43,9 +44,11 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// updater.cpp 1.3.111
+// updater.cpp 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: The texts of application-requirements.md 11.7, none names the program; Stop and Cancel say so in a box
+//           of their own; a later check brings Update complete back; the restart is the program's one (changelist CO)
 // v1.3.111: The messages are made in the language in use whenever they are read (changelist BW)
 // v1.2.105: Windows (D-017): the setup as an install kind; it starts through Windows, then the program closes
 // v0.0.30: Only Restart closes the program after the install (the owner, Q31)
@@ -66,12 +69,7 @@ constexpr uint packageKitSuccess = 1;
 
 const QString packageKit = QStringLiteral("org.freedesktop.PackageKit");
 const QString programFolder = QStringLiteral("/opt/chrono-ip-scanner");
-const QString programFile = programFolder + QStringLiteral("/chrono-ip-scanner");
 
-// After the update: wait until this program has ended (at most two minutes), then start the new version; a second
-// copy started earlier would only bring this one to the front.
-const QString restartScript = QStringLiteral(
-    "i=0; while kill -0 \"$1\" 2>/dev/null; do i=$((i+1)); [ \"$i\" -gt 600 ] && exit 0; sleep 0.2; done; exec \"$2\"");
 
 QNetworkRequest githubRequest(const QUrl& address)
 {
@@ -86,8 +84,11 @@ QNetworkRequest githubRequest(const QUrl& address)
 CheckFrequency frequencyIn(const QSettings& settings)
 {
     const int kept = settings.value(update_settings::frequency, static_cast<int>(update_settings::defaultFrequency)).toInt();
-    return static_cast<CheckFrequency>(std::clamp(kept, static_cast<int>(CheckFrequency::Daily),
-                                                  static_cast<int>(CheckFrequency::Never)));
+    // A number the program does not know gives the default.
+    if (kept < static_cast<int>(CheckFrequency::Daily) || kept > static_cast<int>(CheckFrequency::Quarterly)) {
+        return update_settings::defaultFrequency;
+    }
+    return static_cast<CheckFrequency>(kept);
 }
 
 } // namespace
@@ -99,9 +100,6 @@ Updater::Updater(QSettings& settings, QObject* parent)
 {
     m_hourly.setInterval(hourMilliseconds);
     connect(&m_hourly, &QTimer::timeout, this, [this] { check(false); });
-    if (QCoreApplication::instance() != nullptr) {
-        connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, this, &Updater::afterQuit);
-    }
 }
 
 Updater::~Updater()
@@ -140,14 +138,13 @@ void Updater::checkNow()
 
 Updater::Text Updater::availableText() const
 {
-    return [this] { return tr("Chrono IP Scanner %1 is available. You have version %2.").arg(newVersion(), programVersion()); };
+    return [this] { return tr("Version %1 is available. You have version %2.").arg(newVersion(), programVersion()); };
 }
 
 Updater::Text Updater::downloadedText() const
 {
     return [this] {
-        return tr("The update to Chrono IP Scanner %1 was downloaded and checked: it is complete and unchanged.")
-            .arg(newVersion());
+        return tr("Version %1 was downloaded and verified.").arg(newVersion());
     };
 }
 
@@ -169,8 +166,14 @@ void Updater::check(bool byHand)
         }
         return;
     }
+    // Installed and not restarted yet: every later check, by hand or automatic, brings the last dialog back with
+    // Restart, without downloading again (application-requirements.md, section 11.4 step 4).
+    if (m_state == State::Installed) {
+        emit offered(byHand);
+        return;
+    }
     if (m_state == State::Available || m_state == State::Downloading || m_state == State::Downloaded
-        || m_state == State::Installing || m_state == State::Installed) {
+        || m_state == State::Installing) {
         // An update found earlier waits: asked for by hand, it comes forward again.
         if (byHand) {
             emit offered(true);
@@ -181,8 +184,7 @@ void Updater::check(bool byHand)
         // Part A 11.3.3: never updated this way, and it says so when asked.
         if (byHand) {
             setState(State::NotInstalled, [] {
-                return tr("This copy of Chrono IP Scanner was not installed from a package, so it cannot update itself. "
-                          "It is version %1.")
+                return tr("This copy was not installed from a package, so it cannot update itself. It is version %1.")
                     .arg(programVersion());
             });
         }
@@ -272,14 +274,14 @@ void Updater::download()
     if (!m_partFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         const QString shown = QDir::toNativeSeparators(folder);
         setState(State::Available, m_message,
-                 [shown] { return tr("The update could not be saved in %1. Choose Download to try again.").arg(shown); });
+                 [shown] { return tr("The update could not be saved in %1. Choose Update to try again.").arg(shown); });
         return;
     }
     m_hasher.reset();
     m_brokenOff = false;
     m_progress = 0;
     emit progressChanged();
-    setState(State::Downloading, [this] { return tr("Downloading Chrono IP Scanner %1…").arg(newVersion()); });
+    setState(State::Downloading, [this] { return tr("Downloading version %1").arg(newVersion()); });
 
     QNetworkReply* file = m_network.get(githubRequest(QUrl(m_offer->file.address)));
     m_reply = file;
@@ -325,12 +327,18 @@ void Updater::finishDownload()
     const Text offered = availableText();
     if (!complete) {
         QFile::remove(m_partFile.fileName());
-        // The offer stays: Download can be tried again.
-        const Text problem = [stopped, brokenOff = m_brokenOff] {
-            return stopped     ? tr("The download was stopped. Nothing was installed.")
-                   : brokenOff ? tr("The download did not complete: the update could not be written, so check the free "
-                                    "space in your Downloads folder. Nothing was installed. Choose Download to try again.")
-                               : tr("The download did not complete. Nothing was installed. Choose Download to try again.");
+        // Stop: the partly downloaded file is gone, the dialog box closes and says so in a box of its own (section
+        // 11.4 step 2); the offer stays for a later check by hand.
+        if (stopped) {
+            setState(State::Available, offered);
+            emit downloadStopped();
+            return;
+        }
+        // The offer stays: Update can be tried again.
+        const Text problem = [brokenOff = m_brokenOff] {
+            return brokenOff ? tr("The download did not complete: the update could not be written, so check the free "
+                                  "space in your Downloads folder. Nothing was installed. Choose Update to try again.")
+                             : tr("The download did not complete. Nothing was installed. Choose Update to try again.");
         };
         setState(State::Available, offered, problem);
         return;
@@ -340,7 +348,7 @@ void Updater::finishDownload()
         QFile::remove(m_partFile.fileName());
         setState(State::Available, offered, [] {
             return tr("The downloaded file does not match GitHub's fingerprint, so it was not kept and nothing was "
-                      "installed. Choose Download to try again.");
+                      "installed.");
         });
         return;
     }
@@ -348,7 +356,7 @@ void Updater::finishDownload()
     if (!QFile::rename(m_partFile.fileName(), m_downloadedPath)) {
         QFile::remove(m_partFile.fileName());
         setState(State::Available, offered,
-                 [] { return tr("The update could not be saved. Nothing was installed. Choose Download to try again."); });
+                 [] { return tr("The update could not be saved. Nothing was installed. Choose Update to try again."); });
         return;
     }
     m_progress = 1;
@@ -370,7 +378,7 @@ void Updater::install()
     // Still exactly the file that was checked.
     if (fingerprintOf(m_downloadedPath) != m_offer->file.sha256) {
         setState(State::Available, availableText(), [] {
-            return tr("The update has changed since it was checked, so it was not installed. Choose Download to "
+            return tr("The update has changed since it was checked, so it was not installed. Choose Update to "
                       "download it again.");
         });
         return;
@@ -385,9 +393,9 @@ void Updater::install()
         });
         return;
     }
-    setState(State::Installing,
-             [this] { return tr("Closing Chrono IP Scanner so the setup of %1 can install it…").arg(newVersion()); });
-    emit quitRequested();
+    // The setup closes the program, installs and starts the new version itself: no helper (section 11.5 item 2.5).
+    setState(State::Installing, [this] { return tr("Installing version %1.").arg(newVersion()); });
+    emit setupStarted();
 #else
     QDBusInterface service(packageKit, QStringLiteral("/org/freedesktop/PackageKit"), packageKit,
                            QDBusConnection::systemBus());
@@ -405,7 +413,9 @@ void Updater::install()
     QDBusInterface work(packageKit, path, packageKit + QStringLiteral(".Transaction"), QDBusConnection::systemBus());
     work.call(QStringLiteral("SetHints"), QStringList{QStringLiteral("interactive=true")});
     m_packageKitDetails.clear();
-    setState(State::Installing, [] { return tr("Installing the update… your system may ask for its password."); });
+    m_transactionPath = path;
+    m_cancelRequested = false;
+    setState(State::Installing, [this] { return tr("Installing version %1.").arg(newVersion()); });
     // The installer reports the outcome with its Finished signal; a request it refuses outright is answered with an
     // error instead, which ends it too.
     auto* call = new QDBusPendingCallWatcher(
@@ -454,18 +464,48 @@ void Updater::installed(bool succeeded, const QString& details)
     if (m_state != State::Installing) {
         return;
     }
+    m_transactionPath.clear();
+    if (!succeeded && m_cancelRequested) {
+        // Cancel: nothing installed, the dialog box closes and says so in a box of its own (section 11.4 step 3).
+        m_cancelRequested = false;
+        setState(State::Downloaded, downloadedText());
+        emit installationCancelled();
+        return;
+    }
     if (!succeeded) {
-        // A cancelled password prompt is a normal event: the checked file stays, and Install can be tried again.
+        // A cancelled password question is a normal event: the checked file stays, and Install is offered again.
         setState(State::Downloaded, downloadedText(), [details] {
-            return details.isEmpty()
-                       ? tr("The update was not installed. It is still in its folder; choose Install to try again.")
-                       : tr("The update was not installed: %1. It is still in its folder; choose Install to try again.")
-                             .arg(details);
+            return details.isEmpty() ? tr("The update was not installed. Choose Install to try again.")
+                                     : tr("The update was not installed: %1. Choose Install to try again.").arg(details);
         });
         return;
     }
     setState(State::Installed,
-             [this] { return tr("Chrono IP Scanner was updated to %1. Restart it to use the new version.").arg(newVersion()); });
+             [this] { return tr("Version %1 has been installed.\nRestart to use the new version.").arg(newVersion()); });
+}
+
+void Updater::cancelInstall()
+{
+    if (m_state != State::Installing || m_transactionPath.isEmpty()) {
+        return;
+    }
+#ifndef Q_OS_WIN
+    // PackageKit refuses once the installation has gone too far: then Cancel does nothing (section 11.4 step 3).
+    QDBusInterface work(packageKit, m_transactionPath, packageKit + QStringLiteral(".Transaction"),
+                        QDBusConnection::systemBus());
+    const QDBusMessage answer = work.call(QStringLiteral("Cancel"));
+    if (answer.type() != QDBusMessage::ErrorMessage) {
+        m_cancelRequested = true;
+    }
+#endif
+}
+
+void Updater::cancelAnsweredForTests()
+{
+    m_state = State::Installing;
+    m_cancelRequested = true;
+    m_transactionPath = QStringLiteral("/tests");
+    installed(false, {});
 }
 
 void Updater::restart()
@@ -475,15 +515,6 @@ void Updater::restart()
     }
     m_restartAfterQuit = true;
     emit quitRequested();
-}
-
-void Updater::afterQuit()
-{
-    if (m_restartAfterQuit) {
-        QProcess::startDetached(QStringLiteral("/bin/sh"),
-                                {QStringLiteral("-c"), restartScript, QStringLiteral("chrono-ip-scanner-restart"),
-                                 QString::number(QCoreApplication::applicationPid()), programFile});
-    }
 }
 
 InstallKind Updater::installKindFrom(const QString& folder, bool debRecordExists, bool rpmRecordExists)

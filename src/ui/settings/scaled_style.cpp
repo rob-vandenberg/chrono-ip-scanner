@@ -22,6 +22,7 @@
 
 #include "settings/exact_font.h"
 #include "settings/program_scale.h"
+#include "settings/theme_painter.h"
 
 #include <QApplication>
 #include <QPainter>
@@ -33,9 +34,11 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 1.2.107
+// scaled_style.cpp 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: Apply carries the tick icon too; the message box and file dialog icons are the program's own; the parts
+//           Fusion would shade itself are drawn from the named colours (theme_painter, changelist CO)
 // v1.2.107: Every frame line at every scale: the middle of the 100% edge pixels lands on the middle of the real ones;
 //           the tab pane's frame drawn, and the pane and its page placed, at their real size
 // v1.2.98: A menu item marked by indentMenuItem() is drawn its steps in (the View menu's Only ticks)
@@ -345,37 +348,6 @@ bool isPlacedDirectly(QStyle::SubElement element)
 
 } // namespace
 
-namespace {
-
-// Fusion outlines boxes darker than the window, which cannot be seen on a dark one. And it picks its outline by the
-// desktop's colour scheme, not by the program's colours: on a desktop that reports dark (KDE, which refuses the
-// program's own scheme) it outlines a box of the light theme so light that it cannot be seen on white (the owner's
-// screenshot of 1.0.40). Both get an outline of the program's own.
-void outlineIndicator(QStyle::PrimitiveElement element, const QStyleOption& option, QPainter& painter)
-{
-    const bool round = element == QStyle::PE_IndicatorRadioButton;
-    const bool darkWindow = option.palette.window().color().lightness() <= 127;
-    const bool darkDesktop = QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
-    if ((!round && element != QStyle::PE_IndicatorCheckBox && element != QStyle::PE_IndicatorItemViewItemCheck)
-        || (!darkWindow && !darkDesktop)) {
-        return;
-    }
-    QColor color = option.palette.text().color();
-    color.setAlphaF((option.state & QStyle::State_Enabled) != 0 ? 0.5F : 0.25F);
-    painter.save();
-    painter.setRenderHint(QPainter::Antialiasing);
-    painter.setBrush(Qt::NoBrush);
-    painter.setPen(color);
-    const QRectF outline = QRectF(option.rect).adjusted(0.5, 0.5, -0.5, -0.5);
-    if (round) {
-        painter.drawEllipse(outline);
-    } else {
-        painter.drawRoundedRect(outline, 2, 2);
-    }
-    painter.restore();
-}
-
-} // namespace
 
 namespace {
 
@@ -553,10 +525,14 @@ int ScaledStyle::styleHint(StyleHint hint, const QStyleOption* option, const QWi
 void ScaledStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* option, QPainter* painter,
                                 const QWidget* widget) const
 {
+    // The parts Fusion would shade itself are drawn from the theme's named colours (application-requirements.md,
+    // section 9.3 item 3), at their real size.
+    if (paintThemedPrimitive(element, option, painter, widget)) {
+        return;
+    }
     const double factor = scaleFactor();
     if (factor == 1.0 || measuringAtFullSize || isDrawnDirectly(element)) {
         QProxyStyle::drawPrimitive(element, option, painter, widget);
-        outlineIndicator(element, *option, *painter);
         return;
     }
     const DrawnScaled scaled(option, painter, factor, widget);
@@ -570,6 +546,9 @@ void ScaledStyle::drawControl(ControlElement element, const QStyleOption* option
     QStyleOptionMenuItem indented;
     if (element == CE_MenuItem && indentedMenuItem(*this, option, widget, &indented)) {
         option = &indented;
+    }
+    if (paintThemedControl(element, option, painter, widget)) {
+        return;
     }
     if (element == CE_ToolButtonLabel && scaledWords != nullptr && scaledFactor != 1.0 && painter != nullptr) {
         if (const auto* tool = qstyleoption_cast<const QStyleOptionToolButton*>(option)) {
@@ -619,6 +598,16 @@ void ScaledStyle::drawComplexControl(ComplexControl control, const QStyleOptionC
     // its title would otherwise fade out like any one-pixel outline in a
     // reduced painter. Its frame is a line, its title words, and both are
     // as large as the program draws them already.
+    // The scroll bar from the theme's named colours; the slider's groove too, the rest of the slider is Fusion's.
+    if (paintThemedComplex(this, control, option, painter, widget)) {
+        return;
+    }
+    QStyleOptionSlider withoutGroove;
+    if (const auto* slider = qstyleoption_cast<const QStyleOptionSlider*>(option); control == CC_Slider && slider != nullptr) {
+        withoutGroove = *slider;
+        withoutGroove.subControls &= ~SC_SliderGroove;
+        option = &withoutGroove;
+    }
     const double factor = scaleFactor();
     if (factor == 1.0 || measuringAtFullSize || control == CC_GroupBox) {
         QProxyStyle::drawComplexControl(control, option, painter, widget);
@@ -636,7 +625,7 @@ QIcon ScaledStyle::standardIcon(StandardPixmap icon, const QStyleOption* option,
     }
     // The OK, Cancel, Yes, No and Close buttons of every window and dialog box carry our own icons in the program's
     // theme: the desktop's are coloured for the desktop's theme and could not be seen on a light window (the owner).
-    if (icon == SP_DialogOkButton || icon == SP_DialogYesButton) {
+    if (icon == SP_DialogOkButton || icon == SP_DialogApplyButton || icon == SP_DialogYesButton) {
         return toolbarIcon(QStringLiteral("ok"));
     }
     if (icon == SP_DialogCancelButton || icon == SP_DialogNoButton) {
@@ -644,6 +633,51 @@ QIcon ScaledStyle::standardIcon(StandardPixmap icon, const QStyleOption* option,
     }
     if (icon == SP_DialogCloseButton) {
         return toolbarIcon(QStringLiteral("close"));
+    }
+    // The message boxes and the file dialogs carry the program's own icons too, never the desktop's
+    // (application-requirements.md, section 9.4).
+    switch (icon) {
+    case SP_MessageBoxInformation:
+        return toolbarIcon(QStringLiteral("message-information"));
+    case SP_MessageBoxWarning:
+        return toolbarIcon(QStringLiteral("message-warning"));
+    case SP_MessageBoxCritical:
+        return toolbarIcon(QStringLiteral("message-critical"));
+    case SP_MessageBoxQuestion:
+        return toolbarIcon(QStringLiteral("message-question"));
+    case SP_DirIcon:
+    case SP_DirOpenIcon:
+    case SP_DirClosedIcon:
+    case SP_DirHomeIcon:
+    case SP_DesktopIcon:
+    case SP_DirLinkIcon:
+    case SP_DirLinkOpenIcon:
+        return toolbarIcon(QStringLiteral("folder"));
+    case SP_FileIcon:
+    case SP_FileLinkIcon:
+        return toolbarIcon(QStringLiteral("file"));
+    case SP_DriveHDIcon:
+    case SP_DriveFDIcon:
+    case SP_DriveCDIcon:
+    case SP_DriveDVDIcon:
+    case SP_DriveNetIcon:
+    case SP_ComputerIcon:
+        return toolbarIcon(QStringLiteral("drive"));
+    case SP_FileDialogToParent:
+        return toolbarIcon(QStringLiteral("folder-up"));
+    case SP_FileDialogNewFolder:
+        return toolbarIcon(QStringLiteral("folder-new"));
+    case SP_FileDialogListView:
+        return toolbarIcon(QStringLiteral("view-list"));
+    case SP_FileDialogDetailedView:
+        return toolbarIcon(QStringLiteral("view-detail"));
+    case SP_ArrowBack:
+    case SP_FileDialogBack:
+        return toolbarIcon(QStringLiteral("go-back"));
+    case SP_ArrowForward:
+        return toolbarIcon(QStringLiteral("go-forward"));
+    default:
+        break;
     }
     return QProxyStyle::standardIcon(icon, option, widget);
 }

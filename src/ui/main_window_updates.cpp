@@ -18,6 +18,7 @@
 #include "main_window.h"
 
 #include "about_box.h"
+#include "program_restart.h"
 #include "update_available_dialog.h"
 #include "updater.h"
 
@@ -25,9 +26,10 @@
 #include <QTimer>
 
 // --- Version ------------------------------------------------------------
-// main_window_updates.cpp 0.0.30
+// main_window_updates.cpp 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: Restart through the one restart function, without closing any window (changelist CO)
 // v0.0.30: Only Restart closes the program after the install
 // v0.0.29: Initial release: the update of Part A section 11 in the main window
 
@@ -44,10 +46,18 @@ void MainWindow::makeUpdates()
 {
     m_updater = new Updater(m_settings, this);
     connect(m_updater, &Updater::offered, this, &MainWindow::offerUpdate);
-    // Restart after the install: the program closes and the new version starts after it.
+    // Restart after the install, through the program's one restart (application-requirements.md, section 11.5): a
+    // running scan stops, the places are kept, and the event loop ends without asking any window to close.
     connect(m_updater, &Updater::quitRequested, this, [this] {
-        close();
-        QCoreApplication::quit();
+        stopScan();
+        keepPlaces();
+        requestRestart(false);
+    });
+    // Windows: the setup closes the program and starts the new version itself, so no helper.
+    connect(m_updater, &Updater::setupStarted, this, [this] {
+        stopScan();
+        keepPlaces();
+        QCoreApplication::exit(0);
     });
     m_updater->startAutomaticChecks();
 }

@@ -17,6 +17,8 @@
 
 #include "main_window.h"
 
+#include "file_dialogs.h"
+
 #include "details_pane.h"
 #include "device_export.h"
 #include "device_list_model.h"
@@ -39,9 +41,10 @@
 #include <QTextDocument>
 
 // --- Version ------------------------------------------------------------
-// main_window_files.cpp 1.3.110
+// main_window_files.cpp 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: Every file dialog is Qt's own, with the program's icons (changelist CO)
 // v1.3.110: The translator's note on the file filter, not on Open (changelist BV)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v0.0.22: The print preview centred on the main window the first time
@@ -73,7 +76,7 @@ void MainWindow::makeFileActions()
     connect(a.saveAs, &QAction::triggered, this, [this] { askSave(currentModel().devices()); });
     connect(a.saveSelected, &QAction::triggered, this, [this] { askSave(selectedDevices()); });
     connect(a.scanFromFile, &QAction::triggered, this, [this] {
-        const QString path = QFileDialog::getOpenFileName(this, tr("Open"), documents(),
+        const QString path = chooseFileToOpen(this, tr("Open"), documents(),
                                                           //: Keep "(*.txt)" exactly: it chooses the files shown
                                                           tr("IP Scanner ranges (*.txt)"));
         if (!path.isEmpty() && readRanges(path)) {
@@ -81,7 +84,7 @@ void MainWindow::makeFileActions()
         }
     });
     connect(a.loadFavorites, &QAction::triggered, this, [this] {
-        const QString path = QFileDialog::getOpenFileName(this, tr("Open"), documents(),
+        const QString path = chooseFileToOpen(this, tr("Open"), documents(),
                                                           //: Keep "(*.xml)" exactly: it chooses the files shown
                                                           tr("Xml files (*.xml)"));
         if (!path.isEmpty() && !loadFavorites(path)) {
@@ -163,7 +166,7 @@ void MainWindow::askSave(const QList<Device>& devices)
     }
     // Qt's own save window, which can carry the comma option of the reference program's (B8.1).
     QFileDialog dialog(this, tr("Save"), documents());
-    dialog.setOption(QFileDialog::DontUseNativeDialog);
+    useOwnFileDialog(dialog);
     dialog.setAcceptMode(QFileDialog::AcceptSave);
     // The chosen filter is read back by its "(*.ext)" part, which every translation keeps.
     //: Keep "(*.html)" exactly: the program reads it back

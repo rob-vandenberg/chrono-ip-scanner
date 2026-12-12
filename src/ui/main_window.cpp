@@ -22,6 +22,7 @@
 #include "device_list_model.h"
 #include "device_view.h"
 #include "fixed_places.h"
+#include "program_restart.h"
 #include "language_switch.h"
 #include "range_box.h"
 #include "scan_profiles.h"
@@ -53,9 +54,10 @@
 #include <QToolBar>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.3.113
+// main_window.cpp 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: keepPlaces; the factory reset restarts through the one restart function (changelist CO)
 // v1.3.113: Delete stored data is in Settings > General (changelist BX)
 // v1.3.111: Its texts follow a change of language; the scan results stay (changelist BW)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
@@ -507,20 +509,18 @@ void MainWindow::setShown(DeviceFilterModel::Kind kind, bool shown)
 SettingsWindow* MainWindow::showSettings()
 {
     if (m_settingsWindow == nullptr) {
-        m_settingsWindow = new SettingsWindow({.settings = m_settings, .appearance = m_appearance}, this);
+        m_settingsWindow =
+            new SettingsWindow({.settings = m_settings, .appearance = m_appearance, .updater = m_updater}, this);
         m_settingsWindow->setAttribute(Qt::WA_DeleteOnClose);
         connect(m_settingsWindow, &QObject::destroyed, this, [this] { m_settingsWindow = nullptr; });
         connect(m_settingsWindow, &QDialog::finished, this, &MainWindow::applySettings);
         connect(m_settingsWindow, &SettingsWindow::applied, this, &MainWindow::applySettings);
         if (auto* general = qobject_cast<GeneralSection*>(m_settingsWindow->section(settings_sections::general))) {
-            connect(general, &GeneralSection::storedDataDeleted, this, [this] {
-                m_favoritesModel->clear();
-                // The services and profiles are back from the program's file: the section shows that at
-                // once (the first-run import, B10.4).
-                if (SettingsSection* services = m_settingsWindow->section(settings_sections::profiles)) {
-                    services->load();
-                }
-                applySettings();
+            // The factory reset (application-requirements.md, section 12): a running scan stops, then the program
+            // ends at once, its settings files are deleted and it starts again.
+            connect(general, &GeneralSection::factoryResetRequested, this, [this] {
+                stopScan();
+                requestRestart(true);
             });
         }
         m_settingsWindow->open();
@@ -544,12 +544,17 @@ void MainWindow::comeToFront(const QByteArray& activationToken)
     activateWindow();
 }
 
-void MainWindow::closeEvent(QCloseEvent* event)
+void MainWindow::keepPlaces()
 {
     m_settings.setValue(geometryKey, saveGeometry());
     m_settings.setValue(stateKey, saveState());
     m_resultsView->keepColumns();
     m_favoritesView->keepColumns();
+}
+
+void MainWindow::closeEvent(QCloseEvent* event)
+{
+    keepPlaces();
     QMainWindow::closeEvent(event);
 }
 

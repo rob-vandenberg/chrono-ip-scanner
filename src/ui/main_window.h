@@ -24,9 +24,10 @@
 #include <QMainWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 1.3.113
+// main_window.h 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: keepPlaces (changelist CO)
 // v1.3.113: Comment: alternate rows are in Settings > General (changelist BX)
 // v1.3.111: showRangePlaceholder: the range box's text on the Favorites tab, also after a change of language
 // v1.2.108: The Copy items and Help > Keyboard shortcuts... as actions; every action's keys from the settings
@@ -193,6 +194,8 @@ public:
 
 protected:
     void closeEvent(QCloseEvent* event) override;
+    // The window's place and size, its panes and its columns, as they are now.
+    void keepPlaces();
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:

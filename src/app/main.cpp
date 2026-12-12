@@ -18,6 +18,7 @@
 #include "app_setup.h"
 #include "language_switch.h"
 #include "main_window.h"
+#include "program_restart.h"
 #include "settings/appearance.h"
 #include "single_instance.h"
 
@@ -26,9 +27,10 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// main.cpp 1.3.111
+// main.cpp 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: finishRestart after the event loop (changelist CO)
 // v1.3.111: The language is put in use by showLanguage, which can change it while the program runs (changelist BW)
 // v1.3.110: Qt's own texts in the chosen language too (changelist BV)
 // v1.3.109: US English comes from setUpApplication; another language is installed after it
@@ -67,5 +69,8 @@ int main(int argc, char* argv[])
     QObject::connect(&single, &chrono_ip_scanner::SingleInstance::showRequested, &window,
                      &chrono_ip_scanner::MainWindow::comeToFront);
     window.show();
-    return QApplication::exec();
+    const int result = QApplication::exec();
+    // A Restart of an update or a factory reset (application-requirements.md, section 11.5): ends here.
+    chrono_ip_scanner::finishRestart(settings);
+    return result;
 }

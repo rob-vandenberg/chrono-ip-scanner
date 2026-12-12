@@ -23,10 +23,7 @@
 #include "settings/scaled_style.h"
 
 #include <QApplication>
-#include <QColor>
-#include <QDir>
-#include <QFile>
-#include <QIcon>
+#include <QLocale>
 #include <QPalette>
 #include <QSettings>
 #include <QStyleFactory>
@@ -35,9 +32,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// appearance.cpp 1.3.111
+// appearance.cpp 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: The named colours of the theme file; menu_base in both themes; no desktop icon theme (changelist CO)
 // v1.3.111: A language chosen is shown at once, as the theme and the scale are (changelist BW)
 // v1.3.110: 13 languages, each named in its own language, never translated (changelist BV)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
@@ -62,24 +60,6 @@ QVariant keptValue(const QSettings& settings, QLatin1StringView name, const QVar
 }
 constexpr int standardScale = 100;
 
-bool iconThemeInstalled(const QString& name)
-{
-    const QStringList folders = QIcon::themeSearchPaths();
-    return std::any_of(folders.cbegin(), folders.cend(), [&name](const QString& folder) {
-        return QFile::exists(QDir(folder).filePath(name + QStringLiteral("/index.theme")));
-    });
-}
-
-// The desktop's icons are drawn for the desktop's theme: Breeze Dark's are white, and could not be seen in the
-// program's light theme (the owner, 2 December 2026). The program's theme chooses; the desktop's icons only when
-// Breeze is not installed.
-void showIcons(bool dark)
-{
-    static const QString desktop = QIcon::themeName();
-    const QString wanted = dark ? QStringLiteral("breeze-dark") : QStringLiteral("breeze");
-    QIcon::setThemeName(iconThemeInstalled(wanted) ? wanted : desktop);
-}
-
 } // namespace
 
 Appearance::Appearance(QSettings& settings, std::optional<Theme> asked, QObject* parent)
@@ -95,6 +75,10 @@ Appearance::Appearance(QSettings& settings, std::optional<Theme> asked, QObject*
     bool isNumber = false;
     const int scale = keptValue(settings, scaleField, standardScale).toInt(&isNumber);
     setProgramScale(isNumber ? scale : standardScale);
+    // The first start of each person chooses the language once (section 8.1 item 8): it is kept from then on.
+    if (!settings.contains(appearanceGroup + languageField)) {
+        settings.setValue(appearanceGroup + languageField, m_language);
+    }
     showTheme();
     connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, [this] {
         if (m_theme == Theme::System) {
@@ -124,9 +108,32 @@ QList<Appearance::Language> Appearance::languages()
     };
 }
 
+QString Appearance::defaultLanguage(const QString& computer)
+{
+    // The computer's language when the program has it, else US English (application-requirements.md, section 8.1
+    // item 8): first the language with its country (en_GB, pt_PT), then the language alone (nl_BE gives nl).
+    const QList<Language> known = languages();
+    const auto has = [&known](const QString& code) {
+        return std::any_of(known.cbegin(), known.cend(), [&code](const Language& language) { return language.code == code; });
+    };
+    if (has(computer)) {
+        return computer;
+    }
+    const QString alone = computer.section(QLatin1Char('_'), 0, 0);
+    // English and Portuguese are kept by their country: another English is US English, Brazilian is not pt_PT.
+    if (alone != QLatin1String("en") && alone != QLatin1String("pt") && has(alone)) {
+        return alone;
+    }
+    // Norwegian without its written form is Bokmål.
+    if (alone == QLatin1String("no")) {
+        return QStringLiteral("nb");
+    }
+    return QStringLiteral("en_US");
+}
+
 QString Appearance::languageOf(const QSettings& settings)
 {
-    const QString kept = keptValue(settings, languageField, QStringLiteral("en_US")).toString();
+    const QString kept = keptValue(settings, languageField, defaultLanguage(QLocale::system().name())).toString();
     // A language this version does not have shows US English.
     const QList<Language> known = languages();
     const bool isKnown = std::any_of(known.cbegin(), known.cend(), [&kept](const Language& language) {
@@ -138,17 +145,14 @@ QString Appearance::languageOf(const QSettings& settings)
 void Appearance::showTheme()
 {
     const bool dark = isDark(m_theme);
+    // The named colours answer from this theme from now on; the icons follow it (toolbarIcon).
+    useDarkColours(dark);
     const QPalette palette = dark ? darkPalette() : lightPalette();
     QApplication::setPalette(palette);
-    showIcons(dark);
-    // Every menu and every dropdown list: #35383B in the dark theme (the owner, 29 November 2026); the light theme's
-    // own colours otherwise, which also undoes the dark ones after a switch.
+    // Every menu and every dropdown list has menu_base, in both themes (application-requirements.md, section 9.3.6).
     QPalette menus = palette;
-    if (dark) {
-        constexpr QRgb menuBackground = 0xff35383b;
-        for (const QPalette::ColorRole role : {QPalette::Window, QPalette::Base, QPalette::Button}) {
-            menus.setColor(role, QColor(menuBackground));
-        }
+    for (const QPalette::ColorRole role : {QPalette::Window, QPalette::Base, QPalette::Button}) {
+        menus.setColor(role, themeColour(ThemeColour::MenuBase));
     }
     for (const char* kind : {"QMenu", "QComboBoxPrivateContainer", "QComboBoxListView"}) {
         QApplication::setPalette(menus, kind);

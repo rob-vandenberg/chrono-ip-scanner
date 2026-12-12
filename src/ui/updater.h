@@ -32,9 +32,10 @@ class QNetworkReply;
 class QSettings;
 
 // --- Version ------------------------------------------------------------
-// updater.h 1.3.111
+// updater.h 1.5.131
 
 // --- Version history ----------------------------------------------------
+// v1.5.131: cancelInstall; setupStarted, downloadStopped and installationCancelled (changelist CO)
 // v1.3.111: The message and the problem are made in the language in use whenever they are read (changelist BW)
 // v1.2.105: Windows (D-017): the setup as an install kind; it starts through Windows, then the program closes
 // v0.0.30: Only Restart closes the program after the install (the owner, Q31)
@@ -89,6 +90,8 @@ public:
     void stopDownload();
     // Installs the downloaded update through the system's software installer, which asks for the password.
     void install();
+    // Cancel while the system installs: asks the installer to stop; nothing happens once it has gone too far.
+    void cancelInstall();
     // After the install: the program closes, and the new version starts once it has ended.
     void restart();
 
@@ -105,6 +108,8 @@ public:
     void setInstallKindForTests(InstallKind installKind) { m_kind = installKind; }
     void downloadedForTests(const QString& path);
     void installAnsweredForTests(bool succeeded, const QString& details);
+    // Tests only: the installer ended after Cancel was accepted.
+    void cancelAnsweredForTests();
     [[nodiscard]] bool restartArmedForTests() const { return m_restartAfterQuit; }
 
 signals:
@@ -112,8 +117,14 @@ signals:
     void progressChanged();
     // A newer version was found: by an automatic check, or by hand (the About box).
     void offered(bool byHand);
-    // The update is installed and the person chose Restart: the program should close.
+    // The update is installed and the person chose Restart: the program restarts.
     void quitRequested();
+    // Windows: the setup runs; it closes the program and starts the new version itself.
+    void setupStarted();
+    // Stop ended the download and removed the partly downloaded file.
+    void downloadStopped();
+    // Cancel ended the installation: nothing was installed.
+    void installationCancelled();
 
 private:
     // A text made again in the language in use each time it is read; empty when there is none.
@@ -128,7 +139,6 @@ private:
     void answered(const QByteArray& body, bool byHand);
     void finishDownload();
     void installed(bool succeeded, const QString& details);
-    void afterQuit();
 #ifndef Q_OS_WIN
     void watchPackageKit(const QString& transactionPath);
 #endif
@@ -152,6 +162,8 @@ private:
     double m_progress = 0;
     QTimer m_hourly;
     QString m_packageKitDetails;
+    QString m_transactionPath;      // the installer's transaction while it runs
+    bool m_cancelRequested = false; // Cancel was accepted by the installer
     bool m_brokenOff = false;        // the download was broken off by the program, not by Stop
     bool m_restartAfterQuit = false; // start the new version once this one has ended
     bool m_checkByHand = false;      // the check under way was asked for, or joined, by hand
