@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.5.140 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.5.141 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.5.140
+# CMakeLists.txt 1.5.141
 
 # --- Version history ----------------------------------------------------
+# v1.5.141: The Details strip always shown, click only; Ctrl+B for the Details pane (changelist CY)
 # v1.5.140: The Details pane opens outward: the window grows and shrinks with it (changelist CX)
 # v1.5.139: The Settings window first and at least 760 x 596: sidebar and Factory reset level (changelist CW)
 # v1.5.138: Performance in two groups, Scanning and NetBIOS names charset (changelist CV)

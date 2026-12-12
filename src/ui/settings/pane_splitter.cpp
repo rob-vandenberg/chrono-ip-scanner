@@ -27,9 +27,10 @@
 #include <QSplitterHandle>
 
 // --- Version ------------------------------------------------------------
-// pane_splitter.cpp 1.5.140
+// pane_splitter.cpp 1.5.141
 
 // --- Version history ----------------------------------------------------
+// v1.5.141: Always shown, click only; the triangle points left while the pane is open (changelist CY)
 // v1.5.140: The tab's triangle points right: the pane opens outward (changelist CX)
 // v1.3.111: Its tooltip follows a change of language (changelist BW)
 // v1.0.54: The handle: five dots, no band
@@ -86,7 +87,6 @@ ClosedPaneStrip::ClosedPaneStrip(QWidget* parent)
     : QWidget(parent)
 {
     setMouseTracking(true);
-    setCursor(Qt::SplitHCursor);
     showTranslated(this, [this] { setToolTip(tr("Details")); });
 }
 
@@ -104,13 +104,15 @@ void ClosedPaneStrip::paintEvent(QPaintEvent*)
     painter.setRenderHint(QPainter::Antialiasing);
     const QRect place = tab();
     painter.fillRect(place, bandColour(palette()));
-    // A small triangle pointing right: the pane opens outward, the window growing (the owner, changelist CX).
+    // A small triangle pointing right: the pane opens outward; pointing left while it is open: a click closes it
+    // (the owner, changelists CX and CY).
     const qreal size = place.width() * 0.45;
+    const qreal tip = m_paneOpen ? -size / 2 : size / 2;
     const QPointF centre = QRectF(place).center();
     QPainterPath arrow;
-    arrow.moveTo(centre.x() + size / 2, centre.y());
-    arrow.lineTo(centre.x() - size / 2, centre.y() - size);
-    arrow.lineTo(centre.x() - size / 2, centre.y() + size);
+    arrow.moveTo(centre.x() + tip, centre.y());
+    arrow.lineTo(centre.x() - tip, centre.y() - size);
+    arrow.lineTo(centre.x() - tip, centre.y() + size);
     arrow.closeSubpath();
     painter.fillPath(arrow, palette().color(QPalette::PlaceholderText));
 }
@@ -119,24 +121,21 @@ void ClosedPaneStrip::mousePressEvent(QMouseEvent* event)
 {
     if (event->button() == Qt::LeftButton) {
         m_pressAt = event->position().toPoint();
-        m_dragging = false;
+    }
+}
+
+void ClosedPaneStrip::setPaneOpen(bool open)
+{
+    if (m_paneOpen != open) {
+        m_paneOpen = open;
+        update();
     }
 }
 
 void ClosedPaneStrip::mouseMoveEvent(QMouseEvent* event)
 {
-    const QPoint at = event->position().toPoint();
-    if (!(event->buttons() & Qt::LeftButton) || m_pressAt.x() < 0) {
-        // The tab is clicked, the rest is dragged.
-        setCursor(tab().contains(at) ? Qt::PointingHandCursor : Qt::SplitHCursor);
-        return;
-    }
-    if (!m_dragging && (at - m_pressAt).manhattanLength() >= QApplication::startDragDistance()) {
-        m_dragging = true;
-    }
-    if (m_dragging) {
-        emit dragged(qRound(event->globalPosition().x()));
-    }
+    // The tab is clicked; the rest of the strip is only margin.
+    setCursor(tab().contains(event->position().toPoint()) ? Qt::PointingHandCursor : Qt::ArrowCursor);
 }
 
 void ClosedPaneStrip::mouseReleaseEvent(QMouseEvent* event)
@@ -144,12 +143,9 @@ void ClosedPaneStrip::mouseReleaseEvent(QMouseEvent* event)
     if (event->button() != Qt::LeftButton || m_pressAt.x() < 0) {
         return;
     }
-    const bool onTab = tab().contains(m_pressAt);
+    const bool onTab = tab().contains(m_pressAt) && tab().contains(event->position().toPoint());
     m_pressAt = QPoint(-1, -1);
-    if (m_dragging) {
-        m_dragging = false;
-        emit dragEnded();
-    } else if (onTab) {
+    if (onTab) {
         emit clicked();
     }
 }

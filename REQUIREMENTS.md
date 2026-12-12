@@ -296,7 +296,7 @@ installed with an installer.
 | Menu | Items (shortcut) |
 |---|---|
 | File | Scan from file... · Load favorites... · Save as... (Ctrl+S) · Print preview... · Print... (Ctrl+P) · Exit (Ctrl+F4) |
-| View | Expand all (Ctrl+Num +) · Collapse all (Ctrl+Num -) · Show alive (Ctrl+Shift+A) · Only listening (Ctrl+Shift+L) · Only recognized (Ctrl+Shift+R) · Only unrecognized (Ctrl+Shift+U) · Only silent (Ctrl+Shift+S) · Show dead (Ctrl+Shift+D) · Show unknown (Alt+Shift+U) · Show miscellaneous toolbar · Show action toolbar · Lock toolbars · Fit columns · Show the Details pane |
+| View | Expand all (Ctrl+Num +) · Collapse all (Ctrl+Num -) · Show alive (Ctrl+Shift+A) · Only listening (Ctrl+Shift+L) · Only recognized (Ctrl+Shift+R) · Only unrecognized (Ctrl+Shift+U) · Only silent (Ctrl+Shift+S) · Show dead (Ctrl+Shift+D) · Show unknown (Alt+Shift+U) · Show miscellaneous toolbar · Show action toolbar · Lock toolbars · Fit columns · Show the Details pane (Ctrl+B) |
 | Settings | Options... |
 | Help | Open the support page · Keyboard shortcuts... · About... (F1) |
 
@@ -326,8 +326,9 @@ installed with an installer.
 4a. The Details pane stands right of the list, as the info pane of Settings > Profiles, Services (B10.3.1, item 13):
    an (i) button at the far right of the tab bar opens and closes it, with View > Show the Details pane; a handle
    between list and pane (8 pixels wide to the mouse, five dots) drags it wider or narrower and closes it when dragged
-   past its least width; while it is closed, a strip in the margin right of the list, which never makes the list
-   narrower, opens it when clicked or dragged. Open or closed and its width are remembered. Its Print and Save
+   past its least width; a strip in the margin right of the list, or of the pane while it is open, which never makes
+   the list narrower, opens or closes it when its tab is clicked (B10.3.1, item 13). Ctrl+B opens and closes it too
+   (the owner, changelist CY). Open or closed and its width are remembered. Its Print and Save
    buttons stand on the tab bar left of the (i), only while the pane is shown (the owner, 3 December 2026). It opens
    outward as in B10.3.1, item 13a (D-024). The
    Service and Details columns of its table can be dragged wider or narrower; Service starts as wide as its names,
@@ -597,8 +598,10 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       13. An (i) button in the upper right corner opens and closes a pane right of the list, on a handle that drags
           it wider or narrower (8 pixels wide to the mouse at all times, drawn only as five dots in its middle) and closes it when
           dragged past its least width. Closed, the pane leaves the list to the Search field's right edge; right of
-          the list, in the window's margin, a strip dragged to the right opens it, and a narrow tab with a small right-pointing triangle in its
-          middle opens it when clicked. It starts closed, fairly narrow; open
+          the list, in the window's margin, a strip with a narrow tab in its middle opens it when the tab is clicked, a
+          small triangle pointing right. While the pane is open the strip stays, right of the pane in the same margin,
+          its triangle pointing left, and a click closes the pane. It is clicked only, never dragged: so close to the
+          window's edge a drag was taken for the edge's (the owner, changelist CY). It starts closed, fairly narrow; open
           or closed and its width are kept in the settings file. It only shows, never changes: for a service its
           name in bold with its group, every port line with its protocol, its type with one line on what it does,
           and "In profiles:", each profile a link that shows that profile with the service still chosen; for a

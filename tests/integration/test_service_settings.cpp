@@ -57,9 +57,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.5.140
+// test_service_settings.cpp 1.5.141
 
 // --- Version history ----------------------------------------------------
+// v1.5.141: The strip stays while the pane is open, points left, is clicked only (changelist CY)
 // v1.5.140: The Details pane opens outward: grows, moves, follows the section, divider, triangle (changelist CX)
 // v1.5.131: Delete stored data is gone: the factory reset replaces it (test_settings_window, changelist CO)
 // v1.3.122: A tick in the list turns Apply on, and off again when ticked back (changelist CI)
@@ -879,22 +880,37 @@ void TestServiceSettings::the_layout_lines_up_and_the_closed_pane_opens_from_its
     QVERIFY(!strip->isVisible());
     window.showSection(settings_sections::profiles);
     QVERIFY(strip->isVisible());
-    // Its tab's triangle points right: the pane opens outward (the owner, changelist CX). More ink left than right.
-    {
+    // Its tab's triangle points right while the pane is closed, left while it is open (the owner, changelists CX and
+    // CY): more ink on the side the triangle comes from.
+    const auto pointsRight = [strip] {
+        // Inside the tab only: its rows and columns are the ones in the band's colour, the triangle is the rest.
         const QImage tab = strip->grab().toImage();
-        const QColor band = tab.pixelColor(0, 0);
+        const QColor outside = tab.pixelColor(0, 0);
+        int top = 0;
+        while (top < tab.height() && tab.pixelColor(0, top) == outside) {
+            ++top;
+        }
+        const QColor band = tab.pixelColor(0, top);
+        int wide = 0;
+        while (wide < tab.width() && tab.pixelColor(wide, top) == band) {
+            ++wide;
+        }
         int left = 0;
         int right = 0;
-        const int middle = tab.width() / 2;
-        for (int y = 0; y < tab.height(); ++y) {
-            for (int x = 0; x < tab.width(); ++x) {
+        for (int y = top; y < tab.height() && tab.pixelColor(0, y) != outside; ++y) {
+            for (int x = 0; x < wide; ++x) {
                 const QColor ink = tab.pixelColor(x, y);
                 const int away = std::abs(ink.red() - band.red()) + std::abs(ink.green() - band.green());
-                (x < middle ? left : right) += x == middle ? 0 : away;
+                if (2 * x + 1 < wide) {
+                    left += away;
+                } else if (2 * x + 1 > wide) {
+                    right += away;
+                }
             }
         }
-        QVERIFY2(left > right, qPrintable(QStringLiteral("%1 %2").arg(left).arg(right)));
-    }
+        return left > right;
+    };
+    QVERIFY(pointsRight());
     // A click on its tab opens the pane outward: the window grows and the list keeps its width; only what the screen
     // has no room for is taken from the list (the owner, changelist CX).
     const auto details = [profiles] {
@@ -909,7 +925,10 @@ void TestServiceSettings::the_layout_lines_up_and_the_closed_pane_opens_from_its
     const QRect room = window.screen()->availableGeometry();
     QTest::mouseClick(strip, Qt::LeftButton, {}, QPoint(1, strip->height() / 2));
     QTRY_VERIFY(split->sizes().value(1) > 0);
-    QVERIFY(!strip->isVisible());
+    // The strip stays, right of the pane in the same margin, pointing left (the owner, changelist CY).
+    QTRY_VERIFY(strip->isVisible());
+    QCOMPARE(place(strip).left(), place(split).right() + 1);
+    QVERIFY(!pointsRight());
     const int added = split->sizes().value(1) + split->handleWidth();
     const int grown = window.width() - windowBefore;
     QVERIFY(grown > 0);
@@ -943,15 +962,21 @@ void TestServiceSettings::the_layout_lines_up_and_the_closed_pane_opens_from_its
     QTRY_COMPARE(window.width(), windowBefore + 10);
     QCOMPARE(split->width(), listBefore + 10);
     QCOMPARE(InfoPane::extraWidth(&window), 0);
-    // Dragged outward from the strip, it opens to where it is let go.
-    QTest::mousePress(strip, Qt::LeftButton, {}, QPoint(2, 5));
-    QTest::mouseMove(strip, QPoint(60, 5));
-    // While the mouse is held, the strip stays: a hidden widget would get no more of the mouse.
-    QVERIFY(strip->isVisible());
-    QTest::mouseMove(strip, QPoint(150, 5));
-    QTest::mouseRelease(strip, Qt::LeftButton, {}, QPoint(150, 5));
-    QVERIFY2(std::abs(split->sizes().value(1) - 150) <= 12, qPrintable(QString::number(split->sizes().value(1))));
-    QVERIFY(!strip->isVisible());
+    // Dragged, the strip does nothing: it is clicked only (the owner, changelist CY).
+    const QPoint onTab(1, strip->height() / 2);
+    QTest::mousePress(strip, Qt::LeftButton, {}, onTab);
+    QTest::mouseMove(strip, onTab + QPoint(150, 0));
+    QTest::mouseRelease(strip, Qt::LeftButton, {}, onTab + QPoint(150, 0));
+    QVERIFY(!m_settings->value(QStringLiteral("profiles/details-open")).toBool());
+    QCOMPARE(InfoPane::extraWidth(&window), 0);
+    // A click on its tab opens the pane, and the next one closes it again.
+    QTest::mouseClick(strip, Qt::LeftButton, {}, onTab);
+    QTRY_VERIFY(split->sizes().value(1) > 0);
+    QTest::mouseClick(strip, Qt::LeftButton, {}, onTab);
+    QTRY_VERIFY(!m_settings->value(QStringLiteral("profiles/details-open")).toBool());
+    QTRY_VERIFY(pointsRight());
+    QTest::mouseClick(strip, Qt::LeftButton, {}, onTab);
+    QTRY_VERIFY(split->sizes().value(1) > 0);
     QVERIFY(m_settings->value(QStringLiteral("profiles/details-open")).toBool());
     // The three dots' menu stays inside the window.
     QRect menu;

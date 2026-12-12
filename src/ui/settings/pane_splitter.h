@@ -21,9 +21,10 @@
 #include <QSplitter>
 
 // --- Version ------------------------------------------------------------
-// pane_splitter.h 1.5.140
+// pane_splitter.h 1.5.141
 
 // --- Version history ----------------------------------------------------
+// v1.5.141: Always shown, click only; the triangle points left while the pane is open (changelist CY)
 // v1.5.140: Dragged outward, the triangle points right (changelist CX)
 // v1.0.53: Initial release
 
@@ -42,22 +43,20 @@ protected:
     QSplitterHandle* createHandle() override;
 };
 
-// Right of the list while the pane is closed: dragged to the right it opens the pane outward to where it is let go;
-// its tab with a small right-pointing triangle opens it when clicked (the owner, changelist CX).
+// In the window's right margin, right of the list or of the open pane: its tab opens the pane when clicked, with a
+// small right-pointing triangle, and closes it, pointing left. It is clicked only, never dragged: so close to the
+// window's edge a drag was taken for the other (the owner, changelist CY).
 class ClosedPaneStrip : public QWidget
 {
     Q_OBJECT
 
 public:
     explicit ClosedPaneStrip(QWidget* parent);
-    // A drag is going on: the strip keeps the mouse until it is let go.
-    bool isDragging() const { return m_dragging; }
+    // The triangle points left while the pane is open: a click closes it.
+    void setPaneOpen(bool open);
 
 signals:
     void clicked();
-    // The pane's left edge follows the mouse, at this place on the screen.
-    void dragged(int globalX);
-    void dragEnded();
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -69,7 +68,7 @@ private:
     QRect tab() const;
 
     QPoint m_pressAt{-1, -1};
-    bool m_dragging = false;
+    bool m_paneOpen = false;
 };
 
 } // namespace chrono_ip_scanner

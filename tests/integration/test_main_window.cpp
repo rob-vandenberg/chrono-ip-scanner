@@ -60,9 +60,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.5.140
+// test_main_window.cpp 1.5.141
 
 // --- Version history ----------------------------------------------------
+// v1.5.141: The strip stays while the pane is open and closes it when clicked; Ctrl+B (changelist CY)
 // v1.5.140: The Details pane opens outward; a wider window goes to it; the size kept without it (changelist CX)
 // v1.4.127: The About box is checked once it is centred again after showing (changelist CM)
 // v1.3.119: The service names line up, with or without an icon
@@ -1041,8 +1042,10 @@ void TestMainWindow::the_details_pane_opens_from_the_i_the_strip_and_the_menu()
     info->click();
     QVERIFY(!m_window->detailsPane()->isHidden());
     QVERIFY(m_window->actions().showDetails->isChecked());
-    QTRY_VERIFY(!strip->isVisible());
+    // The strip stays, right of the pane in the window's margin (the owner, changelist CY).
+    QTRY_VERIFY(strip->isVisible());
     QTRY_COMPARE(m_window->width(), windowBefore + split->sizes().value(1) + split->handleWidth());
+    QCOMPARE(place(strip).left(), place(split).right() + 1);
     QCOMPARE(split->sizes().value(0), listBefore);
     // A narrower window takes from the pane; the list keeps its width.
     const int paneBefore = split->sizes().value(1);
@@ -1063,6 +1066,12 @@ void TestMainWindow::the_details_pane_opens_from_the_i_the_strip_and_the_menu()
     QTRY_VERIFY(split->sizes().value(1) > 0);
     QVERIFY(m_window->actions().showDetails->isChecked());
     QVERIFY(m_settings->value(QStringLiteral("view/show-details")).toBool());
+    // The next click on the strip closes it; Ctrl+B is its key (the owner, changelist CY).
+    QTest::mouseClick(strip, Qt::LeftButton, {}, QPoint(1, strip->height() / 2));
+    QTRY_VERIFY(!m_window->actions().showDetails->isChecked());
+    QCOMPARE(m_window->actions().showDetails->shortcut(), QKeySequence(Qt::CTRL | Qt::Key_B));
+    m_window->actions().showDetails->trigger();
+    QTRY_VERIFY(split->sizes().value(1) > 0);
     // Its handle sets the width, which is kept.
     QSplitterHandle* handle = split->handle(1);
     const QPoint middle(handle->width() / 2, handle->height() / 2);

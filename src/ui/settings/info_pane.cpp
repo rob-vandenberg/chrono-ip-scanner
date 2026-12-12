@@ -32,9 +32,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// info_pane.cpp 1.5.140
+// info_pane.cpp 1.5.141
 
 // --- Version history ----------------------------------------------------
+// v1.5.141: The strip always shown, click only, pointing left while the pane is open (changelist CY)
 // v1.5.140: The pane opens outward: the window grows, moves left or gives up list room (changelist CX)
 // v1.2.90: The pane and the (i) button come from the user; several panes on one button
 // v1.1.66: Initial release, as the pane of Profiles, Services works
@@ -93,20 +94,8 @@ InfoPane::InfoPane(QWidget* section, QWidget* list, QWidget* pane, QToolButton* 
             show(open);
         }
     });
-    connect(m_strip, &ClosedPaneStrip::clicked, this, [this] { m_button->setChecked(true); });
-    // Dragged outward from the strip: the pane opens to where the mouse is, the window growing with it.
-    connect(m_strip, &ClosedPaneStrip::dragged, this, [this](int globalX) {
-        // From the content's own right edge, which stays where it is while the pane grows.
-        const int right = m_split->mapToGlobal(QPoint(contentWidth(), 0)).x();
-        openOutward(globalX - right - m_split->handleWidth());
-        setButton(true);
-        placeStrip();
-    });
-    connect(m_strip, &ClosedPaneStrip::dragEnded, this, [this] {
-        m_settings.setValue(m_keys.width, double(m_split->sizes().value(1)) / m_section->fontMetrics().height());
-        m_settings.setValue(m_keys.open, true);
-        placeStrip();
-    });
+    // Its tab opens the pane, or closes it while it is open (the owner, changelist CY).
+    connect(m_strip, &ClosedPaneStrip::clicked, this, [this] { m_button->setChecked(!m_button->isChecked()); });
     // Dragged shut past its least width: closed, as the button says; dragged wider or narrower: kept.
     connect(m_split, &QSplitter::splitterMoved, this, [this] {
         keepExtra();
@@ -248,6 +237,7 @@ void InfoPane::applyPlan()
     m_plannedSplit = -1;
     m_split->setSizes({m_plannedList, std::max(0, pane)});
     keepExtra();
+    placeStrip();
 }
 
 void InfoPane::refreshExtra()
@@ -295,8 +285,8 @@ void InfoPane::giveBackRoom()
 
 void InfoPane::placeStrip()
 {
-    // In the window's margin right of the list, as tall as the list's part in view; only while the pane is closed
-    // and the section is shown. A drag from the strip keeps it until the mouse is let go.
+    // In the window's margin right of the list or of the open pane, as tall as their part in view, while the section
+    // is shown (the owner, changelist CY).
     QWidget* host = m_section->window();
     if (host == m_section) {
         m_strip->hide();
@@ -312,13 +302,8 @@ void InfoPane::placeStrip()
             }
         }
     }
-    // Held by the mouse it stays where the drag began, however the list and the window change under it.
-    if (m_strip->isDragging()) {
-        m_strip->setVisible(true);
-        m_strip->raise();
-        return;
-    }
-    const bool closed = !m_pane->isVisible() || m_split->sizes().value(1) == 0;
+    const bool open = m_pane->isVisible() && m_split->sizes().value(1) > 0;
+    m_strip->setPaneOpen(open);
     const QRect list(m_split->mapTo(host, QPoint(0, 0)), m_split->size());
     QRect strip(list.right() + 1, list.top(), scaledSize(stripWidth), list.height());
     if (m_area != nullptr) {
@@ -328,7 +313,7 @@ void InfoPane::placeStrip()
         strip.setBottom(std::min(strip.bottom(), view.bottom()));
     }
     m_strip->setGeometry(strip);
-    m_strip->setVisible(closed && m_section->isVisible() && strip.height() > 0);
+    m_strip->setVisible(m_section->isVisible() && strip.height() > 0);
     m_strip->raise();
 }
 

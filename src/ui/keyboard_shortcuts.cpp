@@ -21,9 +21,10 @@
 #include <QSettings>
 
 // --- Version ------------------------------------------------------------
-// keyboard_shortcuts.cpp 1.3.109
+// keyboard_shortcuts.cpp 1.5.141
 
 // --- Version history ----------------------------------------------------
+// v1.5.141: Ctrl+B shows and hides the Details pane (changelist CY)
 // v1.3.109: Every shown text translatable, in one sentence with %1 where it was joined, counts with %n (changelist BT)
 // v1.2.108: Initial release: every action can have keys, several each (changelist BS, D-018)
 
@@ -99,7 +100,8 @@ const QList<ShortcutAction>& shortcutActions()
         {QStringLiteral("fit_columns"), view, "",
          QT_TRANSLATE_NOOP("chrono_ip_scanner::MainWindow", "Fit columns"), {}},
         {QStringLiteral("show_details"), view, "",
-         QT_TRANSLATE_NOOP("chrono_ip_scanner::MainWindow", "Show the Details pane"), {}},
+         QT_TRANSLATE_NOOP("chrono_ip_scanner::MainWindow", "Show the Details pane"),
+         listOf({Qt::CTRL | Qt::Key_B})}, // the owner, changelist CY
         {QStringLiteral("options"), settings, "", QT_TRANSLATE_NOOP("chrono_ip_scanner::MainWindow", "Options..."), {}},
         {QStringLiteral("support_page"), help, "",
          QT_TRANSLATE_NOOP("chrono_ip_scanner::MainWindow", "Open the support page"), {}},
