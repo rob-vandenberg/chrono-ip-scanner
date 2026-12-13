@@ -49,6 +49,7 @@
 #include <QLayout>
 #include <QLineEdit>
 #include <QTreeWidget>
+#include <QPointer>
 #include <QRadioButton>
 #include <QScreen>
 #include <QSettings>
@@ -63,9 +64,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.5.142
+// test_settings_window.cpp 1.5.149
 
 // --- Version history ----------------------------------------------------
+// v1.5.149: Settings opens again after the close button; the warning is answered once it is there (changelist DG)
 // v1.5.142: The boxes are CMessageBoxes (changelist CZ)
 // v1.5.139: 760 x 596, the sidebar and the Factory reset frame level (changelist CW)
 // v1.5.137: The smallest and first size are 760 x 632 of content (changelist CU)
@@ -131,6 +133,7 @@ private slots:
     void apply_is_greyed_without_pending_changes();
     void the_icons_follow_the_programs_theme_not_the_desktops();
     void cancel_and_the_close_button_warn_with_discard_save_and_cancel();
+    void options_opens_settings_again_after_the_close_button();
     void the_sidebar_is_at_least_160_pixels_wide();
     void the_factory_reset_asks_reset_or_cancel_first();
     void the_factory_reset_deletes_every_settings_file_and_the_helper_waits_30_seconds();
@@ -141,7 +144,7 @@ private slots:
 private:
     void choose(SettingsWindow& window, const QString& theme) const;
     // The next warning: its title and text noted as "title: text", then the button of that text clicked.
-    static void answerWarning(const QString& button, QString* asked);
+    static void answerWarning(const QString& button, QString* asked, int triesLeft = 500);
     // OK, Apply and Cancel from left to right, in whatever order the desktop puts them.
     static QList<QPushButton*> buttonsLeftToRight(const SettingsWindow& window);
 
@@ -150,10 +153,16 @@ private:
     std::unique_ptr<Appearance> m_appearance;
 };
 
-void TestSettingsWindow::answerWarning(const QString& button, QString* asked)
+void TestSettingsWindow::answerWarning(const QString& button, QString* asked, int triesLeft)
 {
-    QTimer::singleShot(0, [button, asked] {
+    // The warning of the close button comes once the close request is over: looked for again every 10 milliseconds,
+    // for at most 5 seconds.
+    QTimer::singleShot(triesLeft == 500 ? 0 : 10, [button, asked, triesLeft] {
         auto* box = qobject_cast<CMessageBox*>(QApplication::activeModalWidget());
+        if (box == nullptr && triesLeft > 0) {
+            answerWarning(button, asked, triesLeft - 1);
+            return;
+        }
         QVERIFY(box != nullptr);
         *asked = box->windowTitle() + QStringLiteral(": ") + box->text();
         for (QAbstractButton* each : box->buttons()) {
@@ -632,8 +641,8 @@ void TestSettingsWindow::cancel_and_the_close_button_warn_with_discard_save_and_
     asked.clear();
     answerWarning(QStringLiteral("Save"), &asked);
     window.close();
-    QCOMPARE(asked, QStringLiteral("Unsaved changes: Save the changes you made in Settings?"));
-    QVERIFY(!window.isVisible());
+    QTRY_COMPARE(asked, QStringLiteral("Unsaved changes: Save the changes you made in Settings?"));
+    QTRY_VERIFY(!window.isVisible());
     SettingsWindow again({.settings = *m_settings, .appearance = *m_appearance});
     QCOMPARE(again.section(settings_sections::performance)->findChild<QCheckBox*>()->isChecked(), !before);
     // Without changes, Cancel closes at once.
@@ -641,6 +650,42 @@ void TestSettingsWindow::cancel_and_the_close_button_warn_with_discard_save_and_
     QVERIFY(QTest::qWaitForWindowExposed(&again));
     again.findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Cancel)->click();
     QVERIFY(!again.isVisible());
+}
+
+void TestSettingsWindow::options_opens_settings_again_after_the_close_button()
+{
+    // The owner's steps (changelist DG): a change, the title bar's close button, then Discard, Save or Cancel in the
+    // warning. After Discard and Save the window is gone and Settings > Options... opens a new one; after Cancel it
+    // stays open with the change.
+    MainWindow main(*m_settings, *m_appearance);
+    main.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&main));
+    const bool before = m_settings->value(scan_settings::highAccuracy, true).toBool();
+    for (const QString& answer : {QStringLiteral("Cancel"), QStringLiteral("Discard"), QStringLiteral("Save")}) {
+        QPointer<SettingsWindow> window = main.showSettings();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        auto* accuracy = window->section(settings_sections::performance)->findChild<QCheckBox*>();
+        const bool shown = accuracy->isChecked();
+        accuracy->click();
+        QString asked;
+        answerWarning(answer, &asked);
+        window->close();
+        QTRY_COMPARE(asked, QStringLiteral("Unsaved changes: Save the changes you made in Settings?"));
+        if (answer == QLatin1String("Cancel")) {
+            QVERIFY(window->isVisible());
+            QCOMPARE(accuracy->isChecked(), !shown);
+            accuracy->click(); // back as it was, so the next round starts from the stored value
+            window->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Cancel)->click();
+        }
+        QTRY_VERIFY(window.isNull());
+        SettingsWindow* again = main.showSettings();
+        QVERIFY(QTest::qWaitForWindowExposed(again));
+        QVERIFY(again->isVisible());
+        const bool stored = again->section(settings_sections::performance)->findChild<QCheckBox*>()->isChecked();
+        QCOMPARE(stored, answer == QLatin1String("Save") ? !before : before);
+        again->reject();
+        QTRY_VERIFY(main.findChild<SettingsWindow*>() == nullptr);
+    }
 }
 
 void TestSettingsWindow::the_sidebar_is_at_least_160_pixels_wide()

@@ -50,9 +50,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.5.148
+// settings_window.cpp 1.5.149
 
 // --- Version history ----------------------------------------------------
+// v1.5.149: The close button runs Cancel after the close request, so Discard and Save delete the window (changelist DG)
 // v1.5.148: The title "%1 - Settings": the program name outside the translated text (changelist DF)
 // v1.5.142: CMessageBox in place of QMessageBox, so the boxes scale (changelist CZ)
 // v1.5.140: Sizes kept without the Details pane while it widens the window (changelist CX)
@@ -243,9 +244,12 @@ void SettingsWindow::cancel()
 
 void SettingsWindow::closeEvent(QCloseEvent* event)
 {
-    // The title bar's close button is a click on Cancel, warning included (section 5.3 rule 6).
+    // The title bar's close button is a click on Cancel, warning included (section 5.3 rule 6). The close request is
+    // turned down and Cancel runs once it is over: run inside it, Discard or Save would only hide the window (Qt sees
+    // a close under way), the close request would end turned down, and the hidden window would never be deleted, so
+    // Settings > Options... could not open it again (changelist DG).
     event->ignore();
-    cancel();
+    QMetaObject::invokeMethod(this, &SettingsWindow::cancel, Qt::QueuedConnection);
 }
 
 void SettingsWindow::accept()
