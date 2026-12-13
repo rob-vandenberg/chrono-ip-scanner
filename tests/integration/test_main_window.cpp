@@ -60,9 +60,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.5.160
+// test_main_window.cpp 1.5.161
 
 // --- Version history ----------------------------------------------------
+// v1.5.161: The windows are centred by their content (changelist DN)
 // v1.5.160: The About box is the shared CAboutBox (changelist DM)
 // v1.5.141: The strip stays while the pane is open and closes it when clicked; Ctrl+B (changelist CY)
 // v1.5.140: The Details pane opens outward; a wider window goes to it; the size kept without it (changelist CX)
@@ -519,20 +520,20 @@ void TestMainWindow::fit_columns_fills_the_list_and_is_remembered()
 
 void TestMainWindow::the_windows_open_centred_on_the_main_window_the_first_time()
 {
-    // Nothing stored yet: the Settings window and the About box open centred on the main window (Part A section 3).
+    // Nothing stored yet: the Settings window and the About box open with their content centred on the main window's
+    // content; the title bars and frames are not measured (changelist DN).
     m_window->move(40, 30);
     m_window->show();
     QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
-    const QPoint middle = m_window->frameGeometry().center();
+    const QPoint middle = m_window->geometry().center();
     QWidget* settings = m_window->showSettings();
-    QVERIFY2((settings->frameGeometry().center() - middle).manhattanLength() <= 2,
-             qPrintable(QStringLiteral("settings at %1,%2 (%3 by %4), main window's middle %5,%6")
-                            .arg(settings->x()).arg(settings->y()).arg(settings->width()).arg(settings->height())
-                            .arg(middle.x()).arg(middle.y())));
+    QTRY_VERIFY2((settings->geometry().center() - middle).manhattanLength() <= 2,
+                 qPrintable(QStringLiteral("settings at %1,%2 (%3 by %4), main window's middle %5,%6")
+                                .arg(settings->x()).arg(settings->y()).arg(settings->width()).arg(settings->height())
+                                .arg(middle.x()).arg(middle.y())));
     settings->close();
     QWidget* about = m_window->showAbout();
-    // Centred again once it shows, when its frame is known: its odd width (689) leaves the first guess 3 pixels off.
-    QTRY_VERIFY2((about->frameGeometry().center() - middle).manhattanLength() <= 2,
+    QTRY_VERIFY2((about->geometry().center() - middle).manhattanLength() <= 2,
                  qPrintable(QStringLiteral("about at %1,%2 (%3 by %4), main window's middle %5,%6")
                                 .arg(about->x()).arg(about->y()).arg(about->width()).arg(about->height())
                                 .arg(middle.x()).arg(middle.y())));

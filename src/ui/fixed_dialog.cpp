@@ -22,12 +22,12 @@
 #include <QGuiApplication>
 #include <QLayout>
 #include <QScreen>
-#include <QTimer>
 
 // --- Version ------------------------------------------------------------
-// fixed_dialog.cpp 0.0.22
+// fixed_dialog.cpp 1.5.161
 
 // --- Version history ----------------------------------------------------
+// v1.5.161: Centred by the content on the main window's content, no title bar or frame (changelist DN)
 // v0.0.22: The centring shared with the windows
 // v0.0.9: Initial release
 
@@ -35,27 +35,20 @@ namespace chrono_ip_scanner {
 
 void centreOnMainWindow(QWidget* shown)
 {
+    // Measured by the content only, never the title bar and frame, which the desktop's theme and settings change: the
+    // window's content centred on the main window's content (the owner, changelist DN).
     const QWidget* main = shown->parentWidget() != nullptr ? shown->parentWidget()->window() : nullptr;
     QRect over;
     if (main != nullptr && main->isVisible() && !main->isMinimized()) {
-        over = main->frameGeometry();
+        over = main->geometry();
     } else if (const QScreen* screen = QGuiApplication::primaryScreen()) {
         over = screen->availableGeometry();
     }
     if (!over.isValid()) {
         return;
     }
-    // Its outer size, title bar included, once it is on screen; before that only its inside size is known, so it is
-    // centred again as soon as it shows, at its final size.
-    const QSize outer = shown->isVisible() ? shown->frameGeometry().size() : shown->size();
-    shown->move(over.center() - QPoint(outer.width() / 2, outer.height() / 2));
-    if (!shown->isVisible()) {
-        QTimer::singleShot(0, shown, [shown] {
-            if (shown->isVisible()) {
-                centreOnMainWindow(shown);
-            }
-        });
-    }
+    const QSize content = shown->size();
+    shown->setGeometry(QRect(over.center() - QPoint(content.width() / 2, content.height() / 2), content));
 }
 
 FixedDialog::FixedDialog(QWidget* parent)
