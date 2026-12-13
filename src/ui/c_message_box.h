@@ -33,13 +33,14 @@ class QCheckBox;
 class QGridLayout;
 class QLabel;
 class QPushButton;
-class QSpacerItem;
 class QTextEdit;
 
 // --- Version ------------------------------------------------------------
-// c_message_box.h 1.0.0
+// c_message_box.h 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: setTextWidth and defaultTextWidth as agreed (1.0.0 renamed them); exec a public slot; Button and the
+//         two-button static calls, as QMessageBox; layOut, placeAt, dialogCode
 // v1.0.0: Initial release: a drop-in replacement for QMessageBox that scales with the program
 
 // The message box of every Chrono program, in place of QMessageBox (Chrono IP Scanner, decisions/D-025.md).
@@ -122,6 +123,7 @@ public:
         ButtonMask = ~FlagMask,
     };
     Q_ENUM(StandardButton)
+    typedef StandardButton Button;
     Q_DECLARE_FLAGS(StandardButtons, StandardButton)
     Q_FLAG(StandardButtons)
 
@@ -137,8 +139,8 @@ public:
     static void setScaling(std::function<int(int)> scaled);
     static void setIcons(std::function<QIcon(Icon)> icons);
 
-    // The width at which the box wraps its text, in pixels at 100%: QMessageBox's. A Chrono addition.
-    static constexpr int defaultWrapWidth = 500;
+    // The width of a box whose text wraps, in pixels at 100%: QMessageBox's. A Chrono addition.
+    static constexpr int defaultTextWidth = 500;
 
     explicit CMessageBox(QWidget* parent = nullptr);
     CMessageBox(Icon icon, const QString& title, const QString& text, StandardButtons buttons = NoButton,
@@ -180,7 +182,7 @@ public:
     void setDetailedText(const QString& text);
     QString detailedText() const;
 
-    // The box takes the check box; a check box given before is deleted.
+    // The box takes the check box; the one before goes, deleted when the box owned it.
     void setCheckBox(QCheckBox* checkBox);
     QCheckBox* checkBox() const;
 
@@ -189,17 +191,14 @@ public:
     void setOptions(Options options);
     Options options() const;
 
-    // The width at which the box wraps its text, in pixels at 100%, scaled with the program. A Chrono addition.
-    void setWrapWidth(int pixelsAtFullSize);
-    int wrapWidth() const;
+    // The width of a box whose text wraps, in pixels at 100%, scaled with the program. A Chrono addition.
+    void setTextWidth(int pixelsAtFullSize);
+    int textWidth() const;
 
     using QDialog::open;
     // Opens the box window-modal: `member` is called with the button clicked when it takes a QAbstractButton*, else
     // when the box closes; disconnected again as the box closes.
     void open(QObject* receiver, const char* member);
-
-    // The standard button clicked, or for a button of one's own its place among them (see clickedButton).
-    int exec() override;
 
     static StandardButton information(QWidget* parent, const QString& title, const QString& text,
                                       StandardButtons buttons = Ok, StandardButton defaultButton = NoButton);
@@ -210,6 +209,27 @@ public:
                                   StandardButtons buttons = Ok, StandardButton defaultButton = NoButton);
     static StandardButton critical(QWidget* parent, const QString& title, const QString& text,
                                    StandardButtons buttons = Ok, StandardButton defaultButton = NoButton);
+    // QMessageBox's forms with two buttons, the second the default; question, warning and critical give an int.
+    static StandardButton information(QWidget* parent, const QString& title, const QString& text,
+                                      StandardButton button0, StandardButton button1 = NoButton)
+    {
+        return information(parent, title, text, StandardButtons(button0), button1);
+    }
+    static int question(QWidget* parent, const QString& title, const QString& text, StandardButton button0,
+                        StandardButton button1)
+    {
+        return question(parent, title, text, StandardButtons(button0), button1);
+    }
+    static int warning(QWidget* parent, const QString& title, const QString& text, StandardButton button0,
+                       StandardButton button1)
+    {
+        return warning(parent, title, text, StandardButtons(button0), button1);
+    }
+    static int critical(QWidget* parent, const QString& title, const QString& text, StandardButton button0,
+                        StandardButton button1)
+    {
+        return critical(parent, title, text, StandardButtons(button0), button1);
+    }
     static void about(QWidget* parent, const QString& title, const QString& text);
     static void aboutQt(QWidget* parent, const QString& title = QString());
     // The icon of a kind of box as it is drawn now: the program's own, at the program's scaling.
@@ -219,6 +239,8 @@ signals:
     void buttonClicked(QAbstractButton* button);
 
 public slots:
+    // The standard button clicked; a button of one's own its place among them and 2 (see clickedButton).
+    int exec() override;
     void done(int result) override;
 
 protected:
@@ -235,6 +257,10 @@ private:
     static QPixmap iconFor(Icon icon, qreal devicePixelRatio);
 
     void buttonPressed(QAbstractButton* button);
+    // QDialog's Accepted or Rejected for the button clicked, by its role; else the result, as QDialog has it.
+    int dialogCode(int result) const;
+    // The width the box needs at least, with its contents as they are set now.
+    int layoutMinimumWidth();
     void toggleDetails();
     // The button Esc and the close button stand for, as QMessageBox finds it.
     QAbstractButton* detectedEscapeButton() const;
@@ -242,15 +268,17 @@ private:
     QString copiedText() const;
     // Every size from the program's scaling now; wrapped as QMessageBox wraps; the box as large as its contents.
     void fit();
+    void layOut();
+    // The box this wide, as high as its contents need, every part in its place.
+    void placeAt(int width);
     void refitWhenShown();
 
     Icon m_icon = NoIcon;
     QPixmap m_customPixmap;
-    int m_wrapWidth = defaultWrapWidth;
+    int m_textWidth = defaultTextWidth;
     Options m_options;
     bool m_autoAddOkButton = true;
-    QGridLayout* m_grid;
-    QSpacerItem* m_besideIcon;
+    QGridLayout* m_grid = nullptr;
     QLabel* m_iconLabel;
     QLabel* m_text;
     QLabel* m_informative;
@@ -261,7 +289,8 @@ private:
     QPointer<QAbstractButton> m_clicked;
     QPointer<QCheckBox> m_checkBox;
     QPointer<QPushButton> m_detailsButton;
-    QTextEdit* m_details = nullptr;
+    QWidget* m_details = nullptr;
+    QTextEdit* m_detailsText = nullptr;
     QPointer<QObject> m_openReceiver;
     QByteArray m_openSignal;
     QByteArray m_openMember;

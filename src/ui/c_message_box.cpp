@@ -20,7 +20,9 @@
 #include <QAccessible>
 #include <QApplication>
 #include <QCheckBox>
+#include <QDebug>
 #include <QClipboard>
+#include <QFrame>
 #include <QCloseEvent>
 #include <QFontMetrics>
 #include <QGridLayout>
@@ -28,8 +30,11 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QScreen>
+#include <QSignalBlocker>
 #include <QSpacerItem>
 #include <QStyle>
+#include <QStyleOptionButton>
+#include <QVBoxLayout>
 #include <QTextEdit>
 
 #include <algorithm>
@@ -37,9 +42,15 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_message_box.cpp 1.0.0
+// c_message_box.cpp 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: Checked against QMessageBox side by side: setTextWidth as agreed; a button of one's own gives its place and
+//         2; accepted and rejected by the button's role; the first accepting button the default of a static call;
+//         the text 33 pixels in without an icon; the informative text wraps without widening the box; the detailed
+//         text under a line, Show Details one width; about with the program's icon or none; a button without text
+//         its role's; the interaction flags on the text only; laid out as QMessageBox, 24 pixels above the
+//         buttons measured from the lowest part
 // v1.0.0: Initial release: a drop-in replacement for QMessageBox that scales with the program
 
 namespace {
@@ -48,17 +59,15 @@ namespace {
 constexpr int edge = 12;              // between the box's edge and its contents, on all four sides
 constexpr int spacing = 6;            // between the rows and columns of the box
 constexpr int besideIcon = 7;         // more room between the icon and the text: 19 pixels with the spacing
+constexpr int withoutIcon = 15;       // the room left of the text in a box without an icon: 21 with the spacing
 constexpr int iconSize = 48;          // the icon of a kind of box
 constexpr int aroundInformative = 7;  // above and below the informative text
-constexpr int aboveButtons = 24;      // between the last of the contents and the row of buttons
+constexpr int belowCheckBox = 7;      // between the check box and the buttons, with the spacing
+constexpr int aboveButtons = 24;      // the Chrono spacing standard: between the lowest of the contents and the buttons
 constexpr int detailsHeight = 100;    // the detailed text, while it is shown
 constexpr int beyondTitle = 50;       // a box is at least as wide as its title and this much
 constexpr int aboutIconSize = 64;     // the program's own icon in about()
 constexpr double largestPartOfScreen = 0.9;
-
-// The rows and columns of the box.
-enum Row { textRow = 0, informativeRow = 1, checkBoxRow = 2, buttonRow = 3, detailsRow = 4 };
-enum Column { iconColumn = 0, besideIconColumn = 1, textColumn = 2, columns = 3 };
 
 std::function<int(int)>& scaling()
 {
@@ -80,6 +89,56 @@ QString showDetailsText()
 QString hideDetailsText()
 {
     return QCoreApplication::translate("QMessageBox", "Hide Details...");
+}
+
+// Show Details... and Hide Details... in one width, as QMessageBox's, so the buttons never move as it is clicked.
+class DetailsButton : public QPushButton
+{
+public:
+    explicit DetailsButton(QWidget* parent = nullptr)
+        : QPushButton(showDetailsText(), parent)
+    {
+        setAutoDefault(false);
+    }
+
+    QSize sizeHint() const override
+    {
+        ensurePolished();
+        QStyleOptionButton option;
+        initStyleOption(&option);
+        QSize largest;
+        for (const QString& label : {showDetailsText(), hideDetailsText()}) {
+            option.text = label;
+            const QSize textSize = fontMetrics().size(Qt::TextShowMnemonic, label);
+            largest = largest.expandedTo(style()->sizeFromContents(QStyle::CT_PushButton, &option, textSize, this));
+        }
+        return largest;
+    }
+};
+
+// The standard button whose words a button without words gets, by its role, as QMessageBox gives them.
+QDialogButtonBox::StandardButton standardButtonForRole(CMessageBox::ButtonRole role)
+{
+    switch (role) {
+    case CMessageBox::AcceptRole:
+        return QDialogButtonBox::Ok;
+    case CMessageBox::RejectRole:
+        return QDialogButtonBox::Cancel;
+    case CMessageBox::DestructiveRole:
+        return QDialogButtonBox::Discard;
+    case CMessageBox::HelpRole:
+        return QDialogButtonBox::Help;
+    case CMessageBox::ApplyRole:
+        return QDialogButtonBox::Apply;
+    case CMessageBox::YesRole:
+        return QDialogButtonBox::Yes;
+    case CMessageBox::NoRole:
+        return QDialogButtonBox::No;
+    case CMessageBox::ResetRole:
+        return QDialogButtonBox::Reset;
+    default:
+        return QDialogButtonBox::NoButton;
+    }
 }
 
 } // namespace
@@ -120,8 +179,6 @@ QPixmap CMessageBox::iconFor(Icon icon, qreal devicePixelRatio)
 CMessageBox::CMessageBox(QWidget* parent)
     : QDialog(parent, Qt::MSWindowsFixedSizeDialogHint | Qt::WindowTitleHint | Qt::WindowSystemMenuHint
                           | Qt::WindowCloseButtonHint)
-    , m_grid(new QGridLayout(this))
-    , m_besideIcon(new QSpacerItem(0, 0, QSizePolicy::Fixed, QSizePolicy::Fixed))
     , m_iconLabel(new QLabel(this))
     , m_text(new QLabel(this))
     , m_informative(new QLabel(this))
@@ -142,16 +199,9 @@ CMessageBox::CMessageBox(QWidget* parent)
         label->setAlignment(Qt::AlignLeft | Qt::AlignTop);
     }
     m_informative->hide();
-    m_iconLabel->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
+    m_iconLabel->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     m_iconLabel->hide();
     m_buttons->setCenterButtons(style()->styleHint(QStyle::SH_MessageBox_CenterButtons, nullptr, this) != 0);
-    // The box sets its own size, from its contents and the program's scaling (fit).
-    m_grid->setSizeConstraint(QLayout::SetNoConstraint);
-    m_grid->addWidget(m_iconLabel, textRow, iconColumn, 2, 1, Qt::AlignTop);
-    m_grid->addItem(m_besideIcon, textRow, besideIconColumn);
-    m_grid->addWidget(m_text, textRow, textColumn);
-    m_grid->addWidget(m_informative, informativeRow, textColumn);
-    m_grid->addWidget(m_buttons, buttonRow, iconColumn, 1, columns);
     connect(m_buttons, &QDialogButtonBox::clicked, this, &CMessageBox::buttonPressed);
 }
 
@@ -178,8 +228,19 @@ void CMessageBox::addButton(QAbstractButton* button, ButtonRole role)
     if (button == nullptr) {
         return;
     }
-    m_customButtons.removeAll(button);
-    m_buttons->removeButton(button);
+    removeButton(button);
+    // As QMessageBox: a button without words gets the words of its role's standard button, or is not added.
+    if (button->text().isEmpty()) {
+        if (const QDialogButtonBox::StandardButton standard = standardButtonForRole(role);
+            standard != QDialogButtonBox::NoButton) {
+            const QDialogButtonBox wordsOf(standard);
+            button->setText(wordsOf.buttons().constFirst()->text());
+        }
+        if (button->text().isEmpty()) {
+            qWarning() << "CMessageBox: cannot add" << button << "without title";
+            return;
+        }
+    }
     m_buttons->addButton(button, QDialogButtonBox::ButtonRole(role));
     m_customButtons.append(button);
     m_autoAddOkButton = false;
@@ -324,13 +385,32 @@ QAbstractButton* CMessageBox::detectedEscapeButton() const
     return nullptr;
 }
 
+int CMessageBox::dialogCode(int result) const
+{
+    if (m_clicked != nullptr) {
+        switch (buttonRole(m_clicked)) {
+        case AcceptRole:
+        case YesRole:
+            return QDialog::Accepted;
+        case RejectRole:
+        case NoRole:
+            return QDialog::Rejected;
+        default:
+            break;
+        }
+    }
+    return result;
+}
+
 int CMessageBox::returnCode(QAbstractButton* button) const
 {
-    // A standard button gives its value; a button of one's own its place among them, as QMessageBox does.
+    // As QMessageBox: a standard button gives its value; a button of one's own its place among them and 2, out of
+    // the way of QDialog's Rejected and Accepted; a button not in the box -1.
     if (const StandardButton which = standardButton(button); which != NoButton) {
         return which;
     }
-    return int(m_customButtons.indexOf(button));
+    const auto place = m_customButtons.indexOf(button);
+    return place >= 0 ? int(QDialog::Accepted + place + 1) : -1;
 }
 
 void CMessageBox::buttonPressed(QAbstractButton* button)
@@ -399,8 +479,8 @@ void CMessageBox::setTextFormat(Qt::TextFormat format)
 
 void CMessageBox::setTextInteractionFlags(Qt::TextInteractionFlags flags)
 {
+    // As QMessageBox: the text only; the informative text keeps the style's.
     m_text->setTextInteractionFlags(flags);
-    m_informative->setTextInteractionFlags(flags);
 }
 
 Qt::TextInteractionFlags CMessageBox::textInteractionFlags() const
@@ -428,30 +508,37 @@ void CMessageBox::setDetailedText(const QString& text)
             delete m_detailsButton;
         }
         if (m_details != nullptr) {
-            m_grid->removeWidget(m_details);
             delete m_details;
             m_details = nullptr;
+            m_detailsText = nullptr;
         }
         refitWhenShown();
         return;
     }
     if (m_details == nullptr) {
-        m_details = new QTextEdit(this);
-        m_details->setReadOnly(true);
-        m_details->setObjectName(QStringLiteral("qt_msgbox_detailedtext"));
+        // As QMessageBox: under the buttons, a line and the text below it, hidden until Show Details is clicked.
+        m_details = new QWidget(this);
+        auto* rows = new QVBoxLayout(m_details);
+        rows->setContentsMargins(0, 0, 0, 0);
+        auto* line = new QFrame(m_details);
+        line->setFrameShape(QFrame::HLine);
+        line->setFrameShadow(QFrame::Sunken);
+        rows->addWidget(line);
+        m_detailsText = new QTextEdit(m_details);
+        m_detailsText->setReadOnly(true);
+        m_detailsText->setFocusPolicy(Qt::NoFocus);
+        rows->addWidget(m_detailsText);
         m_details->hide();
-        m_grid->addWidget(m_details, detailsRow, iconColumn, 1, columns);
-        m_detailsButton = new QPushButton(showDetailsText());
-        m_detailsButton->setAutoDefault(false);
+        m_detailsButton = new DetailsButton;
         m_buttons->addButton(m_detailsButton, QDialogButtonBox::ActionRole);
     }
-    m_details->setPlainText(text);
+    m_detailsText->setPlainText(text);
     refitWhenShown();
 }
 
 QString CMessageBox::detailedText() const
 {
-    return m_details != nullptr ? m_details->toPlainText() : QString();
+    return m_detailsText != nullptr ? m_detailsText->toPlainText() : QString();
 }
 
 void CMessageBox::toggleDetails()
@@ -470,8 +557,12 @@ void CMessageBox::setCheckBox(QCheckBox* checkBox)
     if (checkBox == m_checkBox) {
         return;
     }
+    // As QMessageBox: the old one goes, deleted when it was the box's; the new one may grow to the right.
     if (m_checkBox != nullptr) {
-        m_grid->removeWidget(m_checkBox);
+        m_checkBox->hide();
+        if (m_grid != nullptr) {
+            m_grid->removeWidget(m_checkBox);
+        }
         if (m_checkBox->parentWidget() == this) {
             m_checkBox->setParent(nullptr);
             m_checkBox->deleteLater();
@@ -479,8 +570,10 @@ void CMessageBox::setCheckBox(QCheckBox* checkBox)
     }
     m_checkBox = checkBox;
     if (checkBox != nullptr) {
+        QSizePolicy policy = checkBox->sizePolicy();
+        policy.setHorizontalPolicy(QSizePolicy::MinimumExpanding);
+        checkBox->setSizePolicy(policy);
         checkBox->setParent(this);
-        m_grid->addWidget(checkBox, checkBoxRow, textColumn, Qt::AlignLeft);
         checkBox->show();
     }
     refitWhenShown();
@@ -511,15 +604,15 @@ CMessageBox::Options CMessageBox::options() const
     return m_options;
 }
 
-void CMessageBox::setWrapWidth(int pixelsAtFullSize)
+void CMessageBox::setTextWidth(int pixelsAtFullSize)
 {
-    m_wrapWidth = std::max(1, pixelsAtFullSize);
+    m_textWidth = std::max(1, pixelsAtFullSize);
     refitWhenShown();
 }
 
-int CMessageBox::wrapWidth() const
+int CMessageBox::textWidth() const
 {
-    return m_wrapWidth;
+    return m_textWidth;
 }
 
 // --- Showing and closing --------------------------------------------------
@@ -545,7 +638,29 @@ int CMessageBox::exec()
 
 void CMessageBox::done(int result)
 {
-    QDialog::done(result);
+    // As QMessageBox: closed (and deleted when asked) as QDialog closes, then accepted or rejected by the role of
+    // the button clicked, then finished with the button's code.
+    QPointer<CMessageBox> guard(this);
+    {
+        const QSignalBlocker quiet(this);
+        QDialog::done(result);
+    }
+    if (guard == nullptr) {
+        return;
+    }
+    const int code = dialogCode(result);
+    if (code == QDialog::Accepted) {
+        emit accepted();
+    } else if (code == QDialog::Rejected) {
+        emit rejected();
+    }
+    if (guard == nullptr) {
+        return;
+    }
+    emit finished(result);
+    if (guard == nullptr) {
+        return;
+    }
     if (m_openReceiver != nullptr) {
         disconnect(this, m_openSignal.constData(), m_openReceiver, m_openMember.constData());
     }
@@ -593,6 +708,17 @@ void CMessageBox::keyPressEvent(QKeyEvent* event)
         }
         return;
     }
+    // As QMessageBox: Ctrl+C and Ctrl+A in the detailed text while it shows.
+    if (m_details != nullptr && m_details->isVisible()) {
+        if (event == QKeySequence::Copy && m_detailsText->textCursor().hasSelection()) {
+            m_detailsText->copy();
+            return;
+        }
+        if (event == QKeySequence::SelectAll) {
+            m_detailsText->selectAll();
+            return;
+        }
+    }
     if (event == QKeySequence::Copy && !m_text->hasSelectedText() && !m_informative->hasSelectedText()) {
         QApplication::clipboard()->setText(copiedText());
         return;
@@ -626,8 +752,8 @@ QString CMessageBox::copiedText() const
         copied += each->text() + QStringLiteral("   ");
     }
     copied += QLatin1Char('\n') + separator;
-    if (m_details != nullptr) {
-        copied += m_details->toPlainText() + QLatin1Char('\n') + separator;
+    if (m_detailsText != nullptr) {
+        copied += m_detailsText->toPlainText() + QLatin1Char('\n') + separator;
     }
     return copied;
 }
@@ -642,8 +768,17 @@ bool CMessageBox::event(QEvent* event)
 
 void CMessageBox::changeEvent(QEvent* event)
 {
-    // Another scaling comes with another font: every size again.
-    if (event->type() == QEvent::FontChange || event->type() == QEvent::StyleChange) {
+    // As QMessageBox: another style brings its own text interaction and button placing. Another scaling comes with
+    // another font: every size again.
+    if (event->type() == QEvent::StyleChange) {
+        const auto flags = Qt::TextInteractionFlags(
+            style()->styleHint(QStyle::SH_MessageBox_TextInteractionFlags, nullptr, this));
+        m_text->setTextInteractionFlags(flags);
+        m_informative->setTextInteractionFlags(flags);
+        m_buttons->setCenterButtons(style()->styleHint(QStyle::SH_MessageBox_CenterButtons, nullptr, this) != 0);
+    }
+    if (event->type() == QEvent::StyleChange || event->type() == QEvent::FontChange
+        || event->type() == QEvent::ApplicationFontChange) {
         refitWhenShown();
     }
     QDialog::changeEvent(event);
@@ -658,54 +793,126 @@ void CMessageBox::refitWhenShown()
     }
 }
 
-void CMessageBox::fit()
+void CMessageBox::layOut()
 {
+    // As QMessageBox lays itself out, at the program's scaling: the icon left over two rows, room beside it, the text
+    // and below it the informative text and the check box; then the buttons and the detailed text over the full width.
+    if (!m_customPixmap.isNull()) {
+        m_iconLabel->setPixmap(m_customPixmap);
+    } else if (m_icon != NoIcon) {
+        m_iconLabel->setPixmap(iconFor(m_icon, devicePixelRatioF()));
+    } else {
+        m_iconLabel->setPixmap(QPixmap());
+    }
+    const bool hasIcon = !m_iconLabel->pixmap().isNull();
+    const bool hasInformative = !m_informative->text().isEmpty();
+    delete m_grid;
+    m_grid = new QGridLayout(this);
     const int margin = scaled(edge);
     m_grid->setContentsMargins(margin, margin, margin, margin);
     m_grid->setHorizontalSpacing(scaled(spacing));
     m_grid->setVerticalSpacing(scaled(spacing));
-    m_informative->setContentsMargins(0, scaled(aroundInformative), 0, scaled(aroundInformative));
-    m_buttons->setContentsMargins(0, std::max(0, scaled(aboveButtons) - scaled(spacing)), 0, 0);
+    // The box sets its own size, from its contents and the program's scaling (fit).
+    m_grid->setSizeConstraint(QLayout::SetNoConstraint);
+    if (hasIcon) {
+        m_grid->addWidget(m_iconLabel, 0, 0, 2, 1, Qt::AlignTop);
+    }
+    m_iconLabel->setVisible(hasIcon);
+    const int textColumn = hasIcon ? 2 : 1;
+    m_grid->addItem(new QSpacerItem(scaled(hasIcon ? besideIcon : withoutIcon), 1, QSizePolicy::Fixed,
+                                    QSizePolicy::Fixed),
+                    0, hasIcon ? 1 : 0, 2, 1);
+    m_grid->addWidget(m_text, 0, textColumn);
+    if (hasInformative) {
+        m_informative->setContentsMargins(0, scaled(aroundInformative), 0, scaled(aroundInformative));
+        m_grid->addWidget(m_informative, 1, textColumn);
+    }
+    m_informative->setVisible(hasInformative);
+    if (m_checkBox != nullptr) {
+        m_grid->addWidget(m_checkBox, hasInformative ? 2 : 1, textColumn, 1, 1, Qt::AlignLeft);
+        m_grid->addItem(new QSpacerItem(1, scaled(belowCheckBox), QSizePolicy::Fixed, QSizePolicy::Fixed),
+                        m_grid->rowCount(), 0);
+    }
+    m_grid->addWidget(m_buttons, m_grid->rowCount(), 0, 1, m_grid->columnCount());
     if (m_details != nullptr) {
-        m_details->setFixedHeight(scaled(detailsHeight));
+        m_details->layout()->setSpacing(scaled(spacing));
+        m_detailsText->setFixedHeight(scaled(detailsHeight));
+        m_grid->addWidget(m_details, m_grid->rowCount(), 0, 1, m_grid->columnCount());
     }
-    // The icon: the program's own at its scaling, or a picture of one's own as it was given.
-    if (!m_customPixmap.isNull()) {
-        m_iconLabel->setPixmap(m_customPixmap);
-        m_iconLabel->setFixedSize(m_customPixmap.deviceIndependentSize().toSize());
-    } else if (m_icon != NoIcon) {
-        const int side = scaled(iconSize);
-        m_iconLabel->setPixmap(iconFor(m_icon, devicePixelRatioF()));
-        m_iconLabel->setFixedSize(side, side);
-    }
-    m_besideIcon->changeSize(m_iconLabel->isHidden() ? 0 : scaled(besideIcon), 0, QSizePolicy::Fixed,
-                             QSizePolicy::Fixed);
+}
 
-    // As QMessageBox wraps, at the program's scaling: the texts on one line while the box stays within the wrap
-    // width, else wrapped, the box as wide as the wrap width. Never wider than the screen holds.
+void CMessageBox::fit()
+{
+    layOut();
+    m_buttons->setContentsMargins(0, 0, 0, 0);
+
+    // Wrapped as QMessageBox wraps, at the program's scaling: the text on one line while the box stays within the
+    // text width, else wrapped and the box that wide; the informative text always wrapped, never widening the box
+    // beyond its longest word. Never wider than 90% of the screen.
     const QScreen* shownOn = screen();
-    const int screenWidth = shownOn != nullptr ? shownOn->availableGeometry().width() : scaled(m_wrapWidth);
+    const int screenWidth = shownOn != nullptr ? shownOn->availableGeometry().width() : scaled(m_textWidth);
     const int largest = std::max(1, int(screenWidth * largestPartOfScreen));
-    const int wrapsAt = std::min(scaled(m_wrapWidth), largest);
-    for (QLabel* label : {m_text, m_informative}) {
-        label->setWordWrap(false);
+    const int softLimit = std::min(scaled(m_textWidth), largest);
+    const bool informative = !m_informative->text().isEmpty();
+    m_informative->setWordWrap(true);
+    m_text->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+    if (informative) {
+        m_informative->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
     }
-    m_grid->invalidate();
-    int width = m_grid->totalMinimumSize().width();
-    if (width > wrapsAt) {
-        for (QLabel* label : {m_text, m_informative}) {
-            label->setWordWrap(true);
-        }
-        m_grid->invalidate();
-        width = std::min(std::max(wrapsAt, m_grid->totalMinimumSize().width()), largest);
+    m_text->setWordWrap(false);
+    int width = layoutMinimumWidth();
+    if (informative) {
+        m_informative->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+    }
+    if (width > softLimit) {
+        m_text->setWordWrap(true);
+        width = std::min(std::max(softLimit, layoutMinimumWidth()), largest);
+    }
+    if (informative) {
+        m_text->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+        QSizePolicy policy(QSizePolicy::Minimum, QSizePolicy::Preferred);
+        policy.setHeightForWidth(true);
+        m_informative->setSizePolicy(policy);
+        width = std::min(std::max(width, layoutMinimumWidth()), largest);
+        policy.setHeightForWidth(m_text->wordWrap());
+        m_text->setSizePolicy(policy);
     }
     // At least as wide as the title, as QMessageBox is.
     const QFontMetrics titleFont(QApplication::font("QMdiSubWindowTitleBar"));
     width = std::max(width, std::min(titleFont.horizontalAdvance(windowTitle()) + scaled(beyondTitle), largest));
+    placeAt(width);
+
+    // The Chrono spacing standard, as every Chrono program gives its QMessageBoxes (window_spacing.cpp): 24 pixels
+    // between the lowest of the contents and the buttons, measured, whichever part is lowest.
+    int lowest = -1;
+    for (const QWidget* part : {static_cast<QWidget*>(m_iconLabel), static_cast<QWidget*>(m_text),
+                                static_cast<QWidget*>(m_informative), static_cast<QWidget*>(m_checkBox.data())}) {
+        if (part != nullptr && part->isVisibleTo(this) && part->geometry().bottom() < m_buttons->geometry().top()) {
+            lowest = std::max(lowest, part->geometry().bottom());
+        }
+    }
+    if (lowest >= 0) {
+        const int gap = m_buttons->geometry().top() - lowest - 1;
+        m_buttons->setContentsMargins(0, std::max(0, scaled(aboveButtons) - gap), 0, 0);
+        placeAt(width);
+    }
+}
+
+void CMessageBox::placeAt(int width)
+{
+    m_grid->invalidate();
+    m_grid->activate();
     const int height = m_grid->hasHeightForWidth() ? m_grid->totalHeightForWidth(width)
                                                    : m_grid->totalMinimumSize().height();
     setFixedSize(width, height);
+    m_grid->setGeometry(rect());
+}
+
+int CMessageBox::layoutMinimumWidth()
+{
+    m_grid->invalidate();
     m_grid->activate();
+    return m_grid->totalMinimumSize().width();
 }
 
 // --- Static calls ---------------------------------------------------------
@@ -714,13 +921,19 @@ CMessageBox::StandardButton CMessageBox::ask(Icon icon, QWidget* parent, const Q
                                              StandardButtons buttons, StandardButton defaultButton)
 {
     CMessageBox box(icon, title, text, NoButton, parent);
-    // As QMessageBox: each standard button in the order of their values, the default one if it is among them.
+    // As QMessageBox: each standard button in the order of their values; the default the one given, or without one
+    // the first that accepts.
     for (uint mask = FirstButton; mask <= uint(LastButton); mask <<= 1) {
-        if ((uint(int(buttons)) & mask) != 0) {
-            QPushButton* added = box.addButton(StandardButton(mask));
-            if (mask == uint(defaultButton)) {
-                box.setDefaultButton(added);
-            }
+        if ((uint(int(buttons)) & mask) == 0) {
+            continue;
+        }
+        QPushButton* added = box.addButton(StandardButton(mask));
+        if (box.defaultButton() != nullptr) {
+            continue;
+        }
+        if ((defaultButton == NoButton && box.buttonRole(added) == AcceptRole)
+            || (defaultButton != NoButton && mask == uint(defaultButton))) {
+            box.setDefaultButton(added);
         }
     }
     if (box.exec() == -1) {
@@ -755,13 +968,11 @@ CMessageBox::StandardButton CMessageBox::critical(QWidget* parent, const QString
 
 void CMessageBox::about(QWidget* parent, const QString& title, const QString& text)
 {
-    // As QMessageBox: the program's own icon, 64 pixels at 100%, and Ok.
-    CMessageBox box(Information, title, text, Ok, parent);
+    // As QMessageBox: the program's own icon, at most 64 pixels at 100%, or none; and Ok.
+    CMessageBox box(Information, title, text, NoButton, parent);
     const QIcon programIcon = box.windowIcon();
     const int side = scaled(aboutIconSize);
-    if (!programIcon.isNull()) {
-        box.setIconPixmap(programIcon.pixmap(QSize(side, side), box.devicePixelRatioF()));
-    }
+    box.setIconPixmap(programIcon.pixmap(programIcon.actualSize(QSize(side, side)), box.devicePixelRatioF()));
     box.exec();
 }
 
