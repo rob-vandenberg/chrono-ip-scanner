@@ -35,9 +35,10 @@
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_about.cpp 1.5.158
+// test_about.cpp 1.5.159
 
 // --- Version history ----------------------------------------------------
+// v1.5.159: The License border in frame, checked on its left side (rounded corners)
 // v1.5.158: The scroll bar has no border: its edge is the groove
 // v1.5.148: Minimize button; the size kept at 100% and taken over from the old geometry (changelist DF)
 // v1.5.131: The colours of the theme file, 640 x 480, 320 px answer, Check for Update (changelist CO)
@@ -156,8 +157,10 @@ void verifyColors(AboutBox* about, bool dark)
     QVERIFY(licence && scrollBar);
     const QPoint field = licence->mapTo(about, QPoint(0, 0));
     QCOMPARE(pixelOf(about, QPoint(2, 2)), QColor(dark ? "#202326" : "#eff0f1"));
-    QCOMPARE(pixelOf(about, field), QColor(dark ? "#505357" : "#b8babc"));
-    QCOMPARE(pixelOf(about, field + QPoint(scaledSize(1) + 2, scaledSize(1) + 2)), QColor(dark ? "#1a1c1f" : "#ffffff"));
+    // The border in frame, checked halfway down its left side: its corners are rounded.
+    const QPoint leftSide = field + QPoint(0, licence->height() / 2);
+    QCOMPARE(pixelOf(about, leftSide), QColor(dark ? "#303336" : "#c6c8ca"));
+    QCOMPARE(pixelOf(about, leftSide + QPoint(scaledSize(1) + 2, 0)), QColor(dark ? "#1a1c1f" : "#ffffff"));
     QCOMPARE(pixelOf(about, scrollBar->mapTo(about, QPoint(0, scrollBar->height() / 2))),
              QColor(dark ? "#1a1c1f" : "#ffffff"));
     QCOMPARE(about->palette().color(QPalette::WindowText), QColor(dark ? "#fcfcfc" : "#232629"));

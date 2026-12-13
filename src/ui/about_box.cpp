@@ -49,9 +49,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// about_box.cpp 1.5.158
+// about_box.cpp 1.5.159
 
 // --- Version history ----------------------------------------------------
+// v1.5.159: The License text box border in frame with the rounded corners of a group frame
 // v1.5.158: The License scroll bar has no border
 // v1.5.157: The License scroll bar handle has no margin at its ends
 // v1.5.148: Minimize, maximize and close; its size kept at 100% (WindowPlace); "About %1" (changelist DF)
@@ -94,6 +95,8 @@ constexpr int closeWidth = 100;
 constexpr int beforeAnswer = 16;
 constexpr int answerWidth = 320;
 constexpr int buttonRounding = 3;
+// The License field's border has the rounded corners of a group frame (application-requirements.md 16.1 row 6).
+constexpr int frameRounding = 4;
 // The first and smallest size of the window: the sum of the parts.
 constexpr int firstWidth = outerMargin + fieldWidth + beforeScrollBar + scrollBarWidth + outerMargin;
 constexpr int firstHeight = outerMargin + iconSize + belowIcon + fieldHeight + aboveButtons + buttonHeight + outerMargin;
@@ -117,11 +120,12 @@ struct AboutColors
     QRgb buttonOutline;
     QRgb selection;
     QRgb selectedText;
+    QRgb frame;
 };
 
 // By name from the theme file (application-requirements.md, section 16): window, window_text, base, field_border,
 // scrollbar_groove, scrollbar_handle, button_top, button_bottom, link, button_text, button_border, highlight,
-// highlighted_text.
+// highlighted_text, frame.
 AboutColors colorsInUse()
 {
     const auto rgb = [](ThemeColour name) { return themeColour(name).rgba(); };
@@ -129,7 +133,7 @@ AboutColors colorsInUse()
             rgb(ThemeColour::FieldBorder),  rgb(ThemeColour::ScrollbarGroove), rgb(ThemeColour::ScrollbarHandle),
             rgb(ThemeColour::ButtonTop),    rgb(ThemeColour::ButtonBottom),    rgb(ThemeColour::Link),
             rgb(ThemeColour::ButtonText),   rgb(ThemeColour::ButtonBorder),    rgb(ThemeColour::Highlight),
-            rgb(ThemeColour::HighlightedText)};
+            rgb(ThemeColour::HighlightedText), rgb(ThemeColour::Frame)};
 }
 
 QString hex(QRgb color)
@@ -477,9 +481,10 @@ void AboutBox::showColors()
     const QString gradient = QStringLiteral("qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %2)");
     setStyleSheet(
         QStringLiteral("QPlainTextEdit#aboutLicence { background: %1; color: %2; border: %3px solid %4; padding: %5px;"
-                       " selection-background-color: %6; selection-color: %7; }")
-            .arg(hex(colors.field), hex(colors.text), QString::number(scaledSize(fieldBorder)), hex(colors.border),
-                 QString::number(scaledSize(fieldPadding)), hex(colors.selection), hex(colors.selectedText))
+                       " border-radius: %8px; selection-background-color: %6; selection-color: %7; }")
+            .arg(hex(colors.field), hex(colors.text), QString::number(scaledSize(fieldBorder)), hex(colors.frame),
+                 QString::number(scaledSize(fieldPadding)), hex(colors.selection), hex(colors.selectedText),
+                 QString::number(scaledSize(frameRounding)))
         + QStringLiteral(" %1 { color: %2; border: %3px solid %4; border-radius: %5px; background: %6; }")
               .arg(buttons, hex(colors.buttonText), QString::number(scaledSize(fieldBorder)), hex(colors.buttonOutline),
                    QString::number(scaledSize(buttonRounding)),
