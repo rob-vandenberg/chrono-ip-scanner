@@ -27,9 +27,10 @@ class QKeyEvent;
 class QShowEvent;
 
 // --- Version ------------------------------------------------------------
-// settings_window.h 1.5.137
+// settings_window.h 1.5.150
 
 // --- Version history ----------------------------------------------------
+// v1.5.150: eventFilter, m_sizeChosen and m_general: the least height measured from General (changelist DH)
 // v1.5.137: Sizes are content, the frame is no longer measured (changelist CU)
 // v1.5.131: cancel() and closeEvent: the Unsaved changes warning (changelist CO)
 // v1.2.96: showApply: Apply greyed while no change is pending
@@ -83,6 +84,8 @@ protected:
     void keyPressEvent(QKeyEvent* event) override;
     void showEvent(QShowEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
+    // A new layout of General measures the least height again.
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
     void fitSidebar();
@@ -103,6 +106,8 @@ private:
     QSize m_givenSize;        // the one given for a scale, which is not the person's
     bool m_fitting = false;
     bool m_firstTime = false; // no size kept yet: centred again once the title bar is known
+    bool m_sizeChosen = false; // the person gave the window a size: until then it is as small as General allows
+    QWidget* m_general = nullptr; // General's page, whose height gives the window's least height
 };
 
 } // namespace chrono_ip_scanner

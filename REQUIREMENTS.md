@@ -13,8 +13,10 @@ changelist CO, 12 December 2026; changelist DF, 13 December 2026).
 
 ## 1. This program's own choices
 
-1. **Settings window:** first and at least 760 by 596 pixels of content at 100%, the height at which the sidebar and
-   the Factory reset frame end on the same row (the owner, changelists CU and CW; kept, Q294). Sizes at 100% are
+1. **Settings window:** first and at least 760 pixels wide at 100%, and as high as General needs at the scale in use,
+   measured at every scale as in Chrono Thumbnails: the margins, General's page, the room above the buttons and the
+   buttons; so the sidebar and the Factory reset frame end on the same row and General never scrolls while the window
+   fits on the screen. At 100% that is 596 pixels (the owner, changelists CU, CW and DH; kept, Q294). Sizes at 100% are
    content, without the title bar and frame (D-023).
 2. **Settings > General:** "Alternating background color in tables" stands right below the three Theme buttons (the
    owner, changelist BX). Check for updates counts Quarterly as 3 calendar months. Delete All Settings also deletes
@@ -380,8 +382,9 @@ first warn when something was changed: "Unsaved changes", with Discard, Save and
       13. An (i) button in the upper right corner opens and closes a pane right of the list, on a handle that drags
           it wider or narrower (8 pixels wide to the mouse at all times, drawn only as five dots in its middle) and closes it when
           dragged past its least width. Closed, the pane leaves the list to the Search field's right edge; right of
-          the list, in the window's margin, a strip with a narrow tab in its middle opens it when the tab is clicked, a
-          small triangle pointing right. While the pane is open the strip stays, right of the pane in the same margin,
+          the list, in the window's margin, a strip with a tab in its middle opens it when the tab is clicked, a
+          small triangle pointing right. The strip fills the window's 12-pixel right margin; its tab is 10 pixels wide
+          at 100%, 1 pixel free on its left and right, in the palette's scrollbar_handle (the owner, changelist DH). While the pane is open the strip stays, right of the pane in the same margin,
           its triangle pointing left, and a click closes the pane. It is clicked only, never dragged: so close to the
           window's edge a drag was taken for the edge's (the owner, changelist CY). The key of View > Show the Details
           pane, Ctrl+B unless changed in Settings > Keyboard shortcuts, opens and closes it too, anywhere on this

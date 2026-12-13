@@ -26,6 +26,7 @@
 #include "settings/info_pane.h"
 #include "settings/pane_splitter.h"
 #include "settings/program_scale.h"
+#include "settings/theme.h"
 #include "settings/round_button.h"
 #include "settings/section_profiles.h"
 #include "settings/service_actions.h"
@@ -58,9 +59,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.5.148
+// test_service_settings.cpp 1.5.150
 
 // --- Version history ----------------------------------------------------
+// v1.5.150: The strip's tab: its width, gaps and colour (changelist DH)
 // v1.5.148: The service window has minimize and maximize (changelist DF)
 // v1.5.144: The key of View > Show the Details pane opens and closes the info pane, here only (changelist DB)
 // v1.5.142: The boxes are CMessageBoxes (changelist CZ)
@@ -934,24 +936,45 @@ void TestServiceSettings::the_layout_lines_up_and_the_closed_pane_opens_from_its
     QVERIFY(strip->isVisible());
     // Its tab's triangle points right while the pane is closed, left while it is open (the owner, changelists CX and
     // CY): more ink on the side the triangle comes from.
-    const auto pointsRight = [strip] {
+    // The tab: 10 pixels wide at 100% in the 12-pixel right margin, 1 pixel free on each side, filled with the palette's
+    // scrollbar_handle (the owner, changelist DH).
+    const int gap = scaledSize(1);
+    QCOMPARE(strip->width(), scaledSize(12));
+    {
+        const QImage tab = strip->grab().toImage();
+        int wide = 0;
+        int row = 0;
+        // A row of the tab above its triangle: the first one in the colour, from the top.
+        while (row < tab.height() && tab.pixelColor(gap, row) != themeColour(ThemeColour::ScrollbarHandle)) {
+            ++row;
+        }
+        QVERIFY(row < tab.height());
+        while (gap + wide < tab.width() && tab.pixelColor(gap + wide, row) == themeColour(ThemeColour::ScrollbarHandle)) {
+            ++wide;
+        }
+        QCOMPARE(wide, strip->width() - 2 * gap);
+        QVERIFY(tab.pixelColor(0, row) != themeColour(ThemeColour::ScrollbarHandle));
+    }
+    // Its tab's triangle points right while the pane is closed, left while it is open (the owner, changelists CX and
+    // CY): more ink on the side the triangle comes from.
+    const auto pointsRight = [strip, gap] {
         // Inside the tab only: its rows and columns are the ones in the band's colour, the triangle is the rest.
         const QImage tab = strip->grab().toImage();
-        const QColor outside = tab.pixelColor(0, 0);
+        const QColor outside = tab.pixelColor(gap, 0);
         int top = 0;
-        while (top < tab.height() && tab.pixelColor(0, top) == outside) {
+        while (top < tab.height() && tab.pixelColor(gap, top) == outside) {
             ++top;
         }
-        const QColor band = tab.pixelColor(0, top);
+        const QColor band = tab.pixelColor(gap, top);
         int wide = 0;
-        while (wide < tab.width() && tab.pixelColor(wide, top) == band) {
+        while (gap + wide < tab.width() && tab.pixelColor(gap + wide, top) == band) {
             ++wide;
         }
         int left = 0;
         int right = 0;
-        for (int y = top; y < tab.height() && tab.pixelColor(0, y) != outside; ++y) {
+        for (int y = top; y < tab.height() && tab.pixelColor(gap, y) != outside; ++y) {
             for (int x = 0; x < wide; ++x) {
-                const QColor ink = tab.pixelColor(x, y);
+                const QColor ink = tab.pixelColor(gap + x, y);
                 const int away = std::abs(ink.red() - band.red()) + std::abs(ink.green() - band.green());
                 if (2 * x + 1 < wide) {
                     left += away;

@@ -19,6 +19,7 @@
 
 #include "language_switch.h"
 #include "settings/program_scale.h"
+#include "settings/theme.h"
 
 #include <QApplication>
 #include <QMouseEvent>
@@ -27,9 +28,10 @@
 #include <QSplitterHandle>
 
 // --- Version ------------------------------------------------------------
-// pane_splitter.cpp 1.5.141
+// pane_splitter.cpp 1.5.150
 
 // --- Version history ----------------------------------------------------
+// v1.5.150: The tab 10 pixels wide, 1 pixel free each side, in scrollbar_handle (changelist DH)
 // v1.5.141: Always shown, click only; the triangle points left while the pane is open (changelist CY)
 // v1.5.140: The tab's triangle points right: the pane opens outward (changelist CX)
 // v1.3.111: Its tooltip follows a change of language (changelist BW)
@@ -41,12 +43,6 @@ namespace chrono_ip_scanner {
 namespace {
 
 constexpr int activeWidth = 8; // pixels at 100%, where the mouse takes it
-
-// The band a little darker than the window, so it is seen and does not shout.
-QColor bandColour(const QPalette& palette)
-{
-    return palette.color(QPalette::Button).darker(112);
-}
 
 class PaneHandle : public QSplitterHandle
 {
@@ -92,10 +88,13 @@ ClosedPaneStrip::ClosedPaneStrip(QWidget* parent)
 
 QRect ClosedPaneStrip::tab() const
 {
-    // Narrow, against the list's edge, in the middle of its height.
-    const int wide = std::min(width(), std::max(5, scaledSize(7)));
+    // 10 pixels wide at 100% in the window's 12-pixel right margin, 1 pixel free on its left and right (the owner,
+    // changelist DH), in the middle of the list's height.
+    constexpr int besideTab = 1;
+    const int gap = scaledSize(besideTab);
+    const int wide = std::max(1, width() - 2 * gap);
     const int high = fontMetrics().height() * 2;
-    return {0, (height() - high) / 2, wide, high};
+    return {gap, (height() - high) / 2, wide, high};
 }
 
 void ClosedPaneStrip::paintEvent(QPaintEvent*)
@@ -103,7 +102,7 @@ void ClosedPaneStrip::paintEvent(QPaintEvent*)
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
     const QRect place = tab();
-    painter.fillRect(place, bandColour(palette()));
+    painter.fillRect(place, themeColour(ThemeColour::ScrollbarHandle));
     // A small triangle pointing right: the pane opens outward; pointing left while it is open: a click closes it
     // (the owner, changelists CX and CY).
     const qreal size = place.width() * 0.45;

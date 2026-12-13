@@ -32,9 +32,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// info_pane.cpp 1.5.141
+// info_pane.cpp 1.5.150
 
 // --- Version history ----------------------------------------------------
+// v1.5.150: The strip fills the 12-pixel right margin (changelist DH)
 // v1.5.141: The strip always shown, click only, pointing left while the pane is open (changelist CY)
 // v1.5.140: The pane opens outward: the window grows, moves left or gives up list room (changelist CX)
 // v1.2.90: The pane and the (i) button come from the user; several panes on one button
@@ -44,7 +45,7 @@ namespace chrono_ip_scanner {
 
 namespace {
 
-constexpr int stripWidth = 8; // pixels at 100%: the closed pane's strip (the owner's mockup)
+constexpr int stripWidth = 12; // pixels at 100%: the closed pane's strip fills the window's right margin (changelist DH)
 // Kept on the window, which several panes may share (the main window's two tabs).
 const char* const widenedProperty = "chronoDetailsWidened"; // a pane is open on it
 const char* const extraProperty = "chronoDetailsExtra";     // pixels it is wider than without the pane

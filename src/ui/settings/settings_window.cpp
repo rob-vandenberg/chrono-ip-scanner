@@ -50,9 +50,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.5.149
+// settings_window.cpp 1.5.150
 
 // --- Version history ----------------------------------------------------
+// v1.5.150: The least height is General measured at the scale in use, as in Chrono Thumbnails (changelist DH)
 // v1.5.149: The close button runs Cancel after the close request, so Discard and Save delete the window (changelist DG)
 // v1.5.148: The title "%1 - Settings": the program name outside the translated text (changelist DF)
 // v1.5.142: CMessageBox in place of QMessageBox, so the boxes scale (changelist CZ)
@@ -84,7 +85,8 @@ namespace {
 constexpr QLatin1StringView sizeKey("settings-window/size-at-full-scale");
 constexpr QLatin1StringView positionKey("settings-window/position");
 // Window sizes are content, without the title bar and frame, at 100% (the owner, changelist CU). The height is General
-// exactly: the bottom of the sidebar and of the Factory reset frame on the same row (the owner, changelist CW).
+// exactly, measured at every scale (keepSmallest): the bottom of the sidebar and of the Factory reset frame on the same
+// row (the owner, changelists CW and DH); at 100% that gives these 596.
 constexpr QSize firstSize(760, 596);
 constexpr QSize smallestSize(760, 596);
 constexpr double largestPartOfScreen = 0.9;
@@ -111,6 +113,10 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
         area->setWidget(section);
         m_pages->addWidget(area);
         m_sidebar->addItem(QString());
+        if (entry.id == settings_sections::general) {
+            m_general = section;
+            section->installEventFilter(this);
+        }
         m_ids.append(entry.id);
         m_sections.append(section);
     }
@@ -173,9 +179,11 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
     });
     m_firstTime = !context.settings.contains(sizeKey);
     m_sizeAtFullScale = context.settings.value(sizeKey, QSizeF(firstSize)).toSizeF();
+    m_sizeChosen = context.settings.contains(sizeKey);
     // A size the settings file lost or damaged gives the first size.
     if (m_sizeAtFullScale.isEmpty()) {
         m_sizeAtFullScale = QSizeF(firstSize);
+        m_sizeChosen = false;
     }
     resizeToScale();
     // Its place as it was left (REQUIREMENTS.md, Part A section 3), as long as that place is on a screen now.
@@ -315,7 +323,10 @@ void SettingsWindow::done(int result)
     if (InfoPane::widensWindow(this)) {
         m_sizeAtFullScale = QSizeF(size() - QSize(InfoPane::extraWidth(this), 0)) * 100.0 / m_context.appearance.scale();
     }
-    m_context.settings.setValue(sizeKey, m_sizeAtFullScale);
+    // Only a size the person chose: until then the window opens as small as General allows, at every scale.
+    if (m_sizeChosen) {
+        m_context.settings.setValue(sizeKey, m_sizeAtFullScale);
+    }
     m_context.settings.setValue(positionKey, pos());
     QDialog::done(result);
 }
@@ -323,6 +334,7 @@ void SettingsWindow::done(int result)
 void SettingsWindow::showEvent(QShowEvent* event)
 {
     QDialog::showEvent(event);
+    layout()->activate();
     keepSmallest();
     if (m_firstTime) {
         m_firstTime = false;
@@ -389,6 +401,7 @@ void SettingsWindow::fitToScale()
     m_fitting = true;
     QMetaObject::invokeMethod(this, [this] {
         fitSidebar();
+        layout()->activate();
         keepSmallest();
         resizeToScale();
         m_fitting = false;
@@ -398,16 +411,47 @@ void SettingsWindow::fitToScale()
 void SettingsWindow::resizeToScale()
 {
     // From the person's own size, so that going up and down again ends where it began.
-    m_givenSize = withinScreen((m_sizeAtFullScale * m_context.appearance.scale() / 100.0).toSize()
-                               + QSize(InfoPane::extraWidth(this), 0));
+    const QSize atScale = m_sizeChosen ? (m_sizeAtFullScale * m_context.appearance.scale() / 100.0).toSize()
+                                       : QSize(scaledSize(firstSize.width()),
+                                               isVisible() ? minimumHeight() : scaledSize(firstSize.height()));
+    m_givenSize = withinScreen(atScale + QSize(InfoPane::extraWidth(this), 0));
     layout()->activate();
     resize(m_givenSize);
 }
 
 void SettingsWindow::keepSmallest()
 {
+    // As high as General needs at the scale in use, so that the bottom line of its last frame is level with the bottom
+    // of the sidebar and the page never needs a scroll bar: the window's edges, General's page, the room above the
+    // buttons and the buttons, as in Chrono Thumbnails (changelist DH). Each part is rounded on its own, so 596 times
+    // the scale can fall short by a few pixels.
+    int height = scaledSize(smallestSize.height());
+    const auto* grid = qobject_cast<QGridLayout*>(layout());
+    if (m_general != nullptr && grid != nullptr && grid->itemAtPosition(1, 1) != nullptr) {
+        const QMargins margins = grid->contentsMargins();
+        height = margins.top() + m_general->sizeHint().height() + grid->verticalSpacing()
+               + grid->itemAtPosition(1, 1)->sizeHint().height() + margins.bottom();
+    }
     // Never more than the screen holds, so that the window can always be made to fit and its buttons stay in reach.
-    setMinimumSize(withinScreen(QSize(scaledSize(smallestSize.width()), scaledSize(smallestSize.height()))));
+    const QSize smallest = withinScreen(QSize(scaledSize(smallestSize.width()), height));
+    // The first size is the smallest one until the person chooses another; set first, so that the resize this causes
+    // is not taken for the person's own.
+    if (!m_sizeChosen) {
+        m_givenSize = smallest + QSize(InfoPane::extraWidth(this), 0);
+    }
+    setMinimumSize(smallest);
+    if (!m_sizeChosen && isVisible() && size() != m_givenSize) {
+        layout()->activate();
+        resize(m_givenSize);
+    }
+}
+
+bool SettingsWindow::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == m_general && event->type() == QEvent::LayoutRequest) {
+        QMetaObject::invokeMethod(this, &SettingsWindow::keepSmallest, Qt::QueuedConnection);
+    }
+    return QDialog::eventFilter(watched, event);
 }
 
 void SettingsWindow::resizeEvent(QResizeEvent* event)
@@ -416,6 +460,7 @@ void SettingsWindow::resizeEvent(QResizeEvent* event)
     // While a Details pane widens it, its own size is the size without the pane: taken as it closes (changelist CX).
     if (isVisible() && !m_fitting && event->size() != m_givenSize && !InfoPane::widensWindow(this)) {
         m_sizeAtFullScale = QSizeF(event->size()) * 100.0 / m_context.appearance.scale();
+        m_sizeChosen = true;
         m_givenSize = {};
     }
 }

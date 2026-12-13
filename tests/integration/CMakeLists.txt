@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# tests/integration/CMakeLists.txt 1.5.142
+# tests/integration/CMakeLists.txt 1.5.150
 
 # --- Version history ----------------------------------------------------
+# v1.5.150: test_settings_scales, on an offscreen screen of 1920 x 1080 (changelist DH)
 # v1.5.142: test_c_message_box (changelist CZ)
 # v1.3.114: test_app_links_settings (changelist BZ)
 # v1.3.111: test_language_change (changelist BW)
@@ -125,3 +126,12 @@ qt_add_executable(test_c_message_box test_c_message_box.cpp)
 target_link_libraries(test_c_message_box PRIVATE chrono_ip_scanner_ui Qt6::Test)
 chrono_ip_scanner_strict_warnings(test_c_message_box)
 chrono_ip_scanner_add_test(test_c_message_box)
+
+# Every scale from 50% to 200%, on an offscreen screen of 1920 x 1080 so the large scales are not held back by the screen
+# (application-requirements.md, section 10.8, trap 19).
+qt_add_executable(test_settings_scales test_settings_scales.cpp)
+target_link_libraries(test_settings_scales PRIVATE chrono_ip_scanner_ui Qt6::Test)
+chrono_ip_scanner_strict_warnings(test_settings_scales)
+chrono_ip_scanner_add_test(test_settings_scales)
+set_tests_properties(test_settings_scales PROPERTIES ENVIRONMENT
+    "QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/screen-1920x1080.json;CHRONO_IP_SCANNER_DATA=${PROJECT_SOURCE_DIR}/data;CHRONO_IP_SCANNER_DOCUMENTS=${CMAKE_CURRENT_BINARY_DIR}/documents")
