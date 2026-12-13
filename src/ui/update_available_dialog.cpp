@@ -25,6 +25,7 @@
 
 #include <QDesktopServices>
 #include <QDialogButtonBox>
+#include <QIcon>
 #include <QLabel>
 #include <QProgressBar>
 #include <QPushButton>
@@ -33,9 +34,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// update_available_dialog.cpp 1.5.142
+// update_available_dialog.cpp 1.5.148
 
 // --- Version history ----------------------------------------------------
+// v1.5.148: No icon on the Close and Cancel button on Windows (changelist DF)
 // v1.5.142: CMessageBox in place of QMessageBox, so the boxes scale (changelist CZ)
 // v1.5.131: The buttons and titles of application-requirements.md 11.4: Skip This Update, Update, Close; only Stop;
 //           Installing update with Cancel; Update complete with Restart and Later; Download stopped and Installation
@@ -48,6 +50,12 @@
 namespace chrono_ip_scanner {
 
 namespace {
+
+// Whether buttons show icons, as the program's other buttons do: on Linux, never on Windows (Qt's own hint).
+bool buttonsHaveIcons(const QWidget* widget)
+{
+    return widget->style()->styleHint(QStyle::SH_DialogButtonBox_ButtonsHaveIcons, nullptr, widget) != 0;
+}
 
 // The width of its text, in pixels at 100%, so the box keeps its width from step to step.
 constexpr int textWidth = 420;
@@ -195,15 +203,17 @@ void UpdateAvailableDialog::showState()
     // Close with the offer and the downloaded file, Cancel while the system installs, Later after it; only Stop
     // while the file downloads (section 11.4).
     m_close->setVisible(state != State::Downloading);
+    // Its icon on Linux only: on Windows buttons have no icons (application-requirements.md, section 9.4 item 6).
+    const bool withIcon = buttonsHaveIcons(this);
     if (state == State::Installing) {
         m_close->setText(tr("Cancel"));
-        m_close->setIcon(style()->standardIcon(QStyle::SP_DialogCancelButton));
+        m_close->setIcon(withIcon ? style()->standardIcon(QStyle::SP_DialogCancelButton) : QIcon());
     } else if (state == State::Installed) {
         m_close->setText(tr("Later"));
         m_close->setIcon({});
     } else {
         m_close->setText(tr("Close"));
-        m_close->setIcon(style()->standardIcon(QStyle::SP_DialogCloseButton));
+        m_close->setIcon(withIcon ? style()->standardIcon(QStyle::SP_DialogCloseButton) : QIcon());
     }
     QPushButton* first = state == State::Available    ? m_download
                          : state == State::Downloaded ? m_install

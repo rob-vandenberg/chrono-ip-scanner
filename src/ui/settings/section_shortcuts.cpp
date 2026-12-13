@@ -22,6 +22,9 @@
 
 #include "settings/program_scale.h"
 #include "settings/settings_section_registry.h"
+#include "window_spacing.h"
+
+#include <algorithm>
 
 #include <QCoreApplication>
 #include <QGridLayout>
@@ -36,9 +39,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_shortcuts.cpp 1.5.142
+// section_shortcuts.cpp 1.5.148
 
 // --- Version history ----------------------------------------------------
+// v1.5.148: Each heading a group in a frame (the owner, Q295); the key box a fixed dialog box (changelist DF)
 // v1.5.142: CMessageBox in place of QMessageBox, so the boxes scale (changelist CZ)
 // v1.5.136: 24 pixels between a key and its × (changelist CT)
 // v1.3.111: The list follows a change of language (changelist BW)
@@ -91,7 +95,7 @@ QToolButton* squareButton(const QString& text, const QString& name)
 } // namespace
 
 CatchKeyDialog::CatchKeyDialog(const QString& actionWords, QWidget* parent)
-    : QDialog(parent)
+    : FixedDialog(parent)
 {
     setWindowTitle(tr("Press the new key"));
     auto* layout = new QVBoxLayout(this);
@@ -109,6 +113,8 @@ CatchKeyDialog::CatchKeyDialog(const QString& actionWords, QWidget* parent)
     buttons->addStretch(1);
     buttons->addWidget(cancel);
     layout->addLayout(buttons);
+    // 12 pixels around, 24 above the button (application-requirements.md, section 2.6).
+    applySpacingStandard(layout);
 }
 
 void CatchKeyDialog::keyPressEvent(QKeyEvent* event)
@@ -253,48 +259,60 @@ void ShortcutsSection::showRows()
     // Built again whole: the place in the list is kept.
     const int scrolled = m_scroll->verticalScrollBar()->value();
     auto* page = new QWidget;
-    auto* grid = new QGridLayout(page);
-    grid->setContentsMargins(0, 0, scaledSize(4), 0);
-    grid->setHorizontalSpacing(scaledSize(6));
-    grid->setVerticalSpacing(scaledSize(2));
-    // The words take all the spare room, so each key stands right beside its × and + (as in Chrono Viewer). Column 2
-    // is the room between a key and its ×: 24 pixels at 100% with the spacing on both sides (the owner, changelist CT).
-    grid->setColumnStretch(0, 1);
+    auto* column = new QVBoxLayout(page);
+    column->setContentsMargins(0, 0, scaledSize(4), 0);
+    // Each heading of the menus is a group: the heading in the normal font with a frame under it, its actions inside
+    // (application-requirements.md, section 4; the owner, Q295). The words take all the spare room, so each key
+    // stands right beside its × and + (as in Chrono Viewer). Column 2 is the room between a key and its ×: 24 pixels
+    // at 100% with the spacing on both sides (the owner, changelist CT).
     constexpr int beforeRemove = 24;
-    whenScaled(page, [grid] {
-        grid->setColumnMinimumWidth(2, qMax(0, scaledSize(beforeRemove) - 2 * grid->horizontalSpacing()));
-    });
+    QList<QGridLayout*> grids;
+    QList<QLabel*> keyLabels;
+    const auto newGrid = [&grids, page](QVBoxLayout* frame) {
+        auto* grid = new QGridLayout;
+        grid->setContentsMargins(0, 0, 0, 0);
+        grid->setHorizontalSpacing(scaledSize(6));
+        grid->setVerticalSpacing(scaledSize(2));
+        grid->setColumnStretch(0, 1);
+        // An empty widget holds column 2 open in every frame: Qt counts an empty column (a spacer too) as absent and
+        // leaves out one of its spacings.
+        auto* room = new QWidget;
+        grid->addWidget(room, 0, 2);
+        whenScaled(page, [grid, room] {
+            room->setFixedSize(qMax(0, scaledSize(beforeRemove) - 2 * grid->horizontalSpacing()), 0);
+        });
+        frame->addLayout(grid);
+        grids.append(grid);
+        return grid;
+    };
     const int indent = scaledSize(16);
     QFont bold = font();
     bold.setBold(true);
     const QColor grey = palette().color(QPalette::PlaceholderText);
 
+    QGridLayout* grid = nullptr;
     int row = 0;
     QString heading;
     QString subheading;
     for (const ShortcutAction& action : shortcutActions()) {
-        if (heading != QLatin1String(action.heading)) {
+        if (grid == nullptr || heading != QLatin1String(action.heading)) {
             heading = QLatin1String(action.heading);
             subheading.clear();
             auto* label = new QLabel(QCoreApplication::translate("KeyboardShortcuts", action.heading));
-            label->setFont(bold);
-            if (row > 0) {
-                grid->setRowMinimumHeight(row++, scaledSize(8));
-            }
-            grid->addWidget(label, row++, 0, 1, 5);
+            grid = newGrid(addGroup(column, label, grids.isEmpty()));
+            row = 0;
         }
         if (subheading != QLatin1String(action.subheading)) {
             subheading = QLatin1String(action.subheading);
             if (!subheading.isEmpty()) {
                 auto* label = new QLabel(QCoreApplication::translate("KeyboardShortcuts", action.subheading));
                 label->setFont(bold);
-                label->setContentsMargins(indent, 0, 0, 0);
                 grid->addWidget(label, row++, 0, 1, 5);
             }
         }
         auto* words = new QLabel(QCoreApplication::translate("chrono_ip_scanner::MainWindow", action.words));
         words->setObjectName(QStringLiteral("words-") + action.id);
-        words->setContentsMargins(subheading.isEmpty() ? indent : 2 * indent, 0, 0, 0);
+        words->setContentsMargins(subheading.isEmpty() ? 0 : indent, 0, 0, 0);
         grid->addWidget(words, row, 0);
         const QList<QKeySequence> keys = keysOf(m_keys, action.id);
         if (keys.isEmpty()) {
@@ -304,12 +322,14 @@ void ShortcutsSection::showRows()
             greyed.setColor(QPalette::WindowText, grey);
             none->setPalette(greyed);
             grid->addWidget(none, row, 1);
+            keyLabels.append(none);
         }
         for (qsizetype at = 0; at < keys.size(); ++at) {
             const QKeySequence key = keys.at(at);
             auto* shown = new QLabel(key.toString(QKeySequence::NativeText));
             shown->setObjectName(QStringLiteral("key-%1-%2").arg(action.id).arg(at));
             grid->addWidget(shown, row + static_cast<int>(at), 1);
+            keyLabels.append(shown);
             QToolButton* remove =
                 squareButton(QStringLiteral("×"), QStringLiteral("remove-%1-%2").arg(action.id).arg(at));
             connect(remove, &QToolButton::clicked, this, [this, id = action.id, key] { removeKey(id, key); });
@@ -320,7 +340,20 @@ void ShortcutsSection::showRows()
         grid->addWidget(add, row, 4);
         row += std::max<int>(1, static_cast<int>(keys.size()));
     }
-    grid->setRowStretch(row, 1);
+    // The keys of every frame in one column, as wide as the widest key; measured again once a new scale's font is in
+    // use.
+    const auto alignKeys = [grids, keyLabels] {
+        int widest = 0;
+        for (const QLabel* label : keyLabels) {
+            widest = std::max(widest, label->sizeHint().width());
+        }
+        for (QGridLayout* each : grids) {
+            each->setColumnMinimumWidth(1, widest);
+        }
+    };
+    alignKeys();
+    whenScaled(page, [page, alignKeys] { QMetaObject::invokeMethod(page, alignKeys, Qt::QueuedConnection); });
+    column->addStretch(1);
     delete m_scroll->takeWidget();
     m_scroll->setWidget(page);
     m_scroll->verticalScrollBar()->setValue(scrolled);

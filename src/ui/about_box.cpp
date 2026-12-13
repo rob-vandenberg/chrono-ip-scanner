@@ -23,6 +23,7 @@
 #include "release_check.h"
 #include "settings/program_scale.h"
 #include "settings/scaled_sizes.h"
+#include "window_place.h"
 #include "settings/theme.h"
 #include "updater.h"
 #include "version.h"
@@ -48,9 +49,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// about_box.cpp 1.5.131
+// about_box.cpp 1.5.148
 
 // --- Version history ----------------------------------------------------
+// v1.5.148: Minimize, maximize and close; its size kept at 100% (WindowPlace); "About %1" (changelist DF)
 // v1.5.131: Colours by name from the theme file; licence field 580 x 286; answer 320 px; Check for Update; Page Up
 //           and Page Down scroll one page (changelist CO)
 // v1.4.128: The faded button text's alpha a float, as Qt asks (the Windows build stopped on it)
@@ -69,7 +71,8 @@ namespace chrono_ip_scanner {
 
 namespace {
 
-const QString geometryKey = QStringLiteral("about/geometry");
+const QString oldGeometryKey = QStringLiteral("about/geometry");
+const QString placeKey = QStringLiteral("about/place");
 
 // The measures of APPLICATION-REQUIREMENTS.md section 6.1, in pixels at 100%.
 constexpr int outerMargin = 18;
@@ -307,8 +310,8 @@ AboutBox::AboutBox(QSettings& settings, Updater& updater, QWidget* parent)
     , m_check(new QPushButton)
     , m_answer(new QLabel)
 {
-    // A window with its own frame buttons, as every resizable window.
-    setWindowFlags(Qt::Window | Qt::WindowTitleHint | Qt::WindowMaximizeButtonHint | Qt::WindowCloseButtonHint);
+    // A window: minimize, maximize and close, as every window (application-requirements.md, section 2.1).
+    setWindowFlags(Qt::Window | Qt::WindowTitleHint | Qt::WindowMinMaxButtonsHint | Qt::WindowCloseButtonHint);
     auto* icon = new QLabel;
     icon->setObjectName(QStringLiteral("aboutIcon"));
     auto* name = new QLabel(QStringLiteral("Chrono IP Scanner %1").arg(programVersion()));
@@ -375,7 +378,8 @@ AboutBox::AboutBox(QSettings& settings, Updater& updater, QWidget* parent)
     setScaledFixedWidth(m_answer, answerWidth);
     // In the language in use, also after a change while it is open (Part A section 5.1).
     showTranslated(this, [this, copyright, close] {
-        setWindowTitle(tr("About Chrono IP Scanner"));
+        //: %1 is the program's name, never translated
+        setWindowTitle(tr("About %1").arg(QStringLiteral("Chrono IP Scanner")));
         copyright->setText(tr("Copyright © 2026 Rob Vandenberg"));
         m_check->setText(tr("Check for Update"));
         close->setText(tr("Close"));
@@ -405,10 +409,10 @@ AboutBox::AboutBox(QSettings& settings, Updater& updater, QWidget* parent)
     setScaledWindowSize(this, QSize(firstWidth, firstHeight));
     // The licence text has the keyboard focus when the window opens (section 6.1).
     m_licence->setFocus();
-    // Its size and place as it was left; the first time centred on the main window (Part A section 3).
-    if (!restoreGeometry(m_settings.value(geometryKey).toByteArray())) {
-        centreOnMainWindow(this);
-    }
+    // Its size at 100% and its place as it was left, so the size follows the UI scaling; the first time at its first
+    // size, centred on the main window (application-requirements.md, section 2.3).
+    takeOverGeometry(this, m_settings, oldGeometryKey, placeKey);
+    new WindowPlace(this, m_settings, placeKey);
 }
 
 QString AboutBox::licenceText() const
@@ -503,12 +507,6 @@ void AboutBox::showColors()
     palette.setColor(QPalette::HighlightedText, QColor(colors.selectedText));
     setPalette(palette);
     m_scrollBar->update();
-}
-
-void AboutBox::done(int result)
-{
-    m_settings.setValue(geometryKey, saveGeometry());
-    QDialog::done(result);
 }
 
 void AboutBox::showAnswer()

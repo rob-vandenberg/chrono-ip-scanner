@@ -35,9 +35,10 @@
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_about.cpp 1.5.131
+// test_about.cpp 1.5.148
 
 // --- Version history ----------------------------------------------------
+// v1.5.148: Minimize button; the size kept at 100% and taken over from the old geometry (changelist DF)
 // v1.5.131: The colours of the theme file, 640 x 480, 320 px answer, Check for Update (changelist CO)
 // v1.4.127: The measures, colours, scroll bar, keyboard and licence text of APPLICATION-REQUIREMENTS.md section 6
 // v1.4.126: 16 pixels after the icon, 16 below the last visible row, 17 below the icon (the owner)
@@ -231,6 +232,26 @@ private slots:
         about->accept();
     }
 
+    void it_opens_at_its_size_at_100_percent_times_the_scale()
+    {
+        // The size the person gave it is kept at 100% (application-requirements.md, section 2.3 item 6): at 120% it
+        // opens 1.2 times as large. A size kept the old way, in screen pixels, is taken over once and removed.
+        QTemporaryDir folder;
+        QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
+        settings.setValue(QStringLiteral("about/geometry"), QByteArray("not a geometry"));
+        settings.setValue(QStringLiteral("about/place-size"), QSizeF(660, 490));
+        Appearance appearance(settings);
+        MainWindow window(settings, appearance);
+        const auto scaleBack = qScopeGuard([scaleBefore = programScale()] { setProgramScale(scaleBefore); });
+        setProgramScale(120);
+        AboutBox* about = window.showAbout();
+        QVERIFY(QTest::qWaitForWindowExposed(about));
+        QTRY_COMPARE(about->size(), QSize(792, 588));
+        QVERIFY(!settings.contains(QStringLiteral("about/geometry")));
+        about->accept();
+        QCOMPARE(settings.value(QStringLiteral("about/place-size")).toSizeF(), QSizeF(660, 490));
+    }
+
     void the_font_is_11_points_and_the_name_14_times_that()
     {
         QTemporaryDir folder;
@@ -334,6 +355,8 @@ private slots:
         QCOMPARE(about->windowTitle(), QStringLiteral("About Chrono IP Scanner"));
         // A window: it can be resized, unlike a dialog box.
         QVERIFY(about->minimumSize() != about->maximumSize());
+        // Minimize, maximize and close, as every window (application-requirements.md, section 2.1).
+        QVERIFY(about->windowFlags() & Qt::WindowMinimizeButtonHint);
         QVERIFY(about->windowFlags() & Qt::WindowMaximizeButtonHint);
         QStringList texts;
         for (const QLabel* label : about->findChildren<QLabel*>()) {
@@ -352,7 +375,9 @@ private slots:
         about->resize(760, 560);
         QTRY_COMPARE(about->size(), QSize(760, 560));
         about->accept();
-        QVERIFY(settings.contains(QStringLiteral("about/geometry")));
+        // Its size at 100%, so it follows the UI scaling (section 2.3 item 6), and its place.
+        QCOMPARE(settings.value(QStringLiteral("about/place-size")).toSizeF(), QSizeF(760, 560) * 100.0 / programScale());
+        QVERIFY(settings.contains(QStringLiteral("about/place-position")));
     }
 };
 

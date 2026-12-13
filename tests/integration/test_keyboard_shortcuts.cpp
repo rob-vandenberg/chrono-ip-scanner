@@ -26,6 +26,7 @@
 #include "settings/program_scale.h"
 
 #include <QAbstractButton>
+#include <QFrame>
 #include <QApplication>
 #include <QPushButton>
 #include <QSettings>
@@ -39,9 +40,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_keyboard_shortcuts.cpp 1.5.142
+// test_keyboard_shortcuts.cpp 1.5.148
 
 // --- Version history ----------------------------------------------------
+// v1.5.148: The key box a fixed dialog box; every heading a group in a frame (changelist DF)
 // v1.5.142: The boxes are CMessageBoxes (changelist CZ)
 // v1.5.136: 24 pixels between a key and its × (changelist CT)
 // v1.2.108: Initial release: the table of keys and Settings > Keyboard shortcuts (changelist BS)
@@ -98,6 +100,8 @@ private slots:
     void plus_adds_a_key_and_x_takes_it_away();
     void a_key_stands_24_pixels_before_its_x();
     void escape_cancels_the_key_box();
+    void the_key_box_is_a_dialog_box_of_a_fixed_size();
+    void every_heading_is_a_group_in_a_frame();
     void a_key_in_use_moves_after_ok_and_stays_after_cancel();
     void restore_defaults_puts_the_keys_back();
     void ok_puts_the_keys_on_the_actions_and_the_menu_shows_the_first();
@@ -229,6 +233,50 @@ void TestKeyboardShortcuts::a_key_stands_24_pixels_before_its_x()
     QTRY_COMPARE(remove->x() - (key->x() + key->width()), scaledSize(24));
     QVERIFY(remove->x() < add->x());
     QCOMPARE(add->x() - (remove->x() + remove->width()), scaledSize(6));
+}
+
+void TestKeyboardShortcuts::the_key_box_is_a_dialog_box_of_a_fixed_size()
+{
+    // A dialog box (application-requirements.md, sections 2.5 and 2.6): a fixed size, close only, 12 pixels from the
+    // edge and 24 above its button.
+    CatchKeyDialog box(QStringLiteral("Ping"), nullptr);
+    box.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&box));
+    QCOMPARE(box.minimumSize(), box.maximumSize());
+    QVERIFY(!(box.windowFlags() & Qt::WindowMaximizeButtonHint));
+    QVERIFY(!(box.windowFlags() & Qt::WindowMinimizeButtonHint));
+    const auto* says = box.findChild<QLabel*>();
+    const auto* cancel = box.findChild<QPushButton*>(QStringLiteral("cancel-catching-a-key"));
+    QVERIFY(says != nullptr && cancel != nullptr);
+    QCOMPARE(says->x(), scaledSize(12));
+    QCOMPARE(says->y(), scaledSize(12));
+    QCOMPARE(cancel->y() - (says->y() + says->height()), scaledSize(24));
+    QCOMPARE(box.height() - (cancel->y() + cancel->height()), scaledSize(12));
+    box.reject();
+}
+
+void TestKeyboardShortcuts::every_heading_is_a_group_in_a_frame()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.showSection(settings_sections::shortcuts);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    ShortcutsSection* page = section(window);
+    // The actions of two headings, each inside a frame of its own (application-requirements.md, section 4).
+    const auto* save = page->findChild<QLabel*>(QStringLiteral("words-save_as"));
+    const auto* ping = page->findChild<QLabel*>(QStringLiteral("words-ping"));
+    QVERIFY(save != nullptr && ping != nullptr);
+    const auto* saveFrame = qobject_cast<const QFrame*>(save->parentWidget());
+    const auto* pingFrame = qobject_cast<const QFrame*>(ping->parentWidget());
+    QVERIFY(saveFrame != nullptr && pingFrame != nullptr);
+    QVERIFY(saveFrame != pingFrame);
+    // The frames as wide as each other, the keys in one column.
+    QCOMPARE(saveFrame->width(), pingFrame->width());
+    const auto* saveKey = page->findChild<QLabel*>(QStringLiteral("key-save_as-0"));
+    const auto* pingAdd = page->findChild<QToolButton*>(QStringLiteral("add-ping"));
+    const auto* saveAdd = page->findChild<QToolButton*>(QStringLiteral("add-save_as"));
+    QVERIFY(saveKey != nullptr && pingAdd != nullptr && saveAdd != nullptr);
+    QCOMPARE(pingAdd->x(), saveAdd->x());
 }
 
 void TestKeyboardShortcuts::escape_cancels_the_key_box()

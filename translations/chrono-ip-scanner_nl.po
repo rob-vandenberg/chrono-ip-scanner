@@ -591,8 +591,8 @@ msgstr "Controleren op update"
 
 #: ../src/ui/about_box.cpp:67
 msgctxt "chrono_ip_scanner::AboutBox|"
-msgid "About Chrono IP Scanner"
-msgstr "Over Chrono IP Scanner"
+msgid "About %1"
+msgstr "Over %1"
 
 #: ../src/ui/about_box.cpp:77
 msgctxt "chrono_ip_scanner::AboutBox|"
@@ -2563,7 +2563,7 @@ msgstr "Verwijderen"
 
 #: ../src/ui/settings/section_apps.cpp:214
 msgctxt "chrono_ip_scanner::AppsSection|"
-msgid "Add application"
+msgid "Add Application"
 msgstr "Toepassing toevoegen"
 
 #. %1 is the name of an app link

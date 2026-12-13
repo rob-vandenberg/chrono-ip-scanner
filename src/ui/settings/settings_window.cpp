@@ -50,9 +50,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.5.142
+// settings_window.cpp 1.5.148
 
 // --- Version history ----------------------------------------------------
+// v1.5.148: The title "%1 - Settings": the program name outside the translated text (changelist DF)
 // v1.5.142: CMessageBox in place of QMessageBox, so the boxes scale (changelist CZ)
 // v1.5.140: Sizes kept without the Details pane while it widens the window (changelist CX)
 // v1.5.139: 760 x 596: the sidebar and the Factory reset frame end on the same row (changelist CW)
@@ -160,7 +161,8 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
     m_sidebar->setCurrentRow(0);
     // In the language in use, also after it changes in Settings > General; the sidebar as wide as its longest name.
     showTranslated(this, [this, restore] {
-        setWindowTitle(tr("Chrono IP Scanner - Settings"));
+        //: %1 is the program's name, never translated
+        setWindowTitle(tr("%1 - Settings").arg(QStringLiteral("Chrono IP Scanner")));
         const QList<SettingsSectionEntry> entries = SettingsSectionRegistry::instance().entries();
         for (int row = 0; row < m_sidebar->count() && row < entries.size(); ++row) {
             m_sidebar->item(row)->setText(QCoreApplication::translate("SettingsSections", entries.at(row).caption));

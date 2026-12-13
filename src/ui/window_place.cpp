@@ -27,9 +27,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// window_place.cpp 1.1.66
+// window_place.cpp 1.5.148
 
 // --- Version history ----------------------------------------------------
+// v1.5.148: takeOverGeometry: a size kept as Qt geometry becomes the size at 100% (changelist DF)
 // v1.1.66: Initial release
 
 namespace chrono_ip_scanner {
@@ -42,6 +43,18 @@ QSize scaled(const QSize& atFullSize)
 }
 
 } // namespace
+
+void takeOverGeometry(QWidget* window, QSettings& settings, const QString& oldKey, const QString& key)
+{
+    const QByteArray old = settings.value(oldKey).toByteArray();
+    settings.remove(oldKey);
+    if (old.isEmpty() || settings.contains(key + QStringLiteral("-size")) || !window->restoreGeometry(old)) {
+        return;
+    }
+    // Kept at the scale in use now: the old value does not say which scale it was taken at.
+    settings.setValue(key + QStringLiteral("-size"), QSizeF(window->size()) / (programScale() / 100.0));
+    settings.setValue(key + QStringLiteral("-position"), window->pos());
+}
 
 QSize frameAround(const QWidget* window)
 {

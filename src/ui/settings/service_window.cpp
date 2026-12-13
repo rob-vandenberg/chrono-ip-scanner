@@ -29,9 +29,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// service_window.cpp 1.3.114
+// service_window.cpp 1.5.148
 
 // --- Version history ----------------------------------------------------
+// v1.5.148: A window: minimize, maximize and close (changelist DF)
 // v1.3.114: "Application:": the app links that open the service, the default chosen (changelist BZ)
 // v1.2.85: OK waits for the conversation's message too (isRight)
 // v1.2.79: 640 wide at 100%
@@ -55,6 +56,8 @@ ServiceWindow::ServiceWindow(const ServiceEntry& service, const ServiceList& lis
     , m_profiles(new QListWidget)
 {
     setWindowTitle(service.key.isEmpty() ? tr("New service") : tr("Edit service"));
+    // A window, its content of variable length: minimize, maximize and close (application-requirements.md, 2.1).
+    setWindowFlags(Qt::Window | Qt::WindowTitleHint | Qt::WindowMinMaxButtonsHint | Qt::WindowCloseButtonHint);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     m_ok = buttons->button(QDialogButtonBox::Ok);
     // The owner's layout (3 December 2026): the fields with the profiles beside them, the conversation below over the

@@ -38,9 +38,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// app_link_window.cpp 1.5.131
+// app_link_window.cpp 1.5.148
 
 // --- Version history ----------------------------------------------------
+// v1.5.148: A window: minimize, maximize and close (changelist DF)
 // v1.5.131: Every file dialog is Qt's own, with the program's icons (changelist CO)
 // v1.3.115: The example uses a documentation address (192.0.2.20)
 // v1.3.114: Initial release: the window that adds or edits an app link (changelist BZ, topic Q195)
@@ -76,6 +77,8 @@ AppLinkWindow::AppLinkWindow(const AppLink& link, const ServiceList& services, Q
     , m_tree(new QTreeWidget)
 {
     setWindowTitle(link.key.isEmpty() ? tr("Add application") : tr("Edit application"));
+    // A window, its content of variable length: minimize, maximize and close (application-requirements.md, 2.1).
+    setWindowFlags(Qt::Window | Qt::WindowTitleHint | Qt::WindowMinMaxButtonsHint | Qt::WindowCloseButtonHint);
     m_name->setObjectName(QStringLiteral("name"));
     m_ownProgram->setObjectName(QStringLiteral("own-program"));
     m_associated->setObjectName(QStringLiteral("associated"));

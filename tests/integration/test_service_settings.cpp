@@ -58,9 +58,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.5.144
+// test_service_settings.cpp 1.5.148
 
 // --- Version history ----------------------------------------------------
+// v1.5.148: The service window has minimize and maximize (changelist DF)
 // v1.5.144: The key of View > Show the Details pane opens and closes the info pane, here only (changelist DB)
 // v1.5.142: The boxes are CMessageBoxes (changelist CZ)
 // v1.5.141: The strip stays while the pane is open, points left, is clicked only (changelist CY)
@@ -1122,6 +1123,9 @@ void TestServiceSettings::the_conversation_message_shows_while_no_step_is_accept
     // command box; the message below the frame shows exactly while no step is ACCEPT or REJECT, and moves nothing.
     const ScanSetup setup = defaultSetup();
     ServiceWindow window(*setup.services.service(QStringLiteral("ftp")), setup.services, setup.profiles);
+    // A window, its content of variable length: minimize, maximize and close (application-requirements.md, 2.1).
+    QVERIFY(window.windowFlags() & Qt::WindowMinimizeButtonHint);
+    QVERIFY(window.windowFlags() & Qt::WindowMaximizeButtonHint);
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     auto* fold = window.findChild<QCheckBox*>(QStringLiteral("fingerprint"));

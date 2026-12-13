@@ -42,9 +42,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// section_apps.cpp 1.5.142
+// section_apps.cpp 1.5.148
 
 // --- Version history ----------------------------------------------------
+// v1.5.148: "Add Application" in title case (changelist DF)
 // v1.5.142: CMessageBox in place of QMessageBox, so the boxes scale (changelist CZ)
 // v1.3.116: The three dots on a circle, as above Profiles, Services; a double-click on a card edits it (changelist CA)
 // v1.3.114: Initial release: the app links as cards, each with its menu, and Add application (changelist BZ)
@@ -227,7 +228,7 @@ void AppsSection::showCards()
     for (const AppLink& link : m_draft->links().sortedLinks()) {
         list->addWidget(card(link));
     }
-    auto* add = new QPushButton(tr("Add application"));
+    auto* add = new QPushButton(tr("Add Application"));
     add->setObjectName(QStringLiteral("add-application"));
     connect(add, &QPushButton::clicked, this, &AppsSection::addLink);
     auto* addRow = new QHBoxLayout;

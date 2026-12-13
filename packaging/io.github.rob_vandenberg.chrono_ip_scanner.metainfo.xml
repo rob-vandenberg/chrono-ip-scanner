@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- io.github.rob_vandenberg.chrono_ip_scanner.metainfo.xml 1.5.148
+     v1.5.148: Initial release: the app description software centres (Discover, GNOME Software) need to list Chrono
+     IP Scanner as an installed program (application-requirements.md, section 18.3; changelist DF). Installed in
+     /usr/share/metainfo by packaging/nfpm.yaml. -->
+<component type="desktop-application">
+  <id>io.github.rob_vandenberg.chrono_ip_scanner</id>
+  <name>Chrono IP Scanner</name>
+  <summary>Find the devices on your network</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-only</project_license>
+  <developer id="io.github.rob_vandenberg">
+    <name>Rob Vandenberg</name>
+  </developer>
+  <description>
+    <p>
+      Chrono IP Scanner finds the devices on a network, with their names, addresses, manufacturers and the services
+      they offer, such as shared folders and printers, web pages and remote desktops.
+    </p>
+    <p>
+      Choose a range of addresses and a profile of services, scan, and keep the devices you care about as favorites
+      with names and comments of your own. Open a service from the list in the application that belongs to it, and
+      save or print the list.
+    </p>
+  </description>
+  <url type="homepage">https://github.com/rob-vandenberg/chrono-ip-scanner</url>
+  <pkgname>chrono-ip-scanner</pkgname>
+  <launchable type="desktop-id">chrono-ip-scanner.desktop</launchable>
+  <icon type="stock">chrono-ip-scanner</icon>
+  <categories>
+    <category>Network</category>
+    <category>Utility</category>
+  </categories>
+  <keywords>
+    <keyword>ip</keyword>
+    <keyword>network</keyword>
+    <keyword>scanner</keyword>
+    <keyword>lan</keyword>
+  </keywords>
+  <releases>
+    <release version="1.5.148" date="2026-12-13"/>
+  </releases>
+  <content_rating type="oars-1.1"/>
+  <provides>
+    <binary>chrono-ip-scanner</binary>
+  </provides>
+</component>

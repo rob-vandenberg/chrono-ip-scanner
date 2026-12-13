@@ -26,6 +26,7 @@
 #include "device_view.h"
 #include "fixed_dialog.h"
 #include "range_box.h"
+#include "window_place.h"
 
 #include <QCheckBox>
 #include <QCoreApplication>
@@ -41,9 +42,10 @@
 #include <QTextDocument>
 
 // --- Version ------------------------------------------------------------
-// main_window_files.cpp 1.5.142
+// main_window_files.cpp 1.5.148
 
 // --- Version history ----------------------------------------------------
+// v1.5.148: Print Preview keeps its size at 100% (WindowPlace) (changelist DF)
 // v1.5.142: CMessageBox in place of QMessageBox, so the boxes scale (changelist CZ)
 // v1.5.131: Every file dialog is Qt's own, with the program's icons (changelist CO)
 // v1.3.110: The translator's note on the file filter, not on Open (changelist BV)
@@ -56,7 +58,8 @@ namespace chrono_ip_scanner {
 namespace {
 
 const QString favoritesKey = QStringLiteral("favorites/list");
-const QString previewKey = QStringLiteral("print-preview/geometry");
+const QString oldPreviewKey = QStringLiteral("print-preview/geometry");
+const QString previewKey = QStringLiteral("print-preview/place");
 // The largest ranges file read, so a wrong choice never reads a film into the range box.
 constexpr qint64 largestRangesFile = 1024 * 1024;
 // The columns' names as the export picks them (context DeviceExport), in the order of DeviceListModel::Column: the
@@ -108,16 +111,16 @@ void MainWindow::makeFileActions()
         //: %1 is the address ranges in the range box
         preview.setWindowTitle(tr("Print Preview: %1").arg(m_rangeBox->text()));
         preview.setWindowFlags(Qt::Window);
-        if (!preview.restoreGeometry(m_settings.value(previewKey).toByteArray())) {
-            centreOnMainWindow(&preview);
-        }
+        // Its size at 100% and its place as it was left, so the size follows the UI scaling (application-requirements.md,
+        // section 2.3); the first time centred on the main window.
+        takeOverGeometry(&preview, m_settings, oldPreviewKey, previewKey);
+        new WindowPlace(&preview, m_settings, previewKey);
         connect(&preview, &QPrintPreviewDialog::paintRequested, this, [this](QPrinter* target) {
             QTextDocument document;
             document.setHtml(printedList());
             document.print(target);
         });
         preview.exec();
-        m_settings.setValue(previewKey, preview.saveGeometry());
     });
     for (DetailsPane* details : {m_resultsDetails, m_favoritesDetails}) {
         connect(details, &DetailsPane::saveRequested, this, [this, details] {

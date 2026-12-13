@@ -22,9 +22,10 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// window_place.h 1.1.66
+// window_place.h 1.5.148
 
 // --- Version history ----------------------------------------------------
+// v1.5.148: takeOverGeometry (changelist DF)
 // v1.1.66: Initial release
 
 class QSettings;
@@ -52,6 +53,10 @@ private:
     QSize m_smallest;
     bool m_placed = false;
 };
+
+// A size and place kept the old way, as Qt's geometry in screen pixels under `oldKey`, becomes the size at 100% and the
+// place a WindowPlace with `key` reads; the old value is removed. Nothing happens when there is none.
+void takeOverGeometry(QWidget* window, QSettings& settings, const QString& oldKey, const QString& key);
 
 // The size of the title bar and the frame around the window, now that it shows; nothing before.
 QSize frameAround(const QWidget* window);

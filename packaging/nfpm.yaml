@@ -4,9 +4,10 @@
 # Copyright (C) 2026 Rob Vandenberg
 #
 # --- Version ------------------------------------------------------------
-# nfpm.yaml 0.0.17
+# nfpm.yaml 1.5.148
 #
 # --- Version history ----------------------------------------------------
+# v1.5.148: The app description in /usr/share/metainfo, for the software centre (changelist DF)
 # v0.0.17: The maintainer's contact is PACKAGE_MAINTAINER from the project's private delivery.conf, read by build.sh
 # v0.0.16: CUPS's library, for Qt's print plugin (File > Print)
 # v0.0.13: Initial release, adapted from Chrono Rename: the network tools it uses
@@ -38,6 +39,8 @@ contents:
     type: symlink
   - src: packaging/chrono-ip-scanner.desktop
     dst: /usr/share/applications/chrono-ip-scanner.desktop
+  - src: packaging/io.github.rob_vandenberg.chrono_ip_scanner.metainfo.xml
+    dst: /usr/share/metainfo/io.github.rob_vandenberg.chrono_ip_scanner.metainfo.xml
   - src: art/chrono-ip-scanner.svg
     dst: /usr/share/icons/hicolor/scalable/apps/chrono-ip-scanner.svg
   - src: LICENSE

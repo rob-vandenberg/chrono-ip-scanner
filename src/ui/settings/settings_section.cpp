@@ -39,9 +39,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_section.cpp 1.5.131
+// settings_section.cpp 1.5.148
 
 // --- Version history ----------------------------------------------------
+// v1.5.148: addGroup: a heading with its frame, for pages that build their own column (changelist DF)
 // v1.5.131: Each heading starts a group: the heading in the normal font, a frame with the rows under it (changelist CO)
 // v1.2.96: watchFields: changed() on every change of a field
 // v1.1.64: No left margin either: the window keeps 18 pixels between the sidebar and the section
@@ -87,6 +88,19 @@ protected:
 
 } // namespace
 
+QVBoxLayout* addGroup(QVBoxLayout* column, QLabel* heading, bool first)
+{
+    column->setSpacing(0);
+    if (!first) {
+        addScaledSpacing(column, betweenGroups);
+    }
+    column->addWidget(heading);
+    addScaledSpacing(column, headingToFrame);
+    auto* frame = new GroupFrame;
+    column->addWidget(frame);
+    return static_cast<QVBoxLayout*>(frame->layout());
+}
+
 SettingsSection::SettingsSection(QWidget* parent)
     : QWidget(parent)
 {
@@ -113,11 +127,7 @@ QLabel* SettingsSection::addHeading(const QString& text)
     }
     ++m_groups;
     auto* heading = new QLabel(text);
-    m_page->addWidget(heading);
-    addScaledSpacing(m_page, headingToFrame);
-    auto* frame = new GroupFrame;
-    m_page->addWidget(frame);
-    m_rows = static_cast<QVBoxLayout*>(frame->layout());
+    m_rows = addGroup(m_page, heading, true);
     return heading;
 }
 

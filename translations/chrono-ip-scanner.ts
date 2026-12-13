@@ -617,7 +617,7 @@
     </message>
     <message>
         <location line="-3"/>
-        <source>About Chrono IP Scanner</source>
+        <source>About %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -736,7 +736,7 @@
     </message>
     <message>
         <location line="-78"/>
-        <source>Add application</source>
+        <source>Add Application</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

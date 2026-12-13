@@ -17,16 +17,17 @@
 
 #pragma once
 
+#include "fixed_dialog.h"
 #include "keyboard_shortcuts.h"
 #include "settings/settings_section.h"
 
-#include <QDialog>
 #include <QKeySequence>
 
 // --- Version ------------------------------------------------------------
-// section_shortcuts.h 1.2.108
+// section_shortcuts.h 1.5.148
 
 // --- Version history ----------------------------------------------------
+// v1.5.148: CatchKeyDialog is a FixedDialog (changelist DF)
 // v1.2.108: Initial release: Settings > Keyboard shortcuts, as Chrono Viewer's page (changelist BS, D-018)
 
 class QGridLayout;
@@ -37,7 +38,8 @@ namespace chrono_ip_scanner {
 
 // The box that catches a key: a key is given by pressing it. It takes the next key pressed; Escape cancels it and is
 // never caught, as in Chrono Viewer. Its Cancel button never takes the keyboard, so Space and Enter are caught too.
-class CatchKeyDialog : public QDialog
+// A dialog box: a fixed size that scales, close only, centred, the spacing standard (application-requirements.md, 2.5).
+class CatchKeyDialog : public FixedDialog
 {
     Q_OBJECT
 

@@ -588,8 +588,8 @@ msgstr "更新を確認"
 
 #: ../src/ui/about_box.cpp:67
 msgctxt "chrono_ip_scanner::AboutBox|"
-msgid "About Chrono IP Scanner"
-msgstr "Chrono IP Scanner について"
+msgid "About %1"
+msgstr "%1 について"
 
 #: ../src/ui/about_box.cpp:77
 msgctxt "chrono_ip_scanner::AboutBox|"
@@ -2540,7 +2540,7 @@ msgstr "削除"
 
 #: ../src/ui/settings/section_apps.cpp:214
 msgctxt "chrono_ip_scanner::AppsSection|"
-msgid "Add application"
+msgid "Add Application"
 msgstr "アプリケーションを追加"
 
 #. %1 is the name of an app link

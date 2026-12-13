@@ -20,9 +20,10 @@
 #include <QDialog>
 
 // --- Version ------------------------------------------------------------
-// about_box.h 1.4.127
+// about_box.h 1.5.148
 
 // --- Version history ----------------------------------------------------
+// v1.5.148: done() no longer stores the size: WindowPlace does (changelist DF)
 // v1.4.127: The colours of its own theme, and a scroll bar beside the licence text (changelist CM)
 // v0.0.29: Check for update uses the update of Part A section 11; its answers shown in the box
 // v0.0.12: Initial release
@@ -52,7 +53,6 @@ public:
     QLabel* answerLabel() const { return m_answer; }
 
 protected:
-    void done(int result) override;
     // A change of the theme shows the box in its own colours of that theme; Home and End scroll the licence text.
     bool eventFilter(QObject* watched, QEvent* event) override;
 

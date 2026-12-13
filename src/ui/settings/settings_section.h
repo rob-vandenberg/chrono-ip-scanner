@@ -25,9 +25,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// settings_section.h 1.5.131
+// settings_section.h 1.5.148
 
 // --- Version history ----------------------------------------------------
+// v1.5.148: addGroup (changelist DF)
 // v1.5.131: addHeading starts a framed group, addSeparator ends it (changelist CO)
 // v1.2.96: changed() and watchFields(), so Apply follows every change
 // v1.0.51: hasChanges, for Esc
@@ -107,5 +108,10 @@ private:
     int m_groups = 0;
     QHash<const QWidget*, QVariant> m_loaded;
 };
+
+// A group of a page in a column of its own (application-requirements.md, section 4): `heading` in the normal font, 6
+// pixels, then a frame as wide as the column; 18 pixels above it unless it is the first. Gives the frame's layout, in
+// which the group's rows stand.
+QVBoxLayout* addGroup(QVBoxLayout* column, QLabel* heading, bool first);
 
 } // namespace chrono_ip_scanner

@@ -44,9 +44,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_app_links_settings.cpp 1.5.142
+// test_app_links_settings.cpp 1.5.148
 
 // --- Version history ----------------------------------------------------
+// v1.5.148: The application window has minimize and maximize (changelist DF)
 // v1.5.142: The boxes are CMessageBoxes (changelist CZ)
 // v1.3.116: The card's three dots are a round button; a double-click on a card edits it (changelist CA)
 // v1.3.115: The example uses a documentation address (192.0.2.20)
@@ -150,6 +151,9 @@ void TestAppLinksSettings::the_desktops_own_program_is_offered_only_for_web_and_
 {
     const ScanSetup setup = defaultSetup();
     AppLinkWindow window({}, setup.services);
+    // A window, its list of variable length: minimize, maximize and close (application-requirements.md, 2.1).
+    QVERIFY(window.windowFlags() & Qt::WindowMinimizeButtonHint);
+    QVERIFY(window.windowFlags() & Qt::WindowMaximizeButtonHint);
     auto* tree = window.findChild<QTreeWidget*>(QStringLiteral("services"));
     auto* associated = window.findChild<QRadioButton*>(QStringLiteral("associated"));
     auto* ok = window.findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok);

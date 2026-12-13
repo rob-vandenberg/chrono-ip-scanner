@@ -5,269 +5,47 @@ the shared application requirements). Part B holds the requirements of this prog
 
 # Part A: Application requirements
 
-These requirements apply to every chrono program. The Settings window, the About window, the theme, UI scaling, the
-updates and the factory reset follow the shared document `application-requirements.md` (Settings window and About
-window); where a line below differs from it, that document wins (the owner, changelist CO, 12 December 2026).
+Every chrono program follows the master document `application-requirements.md` (Application requirements) in the
+owner's documentation folder: windows and dialog boxes, spacing, the Settings window, Language, Theme and its palette,
+UI scaling, Check for updates, Factory reset, fonts, the About window, single instance and the installation package.
+Where this program differs from it, or adds to it, the lines below say so; anything else is the master's (the owner,
+changelist CO, 12 December 2026; changelist DF, 13 December 2026).
 
----
+## 1. This program's own choices
 
-## 1. Single instance
+1. **Settings window:** first and at least 760 by 596 pixels of content at 100%, the height at which the sidebar and
+   the Factory reset frame end on the same row (the owner, changelists CU and CW; kept, Q294). Sizes at 100% are
+   content, without the title bar and frame (D-023).
+2. **Settings > General:** "Alternating background color in tables" stands right below the three Theme buttons (the
+   owner, changelist BX). Check for updates counts Quarterly as 3 calendar months. Delete All Settings also deletes
+   the folder chrono-ip-scanner in Documents; downloaded updates stay (the owner, Q246, Q247).
+3. **Headed groups with a frame** (master, section 4) on General, Performance and Keyboard shortcuts, which has one
+   group per menu heading (the owner, Q295). Apps and Profiles, Services keep their own list design without frames
+   (the owner, Q298, Q299).
+4. **Gaps kept as they are** (the owner, Q296): the Details pane of the main window, and the room beside the scroll
+   bar and between the rows of the lists in Settings > Keyboard shortcuts and Settings > Apps.
+5. **No Localization section yet** (the owner, Q297), although the program shows a device's date and time.
+6. **Message boxes:** every message box is a CMessageBox (D-025), the shared drop-in replacement for QMessageBox. The
+   name window (New group, Rename group, New profile, Rename profile) is a dialog box of the program's own.
+7. **Every dropdown** opens below its box, unless the screen has no room there.
+8. **The service window** is first 640 pixels wide, as high as it needs (the owner, 3 December 2026).
+9. **The main window** follows the reference program (Part B); the master's spacing standard does not hold in it.
 
-On start, the application checks whether another instance is already running. If it is, the application brings
-that running instance to the foreground and closes itself.
-
----
-
-## 2. Window or dialog box
-
-The application has two kinds of windows, and each kind follows its own rules. On Windows this difference is
-clearly defined; on Linux it is less clear, so this section defines it.
-
-| | Dialog box | Window |
-|---|---|---|
-| **Purpose** | Tells or asks the user one thing | A place where the user works |
-| **Typical content** | A message, a confirmation or an error, with one or a few buttons | More than a message: lists, tables, trees, text fields |
-| **Amount of content** | Known in advance; it always fits | Variable; it can grow beyond any fixed size |
-| **Size** | Fixed | Resizable |
-
-**The test:** if the user would ever want more room to see the content, it is a window. Otherwise it is a dialog
-box.
-
-Any window that holds content of a variable amount, such as a list or a text field with variable text, must be
-resizable.
-
----
-
-## 3. Windows
-
-1. The main application window remembers its size and position, and restores them at startup.
-2. Every other window inside the application also remembers its size and position, and restores them when it
-   opens again.
-3. This applies to windows only, not to dialog boxes.
-4. A window opens centered on the main window the first time, or centered on the desktop when the main window is
-   not visible; after that at its stored size and place.
-
-### 3.1 Starting fresh: `--reset`
+## 2. Starting fresh: `--reset`
 
 1. Started with the command-line option `--reset`, the program starts as if it was just freshly installed.
 2. Everything it stored is removed before it reads anything: the favorites, the names and comments given to devices,
    the scan ranges, Settings > General, every window's size and place, the columns and the toolbars.
 3. From then on everything is recorded again as normal.
 
-### 3.2 Choosing the theme: `--dark` and `--light`
+## 3. Choosing the theme: `--dark` and `--light`
 
 1. Started with `--dark`, the program shows the dark theme; with `--light`, the light theme; whatever Settings >
    General says (the owner, 3 December 2026). When both are given, the last one wins. With `--reset` the reset comes
    first, then the theme.
 2. It holds for that run only: the stored theme is not changed. Settings > General shows the option's theme as chosen;
    pressing OK or Apply there stores it, as it stores whatever is shown.
-3. When the program is already running, a second start only brings it to the front (section 1); the option does
-   nothing then.
-
----
-
-## 4. Dialog boxes
-
-| # | Rule |
-|---|---|
-| 1 | A dialog box has a fixed size. |
-| 2 | It has no minimize or maximize button, only a close button. |
-| 3 | It opens centered on the main application window, or centered on the desktop when the main window is not visible. |
-
----
-
-## 5. Settings window
-
-The Settings window is the only part of the application that differs from the reference program.
-
-All chrono programs share a similar Settings window:
-
-1. **Left:** a sidebar with the sections.
-2. **Right:** the content of the selected section, starting on the top line of the sidebar and ending on its
-   bottom line.
-3. **Margin:** the window has a margin of 12 pixels (at 100% UI scaling, scaled with it) on all four sides: the
-   sidebar starts 12 pixels from the left and top edges; the sections and the buttons end 12 pixels from the right
-   edge, and the buttons 12 pixels from the bottom edge (the owner, 2 December 2026). The spacing standard of
-   APPLICATION-REQUIREMENTS.md, section 2.5, holds in it (the owner, 2 December 2026): 18 pixels between the sidebar
-   and the section, 24 above the buttons, 6 between two buttons that belong together; Restore Defaults stands at
-   the left, where the section starts, OK, Apply and Cancel at the right, in the order of the desktop's own dialogs
-   (the owner, 3 December 2026). Every dropdown of the program opens below its
-   box (unless the screen has no room there). Section 2 of the application requirements (window or dialog box, a
-   window keeps its size and place and opens centred the first time, a dialog box is fixed and centred, the spacing
-   standard) holds in every window and dialog box except the main window, Qt's message boxes included; the name
-   window (New group, Rename group, New profile, Rename profile) is a dialog box of our own. Every message box of the
-   program is a CMessageBox (D-025), a dialog box of our own and a complete drop-in replacement for QMessageBox: every
-   member, call and behaviour of QMessageBox, laid out by the spacing standard, and a fixed size that scales with the
-   program up and down, wrapping as QMessageBox wraps at 500 pixels at 100% unless a box asks for another width, never
-   wider than 90% of the screen, with the program's icons (the owner, changelists CZ, DA, DD and DE). Sizes at 100%,
-   scaled, are content, without the title bar and frame (D-023): Settings first and at least 760 by 596, the height at which
-   the sidebar and the Factory reset frame end on the same row (the owner, changelists CU and CW, 12 December 2026); the service
-   window first 640 wide, as high as it needs (the owner, 3 December 2026). The About box's licence text flows in paragraphs and wraps with the
-   window.
-4. **Restore Defaults** first asks, titled "Restore defaults", "Restore the default values on this page?", with
-   Restore Defaults and Cancel (Cancel is what Enter chooses); Cancel changes nothing. No message follows it.
-   The title is `Chrono IP Scanner - Settings`, without the version. The Settings window is a window: minimize,
-   maximize and close. Cancel, Esc and the close button warn when something is not saved, titled "Unsaved changes",
-   "Save the changes you made in Settings?", with Discard on the left, Save and Cancel on the right
-   (application-requirements.md, section 5.3).
-5. **Apply** does exactly what OK does, and leaves the window open (the owner, 3 December 2026): it saves every
-   section and puts it in use, and asks first about an edit not saved yet, as OK does. It is greyed while no change
-   is pending (the owner, 4 December 2026): a change in any section enables it, setting it back greys it again. After it,
-   Cancel takes back only what changed since that Apply, and OK saves the rest and closes.
-
-### 5.1 General section
-
-The first section of the Settings window is **General**. It holds at least these settings:
-
-| # | Setting | Values | Default |
-|---|---|---|---|
-| 1 | Language | The available translations | The computer's language when the program has it, else US English |
-| 2 | Theme | Light, Dark, Follow the system | Follow the system |
-| 3 | UI scaling | A slider from 50% to 200% that scales the entire UI (see section 7) | 100% |
-| 4 | Check for updates | Daily, Weekly, Monthly, Quarterly (3 calendar months), Never, with Check Now to its right (see section 11) | Daily |
-| 5 | Factory reset | Delete All Settings: asks with Reset and Cancel, deletes every settings file and the folder chrono-ip-scanner in Documents, and restarts | |
-
-Each setting is a heading in the normal font with a frame under it. Every icon is the program's own, in the theme in
-use, the message boxes and Qt's file dialogs included; nothing comes from the desktop's icon theme. Every colour is
-one of the 51 named colours of the shared palette (APPLICATION-REQUIREMENTS.md, section 3.9.2); the slider and
-the number boxes are drawn from them too (changelist CQ).
-
-![Example: the minimum required for Settings > General (Chrono Rename)](images/settings-general-example.png)
-
-*Example: the minimum required for Settings > General (Chrono Rename)*
-
----
-
-## 6. Translations
-
-1. The application supports multiple languages through PoEdit from the start.
-2. Initially, development uses US English only. US English is the primary language.
-3. Translations into other languages are added later.
-
----
-
-## 7. UI Scaling
-
-The UI Scaling slider:
-
-1. Ranges from 50% to 200%.
-2. Has a tick mark at every 25%: 50, 75, 100, 125, 150, 175 and 200%.
-3. Moves up or down in steps of 5%.
-4. Defaults to 100%.
-
-What scales:
-
-1. The main application window scales its content but keeps its own size.
-2. Every other window and every dialog box scales completely: its content and the size of the window itself.
-3. Scaling works in both directions: scaling up makes every window other than the main window, and every dialog box,
-   larger; scaling down makes it smaller by the same measure.
-
-> [!WARNING]
-> **This is trickier than it looks.**
->
-> 1. Do **NOT** trust your own judgement. Look at how Chrono Rename does this.
-> 2. This is **NOT** just a matter of resizing fonts!
-> 3. Again: **DO NOT JUDGE THIS ON YOUR OWN!** Read the full implementation in Chrono Rename. Do not glance at it
->    and think you can figure it out yourself. You can't!
-
----
-
-## 8. Fonts
-
-1. The application uses the Noto Sans fonts.
-2. The Noto Sans fonts are included in the installation package.
-
----
-
-## 9. License
-
-1. The license is AGPL-3.0.
-2. The license text file is included in the installation package.
-
----
-
-## 10. About box
-
-> [!NOTE]
-> "About box" is the customary name, but the About box is a **window**, not a dialog box: it holds the license
-> text, whose length varies (see section 2). So it can be resized and remembers its size and position, like every
-> window (see section 3).
-
-1. Every chrono application has an About box that opens with the F1 keyboard shortcut.
-2. The About box shows the project name, the version number and the copyright notice.
-3. If the project has a GitHub repository, the About box also shows a link to that repository and a
-   "Check for Update" button. The licence field is 580 by 286 pixels at 100%, the window 640 by 480; the answers
-   beside Check for Update are at most 320 pixels wide.
-4. The About box shows the full license text in a scrollable text box.
-
-![Example: the About box (Chrono Vault)](images/about-box-example.png)
-
-*Example: the About box (Chrono Vault)*
-
----
-
-## 11. Updates
-
-### 11.1 Automatic check
-
-1. The automatic check runs shortly after the start when the interval chosen in Settings > General has passed since
-   the last check that GitHub answered, and then every hour while the program runs.
-2. A failed automatic check stays silent and is tried again later.
-3. "Never" means no automatic check.
-
-### 11.2 Manual check
-
-The **Check for Update** button in the About box and **Check Now** in Settings > General always check, even when the
-setting is "Never".
-
-### 11.3 How an update is found
-
-1. The program knows how it was installed: from the `.deb`, from the `.rpm`, or by the Windows setup.
-2. It reads the releases on GitHub and offers the newest release above its own version, compared number by number,
-   that carries the file for that install:
-
-   | Installed from | File in the release |
-   |---|---|
-   | Debian package | `-amd64.deb` |
-   | Red Hat package | `-x86_64.rpm` |
-   | Windows setup | `-x64-setup.exe` |
-
-3. A copy that was not installed by an installer is never updated this way, and says so.
-
-### 11.4 The offer
-
-1. An **Update available** window says which version is available and which version the user has.
-2. It has a link to the release notes on GitHub, **Skip This Update** alone on the left, and **Update** (the default)
-   and **Close** on the right. No text of the update names the program (application-requirements.md, 11.7).
-3. A skipped version is not offered again by the automatic check.
-4. When the automatic check finds an update, the window waits until the main window is on screen, and it never takes
-   the keyboard from someone who is typing.
-
-### 11.5 The download
-
-1. The download goes to the Downloads folder, shows its progress and only **Stop**; Stop removes the partly
-   downloaded file, closes the box and says so in a box of its own, **Download stopped**.
-2. It is checked against GitHub's SHA-256 fingerprint of the file. A file that does not match is never kept or
-   installed.
-
-### 11.6 Installing
-
-1. **Linux:** the update is installed through the system's own software installer, which asks for the password
-   itself. While it installs, the box **Installing update** has only **Cancel**, and a cancelled installation says
-   so in a box of its own, **Installation cancelled**. Then **Update complete** offers **Restart** and **Later**:
-   1. **Restart** ends the program through its one restart function and starts the new version.
-   2. **Later** closes only that window. The program keeps running the old version until it is started again;
-      any later check brings the window back with Restart.
-2. **Windows:** the program closes, then the setup runs and starts the new version.
-
-### 11.7 Privacy
-
-The requests to GitHub carry only the program's name and version.
-
-### 11.8 Answers in the About box
-
-The About box shows the other answers itself: checking, already up to date, GitHub could not be reached, and not
-installed with an installer.
+3. When the program is already running, a second start only brings it to the front; the option does nothing then.
 
 ---
 
@@ -290,7 +68,7 @@ installed with an installer.
 
 1. Title: "Chrono IP Scanner". At the first start the window has the reference program's size (1060 by 760 pixels
    outside, at text of the desktop's size and 100% UI scaling, as Chrono Rename measures its reference); afterwards
-   the size and place it had when it closed (Part A, section 3). Every part stands at the reference program's place.
+   the size and place it had when it closed (master, section 2.3). Every part stands at the reference program's place.
 2. From top to bottom: the menu bar; the toolbar; the range box with the Search box on its right and, between them,
    the label "Profile:" and the Profile dropdown (B5.7); the tabs Results and Favorites; the list of devices; the status bar.
 3. Only the list grows and shrinks with the window; the other parts keep their height.
@@ -504,11 +282,11 @@ only (topic Q195).
 
 ## B10. Settings window
 
-The chrono Settings window (Part A, section 5), opened by Settings > Options.... Enter never presses OK in it: a lot
-is changed here, over a long time; no button is drawn as the one Enter presses. Esc closes it, and first asks
-"Discard your changes?" when something was changed (the owner, 2 December 2026). Its sections, in this order:
+The chrono Settings window (master, sections 3 to 5), opened by Settings > Options.... Enter never presses OK in it: a lot
+is changed here, over a long time; no button is drawn as the one Enter presses. Esc, Cancel and the close button
+first warn when something was changed: "Unsaved changes", with Discard, Save and Cancel (master, section 5.3). Its sections, in this order:
 
-1. **General** (Part A, section 5.1). The Language list holds 13 languages, each named in its own language and never
+1. **General** (master, section 7; Part A, section 1). The Language list holds 13 languages, each named in its own language and never
    translated. The language in use when Settings opens stands at the top, without a line below it, then the others
    in the order of their names: Dansk, Deutsch, English (United Kingdom), English (United States), Español, Français,
    Italiano, Nederlands, Norsk bokmål, Português (Portugal), Suomi, Svenska, 日本語; the list keeps that order while
@@ -722,7 +500,7 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
       above Profiles, Services, opens a menu right-aligned under it: Edit, "Make default for"
       (the services of the card that other cards also open, a check mark where it is the default; not shown when
       there are none) and Delete (asked first). A double-click anywhere on a card opens its Edit window, as Edit does.
-      [Add application] stands below the last card. Restore Defaults puts
+      [Add Application] stands below the last card. Restore Defaults puts
       back the four ready-made links.
    2. The four ready-made links, made at the first start of 1.3.114, do what the program did before: SSH (`ssh -p
       {port} {ip}` in a terminal), Telnet (`telnet {ip} {port}` in a terminal), FTP and Web browser (HTTP and HTTPS),
@@ -781,7 +559,8 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
    1. Every action of the program can have keys: every item of the menus, the toolbar's Scan, Pause, IP and C, and
       every item of a device row's right-click menu, Tools, Copy and Advanced included. One action may have several
       keys; its menu item shows the first.
-   2. The rows stand under the headings File, View, Settings, Help, Toolbar and Right-click menu, with Tools, Copy
+   2. Each heading is a group with a frame (master, section 4; the owner, Q295): File, View, Settings, Help, Toolbar and
+      Right-click menu, with the subheadings Tools, Copy
       and Advanced under Right-click menu. A row shows the words of its menu item, each key on a line of its own
       with a x button that takes that key away, and one + button that adds a key: key, x, +, with 24 pixels at 100%
       before the x and 6 between x and + (the owner, changelist CT). An action without keys shows "no key" in grey.
@@ -798,15 +577,15 @@ What only serves the reference program's maker is not built (the owner, Q8): its
 toolbar, the menu, the right-click submenu, the install items in Help, and its port settings under Resources), the
 web links in Help (report a bug, request a feature, community), the maker's Check for updates in Help and its
 setting under Misc, Help > Contents, and the Language submenu (the language is in Settings > General). Our own
-update is that of Part A section 11: the automatic check set in Settings > General, and the "Check for update" button
+update is that of the master, section 11: the automatic check set in Settings > General, and the "Check for update" button
 of the About box (B12).
 
 ## B12. About box
 
-The About box of Part A, section 10, opened by Help > About... and F1. It is a window: Chrono IP Scanner's name and
+The About box of the master, section 16, opened by Help > About... and F1. It is a window: Chrono IP Scanner's name and
 version, the copyright of Rob Vandenberg, the link `https://github.com/rob-vandenberg/chrono-ip-scanner`, the full
 AGPL-3.0 licence text in a scrolling box, and the buttons "Check for update" and "Close". Check for update finds,
-downloads and installs an update as Part A section 11 says, and shows its other answers in the box itself (11.8).
+downloads and installs an update as the master, section 11, says, and shows its other answers in the box itself (11.6).
 
 ## B13. Single instance, windows and dialog boxes
 
