@@ -17,36 +17,81 @@
 
 #pragma once
 
+#include <QByteArray>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QIcon>
+#include <QList>
+#include <QPixmap>
+#include <QPointer>
 #include <QString>
 
 #include <functional>
 
 class QAbstractButton;
+class QCheckBox;
+class QGridLayout;
 class QLabel;
 class QPushButton;
+class QSpacerItem;
+class QTextEdit;
 
 // --- Version ------------------------------------------------------------
-// c_message_box.h 1.5.142
+// c_message_box.h 1.0.0
 
 // --- Version history ----------------------------------------------------
-// v1.5.142: Initial release: the message box of every Chrono program, in place of QMessageBox (changelist CZ)
+// v1.0.0: Initial release: a drop-in replacement for QMessageBox that scales with the program
 
-// A message box of our own (decisions/D-025.md). QMessageBox wraps its text at a fixed 500 pixels whatever the font
-// size, so it never scales with the program's UI scaling; this one does, up and down, with a fixed size. It is called
-// as QMessageBox is: the same static calls, buttons, roles and icons, so a program changes by its name. These two
-// files depend on Qt alone and are copied unchanged into every Chrono program; each program tells it, once at start,
-// how large its sizes are and which icons it draws (setScaling and setIcons).
+// The message box of every Chrono program, in place of QMessageBox (Chrono IP Scanner, decisions/D-025.md).
+//
+// QMessageBox wraps its text at a fixed width whatever the font size, so it never scales with a program's UI scaling.
+// CMessageBox does, up and down, and is otherwise QMessageBox: the same members, enums, values, signals and static
+// calls, the same behaviour of Esc, the close button, the default button, Ctrl+C and the detailed text, and at 100% the
+// same look. A program changes from QMessageBox to CMessageBox by the name alone.
+//
+// These two files depend on Qt alone, stand in no namespace and are copied unchanged into every Chrono program; they
+// carry their own version, the same in every copy. Each program tells CMessageBox once at start how large a size of
+// 100% is at its UI scaling now, and which icons it draws (setScaling and setIcons). Without them it draws at 100% with
+// the style's icons.
 class CMessageBox : public QDialog
 {
     Q_OBJECT
+    Q_PROPERTY(QString text READ text WRITE setText)
+    Q_PROPERTY(Icon icon READ icon WRITE setIcon)
+    Q_PROPERTY(QPixmap iconPixmap READ iconPixmap WRITE setIconPixmap)
+    Q_PROPERTY(Qt::TextFormat textFormat READ textFormat WRITE setTextFormat)
+    Q_PROPERTY(StandardButtons standardButtons READ standardButtons WRITE setStandardButtons)
+    Q_PROPERTY(QString detailedText READ detailedText WRITE setDetailedText)
+    Q_PROPERTY(QString informativeText READ informativeText WRITE setInformativeText)
+    Q_PROPERTY(Qt::TextInteractionFlags textInteractionFlags READ textInteractionFlags WRITE setTextInteractionFlags)
+    Q_PROPERTY(Options options READ options WRITE setOptions)
 
 public:
-    enum Icon { NoIcon, Information, Warning, Critical, Question };
+    // The values of QMessageBox's own enums, so that a program's code means the same with either.
+    enum Icon {
+        NoIcon = 0,
+        Information = 1,
+        Warning = 2,
+        Critical = 3,
+        Question = 4,
+    };
+    Q_ENUM(Icon)
 
-    // The values of Qt's own standard buttons and roles, so that they read the same as QMessageBox's.
+    enum ButtonRole {
+        InvalidRole = QDialogButtonBox::InvalidRole,
+        AcceptRole = QDialogButtonBox::AcceptRole,
+        RejectRole = QDialogButtonBox::RejectRole,
+        DestructiveRole = QDialogButtonBox::DestructiveRole,
+        ActionRole = QDialogButtonBox::ActionRole,
+        HelpRole = QDialogButtonBox::HelpRole,
+        YesRole = QDialogButtonBox::YesRole,
+        NoRole = QDialogButtonBox::NoRole,
+        ResetRole = QDialogButtonBox::ResetRole,
+        ApplyRole = QDialogButtonBox::ApplyRole,
+        NRoles,
+    };
+    Q_ENUM(ButtonRole)
+
     enum StandardButton {
         NoButton = QDialogButtonBox::NoButton,
         Ok = QDialogButtonBox::Ok,
@@ -67,57 +112,93 @@ public:
         Apply = QDialogButtonBox::Apply,
         Reset = QDialogButtonBox::Reset,
         RestoreDefaults = QDialogButtonBox::RestoreDefaults,
+        FirstButton = Ok,
+        LastButton = RestoreDefaults,
+        YesAll = YesToAll,
+        NoAll = NoToAll,
+        Default = 0x00000100,
+        Escape = 0x00000200,
+        FlagMask = 0x00000300,
+        ButtonMask = ~FlagMask,
     };
+    Q_ENUM(StandardButton)
     Q_DECLARE_FLAGS(StandardButtons, StandardButton)
+    Q_FLAG(StandardButtons)
 
-    enum ButtonRole {
-        InvalidRole = QDialogButtonBox::InvalidRole,
-        AcceptRole = QDialogButtonBox::AcceptRole,
-        RejectRole = QDialogButtonBox::RejectRole,
-        DestructiveRole = QDialogButtonBox::DestructiveRole,
-        ActionRole = QDialogButtonBox::ActionRole,
-        HelpRole = QDialogButtonBox::HelpRole,
-        YesRole = QDialogButtonBox::YesRole,
-        NoRole = QDialogButtonBox::NoRole,
-        ResetRole = QDialogButtonBox::ResetRole,
-        ApplyRole = QDialogButtonBox::ApplyRole,
+    enum class Option {
+        DontUseNativeDialog = 0x00000001,
     };
+    Q_ENUM(Option)
+    Q_DECLARE_FLAGS(Options, Option)
+    Q_FLAG(Options)
 
-    // Each program, once at start: a size at 100% as large as it is at the program's UI scaling now, and the program's
-    // own icon for each kind of box. Without them the box is drawn at 100% with the style's icons.
+    // Each program, once at start: how large a size of 100% is at the program's UI scaling now, and the program's own
+    // icon for each kind of box.
     static void setScaling(std::function<int(int)> scaled);
     static void setIcons(std::function<QIcon(Icon)> icons);
-    // The width the text wraps at by default, in pixels at 100%: QMessageBox's.
-    static constexpr int defaultTextWidth = 500;
+
+    // The width at which the box wraps its text, in pixels at 100%: QMessageBox's. A Chrono addition.
+    static constexpr int defaultWrapWidth = 500;
 
     explicit CMessageBox(QWidget* parent = nullptr);
     CMessageBox(Icon icon, const QString& title, const QString& text, StandardButtons buttons = NoButton,
-                QWidget* parent = nullptr);
+                QWidget* parent = nullptr, Qt::WindowFlags flags = Qt::Dialog | Qt::MSWindowsFixedSizeDialogHint);
+    ~CMessageBox() override;
 
-    void setIcon(Icon icon);
-    Icon icon() const { return m_icon; }
-    void setText(const QString& text);
-    QString text() const;
-    void setInformativeText(const QString& text);
-    QString informativeText() const;
-    // The width the text wraps at, in pixels at 100%; scaled with the program.
-    void setTextWidth(int pixelsAtFullSize);
+    void addButton(QAbstractButton* button, ButtonRole role);
+    QPushButton* addButton(const QString& text, ButtonRole role);
+    QPushButton* addButton(StandardButton button);
+    void removeButton(QAbstractButton* button);
+    QList<QAbstractButton*> buttons() const;
+    ButtonRole buttonRole(QAbstractButton* button) const;
 
     void setStandardButtons(StandardButtons buttons);
-    QPushButton* addButton(StandardButton button);
-    QPushButton* addButton(const QString& text, ButtonRole role);
-    QPushButton* button(StandardButton which) const;
+    StandardButtons standardButtons() const;
     StandardButton standardButton(QAbstractButton* button) const;
-    QList<QAbstractButton*> buttons() const;
-    QPushButton* defaultButton() const { return m_default; }
+    QAbstractButton* button(StandardButton which) const;
+
+    QPushButton* defaultButton() const;
     void setDefaultButton(QPushButton* button);
     void setDefaultButton(StandardButton button);
+    QAbstractButton* escapeButton() const;
     void setEscapeButton(QAbstractButton* button);
     void setEscapeButton(StandardButton button);
-    // The button the box was closed with; none while it is open, or when it was closed without one.
-    QAbstractButton* clickedButton() const { return m_clicked; }
+    QAbstractButton* clickedButton() const;
 
-    // The standard button clicked, or -1 for a button of one's own (see clickedButton), as QMessageBox::exec.
+    QString text() const;
+    void setText(const QString& text);
+    Icon icon() const;
+    void setIcon(Icon icon);
+    QPixmap iconPixmap() const;
+    void setIconPixmap(const QPixmap& pixmap);
+    Qt::TextFormat textFormat() const;
+    void setTextFormat(Qt::TextFormat format);
+    void setTextInteractionFlags(Qt::TextInteractionFlags flags);
+    Qt::TextInteractionFlags textInteractionFlags() const;
+    void setInformativeText(const QString& text);
+    QString informativeText() const;
+    void setDetailedText(const QString& text);
+    QString detailedText() const;
+
+    // The box takes the check box; a check box given before is deleted.
+    void setCheckBox(QCheckBox* checkBox);
+    QCheckBox* checkBox() const;
+
+    void setOption(Option option, bool on = true);
+    bool testOption(Option option) const;
+    void setOptions(Options options);
+    Options options() const;
+
+    // The width at which the box wraps its text, in pixels at 100%, scaled with the program. A Chrono addition.
+    void setWrapWidth(int pixelsAtFullSize);
+    int wrapWidth() const;
+
+    using QDialog::open;
+    // Opens the box window-modal: `member` is called with the button clicked when it takes a QAbstractButton*, else
+    // when the box closes; disconnected again as the box closes.
+    void open(QObject* receiver, const char* member);
+
+    // The standard button clicked, or for a button of one's own its place among them (see clickedButton).
     int exec() override;
 
     static StandardButton information(QWidget* parent, const QString& title, const QString& text,
@@ -129,30 +210,62 @@ public:
                                   StandardButtons buttons = Ok, StandardButton defaultButton = NoButton);
     static StandardButton critical(QWidget* parent, const QString& title, const QString& text,
                                    StandardButtons buttons = Ok, StandardButton defaultButton = NoButton);
+    static void about(QWidget* parent, const QString& title, const QString& text);
+    static void aboutQt(QWidget* parent, const QString& title = QString());
+    // The icon of a kind of box as it is drawn now: the program's own, at the program's scaling.
+    static QPixmap standardIcon(Icon icon);
+
+signals:
+    void buttonClicked(QAbstractButton* button);
+
+public slots:
+    void done(int result) override;
 
 protected:
+    bool event(QEvent* event) override;
     void showEvent(QShowEvent* event) override;
     void closeEvent(QCloseEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
+    void changeEvent(QEvent* event) override;
 
 private:
     static StandardButton ask(Icon icon, QWidget* parent, const QString& title, const QString& text,
-                               StandardButtons buttons, StandardButton defaultButton);
+                              StandardButtons buttons, StandardButton defaultButton);
     static int scaled(int pixelsAtFullSize);
-    // The button Esc and the title bar's close button press: the one set, else the only one that cancels.
-    QAbstractButton* escapeButton() const;
-    // Every size from the program's scaling now; the box as large as its contents, and no larger or smaller.
+    static QPixmap iconFor(Icon icon, qreal devicePixelRatio);
+
+    void buttonPressed(QAbstractButton* button);
+    void toggleDetails();
+    // The button Esc and the close button stand for, as QMessageBox finds it.
+    QAbstractButton* detectedEscapeButton() const;
+    int returnCode(QAbstractButton* button) const;
+    QString copiedText() const;
+    // Every size from the program's scaling now; wrapped as QMessageBox wraps; the box as large as its contents.
     void fit();
+    void refitWhenShown();
 
     Icon m_icon = NoIcon;
-    int m_textWidth = defaultTextWidth;
+    QPixmap m_customPixmap;
+    int m_wrapWidth = defaultWrapWidth;
+    Options m_options;
+    bool m_autoAddOkButton = true;
+    QGridLayout* m_grid;
+    QSpacerItem* m_besideIcon;
     QLabel* m_iconLabel;
     QLabel* m_text;
     QLabel* m_informative;
     QDialogButtonBox* m_buttons;
-    QAbstractButton* m_escape = nullptr;
-    QAbstractButton* m_clicked = nullptr;
-    QPushButton* m_default = nullptr;
+    QList<QAbstractButton*> m_customButtons;
+    QPointer<QPushButton> m_default;
+    QPointer<QAbstractButton> m_escape;
+    QPointer<QAbstractButton> m_clicked;
+    QPointer<QCheckBox> m_checkBox;
+    QPointer<QPushButton> m_detailsButton;
+    QTextEdit* m_details = nullptr;
+    QPointer<QObject> m_openReceiver;
+    QByteArray m_openSignal;
+    QByteArray m_openMember;
 };
 
 Q_DECLARE_OPERATORS_FOR_FLAGS(CMessageBox::StandardButtons)
+Q_DECLARE_OPERATORS_FOR_FLAGS(CMessageBox::Options)
