@@ -19,6 +19,7 @@
 #include "c_message_box.h"
 
 #include "file_dialogs.h"
+#include "keyboard_shortcuts.h"
 #include "language_switch.h"
 #include "name_dialog.h"
 
@@ -59,6 +60,7 @@
 #include <QSet>
 #include <QSettings>
 #include <QShortcut>
+#include <QShowEvent>
 #include <QSplitter>
 #include <QStyledItemDelegate>
 #include <QToolButton>
@@ -71,9 +73,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.cpp 1.5.142
+// section_profiles.cpp 1.5.144
 
 // --- Version history ----------------------------------------------------
+// v1.5.144: The key of View > Show the Details pane opens and closes the info pane here too (changelist DB)
 // v1.5.142: CMessageBox in place of QMessageBox, so the boxes scale (changelist CZ)
 // v1.5.140: The Details pane's room comes and goes with the section (changelist CX)
 // v1.5.131: Every file dialog is Qt's own, with the program's icons (changelist CO)
@@ -515,6 +518,12 @@ ProfilesSection::ProfilesSection(const SettingsContext& context)
     shortcut(QKeySequence(Qt::CTRL | Qt::Key_N), [this] { m_actions->newService(chosenGroup()); });
     shortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_N), [this] { m_actions->newGroup(); });
     shortcut(QKeySequence(Qt::CTRL | Qt::Key_G), [this] { m_actions->newGroup(); });
+    // The key of View > Show the Details pane, Ctrl+B unless changed, opens and closes the info pane as its (i) button
+    // does (the owner, changelist DB); its keys are read as the section shows (showDetailsKeys).
+    m_detailsKey = new QShortcut(this);
+    m_detailsKey->setContext(Qt::WidgetWithChildrenShortcut);
+    connect(m_detailsKey, &QShortcut::activated, m_info, &QToolButton::click);
+    showDetailsKeys();
     connect(m_actions, &ServiceActions::choose, this, [this](const QString& key) { chooseRow(key, true); });
     m_dragScrollTimer.setInterval(50);
     connect(&m_dragScrollTimer, &QTimer::timeout, this, [this] {
@@ -1268,6 +1277,18 @@ void ProfilesSection::readShares()
     for (int column = 0; column < sharedColumns; ++column) {
         m_shares[column] = valid ? shares[column] / total : 0;
     }
+}
+
+void ProfilesSection::showDetailsKeys()
+{
+    m_detailsKey->setKeys(keysOf(storedKeys(m_settings), QStringLiteral("show_details")));
+}
+
+void ProfilesSection::showEvent(QShowEvent* event)
+{
+    // A key changed in Settings > Keyboard shortcuts holds here as soon as it is applied.
+    showDetailsKeys();
+    SettingsSection::showEvent(event);
 }
 
 void ProfilesSection::changeEvent(QEvent* event)

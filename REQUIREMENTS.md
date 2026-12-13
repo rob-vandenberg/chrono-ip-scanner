@@ -332,7 +332,7 @@ installed with an installer.
    between list and pane (8 pixels wide to the mouse, five dots) drags it wider or narrower and closes it when dragged
    past its least width; a strip in the margin right of the list, or of the pane while it is open, which never makes
    the list narrower, opens or closes it when its tab is clicked (B10.3.1, item 13). Ctrl+B opens and closes it too
-   (the owner, changelist CY). Open or closed and its width are remembered. Its Print and Save
+   (the owner, changelist CY), and the info pane of Settings > Profiles, Services (changelist DB). Open or closed and its width are remembered. Its Print and Save
    buttons stand on the tab bar left of the (i), only while the pane is shown (the owner, 3 December 2026). It opens
    outward as in B10.3.1, item 13a (D-024). The
    Service and Details columns of its table can be dragged wider or narrower; Service starts as wide as its names,
@@ -605,7 +605,9 @@ is changed here, over a long time; no button is drawn as the one Enter presses. 
           the list, in the window's margin, a strip with a narrow tab in its middle opens it when the tab is clicked, a
           small triangle pointing right. While the pane is open the strip stays, right of the pane in the same margin,
           its triangle pointing left, and a click closes the pane. It is clicked only, never dragged: so close to the
-          window's edge a drag was taken for the edge's (the owner, changelist CY). It starts closed, fairly narrow; open
+          window's edge a drag was taken for the edge's (the owner, changelist CY). The key of View > Show the Details
+          pane, Ctrl+B unless changed in Settings > Keyboard shortcuts, opens and closes it too, anywhere on this
+          page (the owner, changelist DB). It starts closed, fairly narrow; open
           or closed and its width are kept in the settings file. It only shows, never changes: for a service its
           name in bold with its group, every port line with its protocol, its type with one line on what it does,
           and "In profiles:", each profile a link that shows that profile with the service still chosen; for a

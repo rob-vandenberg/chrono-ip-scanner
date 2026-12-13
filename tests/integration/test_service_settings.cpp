@@ -17,6 +17,7 @@
 
 #include "app_setup.h"
 #include "c_message_box.h"
+#include "keyboard_shortcuts.h"
 #include "main_window.h"
 #include "name_dialog.h"
 #include "service_list.h"
@@ -57,9 +58,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_service_settings.cpp 1.5.142
+// test_service_settings.cpp 1.5.144
 
 // --- Version history ----------------------------------------------------
+// v1.5.144: The key of View > Show the Details pane opens and closes the info pane, here only (changelist DB)
 // v1.5.142: The boxes are CMessageBoxes (changelist CZ)
 // v1.5.141: The strip stays while the pane is open, points left, is clicked only (changelist CY)
 // v1.5.140: The Details pane opens outward: grows, moves, follows the section, divider, triangle (changelist CX)
@@ -206,6 +208,7 @@ private slots:
     void keys_in_the_list();
     void search_finds_a_number_inside_a_port_range();
     void the_info_pane_shows_the_chosen_row_and_is_remembered();
+    void the_details_key_opens_and_closes_the_info_pane_here_only();
     void the_layout_lines_up_and_the_closed_pane_opens_from_its_strip();
     void an_empty_ports_field_shows_no_red_line_a_wrong_port_does();
     void a_group_with_services_stays_and_an_empty_one_is_deleted_after_asking();
@@ -779,6 +782,53 @@ void TestServiceSettings::search_finds_a_number_inside_a_port_range()
     QVERIFY(!find(tree(window), QStringLiteral("Media"))->isHidden());
     field->setText(QStringLiteral("8890"));
     QVERIFY(find(tree(window), QStringLiteral("Media"))->isHidden());
+}
+
+void TestServiceSettings::the_details_key_opens_and_closes_the_info_pane_here_only()
+{
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.showSection(settings_sections::profiles);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    window.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    QToolButton* info = nullptr;
+    for (QToolButton* each : section(window)->findChildren<QToolButton*>()) {
+        if (each->toolTip() == QStringLiteral("Details")) {
+            info = each;
+        }
+    }
+    QVERIFY(info != nullptr);
+    auto* split = section(window)->findChild<QSplitter*>();
+    tree(window)->setFocus();
+    // Ctrl+B, the key of View > Show the Details pane, opens the pane and closes it again.
+    QVERIFY(!info->isChecked());
+    QTest::keyClick(tree(window), Qt::Key_B, Qt::ControlModifier);
+    QVERIFY(info->isChecked());
+    QTRY_VERIFY(split->sizes().value(1) > 0);
+    QTest::keyClick(tree(window), Qt::Key_B, Qt::ControlModifier);
+    QVERIFY(!info->isChecked());
+    // On another page it does nothing to the pane.
+    window.showSection(settings_sections::general);
+    QApplication::processEvents();
+    QTest::keyClick(window.focusWidget() != nullptr ? window.focusWidget() : &window, Qt::Key_B, Qt::ControlModifier);
+    QVERIFY(!info->isChecked());
+    // A key changed in Settings > Keyboard shortcuts holds as the page shows again; Ctrl+B no more.
+    KeysNow keys = storedKeys(*m_settings);
+    for (ActionKeys& one : keys) {
+        if (one.id == QStringLiteral("show_details")) {
+            one.keys = {QKeySequence(Qt::CTRL | Qt::Key_J)};
+        }
+    }
+    storeKeys(*m_settings, keys);
+    window.showSection(settings_sections::profiles);
+    QApplication::processEvents();
+    tree(window)->setFocus();
+    QTest::keyClick(tree(window), Qt::Key_B, Qt::ControlModifier);
+    QVERIFY(!info->isChecked());
+    QTest::keyClick(tree(window), Qt::Key_J, Qt::ControlModifier);
+    QVERIFY(info->isChecked());
+    window.reject();
 }
 
 void TestServiceSettings::the_info_pane_shows_the_chosen_row_and_is_remembered()

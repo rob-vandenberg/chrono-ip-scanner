@@ -27,9 +27,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// section_profiles.h 1.2.90
+// section_profiles.h 1.5.144
 
 // --- Version history ----------------------------------------------------
+// v1.5.144: showDetailsKeys and showEvent: the key of View > Show the Details pane (changelist DB)
 // v1.2.90: The info pane through the shared InfoPane
 // v1.2.88: "Profile:" as text, with New, Rename and Delete as icon buttons after the dropdown
 // v1.2.83: showConversationIcon: the Conversation column
@@ -57,6 +58,7 @@ class QLineEdit;
 class QPushButton;
 class QScrollArea;
 class QSettings;
+class QShortcut;
 class QSplitter;
 class QToolButton;
 class QTreeWidget;
@@ -107,8 +109,11 @@ public:
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
     void changeEvent(QEvent* event) override;
+    void showEvent(QShowEvent* event) override;
 
 private:
+    // The keys of View > Show the Details pane, from Settings > Keyboard shortcuts as they are stored now.
+    void showDetailsKeys();
     void connectList();
     void showMoreLarge();
     void askNewProfile();
@@ -177,6 +182,7 @@ private:
     int m_dragScroll = 0;      // -1 up, 1 down, 0 still: a drag near an edge of the list
     QTimer m_dragScrollTimer;
     QToolButton* m_info = nullptr;
+    QShortcut* m_detailsKey = nullptr;
     QLabel* m_details = nullptr;
     InfoPane* m_infoPane = nullptr;
     QMenu* m_moreMenu = nullptr;
