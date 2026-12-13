@@ -33,15 +33,17 @@
 #include <QLabel>
 #include <QLocale>
 #include <QPushButton>
+#include <QResizeEvent>
 #include <QRadioButton>
 #include <QSettings>
 #include <QSlider>
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_general.cpp 1.5.154
+// section_general.cpp 1.5.155
 
 // --- Version history ----------------------------------------------------
+// v1.5.155: Check Now's answer asks for the height it needs at its real width: no taller window, no scroll bar
 // v1.5.154: Page Up and Page Down no longer move the slider (changelist DL)
 // v1.5.153: The Check Now answer lasts only while Settings is open (changelist DK)
 // v1.5.142: CMessageBox in place of QMessageBox, so the boxes scale (changelist CZ)
@@ -69,6 +71,35 @@ constexpr double updatesWider = 1.3;
 const SettingsSectionRegistrar<GeneralSection> registrar(settings_sections::general,
                                                          QT_TRANSLATE_NOOP("SettingsSections", "General"), 100);
 
+// The answer of Check Now: it wraps when it is long, and asks for the height its text needs at the width it really
+// has. Qt's own measure of a wrapping text guesses a narrower width, and takes its smallest height at its narrowest,
+// one word on each line: General asked for more height than it needs, the window grew and its scroll bar showed.
+class AnswerLabel : public QLabel
+{
+public:
+    bool hasHeightForWidth() const override { return false; }
+    QSize sizeHint() const override { return atRealWidth(QLabel::sizeHint()); }
+    QSize minimumSizeHint() const override { return atRealWidth(QLabel::minimumSizeHint()); }
+
+protected:
+    void resizeEvent(QResizeEvent* event) override
+    {
+        QLabel::resizeEvent(event);
+        if (event->size().width() != event->oldSize().width()) {
+            updateGeometry();
+        }
+    }
+
+private:
+    [[nodiscard]] QSize atRealWidth(QSize size) const
+    {
+        if (!text().isEmpty()) {
+            size.setHeight(QLabel::heightForWidth(width()));
+        }
+        return size;
+    }
+};
+
 } // namespace
 
 GeneralSection::GeneralSection(const SettingsContext& context)
@@ -82,7 +113,7 @@ GeneralSection::GeneralSection(const SettingsContext& context)
     , m_scaleText(new QLabel)
     , m_updates(new QComboBox)
     , m_checkNow(new QPushButton)
-    , m_updateAnswer(new QLabel)
+    , m_updateAnswer(new AnswerLabel)
     , m_updater(context.updater)
     , m_alternateRows(new QCheckBox)
 {

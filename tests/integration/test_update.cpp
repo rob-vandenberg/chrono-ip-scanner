@@ -32,6 +32,8 @@
 #include <QFile>
 #include <QLabel>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -39,9 +41,10 @@
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_update.cpp 1.5.153
+// test_update.cpp 1.5.155
 
 // --- Version history ----------------------------------------------------
+// v1.5.155: Check Now's answer keeps the window's height
 // v1.5.153: The Check Now answer lasts only while Settings is open (changelist DK)
 // v1.5.152: Modal after a check by hand; the automatic offer not modal, above Settings until a button (changelist DJ)
 // v1.5.142: The boxes are CMessageBoxes (changelist CZ)
@@ -221,6 +224,44 @@ private slots:
         }
         settingsWindow->reject();
         QTRY_VERIFY(!settingsWindow->isVisible());
+    }
+
+    void a_one_line_check_now_answer_keeps_the_window_height()
+    {
+        // "You have the newest version" fits on its line: Settings keeps its height and General shows no scroll bar
+        // (1.5.155: the answer asks for its height at its real width).
+        QTemporaryDir folder;
+        QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
+        Appearance appearance(settings);
+        MainWindow window(settings, appearance);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        Updater& updater = window.updater();
+        updater.setInstallKindForTests(InstallKind::None);
+        SettingsWindow* settingsWindow = window.showSettings();
+        QTRY_VERIFY(settingsWindow->isVisible());
+        QTest::qWait(50);
+        const int height = settingsWindow->height();
+        QPushButton* checkNow = nullptr;
+        for (QPushButton* button : settingsWindow->section(settings_sections::general)->findChildren<QPushButton*>()) {
+            if (button->text() == QStringLiteral("Check Now")) {
+                checkNow = button;
+            }
+        }
+        QVERIFY(checkNow != nullptr);
+        checkNow->click();
+        // GitHub's answer: this very version is the newest.
+        updater.setInstallKindForTests(InstallKind::Deb);
+        const QString same = QStringLiteral("[{\"tag_name\":\"%1\",\"html_url\":\"https://github.com/x\",\"assets\":[]}]")
+                                 .arg(programVersion());
+        updater.answerForTests(same.toUtf8(), true);
+        QCOMPARE(updater.state(), Updater::State::Current);
+        QTest::qWait(50);
+        QCOMPARE(settingsWindow->height(), height);
+        auto* area = settingsWindow->findChild<QScrollArea*>();
+        QVERIFY(area != nullptr);
+        QCOMPARE(area->verticalScrollBar()->maximum(), 0);
+        settingsWindow->reject();
     }
 
     void a_changed_file_is_never_installed()
