@@ -30,9 +30,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// window_spacing.cpp 1.1.66
+// window_spacing.cpp 1.5.151
 
 // --- Version history ----------------------------------------------------
+// v1.5.151: Qt's own boxes spaced again after Qt wraps their text (changelist DI)
 // v1.1.66: Initial release
 
 namespace chrono_ip_scanner {
@@ -50,9 +51,15 @@ public:
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override
     {
+        // As it shows, and again when Qt has wrapped its text and given the box its size (in its own showEvent, after
+        // this filter has seen the Show): the room above its buttons is measured from what is laid out then
+        // (application-requirements.md, section 2.6; changelist DI).
         auto* box = qobject_cast<QMessageBox*>(watched);
-        if (box != nullptr && event->type() == QEvent::Show && box->layout() != nullptr) {
+        if (box != nullptr && box->layout() != nullptr && !m_spacing
+            && (event->type() == QEvent::Show || (event->type() == QEvent::Resize && box->isVisible()))) {
+            m_spacing = true;
             space(box);
+            m_spacing = false;
         }
         return QObject::eventFilter(watched, event);
     }
@@ -67,22 +74,35 @@ private:
         if (buttons == nullptr) {
             return;
         }
-        // Qt lays the box out itself: the room above its buttons is measured and made 24 pixels.
-        buttons->setContentsMargins(0, 0, 0, 0);
+        // Qt lays the box out itself: the room between the lowest of its contents and the buttons is measured as it is
+        // laid out now, and made 24 pixels.
         layout->activate();
+        const int above = buttons->contentsMargins().top();
         int lowest = -1;
         for (QWidget* each : box->findChildren<QWidget*>(Qt::FindDirectChildrenOnly)) {
             if (each != buttons && each->isVisibleTo(box) && each->geometry().bottom() < buttons->geometry().top()) {
                 lowest = std::max(lowest, each->geometry().bottom());
             }
         }
-        if (lowest >= 0) {
-            const int gap = buttons->geometry().top() - lowest - 1;
-            buttons->setContentsMargins(0, std::max(0, scaledSize(aboveButtons) - gap), 0, 0);
+        if (lowest < 0) {
+            return;
+        }
+        const int gap = buttons->geometry().top() + above - lowest - 1;
+        const int wanted = std::max(0, above + scaledSize(aboveButtons) - gap);
+        if (wanted == above) {
+            return;
+        }
+        buttons->setContentsMargins(0, wanted, 0, 0);
+        // Once Qt has fixed the box's size, the box grows or shrinks by the change itself.
+        if (box->minimumHeight() == box->maximumHeight()) {
+            box->setFixedHeight(box->height() + wanted - above);
+        } else {
             layout->activate();
             box->adjustSize();
         }
     }
+
+    bool m_spacing = false;
 };
 
 } // namespace

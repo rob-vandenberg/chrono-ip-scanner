@@ -64,9 +64,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.5.149
+// test_settings_window.cpp 1.5.151
 
 // --- Version history ----------------------------------------------------
+// v1.5.151: The window as high as General, no fixed 596 (changelist DI)
 // v1.5.149: Settings opens again after the close button; the warning is answered once it is there (changelist DG)
 // v1.5.142: The boxes are CMessageBoxes (changelist CZ)
 // v1.5.139: 760 x 596, the sidebar and the Factory reset frame level (changelist CW)
@@ -139,7 +140,7 @@ private slots:
     void the_factory_reset_deletes_every_settings_file_and_the_helper_waits_30_seconds();
     void the_slider_and_the_number_box_have_the_named_colours();
     void the_slider_is_as_tall_as_its_handle_at_every_scale();
-    void the_smallest_and_first_size_are_760_by_596_of_content();
+    void the_smallest_and_first_size_are_760_wide_and_as_high_as_general();
 
 private:
     void choose(SettingsWindow& window, const QString& theme) const;
@@ -860,7 +861,7 @@ void TestSettingsWindow::apply_is_greyed_without_pending_changes()
 }
 
 QTEST_MAIN(TestSettingsWindow)
-void TestSettingsWindow::the_smallest_and_first_size_are_760_by_596_of_content()
+void TestSettingsWindow::the_smallest_and_first_size_are_760_wide_and_as_high_as_general()
 {
     // Content, without the title bar and frame (the owner, changelist CU); never more than 90% of the screen.
     for (const int scale : {100, 150}) {
@@ -870,11 +871,12 @@ void TestSettingsWindow::the_smallest_and_first_size_are_760_by_596_of_content()
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         const QSize most = window.screen()->availableGeometry().size() * 0.9;
-        const QSize expected = QSize(scaledSize(760), scaledSize(596)).boundedTo(most);
-        QCOMPARE(window.minimumSize(), expected);
+        // 760 wide; as high as General measures, never a fixed number (the owner, changelist DI).
+        QCOMPARE(window.minimumWidth(), std::min(scaledSize(760), most.width()));
+        QVERIFY(window.minimumHeight() <= most.height());
         // At 150% the test screen is smaller than the window's contents, which then decide its width.
         if (scale == 100) {
-            QCOMPARE(window.size(), expected);
+            QCOMPARE(window.size(), window.minimumSize());
             // General exactly: the sidebar and the Factory reset frame end on the same row (the owner, changelist CW).
             const auto* sidebar = window.findChild<QListWidget*>();
             QPushButton* erase = nullptr;

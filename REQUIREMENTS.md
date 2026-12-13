@@ -16,8 +16,11 @@ changelist CO, 12 December 2026; changelist DF, 13 December 2026).
 1. **Settings window:** first and at least 760 pixels wide at 100%, and as high as General needs at the scale in use,
    measured at every scale as in Chrono Thumbnails: the margins, General's page, the room above the buttons and the
    buttons; so the sidebar and the Factory reset frame end on the same row and General never scrolls while the window
-   fits on the screen. At 100% that is 596 pixels (the owner, changelists CU, CW and DH; kept, Q294). Sizes at 100% are
-   content, without the title bar and frame (D-023).
+   fits on the screen. The height is never a fixed number (the owner, changelists CU, CW, DH and DI). Sizes at 100%
+   are content, without the title bar and frame (D-023). Its sliders are drawn as in Chrono Thumbnails: 19 pixels high
+   at 100%, from the top of the longest tick mark to the bottom of the handle; the handle 13 pixels high at the bottom,
+   its corners rounded by 4; the groove through the handle's middle; tick marks 3 pixels, the first and last 4 from
+   the slider's top (the owner, changelist DI).
 2. **Settings > General:** "Alternating background color in tables" stands right below the three Theme buttons (the
    owner, changelist BX). Check for updates counts Quarterly as 3 calendar months. Delete All Settings also deletes
    the folder chrono-ip-scanner in Documents; downloaded updates stay (the owner, Q246, Q247).
@@ -28,7 +31,9 @@ changelist CO, 12 December 2026; changelist DF, 13 December 2026).
    bar and between the rows of the lists in Settings > Keyboard shortcuts and Settings > Apps.
 5. **No Localization section yet** (the owner, Q297), although the program shows a device's date and time.
 6. **Message boxes:** every message box is a CMessageBox (D-025), the shared drop-in replacement for QMessageBox. The
-   name window (New group, Rename group, New profile, Rename profile) is a dialog box of the program's own.
+   name window (New group, Rename group, New profile, Rename profile) is a dialog box of the program's own. Qt's own
+   message boxes, which only Qt shows (in its file and print dialogs), get 24 pixels above their buttons too, also
+   when their text wraps (master, section 2.6; the owner, changelist DI).
 7. **Every dropdown** opens below its box, unless the screen has no room there.
 8. **The service window** is first 640 pixels wide, as high as it needs (the owner, 3 December 2026).
 9. **The main window** follows the reference program (Part B); the master's spacing standard does not hold in it.

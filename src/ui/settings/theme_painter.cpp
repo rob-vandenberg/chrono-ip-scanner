@@ -31,9 +31,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// theme_painter.cpp 1.5.134
+// theme_painter.cpp 1.5.151
 
 // --- Version history ----------------------------------------------------
+// v1.5.151: The slider as in Chrono Thumbnails: groove, tick marks and handle (changelist DI)
 // v1.5.134: Tick marks with flat ends (changelist CR)
 // v1.5.133: The whole slider (groove, fill, tick marks, handle) and the number boxes (changelist CQ)
 // v1.5.131: Initial release: the parts Fusion would shade itself, drawn from the named colours (changelist CO)
@@ -265,8 +266,10 @@ void paintSlider(const QStyle& style, const QStyleOptionSlider& slider, QPainter
     {
         const RealPixels real(painter, groove);
         const QRectF area(real.rect());
-        const QRectF track = horizontal ? QRectF(area.left(), area.center().y() - thickness / 2, area.width(), thickness)
-                                        : QRectF(area.center().x() - thickness / 2, area.top(), thickness, area.height());
+        // A horizontal groove runs through the handle's middle (as in Chrono Thumbnails, changelist DI).
+        const qreal middle = horizontal ? QRectF(real.map(handle)).center().y() : area.center().x();
+        const QRectF track = horizontal ? QRectF(area.left(), middle - thickness / 2, area.width(), thickness)
+                                        : QRectF(middle - thickness / 2, area.top(), thickness, area.height());
         painter.setPen(Qt::NoPen);
         painter.setBrush(colour(ThemeColour::SliderGroove));
         painter.drawRoundedRect(track, thickness / 2, thickness / 2);
@@ -287,7 +290,10 @@ void paintSlider(const QStyle& style, const QStyleOptionSlider& slider, QPainter
         const QRectF whole(real.rect());
         const QRectF realGroove = QRectF(real.map(groove));
         const QRectF realHandle = QRectF(real.map(handle));
-        const qreal length = scaledSize(4);
+        // 3 pixels long; the first and the last a pixel longer, upwards from the slider's top, all ending on the same
+        // row (as in Chrono Thumbnails, changelist DI).
+        const qreal length = scaledSize(3);
+        const qreal endLength = scaledSize(4);
         const qreal span = realGroove.width() - realHandle.width();
         // Flat ends: exactly as long as the mark, never half a pixel past them (as in Chrono Thumbnails 3.1.152).
         QPen tickPen(colour(ThemeColour::SliderTick), 1);
@@ -298,18 +304,23 @@ void paintSlider(const QStyle& style, const QStyleOptionSlider& slider, QPainter
                                    + QStyle::sliderPositionFromValue(slider.minimum, slider.maximum, value,
                                                                      qRound(span), slider.upsideDown))
                             + 0.5;
+            const bool atAnEnd = value == slider.minimum || value + slider.tickInterval > slider.maximum;
+            const qreal mark = atAnEnd ? endLength : length;
             if ((slider.tickPosition & QSlider::TicksAbove) != 0) {
-                painter.drawLine(QPointF(x, whole.top()), QPointF(x, whole.top() + length));
+                const qreal start = whole.top() + endLength - mark;
+                painter.drawLine(QPointF(x, start), QPointF(x, start + mark));
             }
             if ((slider.tickPosition & QSlider::TicksBelow) != 0) {
-                painter.drawLine(QPointF(x, whole.bottom() - length), QPointF(x, whole.bottom()));
+                const qreal end = whole.bottom() - endLength + mark;
+                painter.drawLine(QPointF(x, end - mark), QPointF(x, end));
             }
         }
     }
     // The handle, with a button_border outline.
     {
         const RealPixels real(painter, handle);
-        fillAndOutline(painter, real.outline(), scaledSize(2), colour(ThemeColour::SliderHandle),
+        // Its corners rounded by 4 pixels (as in Chrono Thumbnails, changelist DI).
+        fillAndOutline(painter, real.outline(), scaledSize(4), colour(ThemeColour::SliderHandle),
                        hasFocusOrHover(slider) ? colour(ThemeColour::Focus) : colour(ThemeColour::ButtonBorder));
     }
 }

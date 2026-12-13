@@ -20,9 +20,10 @@
 #include <QProxyStyle>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.h 1.5.134
+// scaled_style.h 1.5.151
 
 // --- Version history ----------------------------------------------------
+// v1.5.151: styledPart (changelist DI)
 // v1.5.134: roomForTheHandle (changelist CR)
 // v1.1.64: styleHint: a dropdown's list opens below it
 // v0.0.3: Initial release, adapted from Chrono Rename
@@ -73,6 +74,9 @@ public:
 private:
     // A slider grows until its handle fits inside it.
     QSize roomForTheHandle(const QStyleOptionSlider& slider, QSize size, const QWidget* widget) const;
+    // Where the style puts a part of a complex control, asked at 100% and scaled.
+    QRect styledPart(ComplexControl control, const QStyleOptionComplex* option, SubControl part,
+                     const QWidget* widget) const;
     QSize scaledSizeFromContents(ContentsType type, const QStyleOption* option, const QSize& contents,
                                  const QWidget* widget) const;
 };

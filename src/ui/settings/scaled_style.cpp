@@ -34,9 +34,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 1.5.134
+// scaled_style.cpp 1.5.151
 
 // --- Version history ----------------------------------------------------
+// v1.5.151: A horizontal slider 19 pixels high, its handle 13 at the bottom (changelist DI)
 // v1.5.134: A slider as tall as its handle reaches, so its last row is never cut off (changelist CR)
 // v1.5.133: The whole slider and the number boxes are drawn from the named colours (changelist CQ)
 // v1.5.131: Apply carries the tick icon too; the message box and file dialog icons are the program's own; the parts
@@ -72,6 +73,11 @@ constexpr int leastLineHeight = 14;
 
 // How many parts of a tab are rounded: its ends, its icon and its button.
 constexpr int roundedParts = 3;
+// A horizontal slider, as in Chrono Thumbnails (changelist DI): 19 pixels high at 100%, from the top of its longest tick
+// mark to the bottom of its handle, so the gaps around it are measured from what is drawn; its handle 13 pixels high
+// at its bottom.
+constexpr int sliderHeight = 19;
+constexpr int sliderHandleHeight = 13;
 
 double scaleFactor()
 {
@@ -434,6 +440,10 @@ QSize ScaledStyle::sizeFromContents(ContentsType type, const QStyleOption* optio
 
 QSize ScaledStyle::roomForTheHandle(const QStyleOptionSlider& slider, QSize size, const QWidget* widget) const
 {
+    // A horizontal slider has its own height, scaled once (as in Chrono Thumbnails, changelist DI).
+    if (slider.orientation == Qt::Horizontal) {
+        return {size.width(), scaledSize(sliderHeight)};
+    }
     // A slider at least as thick as its handle reaches: with tick marks Qt asks for less room than the style puts the
     // handle in, which cut off the handle's last row of pixels (the owner, changelist CR, as in Chrono Thumbnails
     // 3.1.152). The handle stays where the style puts it, on the groove; a few turns are enough to settle.
@@ -498,6 +508,20 @@ QSize ScaledStyle::scaledSizeFromContents(ContentsType type, const QStyleOption*
 
 QRect ScaledStyle::subControlRect(ComplexControl control, const QStyleOptionComplex* option, SubControl part,
                                   const QWidget* widget) const
+{
+    const QRect place = styledPart(control, option, part, widget);
+    // The handle of a horizontal slider at the slider's bottom, the tick marks above it (as in Chrono Thumbnails,
+    // changelist DI).
+    const auto* slider = qstyleoption_cast<const QStyleOptionSlider*>(option);
+    if (control == CC_Slider && part == SC_SliderHandle && slider != nullptr && slider->orientation == Qt::Horizontal) {
+        const int bottom = slider->rect.top() + scaledSize(sliderHeight);
+        return {place.left(), bottom - scaledSize(sliderHandleHeight), place.width(), scaledSize(sliderHandleHeight)};
+    }
+    return place;
+}
+
+QRect ScaledStyle::styledPart(ComplexControl control, const QStyleOptionComplex* option, SubControl part,
+                              const QWidget* widget) const
 {
     // Where the style puts the parts of a control - the arrow of a
     // dropdown, the buttons of a number box, the handle of a slider - is

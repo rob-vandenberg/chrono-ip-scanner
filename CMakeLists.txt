@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.5.150 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.5.151 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.5.150
+# CMakeLists.txt 1.5.151
 
 # --- Version history ----------------------------------------------------
+# v1.5.151: The slider as in Chrono Thumbnails; Settings always measured; Qt's boxes 24 above buttons (changelist DI)
 # v1.5.150: Settings fits at every scale; the Details strip 10 pixels in scrollbar_handle (changelist DH)
 # v1.5.149: Settings opens again after its close button and Discard or Save (changelist DG)
 # v1.5.148: Audit against the master: titles, window buttons, sizes at 100%, framed shortcuts (changelist DF)

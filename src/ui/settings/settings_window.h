@@ -27,9 +27,10 @@ class QKeyEvent;
 class QShowEvent;
 
 // --- Version ------------------------------------------------------------
-// settings_window.h 1.5.150
+// settings_window.h 1.5.151
 
 // --- Version history ----------------------------------------------------
+// v1.5.151: generalFit (changelist DI)
 // v1.5.150: eventFilter, m_sizeChosen and m_general: the least height measured from General (changelist DH)
 // v1.5.137: Sizes are content, the frame is no longer measured (changelist CU)
 // v1.5.131: cancel() and closeEvent: the Unsaved changes warning (changelist CO)
@@ -94,6 +95,7 @@ private:
     void fitToScale();
     void resizeToScale();
     void keepSmallest();
+    QSize generalFit() const;
     QSize withinScreen(const QSize& size) const;
 
     const SettingsContext m_context;

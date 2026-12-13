@@ -27,13 +27,17 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSettings>
+#include <QSlider>
+#include <QStyle>
+#include <QStyleOptionSlider>
 #include <QTemporaryDir>
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_settings_scales.cpp 1.5.150
+// test_settings_scales.cpp 1.5.151
 
 // --- Version history ----------------------------------------------------
+// v1.5.151: The slider 19 pixels high, its handle 13 at the bottom; no fixed 596 (changelist DI)
 // v1.5.150: Initial release: Settings > General fits at every scale, the sidebar level with Factory reset (changelist DH)
 
 using namespace chrono_ip_scanner;
@@ -93,8 +97,6 @@ private slots:
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         settle();
-        // At 100% that is the owner's 596 (changelist CW, Q294).
-        QCOMPARE(window.height(), 596);
         for (int scale = smallestProgramScale; scale <= largestProgramScale; scale += programScaleStep) {
             appearance.setScale(scale);
             settle();
@@ -109,6 +111,41 @@ private slots:
             QVERIFY2(fit.sidebarBottom == fit.lastFrameBottom,
                      qPrintable(QStringLiteral("at %1%: sidebar ends at %2, Factory reset at %3")
                                     .arg(scale).arg(fit.sidebarBottom).arg(fit.lastFrameBottom)));
+        }
+        appearance.setScale(100);
+        settle();
+        window.reject();
+    }
+
+    void the_slider_is_19_pixels_its_handle_13_at_the_bottom()
+    {
+        // As in Chrono Thumbnails (changelist DI): a horizontal slider 19 pixels high at 100%, from the top of its longest
+        // tick mark to the bottom of its handle, scaled once; its handle 13 pixels high at its bottom.
+        QTemporaryDir folder;
+        QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
+        Appearance appearance(settings);
+        SettingsWindow window({.settings = settings, .appearance = appearance});
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto* slider = window.section(settings_sections::general)->findChild<QSlider*>();
+        QVERIFY(slider != nullptr);
+        for (int scale = smallestProgramScale; scale <= largestProgramScale; scale += programScaleStep) {
+            appearance.setScale(scale);
+            settle();
+            QVERIFY2(slider->height() == scaledSize(19),
+                     qPrintable(QStringLiteral("at %1%: %2 high").arg(scale).arg(slider->height())));
+            QStyleOptionSlider option;
+            option.initFrom(slider);
+            option.orientation = slider->orientation();
+            option.tickPosition = slider->tickPosition();
+            option.tickInterval = slider->tickInterval();
+            option.minimum = slider->minimum();
+            option.maximum = slider->maximum();
+            option.sliderPosition = slider->value();
+            option.sliderValue = slider->value();
+            const QRect handle = slider->style()->subControlRect(QStyle::CC_Slider, &option, QStyle::SC_SliderHandle, slider);
+            QCOMPARE(handle.height(), scaledSize(13));
+            QCOMPARE(handle.bottom() + 1, slider->height());
         }
         appearance.setScale(100);
         settle();

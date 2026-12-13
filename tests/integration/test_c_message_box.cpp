@@ -36,9 +36,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_c_message_box.cpp 1.5.147
+// test_c_message_box.cpp 1.5.151
 
 // --- Version history ----------------------------------------------------
+// v1.5.151: Qt's own boxes: 24 pixels above their buttons, wrapped or not (changelist DI)
 // v1.5.147: The gaps at QMessageBox's nearest multiple of 6: 18, 24 without an icon, 12 around the informative text
 //           (changelist DE)
 // v1.5.146: Every gap by the spacing standard (master 2.6); beside QMessageBox the behaviour only, not Qt's gaps
@@ -176,6 +177,7 @@ private slots:
     void initTestCase();
     void cleanup();
     void every_gap_follows_the_spacing_standard();
+    void qts_own_boxes_get_24_above_their_buttons_wrapped_or_not();
     void side_by_side_with_qmessagebox_data();
     void side_by_side_with_qmessagebox();
     void the_static_calls_choose_the_default_as_qmessagebox();
@@ -259,6 +261,24 @@ void TestCMessageBox::every_gap_follows_the_spacing_standard()
 
 using SetUps = std::pair<std::function<void(QMessageBox&)>, std::function<void(CMessageBox&)>>;
 Q_DECLARE_METATYPE(SetUps)
+
+void TestCMessageBox::qts_own_boxes_get_24_above_their_buttons_wrapped_or_not()
+{
+    // A message box Qt shows itself (inside its file and print dialogs) has 24 pixels above its buttons, also when its
+    // text wraps: measured after Qt has wrapped it (application-requirements.md, section 2.6; changelist DI).
+    const QString longText = QStringLiteral("This text is long enough to be wrapped over several lines by the message "
+                                            "box, as the overwrite question of a file dialog with a long file name and "
+                                            "folder can be, so the box grows taller than one line of text.");
+    for (const QString& text : {QStringLiteral("Short."), longText}) {
+        const Seen qt = seen<QMessageBox>(
+            [&text](QMessageBox& box) {
+                box.setText(text);
+                box.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
+            },
+            [](QMessageBox& box) { box.reject(); });
+        QCOMPARE(qt.aboveButtons, chrono_ip_scanner::scaledSize(24));
+    }
+}
 
 void TestCMessageBox::side_by_side_with_qmessagebox_data()
 {
