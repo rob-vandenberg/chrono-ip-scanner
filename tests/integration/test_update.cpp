@@ -21,6 +21,7 @@
 #include "main_window.h"
 #include "settings/appearance.h"
 #include "settings/section_general.h"
+#include "settings/settings_window.h"
 #include "settings/settings_section.h"
 #include "update_available_dialog.h"
 #include "updater.h"
@@ -33,12 +34,14 @@
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QWindow>
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_update.cpp 1.5.142
+// test_update.cpp 1.5.152
 
 // --- Version history ----------------------------------------------------
+// v1.5.152: Modal after a check by hand; the automatic offer not modal, above Settings until a button (changelist DJ)
 // v1.5.142: The boxes are CMessageBoxes (changelist CZ)
 // v1.5.131: The texts and buttons of application-requirements.md 11.4 and 11.7; Quarterly (changelist CO)
 // v1.3.121: The masters' package names: -amd64.deb, -x86_64.rpm (changelist CH)
@@ -110,6 +113,57 @@ private slots:
         dialog->reject();
         QCOMPARE(updater.state(), Updater::State::Idle);
         QVERIFY(!dialog->isVisible());
+    }
+
+    void every_offer_is_modal_except_the_automatic_one_until_a_button()
+    {
+        // Every dialog box is modal (application-requirements.md, section 2.5 rule 4); the one exception is the offer
+        // of the automatic check, which comes unasked: without blocking and without the keyboard, and above any other
+        // window of the program that opens, until one of its buttons is clicked (changelist DJ).
+        QTemporaryDir folder;
+        QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
+        Appearance appearance(settings);
+        MainWindow window(settings, appearance);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        window.activateWindow();
+        Updater& updater = window.updater();
+        updater.setInstallKindForTests(InstallKind::Deb);
+
+        // The automatic check: shown without blocking, the main window keeps the keyboard.
+        updater.answerForTests(newerRelease(someFingerprint), false);
+        UpdateAvailableDialog* dialog = window.updateDialog();
+        QVERIFY(dialog != nullptr);
+        QTRY_VERIFY(dialog->isVisible());
+        QCOMPARE(dialog->windowModality(), Qt::NonModal);
+        QVERIFY(QApplication::activeModalWidget() == nullptr);
+        QVERIFY(!dialog->isActiveWindow());
+
+        // Settings opens: the offer stands above it; Settings closes: the offer belongs to the main window again.
+        SettingsWindow* settingsWindow = window.showSettings();
+        QVERIFY(settingsWindow != nullptr);
+        QTRY_VERIFY(settingsWindow->isVisible());
+        QTRY_VERIFY(dialog->windowHandle()->transientParent() == settingsWindow->windowHandle());
+        QVERIFY(dialog->isVisible());
+        settingsWindow->reject();
+        QTRY_VERIFY(!settingsWindow->isVisible());
+        QTRY_VERIFY(dialog->windowHandle()->transientParent() == window.windowHandle());
+
+        // Update leads on modal: the step the Update button takes before the download starts.
+        dialog->showInFront();
+        QTRY_VERIFY(dialog->isVisible());
+        QCOMPARE(dialog->windowModality(), Qt::WindowModal);
+        QVERIFY(QApplication::activeModalWidget() == dialog);
+        dialog->reject();
+        QTRY_VERIFY(!dialog->isVisible());
+
+        // A check by hand: modal at once.
+        updater.answerForTests(newerRelease(someFingerprint), true);
+        QTRY_VERIFY(dialog->isVisible());
+        QCOMPARE(dialog->windowModality(), Qt::WindowModal);
+        QVERIFY(QApplication::activeModalWidget() == dialog);
+        dialog->reject();
+        QTRY_VERIFY(!dialog->isVisible());
     }
 
     void a_changed_file_is_never_installed()

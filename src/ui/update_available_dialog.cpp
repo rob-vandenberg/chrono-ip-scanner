@@ -23,6 +23,7 @@
 #include "updater.h"
 #include "language_switch.h"
 
+#include <QApplication>
 #include <QDesktopServices>
 #include <QDialogButtonBox>
 #include <QIcon>
@@ -32,11 +33,14 @@
 #include <QStyle>
 #include <QUrl>
 #include <QVBoxLayout>
+#include <QWindow>
 
 // --- Version ------------------------------------------------------------
-// update_available_dialog.cpp 1.5.148
+// update_available_dialog.cpp 1.5.152
 
 // --- Version history ----------------------------------------------------
+// v1.5.152: Modal, except the automatic offer until one of its buttons is clicked, which stays above the
+//           program's other windows meanwhile (changelist DJ)
 // v1.5.148: No icon on the Close and Cancel button on Windows (changelist DF)
 // v1.5.142: CMessageBox in place of QMessageBox, so the boxes scale (changelist CZ)
 // v1.5.131: The buttons and titles of application-requirements.md 11.4: Skip This Update, Update, Close; only Stop;
@@ -116,7 +120,13 @@ UpdateAvailableDialog::UpdateAvailableDialog(Updater& updater, QWidget* parent)
         m_updater.skipThisVersion();
         hide();
     });
-    connect(m_download, &QPushButton::clicked, &m_updater, &Updater::download);
+    // From the automatic offer, Update leads on to the download, modal like every dialog box (section 2.5 rule 4).
+    connect(m_download, &QPushButton::clicked, this, [this] {
+        if (windowModality() == Qt::NonModal) {
+            showInFront();
+        }
+        m_updater.download();
+    });
     connect(m_stop, &QPushButton::clicked, &m_updater, &Updater::stopDownload);
     connect(m_install, &QPushButton::clicked, &m_updater, &Updater::install);
     connect(m_restart, &QPushButton::clicked, this, [this] { m_updater.restart(); });
@@ -164,9 +174,64 @@ UpdateAvailableDialog::UpdateAvailableDialog(Updater& updater, QWidget* parent)
 
 void UpdateAvailableDialog::showQuietly()
 {
+    if (isVisible()) {
+        return;
+    }
+    setWindowModality(Qt::NonModal);
+    belongToMainWindow();
     setAttribute(Qt::WA_ShowWithoutActivating, true);
     show();
     setAttribute(Qt::WA_ShowWithoutActivating, false);
+    // Until one of its buttons is clicked, it stands above each window of the program that opens (section 2.5 rule 4).
+    qApp->installEventFilter(this);
+}
+
+void UpdateAvailableDialog::showInFront()
+{
+    qApp->removeEventFilter(this);
+    // Qt makes a window modal only as it is shown, so the offer that was shown without blocking is shown again.
+    if (isVisible() && windowModality() != Qt::WindowModal) {
+        hide();
+    }
+    setWindowModality(Qt::WindowModal);
+    belongToMainWindow();
+    show();
+    raise();
+    activateWindow();
+}
+
+void UpdateAvailableDialog::belongToMainWindow()
+{
+    if (windowHandle() != nullptr && parentWidget() != nullptr && parentWidget()->window()->windowHandle() != nullptr) {
+        windowHandle()->setTransientParent(parentWidget()->window()->windowHandle());
+    }
+}
+
+bool UpdateAvailableDialog::eventFilter(QObject* watched, QEvent* event)
+{
+    // Another window of the program that opens while the automatic offer waits (Settings, a window of its own) gets
+    // the offer above it, so a click on it never hides the offer; a box that blocks the whole program keeps its own
+    // place in front. It is placed above the program's windows only, never above other programs.
+    if (watched == this && event->type() == QEvent::Hide) {
+        qApp->removeEventFilter(this);
+        return FixedDialog::eventFilter(watched, event);
+    }
+    auto* window = qobject_cast<QWidget*>(watched);
+    const bool shown = event->type() == QEvent::Show;
+    if (window != nullptr && window != this && window->isWindow() && (shown || event->type() == QEvent::Hide)
+        && (window->windowType() == Qt::Window || window->windowType() == Qt::Dialog)
+        && window->windowModality() != Qt::ApplicationModal && isVisible() && windowModality() == Qt::NonModal
+        && windowHandle() != nullptr && window->windowHandle() != nullptr) {
+        if (shown) {
+            windowHandle()->setTransientParent(window->windowHandle());
+            raise();
+        } else if (windowHandle()->transientParent() == window->windowHandle()) {
+            // That window closes: the offer belongs to the main window again, so it does not go with it.
+            belongToMainWindow();
+            raise();
+        }
+    }
+    return FixedDialog::eventFilter(watched, event);
 }
 
 void UpdateAvailableDialog::showState()

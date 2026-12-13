@@ -31,7 +31,12 @@ changelist CO, 12 December 2026; changelist DF, 13 December 2026).
    bar and between the rows of the lists in Settings > Keyboard shortcuts and Settings > Apps.
 5. **No Localization section yet** (the owner, Q297), although the program shows a device's date and time.
 6. **Message boxes:** every message box is a CMessageBox (D-025), the shared drop-in replacement for QMessageBox. The
-   name window (New group, Rename group, New profile, Rename profile) is a dialog box of the program's own. Qt's own
+   name window (New group, Rename group, New profile, Rename profile) is a dialog box of the program's own. Every
+   dialog box is modal, whatever class it is built from (master, section 2.5 rule 4; the owner, changelist DJ). The
+   one exception is the offer of the automatic update check: it appears without blocking and without taking the
+   keyboard, and stays so until one of its buttons is clicked; Skip This Update and Close close it, Update leads on
+   to the download, modal. Until then it stands above any other window of the program that opens, such as Settings,
+   never above other programs (the owner, Q308, Q309). After a check by hand the offer is modal at once. Qt's own
    message boxes, which only Qt shows (in its file and print dialogs), get 24 pixels above their buttons too, also
    when their text wraps (master, section 2.6; the owner, changelist DI).
 7. **Every dropdown** opens below its box, unless the screen has no room there.

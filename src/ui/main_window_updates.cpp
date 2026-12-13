@@ -26,9 +26,10 @@
 #include <QTimer>
 
 // --- Version ------------------------------------------------------------
-// main_window_updates.cpp 1.5.131
+// main_window_updates.cpp 1.5.152
 
 // --- Version history ----------------------------------------------------
+// v1.5.152: After a check by hand the update window is modal (changelist DJ)
 // v1.5.131: Restart through the one restart function, without closing any window (changelist CO)
 // v0.0.30: Only Restart closes the program after the install
 // v0.0.29: Initial release: the update of Part A section 11 in the main window
@@ -73,9 +74,7 @@ void MainWindow::offerUpdate(bool byHand)
             m_about->close();
         }
         m_updateWaiting = false;
-        m_updateDialog->show();
-        m_updateDialog->raise();
-        m_updateDialog->activateWindow();
+        m_updateDialog->showInFront();
         return;
     }
     if (!m_updateDialog->isVisible()) {

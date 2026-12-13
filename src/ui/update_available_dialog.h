@@ -20,9 +20,10 @@
 #include "fixed_dialog.h"
 
 // --- Version ------------------------------------------------------------
-// update_available_dialog.h 1.5.131
+// update_available_dialog.h 1.5.152
 
 // --- Version history ----------------------------------------------------
+// v1.5.152: showInFront; eventFilter: the automatic offer above the program's other windows (changelist DJ)
 // v1.5.131: confirm; closeButton (changelist CO)
 // v0.0.30: Close after the install closes only the box (the owner, Q31)
 // v0.0.29: Initial release
@@ -46,8 +47,13 @@ class UpdateAvailableDialog : public FixedDialog
 public:
     explicit UpdateAvailableDialog(Updater& updater, QWidget* parent = nullptr);
 
-    // Found by the automatic check: shown without taking the keyboard from someone who is typing.
+    // Found by the automatic check: shown without blocking and without taking the keyboard from someone who is typing
+    // (application-requirements.md, section 2.5 rule 4, the one exception). It stays so until one of its buttons is
+    // clicked; until then it stands above every other window of the program that opens.
     void showQuietly();
+    // Modal to the main window, in front and with the keyboard, as every dialog box (section 2.5 rule 4): after a
+    // check by hand, and as soon as Update leads on from the automatic offer.
+    void showInFront();
 
     QPushButton* downloadButton() const { return m_download; }
     QPushButton* skipButton() const { return m_skip; }
@@ -62,7 +68,12 @@ public slots:
     // install only the box closes, and any later check brings it back with Restart.
     void reject() override;
 
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
 private:
+    // The window it stands above is the main window, as when it was made.
+    void belongToMainWindow();
     void showState();
     void refit();
     // Download stopped, Installation cancelled: a box of its own with only Close.
