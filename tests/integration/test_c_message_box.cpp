@@ -31,13 +31,16 @@
 #include <QTimer>
 #include <QtTest>
 
+#include <algorithm>
 #include <cstdlib>
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_c_message_box.cpp 1.5.145
+// test_c_message_box.cpp 1.5.146
 
 // --- Version history ----------------------------------------------------
+// v1.5.146: Every gap by the spacing standard (master 2.6); beside QMessageBox the behaviour only, not Qt's gaps
+//           (changelist DD)
 // v1.5.145: Side by side with QMessageBox through one template: sizes, places, buttons, defaults, codes, signals,
 //           Esc, details, about; setTextWidth (changelist DC)
 // v1.5.143: CMessageBox as a whole: QMessageBox's look at 100%, scaling, every call, Esc, Ctrl+C, details, check box,
@@ -85,8 +88,6 @@ QRect placeOf(const QWidget* box, const char* name)
 // What a box looks like and does, written so that a QMessageBox and a CMessageBox can be compared.
 struct Seen
 {
-    QSize size;
-    QStringList parts;   // every visible part: its object name and place
     QStringList buttons; // every button: its words, role, default, focus, width
     QString told;        // accepted, rejected and finished as the box closed
     int code = -100;     // what exec gave
@@ -97,45 +98,17 @@ struct Seen
     bool operator==(const Seen& other) const = default;
 };
 
-QString partName(const QWidget* part)
-{
-    return part->objectName().isEmpty() ? QString::fromLatin1(part->metaObject()->className()) : part->objectName();
-}
-
-template<class Box>
-QStringList partsOf(const Box& box)
-{
-    QStringList parts;
-    for (const QWidget* part : box.template findChildren<QWidget*>(Qt::FindDirectChildrenOnly)) {
-        if (part->isVisible()) {
-            const QString name = qobject_cast<const QLabel*>(part) != nullptr || qobject_cast<const QCheckBox*>(part)
-                                         || qobject_cast<const QDialogButtonBox*>(part)
-                                     ? partName(part)
-                                     : QStringLiteral("details");
-            parts << QStringLiteral("%1 %2,%3 %4x%5")
-                         .arg(name)
-                         .arg(part->x())
-                         .arg(part->y())
-                         .arg(part->width())
-                         .arg(part->height());
-        }
-    }
-    parts.sort();
-    return parts;
-}
-
 template<class Box>
 QStringList buttonsOf(const Box& box)
 {
     QStringList buttons;
     for (QAbstractButton* button : box.buttons()) {
         const auto* push = qobject_cast<QPushButton*>(button);
-        buttons << QStringLiteral("%1 role %2%3%4 at %5 width %6")
+        buttons << QStringLiteral("%1 role %2%3%4 width %5")
                        .arg(button->text())
                        .arg(int(box.buttonRole(button)))
                        .arg(push != nullptr && push->isDefault() ? QStringLiteral(" default") : QString())
                        .arg(button->hasFocus() ? QStringLiteral(" focus") : QString())
-                       .arg(button->mapTo(&box, QPoint(0, 0)).x())
                        .arg(button->width());
     }
     return buttons;
@@ -154,8 +127,6 @@ Seen seen(const std::function<void(Box&)>& setUp, const std::function<void(Box&)
                      [&result](int code) { result.told += QStringLiteral(" finished %1").arg(code); });
     QTimer::singleShot(0, &box, [&] {
         QApplication::processEvents();
-        result.size = box.size();
-        result.parts = partsOf(box);
         result.buttons = buttonsOf(box);
         result.icon = box.iconPixmap();
         int lowest = -1;
@@ -202,7 +173,7 @@ class TestCMessageBox : public QObject
 private slots:
     void initTestCase();
     void cleanup();
-    void at_100_it_looks_as_qmessagebox();
+    void every_gap_follows_the_spacing_standard();
     void side_by_side_with_qmessagebox_data();
     void side_by_side_with_qmessagebox();
     void the_static_calls_choose_the_default_as_qmessagebox();
@@ -231,37 +202,39 @@ void TestCMessageBox::cleanup()
     chrono_ip_scanner::setProgramScale(100);
 }
 
-void TestCMessageBox::at_100_it_looks_as_qmessagebox()
+void TestCMessageBox::every_gap_follows_the_spacing_standard()
 {
-    // The same box both ways: the same size and every part in the same place (Qt wraps at half this small test
-    // screen, so the texts are short enough for one line).
-    for (const bool extras : {false, true}) {
-        QMessageBox theirs(QMessageBox::Warning, QStringLiteral("Factory reset"), QStringLiteral("Short text."),
-                           QMessageBox::Cancel);
-        theirs.addButton(QStringLiteral("Reset"), QMessageBox::ResetRole);
-        CMessageBox ours(CMessageBox::Warning, QStringLiteral("Factory reset"), QStringLiteral("Short text."),
-                         CMessageBox::Cancel);
-        ours.addButton(QStringLiteral("Reset"), CMessageBox::ResetRole);
-        if (extras) {
-            theirs.setInformativeText(QStringLiteral("Informative."));
-            theirs.setCheckBox(new QCheckBox(QStringLiteral("Do not ask again")));
-            ours.setInformativeText(QStringLiteral("Informative."));
-            ours.setCheckBox(new QCheckBox(QStringLiteral("Do not ask again")));
-        }
-        theirs.show();
-        ours.show();
+    // Master 2.6 at 100%: 12 at the edges, 24 above the buttons, every gap a multiple of 6: 12 between the icon and
+    // the text, 6 between the text, the informative text and the check box.
+    for (const bool withIcon : {true, false}) {
+        CMessageBox box(withIcon ? CMessageBox::Warning : CMessageBox::NoIcon, QStringLiteral("Factory reset"),
+                        QStringLiteral("Short text."), CMessageBox::Cancel);
+        box.addButton(QStringLiteral("Reset"), CMessageBox::ResetRole);
+        box.setInformativeText(QStringLiteral("Informative."));
+        box.setCheckBox(new QCheckBox(QStringLiteral("Do not ask again")));
+        box.show();
         QApplication::processEvents();
-        QCOMPARE(ours.size(), theirs.size());
-        for (const char* part : {"qt_msgboxex_icon_label", "qt_msgbox_label", "qt_msgbox_informativelabel"}) {
-            QCOMPARE(placeOf(&ours, part), placeOf(&theirs, part));
+        const QRect text = placeOf(&box, "qt_msgbox_label");
+        const QRect informative = placeOf(&box, "qt_msgbox_informativelabel");
+        const QRect check = box.checkBox()->geometry();
+        if (withIcon) {
+            const QRect icon = placeOf(&box, "qt_msgboxex_icon_label");
+            QCOMPARE(icon.topLeft(), QPoint(12, 12));
+            QCOMPARE(text.left() - icon.right() - 1, 12);
+        } else {
+            QCOMPARE(text.left(), 12);
         }
-        if (extras) {
-            QCOMPARE(ours.checkBox()->geometry(), theirs.checkBox()->geometry());
-        }
-        // The buttons stand where Qt's stand (Qt's button box is a little taller above them).
-        const auto* button = ours.button(CMessageBox::Cancel);
-        const auto* theirButton = theirs.button(QMessageBox::Cancel);
-        QCOMPARE(button->mapTo(&ours, QPoint(0, 0)), theirButton->mapTo(&theirs, QPoint(0, 0)));
+        QCOMPARE(text.top(), 12);
+        QCOMPARE(informative.top() - text.bottom() - 1, 6);
+        QCOMPARE(check.top() - informative.bottom() - 1, 6);
+        const QAbstractButton* reset = box.buttons().constFirst();
+        const QRect buttons(reset->mapTo(&box, QPoint(0, 0)), reset->size());
+        QCOMPARE(buttons.top() - std::max(check.bottom(), withIcon ? placeOf(&box, "qt_msgboxex_icon_label").bottom() : 0) - 1, 24);
+        QCOMPARE(box.height() - buttons.bottom() - 1, 12);
+        const QAbstractButton* last = box.buttons().constLast();
+        const int right = std::max(reset->mapTo(&box, QPoint(reset->width(), 0)).x(),
+                                   last->mapTo(&box, QPoint(last->width(), 0)).x());
+        QCOMPARE(box.width() - right, 12);
     }
 }
 
@@ -278,101 +251,91 @@ void TestCMessageBox::side_by_side_with_qmessagebox_data()
     // Qt wraps at half this small test screen, 400 pixels: CMessageBox is told the same, so both wrap alike.
     QTest::addColumn<QVariant>("setUp");
     QTest::addColumn<QVariant>("act");
-    // A text that wraps: the program's spacing filter measures a QMessageBox before Qt wraps it, so there Qt's box is
-    // 30 pixels above the buttons, not 24; only the width is compared.
-    QTest::addColumn<bool>("wraps");
+
     const auto escape = BOTH(QTest::keyClick(&box, Qt::Key_Escape););
     QTest::newRow("short, Ok, Esc") << BOTH(box.setText(QStringLiteral("Short text.")); box.setIcon(Box::Warning);
                                             box.setStandardButtons(Box::Ok); wrapsAsQtHere(box);)
-                                    << escape << false;
+                                    << escape;
     QTest::newRow("no icon") << BOTH(box.setText(QStringLiteral("Short text.")); wrapsAsQtHere(box);
                                      box.setStandardButtons(Box::Ok);)
-                             << escape << false;
+                             << escape;
     QTest::newRow("long text wraps")
         << BOTH(box.setIcon(Box::Critical); wrapsAsQtHere(box); box.setText(QStringLiteral(
                     "Every profile, template and setting will be deleted. Backup your data first if you want to "
                     "keep them. A factory reset cannot be undone."));
                 box.setStandardButtons(Box::Cancel); box.addButton(QStringLiteral("Reset"), Box::ResetRole);)
-        << escape << true;
+        << escape;
     QTest::newRow("long informative text") << BOTH(
         box.setIcon(Box::Warning); wrapsAsQtHere(box); box.setText(QStringLiteral("Short."));
         box.setInformativeText(QStringLiteral("A rather long informative text that goes on and on and on and on and "
                                               "on and on and on and on."));
-        box.setStandardButtons(Box::Ok);) << escape << false;
+        box.setStandardButtons(Box::Ok);) << escape;
     QTest::newRow("rich text, long title") << BOTH(
         box.setIcon(Box::Information); wrapsAsQtHere(box); box.setText(QStringLiteral("<b>Rich</b> short."));
         box.setWindowTitle(QStringLiteral("A very very long window title that is wider than the text"));
-        box.setStandardButtons(Box::Ok);) << escape << false;
+        box.setStandardButtons(Box::Ok);) << escape;
     QTest::newRow("informative, check box, no icon")
         << BOTH(wrapsAsQtHere(box); box.setText(QStringLiteral("Short.")); box.setInformativeText(QStringLiteral("Info."));
                 box.setCheckBox(new QCheckBox(QStringLiteral("Check"))); box.setStandardButtons(Box::Ok);)
-        << escape << false;
+        << escape;
     QTest::newRow("everything") << BOTH(box.setIcon(Box::Question); wrapsAsQtHere(box);
                                         box.setText(QStringLiteral("Short.")); box.setInformativeText(QStringLiteral("Info."));
                                         box.setDetailedText(QStringLiteral("line 1\nline 2"));
                                         box.setCheckBox(new QCheckBox(QStringLiteral("Check")));
                                         box.setStandardButtons(Box::Ok | Box::Cancel);)
-                                << escape << false;
+                                << escape;
     QTest::newRow("details shown, Esc")
         << BOTH(box.setIcon(Box::Warning); wrapsAsQtHere(box); box.setText(QStringLiteral("Short."));
                 box.setDetailedText(QStringLiteral("line 1\nline 2"));)
         << BOTH(withWords(box, QStringLiteral("Show Details..."))->click(); QApplication::processEvents();
-                QCOMPARE(box.width(), box.minimumWidth()); QTest::keyClick(&box, Qt::Key_Escape);) << false;
+                QCOMPARE(box.width(), box.minimumWidth()); QTest::keyClick(&box, Qt::Key_Escape););
     QTest::newRow("no buttons, details: Ok") << BOTH(box.setText(QStringLiteral("Short.")); wrapsAsQtHere(box);
                                                      box.setDetailedText(QStringLiteral("d"));)
-                                             << escape << false;
+                                             << escape;
     QTest::newRow("own buttons by role") << BOTH(
         box.setText(QStringLiteral("Which?")); wrapsAsQtHere(box);
         box.addButton(QStringLiteral("Mine accepts"), Box::AcceptRole);
         box.addButton(QStringLiteral("Mine acts"), Box::ActionRole); box.addButton(Box::Cancel);)
-        << BOTH(withWords(box, QStringLiteral("Mine accepts"))->click();) << false;
+        << BOTH(withWords(box, QStringLiteral("Mine accepts"))->click(););
     QTest::newRow("own button that acts") << BOTH(
         box.setText(QStringLiteral("Which?")); wrapsAsQtHere(box);
         box.addButton(QStringLiteral("Mine accepts"), Box::AcceptRole);
         box.addButton(QStringLiteral("Mine acts"), Box::ActionRole); box.addButton(Box::Cancel);)
-        << BOTH(withWords(box, QStringLiteral("Mine acts"))->click();) << false;
+        << BOTH(withWords(box, QStringLiteral("Mine acts"))->click(););
     QTest::newRow("Cancel clicked") << BOTH(box.setText(QStringLiteral("Which?")); wrapsAsQtHere(box);
                                             box.setStandardButtons(Box::Ok | Box::Cancel);)
-                                    << BOTH(box.button(Box::Cancel)->click();) << false;
+                                    << BOTH(box.button(Box::Cancel)->click(););
     QTest::newRow("close button") << BOTH(box.setText(QStringLiteral("Which?")); wrapsAsQtHere(box);
                                           box.setStandardButtons(Box::Save | Box::Discard | Box::Cancel);)
-                                  << BOTH(box.close();) << false;
+                                  << BOTH(box.close(););
     QTest::newRow("Yes and No, Esc is No") << BOTH(box.setText(QStringLiteral("Delete?")); wrapsAsQtHere(box);
                                                    box.setStandardButtons(Box::Yes | Box::No);)
-                                           << escape << false;
+                                           << escape;
     QTest::newRow("accept() from code") << BOTH(box.setText(QStringLiteral("Which?")); wrapsAsQtHere(box);
                                                 box.setStandardButtons(Box::Ok | Box::Cancel);)
-                                        << BOTH(box.accept();) << false;
+                                        << BOTH(box.accept(););
     QTest::newRow("buttons without words") << BOTH(
         box.setText(QStringLiteral("Which?")); wrapsAsQtHere(box); box.addButton(QString(), Box::AcceptRole);
         box.addButton(QString(), Box::RejectRole); box.addButton(QString(), Box::DestructiveRole);
         box.addButton(QString(), Box::YesRole); box.addButton(QString(), Box::NoRole);
         box.addButton(QString(), Box::ApplyRole); box.addButton(QString(), Box::ResetRole);
         box.addButton(QString(), Box::HelpRole); delete box.addButton(QString(), Box::ActionRole);)
-        << escape << false;
+        << escape;
     QTest::newRow("Return clicks the default") << BOTH(box.setText(QStringLiteral("Save?")); wrapsAsQtHere(box);
                                                        box.setStandardButtons(Box::Save | Box::Discard | Box::Cancel);
                                                        box.setDefaultButton(Box::Discard);)
-                                               << BOTH(QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);) << false;
+                                               << BOTH(QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return););
 }
 
 void TestCMessageBox::side_by_side_with_qmessagebox()
 {
     QFETCH(QVariant, setUp);
     QFETCH(QVariant, act);
-    QFETCH(bool, wraps);
     const auto setUps = setUp.value<SetUps>();
     const auto acts = act.value<SetUps>();
     const Seen theirs = seen<QMessageBox>(setUps.first, acts.first);
     const Seen ours = seen<CMessageBox>(setUps.second, acts.second);
     QCOMPARE(ours.aboveButtons, 24);
-    if (wraps) {
-        QCOMPARE(theirs.aboveButtons, 30);
-        QCOMPARE(ours.size, theirs.size - QSize(0, 6));
-    } else {
-        QCOMPARE(ours.size, theirs.size);
-        QCOMPARE(ours.parts, theirs.parts);
-    }
     QCOMPARE(ours.buttons, theirs.buttons);
     QCOMPARE(ours.told, theirs.told);
     QCOMPARE(ours.code, theirs.code);

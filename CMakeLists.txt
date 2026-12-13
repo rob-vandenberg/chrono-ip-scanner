@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.5.145 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.5.146 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.5.145
+# CMakeLists.txt 1.5.146
 
 # --- Version history ----------------------------------------------------
+# v1.5.146: CMessageBox 1.0.2: every gap by the spacing standard; no reference to one program (changelist DD)
 # v1.5.145: CMessageBox 1.0.1: setTextWidth as agreed, checked side by side with QMessageBox (changelist DC)
 # v1.5.144: The Details key in Settings > Profiles, Services (changelist DB)
 # v1.5.143: CMessageBox a complete drop-in replacement for QMessageBox (changelist DA)

@@ -42,9 +42,12 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_message_box.cpp 1.0.1
+// c_message_box.cpp 1.0.2
 
 // --- Version history ----------------------------------------------------
+// v1.0.2: Every gap by the Chrono spacing standard, a multiple of 6 (1.0.1 copied QMessageBox's 19, 21 and 13):
+//         12 between the icon and the text, the text at the edge without an icon, 6 between the texts and the check
+//         box; no reference to one program
 // v1.0.1: Checked against QMessageBox side by side: setTextWidth as agreed; a button of one's own gives its place and
 //         2; accepted and rejected by the button's role; the first accepting button the default of a static call;
 //         the text 33 pixels in without an icon; the informative text wraps without widening the box; the detailed
@@ -55,18 +58,15 @@
 
 namespace {
 
-// Sizes at 100%, as QMessageBox lays itself out in a Chrono program (measured), scaled with the program.
-constexpr int edge = 12;              // between the box's edge and its contents, on all four sides
-constexpr int spacing = 6;            // between the rows and columns of the box
-constexpr int besideIcon = 7;         // more room between the icon and the text: 19 pixels with the spacing
-constexpr int withoutIcon = 15;       // the room left of the text in a box without an icon: 21 with the spacing
-constexpr int iconSize = 48;          // the icon of a kind of box
-constexpr int aroundInformative = 7;  // above and below the informative text
-constexpr int belowCheckBox = 7;      // between the check box and the buttons, with the spacing
-constexpr int aboveButtons = 24;      // the Chrono spacing standard: between the lowest of the contents and the buttons
-constexpr int detailsHeight = 100;    // the detailed text, while it is shown
-constexpr int beyondTitle = 50;       // a box is at least as wide as its title and this much
-constexpr int aboutIconSize = 64;     // the program's own icon in about()
+// Sizes at 100%, scaled with the program. Every gap is the Chrono spacing standard's, a multiple of 6.
+constexpr int edge = 12;          // between the box's edge and its contents, on all four sides
+constexpr int besideIcon = 12;    // between the icon and the text
+constexpr int betweenRows = 6;    // between the text, the informative text and the check box; above the detailed text
+constexpr int aboveButtons = 24;  // between the lowest of the contents and the buttons
+constexpr int iconSize = 48;      // the icon of a kind of box
+constexpr int detailsHeight = 100; // the detailed text, while it is shown
+constexpr int beyondTitle = 50;    // a box is at least as wide as its title and this much, as QMessageBox
+constexpr int aboutIconSize = 64;  // the program's own icon in about()
 constexpr double largestPartOfScreen = 0.9;
 
 std::function<int(int)>& scaling()
@@ -795,8 +795,8 @@ void CMessageBox::refitWhenShown()
 
 void CMessageBox::layOut()
 {
-    // As QMessageBox lays itself out, at the program's scaling: the icon left over two rows, room beside it, the text
-    // and below it the informative text and the check box; then the buttons and the detailed text over the full width.
+    // The icon left over two rows and the text beside it, below the text the informative text and the check box; then
+    // the buttons and the detailed text over the full width; every gap by the spacing standard.
     if (!m_customPixmap.isNull()) {
         m_iconLabel->setPixmap(m_customPixmap);
     } else if (m_icon != NoIcon) {
@@ -810,32 +810,28 @@ void CMessageBox::layOut()
     m_grid = new QGridLayout(this);
     const int margin = scaled(edge);
     m_grid->setContentsMargins(margin, margin, margin, margin);
-    m_grid->setHorizontalSpacing(scaled(spacing));
-    m_grid->setVerticalSpacing(scaled(spacing));
+    m_grid->setHorizontalSpacing(scaled(besideIcon));
+    m_grid->setVerticalSpacing(scaled(betweenRows));
     // The box sets its own size, from its contents and the program's scaling (fit).
     m_grid->setSizeConstraint(QLayout::SetNoConstraint);
     if (hasIcon) {
         m_grid->addWidget(m_iconLabel, 0, 0, 2, 1, Qt::AlignTop);
     }
     m_iconLabel->setVisible(hasIcon);
-    const int textColumn = hasIcon ? 2 : 1;
-    m_grid->addItem(new QSpacerItem(scaled(hasIcon ? besideIcon : withoutIcon), 1, QSizePolicy::Fixed,
-                                    QSizePolicy::Fixed),
-                    0, hasIcon ? 1 : 0, 2, 1);
+    const int textColumn = hasIcon ? 1 : 0;
     m_grid->addWidget(m_text, 0, textColumn);
+    int row = 1;
     if (hasInformative) {
-        m_informative->setContentsMargins(0, scaled(aroundInformative), 0, scaled(aroundInformative));
-        m_grid->addWidget(m_informative, 1, textColumn);
+        m_informative->setContentsMargins(0, 0, 0, 0);
+        m_grid->addWidget(m_informative, row++, textColumn);
     }
     m_informative->setVisible(hasInformative);
     if (m_checkBox != nullptr) {
-        m_grid->addWidget(m_checkBox, hasInformative ? 2 : 1, textColumn, 1, 1, Qt::AlignLeft);
-        m_grid->addItem(new QSpacerItem(1, scaled(belowCheckBox), QSizePolicy::Fixed, QSizePolicy::Fixed),
-                        m_grid->rowCount(), 0);
+        m_grid->addWidget(m_checkBox, row++, textColumn, 1, 1, Qt::AlignLeft);
     }
-    m_grid->addWidget(m_buttons, m_grid->rowCount(), 0, 1, m_grid->columnCount());
+    m_grid->addWidget(m_buttons, hasIcon ? std::max(row, 2) : row, 0, 1, m_grid->columnCount());
     if (m_details != nullptr) {
-        m_details->layout()->setSpacing(scaled(spacing));
+        m_details->layout()->setSpacing(scaled(betweenRows));
         m_detailsText->setFixedHeight(scaled(detailsHeight));
         m_grid->addWidget(m_details, m_grid->rowCount(), 0, 1, m_grid->columnCount());
     }
@@ -882,8 +878,8 @@ void CMessageBox::fit()
     width = std::max(width, std::min(titleFont.horizontalAdvance(windowTitle()) + scaled(beyondTitle), largest));
     placeAt(width);
 
-    // The Chrono spacing standard, as every Chrono program gives its QMessageBoxes (window_spacing.cpp): 24 pixels
-    // between the lowest of the contents and the buttons, measured, whichever part is lowest.
+    // The spacing standard: 24 pixels between the lowest of the contents and the buttons, measured, whichever part is
+    // lowest.
     int lowest = -1;
     for (const QWidget* part : {static_cast<QWidget*>(m_iconLabel), static_cast<QWidget*>(m_text),
                                 static_cast<QWidget*>(m_informative), static_cast<QWidget*>(m_checkBox.data())}) {

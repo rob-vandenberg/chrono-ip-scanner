@@ -36,19 +36,22 @@ class QPushButton;
 class QTextEdit;
 
 // --- Version ------------------------------------------------------------
-// c_message_box.h 1.0.1
+// c_message_box.h 1.0.2
 
 // --- Version history ----------------------------------------------------
+// v1.0.2: Laid out by the Chrono spacing standard; no reference to one program
 // v1.0.1: setTextWidth and defaultTextWidth as agreed (1.0.0 renamed them); exec a public slot; Button and the
 //         two-button static calls, as QMessageBox; layOut, placeAt, dialogCode
 // v1.0.0: Initial release: a drop-in replacement for QMessageBox that scales with the program
 
-// The message box of every Chrono program, in place of QMessageBox (Chrono IP Scanner, decisions/D-025.md).
+// The message box of every Chrono program, in place of QMessageBox; how to use it is in the CMessageBox README of the
+// shared code.
 //
 // QMessageBox wraps its text at a fixed width whatever the font size, so it never scales with a program's UI scaling.
 // CMessageBox does, up and down, and is otherwise QMessageBox: the same members, enums, values, signals and static
-// calls, the same behaviour of Esc, the close button, the default button, Ctrl+C and the detailed text, and at 100% the
-// same look. A program changes from QMessageBox to CMessageBox by the name alone.
+// calls, and the same behaviour of Esc, the close button, the default button, Ctrl+C and the detailed text. It is laid
+// out by the Chrono spacing standard: every gap a multiple of 6 pixels at 100%. A program changes from QMessageBox to
+// CMessageBox by the name alone.
 //
 // These two files depend on Qt alone, stand in no namespace and are copied unchanged into every Chrono program; they
 // carry their own version, the same in every copy. Each program tells CMessageBox once at start how large a size of
