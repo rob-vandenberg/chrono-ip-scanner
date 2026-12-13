@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.5.155 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.5.156 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.5.155
+# CMakeLists.txt 1.5.156
 
 # --- Version history ----------------------------------------------------
+# v1.5.156: Scroll bars: the groove colours and the handle margin of the requirements
 # v1.5.155: Check Now's answer keeps the window's height
 # v1.5.154: Page Up and Page Down open the previous and next section of Settings (changelist DL)
 # v1.5.153: The Check Now answer lasts only while Settings is open (changelist DK)

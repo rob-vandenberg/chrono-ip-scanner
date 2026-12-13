@@ -25,9 +25,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// theme.cpp 1.5.133
+// theme.cpp 1.5.156
 
 // --- Version history ----------------------------------------------------
+// v1.5.156: scrollbar_groove #1A1C1F dark and #FFFFFF light, as in application-requirements.md 9.3
 // v1.5.133: slider_fill, slider_handle and slider_tick (changelist CQ)
 // v1.5.131: The 48 named colours of APPLICATION-REQUIREMENTS.md 3.9.2; the palette built from them (changelist CO)
 // v0.0.3: Initial release, adapted from Chrono Rename
@@ -73,7 +74,7 @@ constexpr Colours darkColours{
     0xff1a1c1e, // mid
     0xff0f1012, // dark
     0xff000000, // shadow
-    0xff202326, // scrollbar_groove
+    0xff1a1c1f, // scrollbar_groove
     0xff4e5155, // scrollbar_handle
     0xff3daee9, // scrollbar_handle_hover
     0xff4e5155, // slider_groove
@@ -127,7 +128,7 @@ constexpr Colours lightColours{
     0xffc6c8ca, // mid
     0xff888e93, // dark
     0xff474a4c, // shadow
-    0xffeff0f1, // scrollbar_groove
+    0xffffffff, // scrollbar_groove
     0xffb8babc, // scrollbar_handle
     0xff3daee9, // scrollbar_handle_hover
     0xffc6c8ca, // slider_groove
