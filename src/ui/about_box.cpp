@@ -49,9 +49,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// about_box.cpp 1.5.157
+// about_box.cpp 1.5.158
 
 // --- Version history ----------------------------------------------------
+// v1.5.158: The License scroll bar has no border
 // v1.5.157: The License scroll bar handle has no margin at its ends
 // v1.5.148: Minimize, maximize and close; its size kept at 100% (WindowPlace); "About %1" (changelist DF)
 // v1.5.131: Colours by name from the theme file; licence field 580 x 286; answer 320 px; Check for Update; Page Up
@@ -271,13 +272,11 @@ protected:
         const QRect handle = style()->subControlRect(QStyle::CC_ScrollBar, &option, QStyle::SC_ScrollBarSlider, this);
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        const int border = scaledSize(fieldBorder);
-        painter.fillRect(rect(), QColor(colors.border));
-        painter.fillRect(rect().adjusted(border, border, -border, -border), QColor(colors.groove));
-        // The handle stands inside the border with 2 px on its sides and none at its ends (application-requirements.md
-        // section 2); nothing to scroll leaves no handle.
+        // No border; the handle has 2 px on its sides and none at its ends (application-requirements.md section 2);
+        // nothing to scroll leaves no handle.
+        painter.fillRect(rect(), QColor(colors.groove));
         if (maximum() > minimum()) {
-            const int room = border + scaledSize(2);
+            const int room = scaledSize(2);
             const QRectF shown = QRectF(handle).adjusted(room, 0, -room, 0);
             painter.setPen(Qt::NoPen);
             painter.setBrush(QColor(colors.handle));

@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.5.157 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.5.158 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.5.157
+# CMakeLists.txt 1.5.158
 
 # --- Version history ----------------------------------------------------
+# v1.5.158: The About box scroll bar has no border
 # v1.5.157: The About box scroll bar handle: no margin at its ends
 # v1.5.156: Scroll bars: the groove colours and the handle margin of the requirements
 # v1.5.155: Check Now's answer keeps the window's height

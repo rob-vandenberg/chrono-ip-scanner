@@ -35,9 +35,10 @@
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_about.cpp 1.5.148
+// test_about.cpp 1.5.158
 
 // --- Version history ----------------------------------------------------
+// v1.5.158: The scroll bar has no border: its edge is the groove
 // v1.5.148: Minimize button; the size kept at 100% and taken over from the old geometry (changelist DF)
 // v1.5.131: The colours of the theme file, 640 x 480, 320 px answer, Check for Update (changelist CO)
 // v1.4.127: The measures, colours, scroll bar, keyboard and licence text of APPLICATION-REQUIREMENTS.md section 6
@@ -158,7 +159,7 @@ void verifyColors(AboutBox* about, bool dark)
     QCOMPARE(pixelOf(about, field), QColor(dark ? "#505357" : "#b8babc"));
     QCOMPARE(pixelOf(about, field + QPoint(scaledSize(1) + 2, scaledSize(1) + 2)), QColor(dark ? "#1a1c1f" : "#ffffff"));
     QCOMPARE(pixelOf(about, scrollBar->mapTo(about, QPoint(0, scrollBar->height() / 2))),
-             QColor(dark ? "#505357" : "#b8babc"));
+             QColor(dark ? "#1a1c1f" : "#ffffff"));
     QCOMPARE(about->palette().color(QPalette::WindowText), QColor(dark ? "#fcfcfc" : "#232629"));
     QCOMPARE(about->palette().color(QPalette::Link), QColor(dark ? "#1d99f3" : "#2980b9"));
     QCOMPARE(about->palette().color(QPalette::Highlight), QColor("#3daee9"));
