@@ -21,6 +21,10 @@ changelist CO, 12 December 2026; changelist DF, 13 December 2026).
    at 100%, from the top of the longest tick mark to the bottom of the handle; the handle 13 pixels high at the bottom,
    its corners rounded by 4; the groove through the handle's middle; tick marks 3 pixels, the first and last 4 from
    the slider's top (the owner, changelist DI).
+1a. **Page Up and Page Down** open the previous and next section of the sidebar, wherever the focus is in the
+   Settings window: the sidebar, the UI scaling slider (which the keys no longer move), a list, a field. Only a
+   number box or a dropdown, which have a use of their own for these keys, keeps them, also while a dropdown's list is
+   open. At either end nothing happens (the owner, changelist DL).
 2. **Settings > General:** "Alternating background color in tables" stands right below the three Theme buttons (the
    owner, changelist BX). Check for updates counts Quarterly as 3 calendar months. Delete All Settings also deletes
    the folder chrono-ip-scanner in Documents; downloaded updates stay (the owner, Q246, Q247). The answer beside

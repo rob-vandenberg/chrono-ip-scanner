@@ -27,9 +27,10 @@ class QKeyEvent;
 class QShowEvent;
 
 // --- Version ------------------------------------------------------------
-// settings_window.h 1.5.151
+// settings_window.h 1.5.154
 
 // --- Version history ----------------------------------------------------
+// v1.5.154: pageKey (changelist DL)
 // v1.5.151: generalFit (changelist DI)
 // v1.5.150: eventFilter, m_sizeChosen and m_general: the least height measured from General (changelist DH)
 // v1.5.137: Sizes are content, the frame is no longer measured (changelist CU)
@@ -95,6 +96,8 @@ private:
     void fitToScale();
     void resizeToScale();
     void keepSmallest();
+    // Page Up or Page Down for the sidebar: true when it opened the section before or after, or was at an end.
+    bool pageKey(QObject* watched, const QKeyEvent* key);
     QSize generalFit() const;
     QSize withinScreen(const QSize& size) const;
 

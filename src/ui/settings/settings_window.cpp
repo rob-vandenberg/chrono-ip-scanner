@@ -32,6 +32,9 @@
 #include "settings/scaled_sizes.h"
 
 #include <QAbstractButton>
+#include <QAbstractSpinBox>
+#include <QApplication>
+#include <QComboBox>
 #include <QCloseEvent>
 #include <QDialogButtonBox>
 #include <QEvent>
@@ -50,9 +53,11 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.5.151
+// settings_window.cpp 1.5.154
 
 // --- Version history ----------------------------------------------------
+// v1.5.154: Page Up and Page Down open the previous and next section, wherever the focus is, except in a
+//           number box or a dropdown (changelist DL)
 // v1.5.151: The height always measured from General, never a fixed 596 (changelist DI)
 // v1.5.150: The least height is General measured at the scale in use, as in Chrono Thumbnails (changelist DH)
 // v1.5.149: The close button runs Cancel after the close request, so Discard and Save delete the window (changelist DG)
@@ -166,6 +171,8 @@ SettingsWindow::SettingsWindow(const SettingsContext& context, QWidget* parent)
     connect(&context.appearance, &Appearance::scaleChanged, this, &SettingsWindow::fitToScale);
 
     m_sidebar->setCurrentRow(0);
+    // Page Up and Page Down go to the previous and next section, wherever the focus is in the window (pageKey).
+    qApp->installEventFilter(this);
     // In the language in use, also after it changes in Settings > General; the sidebar as wide as its longest name.
     showTranslated(this, [this, restore] {
         //: %1 is the program's name, never translated
@@ -450,7 +457,35 @@ bool SettingsWindow::eventFilter(QObject* watched, QEvent* event)
     if (watched == m_general && event->type() == QEvent::LayoutRequest) {
         QMetaObject::invokeMethod(this, &SettingsWindow::keepSmallest, Qt::QueuedConnection);
     }
+    if (event->type() == QEvent::KeyPress && pageKey(watched, static_cast<QKeyEvent*>(event))) {
+        return true;
+    }
     return QDialog::eventFilter(watched, event);
+}
+
+bool SettingsWindow::pageKey(QObject* watched, const QKeyEvent* key)
+{
+    // Page Up and Page Down open the previous and next section of the sidebar, wherever the focus is in this window:
+    // the sidebar, the slider, a list, a field. Only a number box or a dropdown, which have a use of their own for
+    // these keys, keeps them; a dropdown's open list is a window of its own and keeps them too. At either end nothing
+    // happens (the owner, changelist DL).
+    if ((key->key() != Qt::Key_PageUp && key->key() != Qt::Key_PageDown) || key->modifiers() != Qt::NoModifier) {
+        return false;
+    }
+    auto* widget = qobject_cast<QWidget*>(watched);
+    if (widget == nullptr || widget->window() != this) {
+        return false;
+    }
+    for (QWidget* part = widget; part != nullptr && part != this; part = part->parentWidget()) {
+        if (qobject_cast<QAbstractSpinBox*>(part) != nullptr || qobject_cast<QComboBox*>(part) != nullptr) {
+            return false;
+        }
+    }
+    const int row = m_sidebar->currentRow() + (key->key() == Qt::Key_PageDown ? 1 : -1);
+    if (row >= 0 && row < m_sidebar->count()) {
+        m_sidebar->setCurrentRow(row);
+    }
+    return true;
 }
 
 void SettingsWindow::resizeEvent(QResizeEvent* event)

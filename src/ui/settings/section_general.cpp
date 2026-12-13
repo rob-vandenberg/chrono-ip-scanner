@@ -39,9 +39,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_general.cpp 1.5.153
+// section_general.cpp 1.5.154
 
 // --- Version history ----------------------------------------------------
+// v1.5.154: Page Up and Page Down no longer move the slider (changelist DL)
 // v1.5.153: The Check Now answer lasts only while Settings is open (changelist DK)
 // v1.5.142: CMessageBox in place of QMessageBox, so the boxes scale (changelist CZ)
 // v1.5.135: Alternating background color in tables (changelist CS)
@@ -113,7 +114,8 @@ GeneralSection::GeneralSection(const SettingsContext& context)
     m_scale->setTickInterval(marksEvery);
     m_scale->setTickPosition(QSlider::TicksAbove);
     m_scale->setSingleStep(programScaleStep);
-    // Page Up and Page Down move one step of 5% too (section 10.2 item 7).
+    // A click beside the handle moves one step of 5% too. Page Up and Page Down never reach the slider: they open the
+    // previous and next section of Settings (changelist DL).
     m_scale->setPageStep(programScaleStep);
     auto* scaleRow = new QHBoxLayout;
     scaleRow->addWidget(m_scale, 1);

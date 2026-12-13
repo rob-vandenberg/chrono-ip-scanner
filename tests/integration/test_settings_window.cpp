@@ -64,9 +64,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.5.151
+// test_settings_window.cpp 1.5.154
 
 // --- Version history ----------------------------------------------------
+// v1.5.154: Page Up and Page Down open the previous and next section (changelist DL)
 // v1.5.151: The window as high as General, no fixed 596 (changelist DI)
 // v1.5.149: Settings opens again after the close button; the warning is answered once it is there (changelist DG)
 // v1.5.142: The boxes are CMessageBoxes (changelist CZ)
@@ -109,6 +110,7 @@ private slots:
     void init();
     void cleanup();
     void it_opens_on_general_with_the_name_and_the_version();
+    void page_up_and_page_down_open_the_previous_and_next_section();
     void the_window_has_a_margin_of_12_pixels_on_every_side();
     void the_spacing_standard_holds_beside_the_sidebar_and_around_the_buttons();
     void a_dropdown_opens_below_its_box();
@@ -216,6 +218,58 @@ void TestSettingsWindow::it_opens_on_general_with_the_name_and_the_version()
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     QCOMPARE(window.windowTitle(), QStringLiteral("Chrono IP Scanner - Settings"));
     QCOMPARE(window.currentSection(), settings_sections::general);
+}
+
+void TestSettingsWindow::page_up_and_page_down_open_the_previous_and_next_section()
+{
+    // Wherever the focus is (the sidebar, the slider, a list), Page Down opens the next section and Page Up the one
+    // before; nothing at either end; a dropdown keeps the keys (the owner, changelist DL).
+    SettingsWindow window({.settings = *m_settings, .appearance = *m_appearance});
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto* sidebar = window.findChild<QListWidget*>();
+    QVERIFY(sidebar != nullptr && sidebar->count() > 2);
+    const int last = sidebar->count() - 1;
+
+    // From the sidebar: to the end and back, nothing past either end.
+    sidebar->setFocus();
+    for (int row = 1; row <= last + 1; ++row) {
+        QTest::keyClick(sidebar, Qt::Key_PageDown);
+        QCOMPARE(sidebar->currentRow(), std::min(row, last));
+    }
+    for (int row = last - 1; row >= -1; --row) {
+        QTest::keyClick(sidebar, Qt::Key_PageUp);
+        QCOMPARE(sidebar->currentRow(), std::max(row, 0));
+    }
+    QCOMPARE(window.currentSection(), settings_sections::general);
+
+    // From the UI scaling slider: the section changes, the scale does not.
+    auto* slider = window.section(settings_sections::general)->findChild<QSlider*>();
+    const int scale = slider->value();
+    slider->setFocus();
+    QTest::keyClick(slider, Qt::Key_PageDown);
+    QCOMPARE(sidebar->currentRow(), 1);
+    QCOMPARE(slider->value(), scale);
+    QTest::keyClick(slider, Qt::Key_PageUp);
+    QCOMPARE(sidebar->currentRow(), 0);
+
+    // From the services tree of Profiles, Services: the section changes, the list does not page.
+    window.showSection(settings_sections::profiles);
+    const int profilesRow = sidebar->currentRow();
+    auto* tree = window.section(settings_sections::profiles)->findChild<QTreeWidget*>();
+    QVERIFY(tree != nullptr);
+    tree->setFocus();
+    QTest::keyClick(tree, Qt::Key_PageUp);
+    QCOMPARE(sidebar->currentRow(), profilesRow - 1);
+
+    // A dropdown keeps the keys: the section stays General.
+    window.showSection(settings_sections::general);
+    auto* dropdown = window.section(settings_sections::general)->findChild<QComboBox*>();
+    QVERIFY(dropdown != nullptr);
+    dropdown->setFocus();
+    QTest::keyClick(dropdown, Qt::Key_PageDown);
+    QCOMPARE(window.currentSection(), settings_sections::general);
+    window.reject();
 }
 
 void TestSettingsWindow::the_window_has_a_margin_of_12_pixels_on_every_side()
