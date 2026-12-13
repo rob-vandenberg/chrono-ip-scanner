@@ -21,6 +21,7 @@
 #include "main_window.h"
 #include "settings/appearance.h"
 #include "settings/section_general.h"
+#include "settings/settings_section_registry.h"
 #include "settings/settings_window.h"
 #include "settings/settings_section.h"
 #include "update_available_dialog.h"
@@ -38,9 +39,10 @@
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_update.cpp 1.5.152
+// test_update.cpp 1.5.153
 
 // --- Version history ----------------------------------------------------
+// v1.5.153: The Check Now answer lasts only while Settings is open (changelist DK)
 // v1.5.152: Modal after a check by hand; the automatic offer not modal, above Settings until a button (changelist DJ)
 // v1.5.142: The boxes are CMessageBoxes (changelist CZ)
 // v1.5.131: The texts and buttons of application-requirements.md 11.4 and 11.7; Quarterly (changelist CO)
@@ -164,6 +166,61 @@ private slots:
         QVERIFY(QApplication::activeModalWidget() == dialog);
         dialog->reject();
         QTRY_VERIFY(!dialog->isVisible());
+    }
+
+    void the_check_now_answer_lasts_only_while_settings_is_open()
+    {
+        // The answer beside Check Now goes when Settings closes, however it closes; opened again, it is empty until
+        // Check Now is clicked (the owner, changelist DK).
+        QTemporaryDir folder;
+        QSettings settings(folder.filePath(QStringLiteral("test.conf")), QSettings::IniFormat);
+        Appearance appearance(settings);
+        MainWindow window(settings, appearance);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        window.updater().setInstallKindForTests(InstallKind::None);
+        SettingsWindow* settingsWindow = window.showSettings();
+        QTRY_VERIFY(settingsWindow->isVisible());
+        // Settings is made anew each time it opens, so its General page is looked up each time.
+        const auto checkNow = [&settingsWindow] {
+            for (QPushButton* button : settingsWindow->section(settings_sections::general)->findChildren<QPushButton*>()) {
+                if (button->text() == QStringLiteral("Check Now")) {
+                    return button;
+                }
+            }
+            return static_cast<QPushButton*>(nullptr);
+        };
+        const auto answer = [&settingsWindow] {
+            QString text;
+            for (const QLabel* label :
+                 settingsWindow->section(settings_sections::general)->findChildren<QLabel*>()) {
+                if (label->text().contains(QStringLiteral("cannot update itself"))) {
+                    text = label->text();
+                }
+            }
+            return text;
+        };
+        QVERIFY(answer().isEmpty());
+        QVERIFY(checkNow() != nullptr);
+        checkNow()->click();
+        QTRY_VERIFY(!answer().isEmpty());
+        // Closed with Cancel, then with OK: each time empty when it opens again.
+        for (const bool withOk : {false, true}) {
+            if (withOk) {
+                settingsWindow->accept();
+            } else {
+                settingsWindow->reject();
+            }
+            const QPointer<SettingsWindow> closing = settingsWindow;
+            QTRY_VERIFY(closing.isNull());
+            settingsWindow = window.showSettings();
+            QTRY_VERIFY(settingsWindow->isVisible());
+            QVERIFY(answer().isEmpty());
+            checkNow()->click();
+            QTRY_VERIFY(!answer().isEmpty());
+        }
+        settingsWindow->reject();
+        QTRY_VERIFY(!settingsWindow->isVisible());
     }
 
     void a_changed_file_is_never_installed()

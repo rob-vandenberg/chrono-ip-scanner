@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.5.152 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.5.153 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.5.152
+# CMakeLists.txt 1.5.153
 
 # --- Version history ----------------------------------------------------
+# v1.5.153: The Check Now answer lasts only while Settings is open (changelist DK)
 # v1.5.152: Every dialog box modal; the automatic update offer the one exception (changelist DJ)
 # v1.5.151: The slider as in Chrono Thumbnails; Settings always measured; Qt's boxes 24 above buttons (changelist DI)
 # v1.5.150: Settings fits at every scale; the Details strip 10 pixels in scrollbar_handle (changelist DH)

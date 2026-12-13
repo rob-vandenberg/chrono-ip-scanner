@@ -23,7 +23,9 @@ changelist CO, 12 December 2026; changelist DF, 13 December 2026).
    the slider's top (the owner, changelist DI).
 2. **Settings > General:** "Alternating background color in tables" stands right below the three Theme buttons (the
    owner, changelist BX). Check for updates counts Quarterly as 3 calendar months. Delete All Settings also deletes
-   the folder chrono-ip-scanner in Documents; downloaded updates stay (the owner, Q246, Q247).
+   the folder chrono-ip-scanner in Documents; downloaded updates stay (the owner, Q246, Q247). The answer beside
+   Check Now lasts only while Settings is open: opened again, it is empty until Check Now is clicked (the owner,
+   changelist DK).
 3. **Headed groups with a frame** (master, section 4) on General, Performance and Keyboard shortcuts, which has one
    group per menu heading (the owner, Q295). Apps and Profiles, Services keep their own list design without frames
    (the owner, Q298, Q299).

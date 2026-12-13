@@ -22,9 +22,10 @@
 #include "settings/theme.h"
 
 // --- Version ------------------------------------------------------------
-// section_general.h 1.5.131
+// section_general.h 1.5.153
 
 // --- Version history ----------------------------------------------------
+// v1.5.153: m_answerAsked: the Check Now answer lasts only while Settings is open (changelist DK)
 // v1.5.131: Check Now and its answer; the factory reset asks for the restart (changelist CO)
 // v1.3.113: Alternate background color and Delete stored data, from the old Misc (changelist BX)
 // v1.3.111: The language shown before, put back by Cancel
@@ -81,6 +82,9 @@ private:
     QComboBox* m_updates;
     QPushButton* m_checkNow;
     QLabel* m_updateAnswer;
+    // Whether Check Now was clicked since Settings opened (the window is made anew each time it opens): only then
+    // its answer stands beside it (the owner, changelist DK).
+    bool m_answerAsked = false;
     Updater* m_updater;
     QCheckBox* m_alternateRows;
     Theme m_themeBefore = Theme::System;

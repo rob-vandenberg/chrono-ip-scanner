@@ -39,9 +39,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// section_general.cpp 1.5.142
+// section_general.cpp 1.5.153
 
 // --- Version history ----------------------------------------------------
+// v1.5.153: The Check Now answer lasts only while Settings is open (changelist DK)
 // v1.5.142: CMessageBox in place of QMessageBox, so the boxes scale (changelist CZ)
 // v1.5.135: Alternating background color in tables (changelist CS)
 // v1.5.132: No line under the language in use (changelist CP)
@@ -154,7 +155,10 @@ GeneralSection::GeneralSection(const SettingsContext& context)
     updatesRow->addWidget(m_updateAnswer, 1);
     rows()->addLayout(updatesRow);
     if (m_updater != nullptr) {
-        connect(m_checkNow, &QPushButton::clicked, m_updater, &Updater::checkNow);
+        connect(m_checkNow, &QPushButton::clicked, this, [this] {
+            m_answerAsked = true;
+            m_updater->checkNow();
+        });
         connect(m_updater, &Updater::stateChanged, this, &GeneralSection::showUpdateAnswer);
     }
     // Last in the section (the owner, Q193).
@@ -287,7 +291,7 @@ void GeneralSection::showUpdateAnswer()
     // A found update is offered in its own dialog box; the other answers stand here (section 11.1 item 5).
     const bool own = state == State::Checking || state == State::Current || state == State::Unreachable
                      || state == State::NotInstalled;
-    m_updateAnswer->setText(own ? m_updater->message() : QString());
+    m_updateAnswer->setText(own && m_answerAsked ? m_updater->message() : QString());
 }
 
 void GeneralSection::revert()
