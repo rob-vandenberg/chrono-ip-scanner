@@ -15,7 +15,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-#include "about_box.h"
 #include "c_message_box.h"
 #include "app_setup.h"
 #include "main_window.h"
@@ -41,9 +40,10 @@
 #include <QtTest>
 
 // --- Version ------------------------------------------------------------
-// test_update.cpp 1.5.155
+// test_update.cpp 1.5.160
 
 // --- Version history ----------------------------------------------------
+// v1.5.160: No longer includes the old about_box.h (changelist DM)
 // v1.5.155: Check Now's answer keeps the window's height
 // v1.5.153: The Check Now answer lasts only while Settings is open (changelist DK)
 // v1.5.152: Modal after a check by hand; the automatic offer not modal, above Settings until a button (changelist DJ)

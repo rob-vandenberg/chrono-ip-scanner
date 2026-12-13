@@ -24,9 +24,10 @@
 #include <QMainWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 1.5.131
+// main_window.h 1.5.160
 
 // --- Version history ----------------------------------------------------
+// v1.5.160: The About box is the shared CAboutBox (changelist DM)
 // v1.5.131: keepPlaces (changelist CO)
 // v1.3.113: Comment: alternate rows are in Settings > General (changelist BX)
 // v1.3.111: showRangePlaceholder: the range box's text on the Favorites tab, also after a change of language
@@ -60,9 +61,10 @@ class QTabWidget;
 class QToolButton;
 class QToolBar;
 
+class CAboutBox; // the shared About window, outside the namespace
+
 namespace chrono_ip_scanner {
 
-class AboutBox;
 class Appearance;
 class DeviceListModel;
 class DetailsPane;
@@ -147,7 +149,7 @@ public:
     // Settings > Options...: one Settings window, brought to the front when it is already open.
     SettingsWindow* showSettings();
     // Help > About... and F1: one About box, brought to the front when it is already open (B12).
-    AboutBox* showAbout();
+    CAboutBox* showAbout();
 
     // The update (REQUIREMENTS.md, Part A section 11) and its dialog box, once an update was found.
     Updater& updater() const { return *m_updater; }
@@ -250,7 +252,7 @@ private:
     QSettings& m_settings;
     Appearance& m_appearance;
     SettingsWindow* m_settingsWindow = nullptr;
-    AboutBox* m_about = nullptr;
+    CAboutBox* m_about = nullptr;
     Updater* m_updater = nullptr;
     UpdateAvailableDialog* m_updateDialog = nullptr;
     bool m_updateWaiting = false;

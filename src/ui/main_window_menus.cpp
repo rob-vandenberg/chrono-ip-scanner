@@ -17,18 +17,25 @@
 
 #include "main_window.h"
 
-#include "about_box.h"
+#include "app_setup.h"
+#include "c_about_box.h"
 #include "device_view.h"
 #include "device_filter_model.h"
 #include "fixed_places.h"
 #include "indented_menu_style.h"
 #include "keyboard_shortcuts.h"
 #include "language_switch.h"
+#include "license_file.h"
+#include "release_check.h"
 #include "settings/program_scale.h"
 #include "settings/scaled_sizes.h"
 #include "settings/settings_section_registry.h"
 #include "settings/settings_window.h"
+#include "settings/theme.h"
 #include "toolbar_icon.h"
+#include "updater.h"
+#include "version.h"
+#include "window_place.h"
 
 #include <QDesktopServices>
 #include <QFontMetricsF>
@@ -44,9 +51,10 @@
 #include <tuple>
 
 // --- Version ------------------------------------------------------------
-// main_window_menus.cpp 1.3.111
+// main_window_menus.cpp 1.5.160
 
 // --- Version history ----------------------------------------------------
+// v1.5.160: Help > About... and F1 open the shared CAboutBox (changelist DM)
 // v1.3.111: The menus, the actions and the toolbars follow a change of language (changelist BW)
 // v1.3.110: The Scan button widens for a language whose Scan or Stop is wider than "Scan" (changelist BV)
 // v1.2.108: Every action takes its keys from Settings > Keyboard shortcuts; Help > Keyboard shortcuts... (changelist BS)
@@ -206,12 +214,39 @@ void MainWindow::makeActions()
     above(a.onlyUnrecognized, a.onlyListening);
 }
 
-AboutBox* MainWindow::showAbout()
+CAboutBox* MainWindow::showAbout()
 {
     if (m_about == nullptr) {
-        m_about = new AboutBox(m_settings, *m_updater, this);
+        // The shared About window (application-requirements.md, chapter 16): the program's scaling and the theme's
+        // frame colour; its group frames use CAboutBox's own 4 px corners.
+        CAboutBox::setScaling([](int pixelsAtFullSize) { return scaledSize(pixelsAtFullSize); });
+        CAboutBox::setFrameColour([] { return themeColour(ThemeColour::Frame); });
+        CAboutBox::Program program;
+        program.displayName = QStringLiteral("Chrono IP Scanner");
+        program.version = programVersion();
+        program.firstReleaseYear = 2026;
+        program.repositoryUrl = repositoryPage.toString();
+        program.icon = programIcon();
+        program.licenseFile = licenseFilePath();
+        m_about = new CAboutBox(program, this);
         m_about->setAttribute(Qt::WA_DeleteOnClose);
         connect(m_about, &QObject::destroyed, this, [this] { m_about = nullptr; });
+        whenScaled(m_about, [about = m_about] { about->rescale(); });
+        // It always checks, even when Settings > General says Never (section 11.6). A found update is offered in its
+        // own box (offerUpdate); the box shows the other answers itself, also in a new language.
+        connect(m_about, &CAboutBox::checkForUpdateRequested, m_updater, &Updater::checkNow);
+        const auto showAnswer = [this, about = m_about] {
+            using State = Updater::State;
+            const State state = m_updater->state();
+            const bool own = state == State::Checking || state == State::Current || state == State::Unreachable
+                             || state == State::NotInstalled;
+            about->setUpdateAnswer(own ? m_updater->message() : QString());
+        };
+        connect(m_updater, &Updater::stateChanged, m_about, showAnswer);
+        showTranslated(m_about, showAnswer);
+        // Its size at 100% and its place as it was left; the first time centred on the main window (section 2.3).
+        takeOverGeometry(m_about, m_settings, QStringLiteral("about/geometry"), QStringLiteral("about/place"));
+        new WindowPlace(m_about, m_settings, QStringLiteral("about/place"));
         m_about->show();
     }
     m_about->raise();

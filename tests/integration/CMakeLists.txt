@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# tests/integration/CMakeLists.txt 1.5.150
+# tests/integration/CMakeLists.txt 1.5.160
 
 # --- Version history ----------------------------------------------------
+# v1.5.160: test_about_box in place of test_about: the shared CAboutBox (changelist DM)
 # v1.5.150: test_settings_scales, on an offscreen screen of 1920 x 1080 (changelist DH)
 # v1.5.142: test_c_message_box (changelist CZ)
 # v1.3.114: test_app_links_settings (changelist BZ)
@@ -81,10 +82,10 @@ target_link_libraries(test_files PRIVATE chrono_ip_scanner_ui Qt6::Test)
 chrono_ip_scanner_strict_warnings(test_files)
 chrono_ip_scanner_add_test(test_files)
 
-qt_add_executable(test_about test_about.cpp)
-target_link_libraries(test_about PRIVATE chrono_ip_scanner_ui Qt6::Test)
-chrono_ip_scanner_strict_warnings(test_about)
-chrono_ip_scanner_add_test(test_about)
+qt_add_executable(test_about_box test_about_box.cpp)
+target_link_libraries(test_about_box PRIVATE chrono_ip_scanner_ui Qt6::Test)
+chrono_ip_scanner_strict_warnings(test_about_box)
+chrono_ip_scanner_add_test(test_about_box)
 
 qt_add_executable(test_update test_update.cpp)
 target_link_libraries(test_update PRIVATE chrono_ip_scanner_ui Qt6::Test)

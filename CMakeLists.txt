@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.21)
-project(chrono-ip-scanner VERSION 1.5.159 LANGUAGES CXX)
+project(chrono-ip-scanner VERSION 1.5.160 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.5.159
+# CMakeLists.txt 1.5.160
 
 # --- Version history ----------------------------------------------------
+# v1.5.160: The shared CAboutBox replaces the program's own About window; scroll bars of section 2.6 (changelist DM)
 # v1.5.159: The About box License text box border: frame colour, rounded corners
 # v1.5.158: The About box scroll bar has no border
 # v1.5.157: The About box scroll bar handle: no margin at its ends

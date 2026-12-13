@@ -583,32 +583,6 @@ msgctxt "SettingsSections|"
 msgid "Keyboard shortcuts"
 msgstr "Pikanäppäimet"
 
-#: ../src/ui/about_box.cpp:64
-msgctxt "chrono_ip_scanner::AboutBox|"
-msgid "Check for update"
-msgstr "Tarkista päivitys"
-
-#: ../src/ui/about_box.cpp:67
-msgctxt "chrono_ip_scanner::AboutBox|"
-msgid "About %1"
-msgstr "Tietoja ohjelmasta %1"
-
-#: ../src/ui/about_box.cpp:77
-msgctxt "chrono_ip_scanner::AboutBox|"
-msgid "Copyright © 2026 Rob Vandenberg"
-msgstr "Tekijänoikeus © 2026 Rob Vandenberg"
-
-#: ../src/ui/about_box.cpp:91
-msgctxt "chrono_ip_scanner::AboutBox|"
-msgid "Close"
-msgstr "Sulje"
-
-#: ../src/ui/about_box.cpp:137
-#, qt-format
-msgctxt "chrono_ip_scanner::AboutBox|"
-msgid "Chrono IP Scanner %1: GNU Affero General Public License, version 3"
-msgstr "Chrono IP Scanner %1: GNU Affero General Public License, versio 3"
-
 #: ../src/ui/settings/section_shortcuts.cpp:91
 msgctxt "chrono_ip_scanner::CatchKeyDialog|"
 msgid "Press the new key"
@@ -2603,3 +2577,16 @@ msgstr "/sivu sisältö, esimerkiksi /sdk <?xml …"
 msgctxt "chrono_ip_scanner::ConversationEditor|"
 msgid "the text right before the value"
 msgstr "teksti juuri ennen arvoa"
+
+#, qt-format
+msgctxt "CAboutBox|"
+msgid "About %1"
+msgstr "Tietoja ohjelmasta %1"
+
+msgctxt "CAboutBox|"
+msgid "Check for Update"
+msgstr "Tarkista päivitys"
+
+msgctxt "CAboutBox|"
+msgid "Close"
+msgstr "Sulje"

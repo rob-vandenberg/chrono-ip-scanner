@@ -4,9 +4,10 @@
 ; Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 ;
 ; --- Version ------------------------------------------------------------
-; chrono-ip-scanner.iss 1.5.131
+; chrono-ip-scanner.iss 1.5.160
 ;
 ; --- Version history ----------------------------------------------------
+; v1.5.160: LICENSE beside the program, for the About box (changelist DM)
 ; v1.5.131: The setup is named chrono-ip-scanner-<version>-x64-setup.exe (application-requirements.md, changelist CO)
 ; v1.4.129: The Windows icon is made from art/chrono-ip-scanner.svg at every build (G-51), no longer a stored .ico
 ; v1.3.121: The setup is named chrono-ip-scanner-<version>-setup.exe, as in every project (the owner)
@@ -68,6 +69,8 @@ Name: "desktopicon"; Description: "Put a shortcut on the desktop"; GroupDescript
 ; The program and everything windeployqt put beside it, the licences among it.
 Source: "{#Staging}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#ProjectRoot}\packaging\icons\chrono-ip-scanner.ico"; DestDir: "{app}"; Flags: ignoreversion
+; The program's own licence beside it: the About box shows it (application-requirements.md, chapter 16).
+Source: "{#ProjectRoot}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 ; Microsoft's own installer of the C++ runtime, run by the code below only where it is needed.
 Source: "{#RuntimeInstaller}"; DestName: "vc_redist.x64.exe"; Flags: dontcopy
 

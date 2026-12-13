@@ -18,7 +18,7 @@
 #include "app_setup.h"
 #include "toolbar_icon.h"
 #include "settings/settings_window.h"
-#include "about_box.h"
+#include "c_about_box.h"
 #include "device_list_model.h"
 #include "device_view.h"
 #include "expand_collapse_header.h"
@@ -60,9 +60,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.5.141
+// test_main_window.cpp 1.5.160
 
 // --- Version history ----------------------------------------------------
+// v1.5.160: The About box is the shared CAboutBox (changelist DM)
 // v1.5.141: The strip stays while the pane is open and closes it when clicked; Ctrl+B (changelist CY)
 // v1.5.140: The Details pane opens outward; a wider window goes to it; the size kept without it (changelist CX)
 // v1.4.127: The About box is checked once it is centred again after showing (changelist CM)

@@ -144,3 +144,16 @@ msgid "%n step(s)"
 msgid_plural "%n step(s)"
 msgstr[0] "%n step"
 msgstr[1] "%n steps"
+
+#, qt-format
+msgctxt "CAboutBox|"
+msgid "About %1"
+msgstr "About %1"
+
+msgctxt "CAboutBox|"
+msgid "Check for Update"
+msgstr "Check for Update"
+
+msgctxt "CAboutBox|"
+msgid "Close"
+msgstr "Close"

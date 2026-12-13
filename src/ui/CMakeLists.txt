@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# src/ui/CMakeLists.txt 1.5.131
+# src/ui/CMakeLists.txt 1.5.160
 
 # --- Version history ----------------------------------------------------
+# v1.5.160: c_about_box and license_file in place of about_box; LICENSE no longer a resource (changelist DM)
 # v1.5.131: program_restart, file_dialogs; the message box and file dialog icons (changelist CO)
 # v1.3.114: settings/section_apps, app_link_window and app_links_draft (changelist BZ)
 # v1.3.111: language_switch.cpp and .h: the language changes at once (changelist BW)
@@ -60,8 +61,6 @@
 
 # The windows, in Qt Widgets. They only call the core.
 qt_add_library(chrono_ip_scanner_ui OBJECT
-    about_box.cpp
-    about_box.h
     app_setup.cpp
     app_setup.h
     fixed_places.cpp
@@ -82,6 +81,8 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     device_view.h
     file_dialogs.cpp
     file_dialogs.h
+    c_about_box.cpp
+    c_about_box.h
     c_message_box.cpp
     fixed_dialog.cpp
     fixed_dialog.h
@@ -107,6 +108,8 @@ qt_add_library(chrono_ip_scanner_ui OBJECT
     keyboard_shortcuts.h
     language_switch.cpp
     language_switch.h
+    license_file.cpp
+    license_file.h
     toolbar_icon.h
     update_available_dialog.cpp
     update_available_dialog.h
@@ -184,7 +187,6 @@ qt_add_resources(chrono_ip_scanner_ui chrono_ip_scanner_assets
     PREFIX "/"
     BASE "${PROJECT_SOURCE_DIR}"
     FILES
-        "${PROJECT_SOURCE_DIR}/LICENSE"
         "${PROJECT_SOURCE_DIR}/art/chrono-ip-scanner.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/about.svg"
         "${PROJECT_SOURCE_DIR}/art/icons-dark/cancel.svg"

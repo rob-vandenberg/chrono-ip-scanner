@@ -17,7 +17,7 @@
 
 #include "main_window.h"
 
-#include "about_box.h"
+#include "c_about_box.h"
 #include "program_restart.h"
 #include "update_available_dialog.h"
 #include "updater.h"
@@ -26,9 +26,10 @@
 #include <QTimer>
 
 // --- Version ------------------------------------------------------------
-// main_window_updates.cpp 1.5.152
+// main_window_updates.cpp 1.5.160
 
 // --- Version history ----------------------------------------------------
+// v1.5.160: The About box is the shared CAboutBox (changelist DM)
 // v1.5.152: After a check by hand the update window is modal (changelist DJ)
 // v1.5.131: Restart through the one restart function, without closing any window (changelist CO)
 // v0.0.30: Only Restart closes the program after the install

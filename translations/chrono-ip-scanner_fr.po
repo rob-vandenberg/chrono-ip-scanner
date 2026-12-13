@@ -588,32 +588,6 @@ msgctxt "SettingsSections|"
 msgid "Keyboard shortcuts"
 msgstr "Raccourcis clavier"
 
-#: ../src/ui/about_box.cpp:64
-msgctxt "chrono_ip_scanner::AboutBox|"
-msgid "Check for update"
-msgstr "Rechercher une mise à jour"
-
-#: ../src/ui/about_box.cpp:67
-msgctxt "chrono_ip_scanner::AboutBox|"
-msgid "About %1"
-msgstr "À propos de %1"
-
-#: ../src/ui/about_box.cpp:77
-msgctxt "chrono_ip_scanner::AboutBox|"
-msgid "Copyright © 2026 Rob Vandenberg"
-msgstr "Copyright © 2026 Rob Vandenberg"
-
-#: ../src/ui/about_box.cpp:91
-msgctxt "chrono_ip_scanner::AboutBox|"
-msgid "Close"
-msgstr "Fermer"
-
-#: ../src/ui/about_box.cpp:137
-#, qt-format
-msgctxt "chrono_ip_scanner::AboutBox|"
-msgid "Chrono IP Scanner %1: GNU Affero General Public License, version 3"
-msgstr "Chrono IP Scanner %1 : GNU Affero General Public License, version 3"
-
 #: ../src/ui/settings/section_shortcuts.cpp:91
 msgctxt "chrono_ip_scanner::CatchKeyDialog|"
 msgid "Press the new key"
@@ -2614,3 +2588,16 @@ msgstr "/page contenu, par exemple /sdk <?xml …"
 msgctxt "chrono_ip_scanner::ConversationEditor|"
 msgid "the text right before the value"
 msgstr "le texte juste avant la valeur"
+
+#, qt-format
+msgctxt "CAboutBox|"
+msgid "About %1"
+msgstr "À propos de %1"
+
+msgctxt "CAboutBox|"
+msgid "Check for Update"
+msgstr "Rechercher une mise à jour"
+
+msgctxt "CAboutBox|"
+msgid "Close"
+msgstr "Fermer"
