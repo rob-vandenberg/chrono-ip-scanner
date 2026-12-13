@@ -42,9 +42,11 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// c_message_box.cpp 1.0.2
+// c_message_box.cpp 1.0.3
 
 // --- Version history ----------------------------------------------------
+// v1.0.3: QMessageBox's gaps at the nearest multiple of 6: 18 between the icon and the text, 24 left of the text
+//         without an icon, 12 around the informative text; 24 above the buttons measured from the lowest text
 // v1.0.2: Every gap by the Chrono spacing standard, a multiple of 6 (1.0.1 copied QMessageBox's 19, 21 and 13):
 //         12 between the icon and the text, the text at the edge without an icon, 6 between the texts and the check
 //         box; no reference to one program
@@ -58,12 +60,15 @@
 
 namespace {
 
-// Sizes at 100%, scaled with the program. Every gap is the Chrono spacing standard's, a multiple of 6.
-constexpr int edge = 12;          // between the box's edge and its contents, on all four sides
-constexpr int besideIcon = 12;    // between the icon and the text
-constexpr int betweenRows = 6;    // between the text, the informative text and the check box; above the detailed text
-constexpr int aboveButtons = 24;  // between the lowest of the contents and the buttons
-constexpr int iconSize = 48;      // the icon of a kind of box
+// Sizes at 100%, scaled with the program. Every gap is QMessageBox's at the nearest multiple of 6, the Chrono
+// spacing standard.
+constexpr int edge = 12;              // between the box's edge and its contents, on all four sides (Qt 12)
+constexpr int besideIcon = 18;        // between the icon and the text (Qt 19)
+constexpr int withoutIcon = 24;       // left of the text in a box without an icon, inside the edge (Qt 21)
+constexpr int betweenRows = 6;        // between the rows; between the buttons and the detailed text (Qt 6)
+constexpr int aroundInformative = 6;  // with the spacing 12 above and below the informative text (Qt 13)
+constexpr int aboveButtons = 24;      // between the lowest of the contents and the buttons
+constexpr int iconSize = 48;          // the icon of a kind of box
 constexpr int detailsHeight = 100; // the detailed text, while it is shown
 constexpr int beyondTitle = 50;    // a box is at least as wide as its title and this much, as QMessageBox
 constexpr int aboutIconSize = 64;  // the program's own icon in about()
@@ -810,7 +815,7 @@ void CMessageBox::layOut()
     m_grid = new QGridLayout(this);
     const int margin = scaled(edge);
     m_grid->setContentsMargins(margin, margin, margin, margin);
-    m_grid->setHorizontalSpacing(scaled(besideIcon));
+    m_grid->setHorizontalSpacing(0);
     m_grid->setVerticalSpacing(scaled(betweenRows));
     // The box sets its own size, from its contents and the program's scaling (fit).
     m_grid->setSizeConstraint(QLayout::SetNoConstraint);
@@ -818,11 +823,16 @@ void CMessageBox::layOut()
         m_grid->addWidget(m_iconLabel, 0, 0, 2, 1, Qt::AlignTop);
     }
     m_iconLabel->setVisible(hasIcon);
-    const int textColumn = hasIcon ? 1 : 0;
+    // The room left of the text: beside the icon, or inside the edge without one.
+    m_grid->addItem(new QSpacerItem(scaled(hasIcon ? besideIcon : withoutIcon), 0, QSizePolicy::Fixed,
+                                    QSizePolicy::Fixed),
+                    0, hasIcon ? 1 : 0);
+    const int textColumn = hasIcon ? 2 : 1;
     m_grid->addWidget(m_text, 0, textColumn);
     int row = 1;
     if (hasInformative) {
-        m_informative->setContentsMargins(0, 0, 0, 0);
+        const int around = scaled(aroundInformative);
+        m_informative->setContentsMargins(0, around, 0, around);
         m_grid->addWidget(m_informative, row++, textColumn);
     }
     m_informative->setVisible(hasInformative);
@@ -879,12 +889,12 @@ void CMessageBox::fit()
     placeAt(width);
 
     // The spacing standard: 24 pixels between the lowest of the contents and the buttons, measured, whichever part is
-    // lowest.
+    // lowest; a text's own margin below it counts as room.
     int lowest = -1;
     for (const QWidget* part : {static_cast<QWidget*>(m_iconLabel), static_cast<QWidget*>(m_text),
                                 static_cast<QWidget*>(m_informative), static_cast<QWidget*>(m_checkBox.data())}) {
         if (part != nullptr && part->isVisibleTo(this) && part->geometry().bottom() < m_buttons->geometry().top()) {
-            lowest = std::max(lowest, part->geometry().bottom());
+            lowest = std::max(lowest, part->geometry().bottom() - part->contentsMargins().bottom());
         }
     }
     if (lowest >= 0) {

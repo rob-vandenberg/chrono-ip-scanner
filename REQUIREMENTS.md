@@ -99,8 +99,8 @@ All chrono programs share a similar Settings window:
    program is a CMessageBox (D-025), a dialog box of our own and a complete drop-in replacement for QMessageBox: every
    member, call and behaviour of QMessageBox, laid out by the spacing standard, and a fixed size that scales with the
    program up and down, wrapping as QMessageBox wraps at 500 pixels at 100% unless a box asks for another width, never
-   wider than 90% of the screen, with the program's icons (the owner, changelists CZ, DA and DD). Sizes at 100%, scaled,
-   are content, without the title bar and frame (D-023): Settings first and at least 760 by 596, the height at which
+   wider than 90% of the screen, with the program's icons (the owner, changelists CZ, DA, DD and DE). Sizes at 100%,
+   scaled, are content, without the title bar and frame (D-023): Settings first and at least 760 by 596, the height at which
    the sidebar and the Factory reset frame end on the same row (the owner, changelists CU and CW, 12 December 2026); the service
    window first 640 wide, as high as it needs (the owner, 3 December 2026). The About box's licence text flows in paragraphs and wraps with the
    window.

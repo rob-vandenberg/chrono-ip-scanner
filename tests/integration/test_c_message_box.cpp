@@ -36,9 +36,11 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_c_message_box.cpp 1.5.146
+// test_c_message_box.cpp 1.5.147
 
 // --- Version history ----------------------------------------------------
+// v1.5.147: The gaps at QMessageBox's nearest multiple of 6: 18, 24 without an icon, 12 around the informative text
+//           (changelist DE)
 // v1.5.146: Every gap by the spacing standard (master 2.6); beside QMessageBox the behaviour only, not Qt's gaps
 //           (changelist DD)
 // v1.5.145: Side by side with QMessageBox through one template: sizes, places, buttons, defaults, codes, signals,
@@ -135,7 +137,7 @@ Seen seen(const std::function<void(Box&)>& setUp, const std::function<void(Box&)
         for (const QWidget* part : box.template findChildren<QWidget*>(Qt::FindDirectChildrenOnly)) {
             if (part->isVisible() && qobject_cast<const QDialogButtonBox*>(part) == nullptr
                 && part->geometry().bottom() < buttonsTop) {
-                lowest = std::max(lowest, part->geometry().bottom());
+                lowest = std::max(lowest, part->geometry().bottom() - part->contentsMargins().bottom());
             }
         }
         result.aboveButtons = buttonsTop - lowest - 1;
@@ -204,37 +206,49 @@ void TestCMessageBox::cleanup()
 
 void TestCMessageBox::every_gap_follows_the_spacing_standard()
 {
-    // Master 2.6 at 100%: 12 at the edges, 24 above the buttons, every gap a multiple of 6: 12 between the icon and
-    // the text, 6 between the text, the informative text and the check box.
+    // QMessageBox's gaps at the nearest multiple of 6 (master 2.6), at 100%: 12 at the edges, 18 between the icon and
+    // the text, 24 left of the text without an icon, 12 above and below the informative text, 6 between the text and
+    // a check box without it, 24 above the buttons.
+    const auto textOf = [](const QWidget* label) { return label->geometry().marginsRemoved(label->contentsMargins()); };
     for (const bool withIcon : {true, false}) {
-        CMessageBox box(withIcon ? CMessageBox::Warning : CMessageBox::NoIcon, QStringLiteral("Factory reset"),
-                        QStringLiteral("Short text."), CMessageBox::Cancel);
-        box.addButton(QStringLiteral("Reset"), CMessageBox::ResetRole);
-        box.setInformativeText(QStringLiteral("Informative."));
-        box.setCheckBox(new QCheckBox(QStringLiteral("Do not ask again")));
-        box.show();
-        QApplication::processEvents();
-        const QRect text = placeOf(&box, "qt_msgbox_label");
-        const QRect informative = placeOf(&box, "qt_msgbox_informativelabel");
-        const QRect check = box.checkBox()->geometry();
-        if (withIcon) {
-            const QRect icon = placeOf(&box, "qt_msgboxex_icon_label");
-            QCOMPARE(icon.topLeft(), QPoint(12, 12));
-            QCOMPARE(text.left() - icon.right() - 1, 12);
-        } else {
-            QCOMPARE(text.left(), 12);
+        for (const bool withInformative : {true, false}) {
+            CMessageBox box(withIcon ? CMessageBox::Warning : CMessageBox::NoIcon, QStringLiteral("Factory reset"),
+                            QStringLiteral("Short text."), CMessageBox::Cancel);
+            box.addButton(QStringLiteral("Reset"), CMessageBox::ResetRole);
+            if (withInformative) {
+                box.setInformativeText(QStringLiteral("Informative."));
+            }
+            box.setCheckBox(new QCheckBox(QStringLiteral("Do not ask again")));
+            box.show();
+            QApplication::processEvents();
+            const QRect text = placeOf(&box, "qt_msgbox_label");
+            const QRect check = box.checkBox()->geometry();
+            int lowest = check.bottom();
+            if (withIcon) {
+                const QRect icon = placeOf(&box, "qt_msgboxex_icon_label");
+                QCOMPARE(icon.topLeft(), QPoint(12, 12));
+                QCOMPARE(text.left() - icon.right() - 1, 18);
+                lowest = std::max(lowest, icon.bottom());
+            } else {
+                QCOMPARE(text.left(), 12 + 24);
+            }
+            QCOMPARE(text.top(), 12);
+            if (withInformative) {
+                const QRect informative = textOf(box.findChild<QLabel*>(QStringLiteral("qt_msgbox_informativelabel")));
+                QCOMPARE(informative.top() - text.bottom() - 1, 12);
+                QCOMPARE(check.top() - informative.bottom() - 1, 12);
+            } else {
+                QCOMPARE(check.top() - text.bottom() - 1, 6);
+            }
+            const QAbstractButton* reset = box.buttons().constFirst();
+            const QRect buttons(reset->mapTo(&box, QPoint(0, 0)), reset->size());
+            QCOMPARE(buttons.top() - lowest - 1, 24);
+            QCOMPARE(box.height() - buttons.bottom() - 1, 12);
+            const QAbstractButton* last = box.buttons().constLast();
+            const int right = std::max(reset->mapTo(&box, QPoint(reset->width(), 0)).x(),
+                                       last->mapTo(&box, QPoint(last->width(), 0)).x());
+            QCOMPARE(box.width() - right, 12);
         }
-        QCOMPARE(text.top(), 12);
-        QCOMPARE(informative.top() - text.bottom() - 1, 6);
-        QCOMPARE(check.top() - informative.bottom() - 1, 6);
-        const QAbstractButton* reset = box.buttons().constFirst();
-        const QRect buttons(reset->mapTo(&box, QPoint(0, 0)), reset->size());
-        QCOMPARE(buttons.top() - std::max(check.bottom(), withIcon ? placeOf(&box, "qt_msgboxex_icon_label").bottom() : 0) - 1, 24);
-        QCOMPARE(box.height() - buttons.bottom() - 1, 12);
-        const QAbstractButton* last = box.buttons().constLast();
-        const int right = std::max(reset->mapTo(&box, QPoint(reset->width(), 0)).x(),
-                                   last->mapTo(&box, QPoint(last->width(), 0)).x());
-        QCOMPARE(box.width() - right, 12);
     }
 }
 
